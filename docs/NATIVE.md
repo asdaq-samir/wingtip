@@ -540,6 +540,13 @@ code:
   figures use. The web's colour follows the planner's HARD_SURFACES
   instead, so a runway of unknown or water surface is olive there and
   grey here.
+- **TFRs**: always drawn (`Map/TfrLayer`, the web's TfrGl), in force
+  by the engine's `gonogo_tfr_when`; a tap inside one opens its card
+  (`Map/TfrTap`, `Views/TfrCard`) in the sheet, as the web's, last of what
+  a tap can mean (a mark, then the course's leg, then a plate's page): its
+  NOTAM number, its kind with Active or Later, where it is and the rule it
+  is under (`tfr_read`), its times with their zone and, where either end is
+  not this year's, the year.
 - **One reveal**: a cover over the map, with Wingtip's mark turning in the
   middle of what the sheet leaves (`MapLoading`; still under Reduce
   Motion), until the chart's tiles and the first overlays are in, at most

@@ -23,13 +23,28 @@ struct CardLinksTests {
         #expect(NavaidKey("OBK") == nil && NavaidKey("obk@1,2") == nil && NavaidKey("OBK@95,0") == nil)
     }
 
+    /// By the engine's gonogo_tfr_when, as the map draws it: its window
+    /// widened half an hour either way, the safe side.
     @Test func aTfrIsInForceBetweenItsStartAndItsEnd() throws {
         let json = #"{"notam_id":"6/4116","kind":"Security","effective":"2026-11-14T18:00:00Z","expires":"2026-11-14T22:00:00Z","geometry":{}}"#
         let tfr = try Planner.json.decode(APITfr.self, from: Data(json.utf8))
         let at = { (s: String) in try! Date(s, strategy: .iso8601) }
-        #expect(!TfrCard.active(tfr, now: at("2026-11-14T17:59:00Z")))
+        #expect(!TfrCard.active(tfr, now: at("2026-11-14T17:29:00Z")))
         #expect(TfrCard.active(tfr, now: at("2026-11-14T20:00:00Z")))
-        #expect(!TfrCard.active(tfr, now: at("2026-11-14T22:00:00Z")))
+        #expect(!TfrCard.active(tfr, now: at("2026-11-14T22:31:00Z")))
+    }
+
+    @Test func aTfrsTimesSayTheYearWhereEitherEndIsNotThisYears() throws {
+        let json = #"{"notam_id":"6/4116","effective":"2026-11-01T07:00:00Z","expires":"2027-03-14T18:00:00Z","geometry":{}}"#
+        let tfr = try Planner.json.decode(APITfr.self, from: Data(json.utf8))
+        let chicago = try #require(TimeZone(identifier: "America/Chicago"))
+        let now = try Date("2026-11-28T12:00:00Z", strategy: .iso8601)
+        let gb = Locale(identifier: "en_GB")
+        let both = try #require(TfrCard.times(tfr, now: now, locale: gb, zone: chicago))
+        #expect(both.contains("2026") && both.contains("2027") && both.contains("CST (0700Z)"))
+        let same = #"{"notam_id":"6/4116","effective":"2026-11-14T18:00:00Z","expires":"2026-11-14T22:00:00Z","geometry":{}}"#
+        let thisYear = try #require(TfrCard.times(try Planner.json.decode(APITfr.self, from: Data(same.utf8)), now: now, locale: gb, zone: chicago))
+        #expect(!thisYear.contains("2026"))
     }
 
     @Test func aTfrsTimesKeepTheirAmOrPmOnATwelveHourPhone() throws {

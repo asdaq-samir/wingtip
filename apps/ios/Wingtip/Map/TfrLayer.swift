@@ -36,7 +36,9 @@ final class TfrLayer {
     static let every = Duration.seconds(600), retry = Duration.seconds(60)
 
     private weak var map: MKMapView?
-    private var areas: [TfrPolygon] = []
+    private(set) var areas: [TfrPolygon] = []
+    /// A tap inside an area: its card (TfrTap).
+    let tap = TfrTap()
     private var labels: [TfrLabel] = []
     private var asking: Task<Void, Never>?
     /// What is on the map: the answer and each area's in force, so a
@@ -60,6 +62,7 @@ final class TfrLayer {
     func attach(_ map: MKMapView) {
         self.map = map
         map.register(TfrLabelView.self, forAnnotationViewWithReuseIdentifier: TfrLabelView.reuse)
+        tap.attach(map) { [weak self] in self?.areas ?? [] }
         asking = Task { [weak self] in
             while !Task.isCancelled {
                 // Not asked while the app is behind another: no fetch and
