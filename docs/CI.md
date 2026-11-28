@@ -12,7 +12,7 @@ the night is this workflow with `FULL`.
 | Event | What runs |
 |---|---|
 | Pull request | `guards`, and each area its paths reach (`.github/filters.yml`), each running only what the change touches |
-| Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`), and `e2e-images` the browser suite's three by key |
+| Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`), `e2e-images` the browser suite's three by key, and `caches` and `caches-ios` the exact-key caches a pull request reads (the web's packages, the engine's wheel, Android library and XCFramework), since a pull request's own caches are its own |
 | The night (09:17 UTC), or by hand with `full` | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
 
 `release.yml` sends the phones' builds to TestFlight and Play's internal
@@ -27,13 +27,13 @@ passed"; `claude-review.yml` reviews on its label; `codeql.yml` runs weekly.
 | `changes` | dorny/paths-filter over `.github/filters.yml` | the areas to run; a change to CI itself reaches all |
 | `guards` | `guards.sh` | the repository's rules, below |
 | `web` | `web.sh` | the API types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build (beside the checks) within its first-load budget, the generated files touched; tsc's, ESLint's and Prettier's caches kept between runs |
-| `e2e-plan` | `PLAN=1 e2e.sh` | the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches, once, and a shard for each six (at most 16); none, no shard |
-| `e2e (<i/n>)` | `e2e.sh` | the three images pulled by key (`.github/e2e-keys.sh`; built only on a key no commit pushed), the page (cached by key), the stack, all side by side, then its share of the specs |
+| `e2e-plan` | `PLAN=1 e2e.sh` | the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches (and the @smoke set when the suite's machinery changed), once, in shards by wall time (`e2e_groups.py`: about a spec each, the heaviest first, at most 16), and the page's key; none reached, no shard |
+| `e2e (<i/n>)` | `e2e.sh` | the three images pulled by key (`.github/e2e-keys.sh`; built only on a key no commit pushed), the page (cached by key), the stack, all side by side, the gateway's class-data archive from the last run, then its specs |
 | `engine` | `engine.sh` | the layers, rustfmt, clippy, cargo-machete, the WebAssembly and its size when a crate changed, nextest over `rdeps()` of the changed crates |
 | `python (<service>)` | `python.sh <service>` | ruff, import-linter, pytest with testmon (the night records its data) |
-| `gateway` | `gateway.sh` | Spotless and the JUnit suite, `-ff`, one shared Postgres |
-| `ios (<device>)` | `ios.sh` | SwiftFormat when Swift changed, SwiftLint on what changed, the simulator booted meanwhile, one build-for-testing (DerivedData and Xcode's compilation cache, from the night), the strings and licences, then the tests reached: the test classes changed, the unit tests unless only tests changed, the card smoke when the app's code or project changed |
-| `android` | `android.sh` | ktlint when Kotlin changed, detekt on what changed, Gradle (build and configuration caches, the app's build folder from the night) with the unit tests (only the classes changed when only tests changed), lint when a resource, manifest or the build changed, the debug build when the build changed; one ABI (x86_64) |
+| `gateway` | `gateway.sh` | Spotless and the JUnit classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource, migration or the pom, all; none, compiled only), `-ff`, one shared Postgres |
+| `ios (<device>)` | `ios.sh` | SwiftFormat when Swift changed, SwiftLint on what changed, the simulator booted meanwhile, one build-for-testing (DerivedData from the night), the strings and licences, then the tests reached (`test_reach.py`): the unit tests, and a UI test class only when it, its support or a screen file whose accessibility identifiers it asks for changed |
+| `android` | `android.sh` | ktlint when Kotlin changed, detekt on what changed, Gradle (build and configuration caches, the app's build folder from the night) with the unit test classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource or the build, all; none, compiled only), lint when a resource, manifest or the build changed, the debug build when the build changed; one ABI (x86_64) |
 | `CI passed` | | every area that ran passed; one not reached is skipped and does not count |
 
 The engine reaches the web, the Python and the phones only through what it
@@ -57,8 +57,19 @@ built 146 s, the page 44 s, the stack and the planner's warm-up 165 s, the
 browsers' image 29 s, one after the other, then 151 tests on two workers,
 1,085 s); `web.sh` 59 s (the build 23 s, the icons' check 21 s).
 
+PR #596's first run (a CI change, so every area, every cache cold in
+its scope): iOS cancelled at its 30 minutes (SwiftLint's install 280 s
+with no Swift changed, the XCFramework 550 s, a cold build 831 s), web 148 s (npm ci 20 s), android 331 s (the engine library
+built 123 s, Gradle 176 s), gateway 129 s (the whole suite 106 s), python
+planner 196 s (the engine wheel 43 s, every test 142 s with no testmon
+data), engine 128 s. A pull request reads only main's caches and its own,
+so main's push and the night write the ones it reads.
+
 A one-area change now skips what it does not reach and builds on the
-night's outputs. Each job's floor is GitHub's: a runner and the checkout,
+night's outputs. The planner's warm-up is in-process parsing of the FAA
+files, whose on-disk products are already in the cached data/raw; what
+`e2e.sh` prints (images pulled, stack healthy, planner warm, the
+gateway's start) says where a shard's setup goes. Each job's floor is GitHub's: a runner and the checkout,
 10 to 20 s on Linux and 20 to 40 s on macOS, and an iOS simulator's boot,
 30 to 60 s, which now overlaps the build.
 

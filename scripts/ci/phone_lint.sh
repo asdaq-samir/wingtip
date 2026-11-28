@@ -64,10 +64,12 @@ swiftlint() {
 
 ios() {
   local list
-  # SwiftLint at .tool-versions' version, installed by mise.
-  "$here/scripts/build/tool.sh" --have swiftlint || { echo "phone_lint: SwiftLint will not run here"; return "$skip"; }
+  # What changed first: with no Swift, SwiftLint is not even installed
+  # (mise's install of it was 280 s of PR #596's iOS job).
   list=$(files '^apps/ios/.*\.swift$')
   [ -n "$list" ] || { echo "phone_lint: no Swift changed"; return 0; }
+  # SwiftLint at .tool-versions' version, installed by mise.
+  "$here/scripts/build/tool.sh" --have swiftlint || { echo "phone_lint: SwiftLint will not run here"; return "$skip"; }
   if $write; then
     # shellcheck disable=SC2086  # one path a word: the repo's paths have no spaces
     swiftlint lint --quiet --config "$cfg/swiftlint.yml" --write-baseline "$cfg/swiftlint-baseline.json" $list > /dev/null
@@ -80,6 +82,8 @@ ios() {
 
 android() {
   local v jar want
+  # What changed first: with no Kotlin, detekt is not even fetched.
+  [ -n "$(files '^apps/android/app/src/main/.*\.kt$')" ] || { echo "phone_lint: no Kotlin changed"; return 0; }
   v=$(version detekt)
   [ "$v" = "${DETEKT_SHA1%% *}" ] || { echo "phone_lint: DETEKT_SHA1 is for ${DETEKT_SHA1%% *}, .tool-versions says $v"; return 1; }
   if ! java -version > /dev/null 2>&1; then

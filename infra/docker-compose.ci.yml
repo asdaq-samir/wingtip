@@ -56,9 +56,12 @@ services:
         condition: service_started
     healthcheck:
       start_interval: 1s
-    # Where the image serves the page from (APP_STATIC_LOCATION).
+    # Where the image serves the page from (APP_STATIC_LOCATION); and the
+    # JVM's class-data archive in data/raw, which the e2e job's cache keeps,
+    # so a start reads the last run's rather than loading every class cold.
     volumes:
       - ./apps/web/dist:/app/static/app:ro
+      - ./data/raw/gateway-cds:/cds
   # The weather the planner reads (wingtip.weather_store): a recorded day
   # (apps/web/e2e/fixtures/weather, app.replay) of METARs, TAFs, winds
   # aloft, advisories, PIREPs, GLMP and TFRs, written at the start with its

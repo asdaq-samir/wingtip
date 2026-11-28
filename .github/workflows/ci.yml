@@ -100,16 +100,16 @@ jobs:
       - run: scripts/ci/web.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
 
-  # The specs the change reaches, worked out once, and a shard for each six
-  # of them (at most 16; the night 16); none reached, no shard starts.
+  # The specs the change reaches, worked out once, in shards by wall time
+  # (about a spec each, at most 16), and the page's key; none reached, no
+  # shard starts.
   e2e-plan:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.areas), 'e2e')
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
-      specs: ${{ steps.plan.outputs.specs }}
-      shards: ${{ steps.plan.outputs.shards }}
+      groups: ${{ steps.plan.outputs.groups }}
       page: ${{ steps.plan.outputs.page }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -119,21 +119,20 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: apps/web/node_modules, key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
       - id: plan
-        run: |
-          PLAN=1 scripts/ci/e2e.sh | tee -a "$GITHUB_OUTPUT"
-          echo "page=$(bash .github/e2e-keys.sh | awk '$1 == "page" { print $2 }')" >> "$GITHUB_OUTPUT"
+        run: PLAN=1 scripts/ci/e2e.sh | tee -a "$GITHUB_OUTPUT"
         env: { BASE: "${{ needs.changes.outputs.base }}" }
 
   e2e:
+    name: e2e (${{ matrix.shard.name }})
     needs: [changes, e2e-plan]
-    if: needs.e2e-plan.outputs.shards != '[]' && needs.e2e-plan.outputs.shards != ''
+    if: needs.e2e-plan.outputs.groups != '[]' && needs.e2e-plan.outputs.groups != ''
     runs-on: ubuntu-26.04
     timeout-minutes: 35
     permissions: { contents: read, packages: read }
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.e2e-plan.outputs.shards) }}
+        shard: ${{ fromJSON(needs.e2e-plan.outputs.groups) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
@@ -156,9 +155,9 @@ jobs:
       - run: scripts/ci/e2e.sh
         env:
           BASE: ${{ needs.changes.outputs.base }}
-          SPECS: ${{ needs.e2e-plan.outputs.specs }}
+          SPECS: ${{ matrix.shard.specs }}
+          PAGE: ${{ needs.e2e-plan.outputs.page }}
           REGISTRY: ghcr.io/${{ github.repository }}
-          SHARD: ${{ matrix.shard }}
           IOS_AUDIT: ${{ env.FULL == 'true' && '1' || '' }}
       - if: failure()
         run: docker compose -f docker-compose.yml -f infra/docker-compose.ci.yml logs --tail 200
@@ -223,11 +222,12 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false }
+        with: { persist-credentials: false, fetch-depth: 2 }
       - uses: ./.github/actions/hub-mirror
       - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
         with: { distribution: temurin, java-version-file: .tool-versions, cache: maven }
       - run: scripts/ci/gateway.sh
+        env: { BASE: "${{ needs.changes.outputs.base }}" }
 
   ios:
     needs: changes
@@ -249,16 +249,13 @@ jobs:
         with:
           path: apps/ios/Frameworks/WingtipEngine
           key: engine-ios-sim-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
-      # DerivedData and Xcode's compilation cache in it, gigabytes: saved by
-      # the night, read by a pull request.
+      # DerivedData, gigabytes: saved by the night, read by a pull request.
       - id: derived
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ env.DERIVED }}
-          key: ios-derived-v3-${{ matrix.device }}-${{ hashFiles('.tool-versions') }}-${{ hashFiles('apps/ios/project.yml') }}-${{ github.sha }}
-          restore-keys: |
-            ios-derived-v3-${{ matrix.device }}-${{ hashFiles('.tool-versions') }}-${{ hashFiles('apps/ios/project.yml') }}-
-            ios-derived-v3-${{ matrix.device }}-${{ hashFiles('.tool-versions') }}-
+          key: ios-derived-v3-${{ matrix.device }}-${{ hashFiles('.tool-versions') }}-${{ github.sha }}
+          restore-keys: ios-derived-v3-${{ matrix.device }}-${{ hashFiles('.tool-versions') }}-
       - run: command -v xcodegen > /dev/null || brew install xcodegen
       - run: scripts/ci/ios.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
@@ -293,8 +290,8 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: "apps/android/app/build\napps/android/.gradle"
-          key: android-build-v1-${{ hashFiles('.tool-versions', 'apps/android/**/*.kts', 'apps/android/gradle/**') }}-${{ github.sha }}
-          restore-keys: android-build-v1-${{ hashFiles('.tool-versions', 'apps/android/**/*.kts', 'apps/android/gradle/**') }}-
+          key: android-build-v1-${{ hashFiles('.tool-versions') }}-${{ github.sha }}
+          restore-keys: android-build-v1-${{ hashFiles('.tool-versions') }}-
       - run: scripts/ci/android.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
       # The night's instrumented tests, on an emulator.
@@ -330,6 +327,52 @@ jobs:
           for t in $(docker buildx bake -f .github/images.hcl --print 2> /dev/null | jq -r '.group.default.targets[]'); do
             docker buildx imagetools create -t "$REGISTRY/$t:latest" "$REGISTRY/$t:sha-$SHA"
           done
+
+  # Main's push: the caches keyed by exact hash that a pull request reads
+  # (a pull request's own caches are its own), built on a miss: the web's
+  # packages, the engine's wheel and its Android library.
+  caches:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    env: { WINGTIP_ENGINE_ABIS: x86_64 }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with: { node-version-file: .tool-versions }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: "apps/web/node_modules\n~/.cache/wingtip/swift-openapi-generator"
+          key: web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}
+      - run: "[ -d apps/web/node_modules ] || (cd apps/web && npm ci --no-audit --no-fund)"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: { python-version-file: .tool-versions }
+      - uses: ./.github/actions/engine-wheel
+      - id: android
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: apps/android/app/engine
+          key: engine-android-x86_64-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
+      - if: steps.android.outputs.cache-hit != 'true'
+        run: engine/bindings/ffi/build-android.sh
+
+  # Main's push: the engine's XCFramework for the simulator when its key
+  # missed (eight minutes of a pull request's iOS job otherwise).
+  caches-ios:
+    if: github.event_name == 'push'
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - id: xcf
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: apps/ios/Frameworks/WingtipEngine
+          key: engine-ios-sim-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
+      - if: steps.xcf.outputs.cache-hit != 'true'
+        run: WINGTIP_ENGINE_SLICES=simulator engine/bindings/ffi/build-xcframework.sh
 
   # Main's push and the night: each browser-suite image whose key
   # (.github/e2e-keys.sh) no commit has pushed, for the shards to pull.
