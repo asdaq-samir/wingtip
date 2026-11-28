@@ -88,7 +88,14 @@ warmed() {
     sleep 1
   done
   curl -sf http://localhost:8084/ | grep -q '"warm":true' || { echo "::error::the planner never reported itself warm" && compose logs --tail 80 planner && exit 1; }
-  echo "e2e: planner warm at $((SECONDS - start)) s"
+  # And the chart scorer: a route's first checkpoints read each hop's chart
+  # and load the model, cold over a minute (de4acaf37: checkpoints.spec's
+  # rows short at 30 s, its next test 1.7 min), so the specs' own route
+  # is scored here, once, before any test asks.
+  local t=$SECONDS
+  curl -sf --max-time 600 -o /dev/null 'http://localhost:8084/api/checkpoints?dep=C81&dest=KDLH' ||
+    echo "::warning::the first checkpoints (C81 to KDLH) were not scored"
+  echo "e2e: planner warm at $((SECONDS - start)) s, its scorer $((SECONDS - t)) s of it"
   compose logs planner 2> /dev/null | grep -E 'warm-up failed|Traceback' | sed 's/^/::warning::/' || true
 }
 if [ -n "${WARM_ONLY:-}" ]; then
