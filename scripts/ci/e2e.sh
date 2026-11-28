@@ -48,4 +48,4 @@ if [ -z "${DRY_RUN:-}" ]; then
 fi
 # shellcheck disable=SC2086  # the specs are a word list
 run docker run --rm --network host -e CI=1 -e IOS_AUDIT -v "$PWD/apps/web:/w" -w /w "$PW" \
-  npx playwright test $specs ${SHARD:+--shard="$SHARD"} --reporter=list,github
+  npx playwright test $specs ${SHARD:+--shard="$SHARD" --pass-with-no-tests} --reporter=list,github
