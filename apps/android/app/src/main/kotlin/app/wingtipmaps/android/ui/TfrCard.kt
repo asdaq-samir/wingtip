@@ -3,7 +3,6 @@ package app.wingtipmaps.android.ui
 import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material3.Badge
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -15,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -30,8 +28,9 @@ import app.wingtipmaps.android.api.Planner
 import app.wingtipmaps.android.api.generated.Tfr
 import app.wingtipmaps.android.api.tfrs
 import app.wingtipmaps.android.design.LoadingRow
-import app.wingtipmaps.android.design.generated.WingtipColors
 import app.wingtipmaps.android.design.generated.WingtipSpace
+import app.wingtipmaps.android.ui.card.Status
+import app.wingtipmaps.android.ui.card.StatusBadge
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -107,11 +106,7 @@ private fun TfrLines(tfr: Tfr) {
     val read = TfrWords.read(tfr)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(WingtipSpace.Sm)) {
         Text(TfrWords.kind(tfr), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Badge(
-            containerColor = if (active) WingtipColors.Badge.StatusActive else WingtipColors.Badge.StatusLater,
-            contentColor = Color.White,
-            modifier = Modifier.testTag(if (active) "status-active" else "status-later"),
-        ) { Text(stringResource(if (active) R.string.notam_active else R.string.later)) }
+        StatusBadge(if (active) Status.Active else Status.Later)
     }
     read?.where?.let { Text(it) }
     TfrWords.times(tfr, java.time.Instant.ofEpochMilli(now))?.let { Text(it, Modifier.testTag("tfr-times")) }

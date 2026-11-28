@@ -50,6 +50,7 @@ import app.wingtipmaps.android.ui.FlownAirplaneRows
 import app.wingtipmaps.android.ui.PhotoCarousel
 import app.wingtipmaps.android.ui.SheetPage
 import app.wingtipmaps.android.ui.WingtipIcons
+import app.wingtipmaps.android.ui.card.BadgedLine
 import app.wingtipmaps.android.ui.sheet.CardExit
 import app.wingtipmaps.android.ui.sheet.CardPage
 
@@ -172,9 +173,10 @@ fun AirplaneCard(at: ProfileOpen.At, plan: Plan, exit: CardExit, onFlown: () -> 
             if (tail != null) {
                 // The one status line under the tabs: in the air, else where
                 // it last landed, else not heard (statusLine).
+                // Led by its In the air badge where it is flying (StatusLine, rules.md 9).
                 val status = statusLine(looked.inAir, looked.flights)
-                Text(
-                    status.words(), style = MaterialTheme.typography.bodyMedium,
+                BadgedLine(
+                    status.badge, if (status.badge != null) status.rest() else status.words(),
                     color = if (status.problem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = WingtipSpace.Lg, vertical = WingtipSpace.Xs),
                 )
