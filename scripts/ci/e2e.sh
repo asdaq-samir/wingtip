@@ -13,6 +13,8 @@ PW=${PLAYWRIGHT_IMAGE:?the image ci.yml names}
 compose() { docker compose -f docker-compose.yml -f infra/docker-compose.ci.yml "$@"; }
 
 specs=
+# The selection runs depcruise, so the web's packages come first (a cache miss installs).
+if [ -z "${DRY_RUN:-}" ] && [ ! -d apps/web/node_modules ]; then (cd apps/web && npm ci --no-audit --no-fund); fi
 if [ -n "$BASE" ]; then
   if command -v node > /dev/null; then
     specs=$(changed | (cd apps/web && node scripts/reached-specs.mjs))
@@ -29,8 +31,8 @@ if [ -z "${DRY_RUN:-}" ]; then
   cp apps/web/e2e/fixtures/overlay-tiles/* data/raw/packs/tiles/
   chmod -R a+rwX data
 fi
-run docker buildx bake -f .github/ci-images.hcl ci --load
 [ -d apps/web/node_modules ] || run_in apps/web npm ci --no-audit --no-fund
+run docker buildx bake -f .github/ci-images.hcl ci --load
 run_in apps/web npx vite build
 run compose up -d --no-build --wait db mailpit gateway planner weather
 if [ -z "${DRY_RUN:-}" ]; then
