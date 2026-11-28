@@ -41,8 +41,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -55,12 +53,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * either account.
  */
 @SpringBootTest
-@Testcontainers
 class LessonFlowTest {
 
-    @Container
     @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
+    static PostgreSQLContainer postgres = SharedPostgres.database();
 
     @Autowired
     private PilotRepository pilots;

@@ -80,6 +80,33 @@ if [ "$leg" = jobs ] && [ "$mode" = ci ]; then
     || echo "::warning title=No tippecanoe::the overlay tiles' archive tests are skipped"
 fi
 verbosity=-q
+speed=()
+selecting=
 [ "$mode" = ci ] && verbosity=-v
+# Not the X-Plane driver's, which has pytest alone.
+if [ "$mode" = ci ] && [ -n "$req" ]; then
+  # Every core, a file's tests together (its module fixtures and files stay
+  # in one process). The tests already run in a random order, so none leans
+  # on another's.
+  speed=(-n auto --dist loadfile)
+  # pytest-testmon (the data restored from main's run, ci.yml): a pull
+  # request runs the tests whose code it touched; main, the night and any
+  # change that is not Python alone (a fixture, a requirement, which testmon
+  # cannot see) run every test, and main records the data. $TESTMON_BASE is
+  # the pull request's base commit.
+  export TESTMON_DATAFILE="$PWD/../../.testmon/$leg"
+  mkdir -p "$(dirname "$TESTMON_DATAFILE")"
+  if [ -n "${TESTMON_BASE:-}" ] && [ -f "$TESTMON_DATAFILE" ] \
+    && ! git diff --name-only "$TESTMON_BASE" HEAD | grep -qvE '\.(py|md)$|^docs/|^\.github/'; then
+    speed+=(--testmon)
+    selecting=1
+  elif [ -n "${TESTMON_RECORD:-}" ]; then
+    speed+=(--testmon-noselect)
+  fi
+fi
 # shellcheck disable=SC2086
-pytest $tests "$verbosity"
+pytest $tests "$verbosity" ${speed[@]+"${speed[@]}"} || {
+  # testmon selecting no test is pytest's exit 5, a pass here.
+  rc=$?
+  [ "$rc" = 5 ] && [ -n "$selecting" ]
+}

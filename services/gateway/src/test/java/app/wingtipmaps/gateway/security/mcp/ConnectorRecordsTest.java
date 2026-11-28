@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import app.wingtipmaps.gateway.SharedPostgres;
 import app.wingtipmaps.gateway.domain.Aircraft;
 import app.wingtipmaps.gateway.domain.Pilot;
 import app.wingtipmaps.gateway.repository.AircraftRepository;
@@ -45,8 +46,6 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -56,7 +55,6 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 @SpringBootTest(properties = {"app.mcp.enabled=true", "app.mcp.internal-token=" + ConnectorRecordsTest.TOKEN})
 @AutoConfigureMockMvc
-@Testcontainers
 class ConnectorRecordsTest {
 
     static final String TOKEN = "planner-and-gateway-share-this-long-key";
@@ -64,9 +62,8 @@ class ConnectorRecordsTest {
     /** app.internal.port's default. */
     static final int INTERNAL_PORT = 8081;
 
-    @Container
     @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
+    static PostgreSQLContainer postgres = SharedPostgres.database();
 
     /** The planner: its MCP server, and the inspections an airplane's card asks it for. */
     private static HttpServer planner;

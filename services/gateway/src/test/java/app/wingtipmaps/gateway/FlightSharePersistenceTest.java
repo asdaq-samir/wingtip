@@ -18,8 +18,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -29,12 +27,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * for good (a share made again is a new link).
  */
 @SpringBootTest
-@Testcontainers
 class FlightSharePersistenceTest {
 
-    @Container
     @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
+    static PostgreSQLContainer postgres = SharedPostgres.database();
 
     @Autowired
     private PilotRepository pilots;

@@ -1,25 +1,18 @@
 name: Update branches
 
-# Each push to main brings the open claude/ pull requests up to date with
-# it (GitHub's "update branch", a merge, never a rebase), so their CI runs
-# against what they merge into (the owner, 2026-11-06). Gently: one write at
-# a time, ten seconds apart, at most ten a run, and none to a pull request
-# pushed in the last five minutes. One that conflicts gets the label
-# needs-merge, and every open pull request that conflicts with its base
-# carries one comment saying so until it merges cleanly
-# (scripts/ci/pr_conflicts.py; the owner, 2026-11-15): GitHub runs no CI on
-# it, so no red check shows (#579 sat a day). Pushed with MERGE_TOKEN, the
-# owner's, as a GITHUB_TOKEN push starts no workflow; without it, CI is
-# started on the branch by hand (workflow_dispatch).
+# Each push to main brings the open claude/ pull requests up to date (a
+# merge, never a rebase), so their CI runs against what they merge into.
+# Gently: one write at a time, ten seconds apart, at most ten a run, none to
+# a pull request pushed in the last five minutes. One that conflicts gets the
+# label needs-merge and one comment (scripts/ci/pr_conflicts.py), as GitHub
+# runs no CI on it. Pushed with MERGE_TOKEN, as a GITHUB_TOKEN push starts no
+# workflow; without it, CI is started by hand (workflow_dispatch).
 
 on:
   push:
     branches: [main]
-  # The conflict comments alone. Main's push finds the conflicts main
-  # makes; these find the rest within six hours: a pull request opened in
-  # conflict or made so by its own push, one to another base, one GitHub
-  # had not worked out, and the comment to take off a resolved one. Clear
-  # of the night's runs, 09:17 to 09:47 UTC.
+  # The conflict comments alone: main's push finds the conflicts main makes,
+  # these the rest within six hours. Clear of the night's runs, 09:17 to 09:47 UTC.
   schedule:
     - cron: "43 1,7,13,19 * * *"
   workflow_dispatch:

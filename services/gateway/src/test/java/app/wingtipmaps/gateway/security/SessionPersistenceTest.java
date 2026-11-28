@@ -2,6 +2,7 @@ package app.wingtipmaps.gateway.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import app.wingtipmaps.gateway.SharedPostgres;
 import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,8 +13,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -27,12 +26,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * signed-in security context -- into its bytea column.
  */
 @SpringBootTest
-@Testcontainers
 class SessionPersistenceTest {
 
-    @Container
     @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
+    static PostgreSQLContainer postgres = SharedPostgres.database();
 
     @Autowired
     private FindByIndexNameSessionRepository<? extends Session> sessions;

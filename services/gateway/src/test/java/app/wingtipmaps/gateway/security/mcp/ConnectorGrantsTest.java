@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import app.wingtipmaps.gateway.SharedPostgres;
 import app.wingtipmaps.gateway.security.mcp.ConnectorFlowSteps.Connected;
 import app.wingtipmaps.gateway.service.PilotService;
 import com.jayway.jsonpath.JsonPath;
@@ -28,8 +29,6 @@ import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -47,12 +46,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
             "app.mcp.internal-token=" + ConnectorRecordsTest.TOKEN
         })
 @AutoConfigureMockMvc
-@Testcontainers
 class ConnectorGrantsTest {
 
-    @Container
     @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
+    static PostgreSQLContainer postgres = SharedPostgres.database();
 
     private static final String FLIGHT = "{\"departureIdent\":\"C81\",\"destinationIdent\":\"KDLH\"}";
 

@@ -149,8 +149,8 @@ integration branch"):
   the browser suite over 16 shards) takes about 20 minutes on GitHub's
   runners, free for a public repository (docs/CI.md, "Validating a
   wave"). Once it is green, the wave's pull request to `main` and its CI
-  (tier 1, about three minutes), whose "CI passed" waits for every
-  browser spec the wave reaches (decision 0048). A failure is
+  (about three minutes: "CI passed" waits only for the fast jobs; the
+  browser specs and phones run beside it, decision 0066). A failure is
   reproduced with the narrow command its job's summary names, fixed in
   one commit set, merged and pushed once to the same validate branch;
   the pull request merges by itself once "CI passed" is green
@@ -176,6 +176,13 @@ integration branch"):
   stay on the strongest. Owner decisions are gathered onto one page with a
   recommendation each, not asked mid-wave. Briefs are short and point at
   files.
+- **Smarter validation (the owner, 2026-11-28, docs/CI.md):** a red run is
+  never cancelled (the phones finish); a fix reruns only what failed
+  (`scripts/dev/rerun-failed.sh <pr|sha>`, `--pin` for the failed specs
+  alone); a pull request opens only through `scripts/dev/pr.sh <branch>`
+  (its `claude/check-<topic>` green first; the guard refuses any other
+  creation); a spec a change touches runs `--repeat-each 5` at `--cpus 4`
+  on `scripts/dev/ci-stack.sh` before the push.
 - Never push to `main`. Never force-push. Merge to bring a branch up to
   date; never rebase a pushed one.
 - Claude's review is on demand (the "review" label), not a gate. The

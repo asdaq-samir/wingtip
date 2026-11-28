@@ -29,7 +29,8 @@ script can check, and the rest are for whoever writes a test or a job.
 2. **Every check in exactly one tier**: the pull request (tier 1, which
    main's push runs again, every test rather than the affected ones),
    after merge on main (tier 2), or the night (tier 3). "CI passed" waits
-   for every tier-1 job and no other; the browser suite and the image
+   for every fast tier-1 job and no other (decision 0066: the browser specs
+   and the phones run beside it, never gating); the browser suite and the image
    builds are tier 2 and stay there; no tier-1 job needs a later one. A
    browser journey (a spec file, or a top-level `describe` in one) has one
    `@smoke` test; every spec has a `@smoke` or `@flight-critical` test or
@@ -84,14 +85,10 @@ script can check, and the rest are for whoever writes a test or a job.
    Merge the wave's branches into `claude/integration` locally, then push
    its tip once; in the validation pass, push once per set of fixes, after all
    of the set's own checks have passed, and not again until its run ends.
-   A red run ends when its Linux jobs do (decision
-   [0044](decisions/0044-red-runs-end-early.md)): `halt` waits for every
-   tier-1 job but the phones' builds and cancels the run if one failed,
-   so each has said what it found and nothing runs on to a verdict
-   already known. And the pre-push hook holds a push against the branch
+   A red run is not cancelled (it was, by `halt`, until 2026-11-28: the phones' builds died twice): one run reports every failure. And the pre-push hook holds a push against the branch
    it builds on (main, or the wave's), so it refuses only what that push
    added and is not skipped. Its default is `scripts/dev/preflight.sh`
-   ("Pass first time", below). *Guard:* `test_tiers.py` (`halt`).
+   ("Pass first time", below).
 7. **Never raise a timeout to get green.** A job that runs long is made
    faster (a cache, a smaller set, a split) or moved to the night; its
    budget moves only with the reason in the commit.
@@ -254,6 +251,10 @@ ESLint refuses a `waitForTimeout` anywhere else, and a route glob whose
 predicate instead). The shared session (`auth.setup.ts`) signs in by
 API, with no page to wait on.
 
+## The result cache (decision 0067)
+
+A pull request's test-web, test-engine, test-gateway and Python legs are skipped ("Reused green result") when their input hash (`scripts/ci/reuse.py`) matches a green one: `mark-green` saves a tiny cache entry for each suite that passed. A fix push reruns only what it touched.
+
 ## The tiers
 
 The owner, 2026-11-10: "3-minute gate: browser smoke, images and iPhone
@@ -265,7 +266,7 @@ alone, and the slower proofs run on main's push once it has merged, where
 a failure is one issue, not a held merge. `scripts/ci/test_tiers.py` holds
 `ci.yml` to this shape.
 
-**Tier 1, the pull request's gate** (what "CI passed" waits for; main's
+**Tier 1, the pull request's gate** (what "CI passed" waits for, but for `android`, `ios` and the browser jobs, which run beside it: decision 0066; main's
 push runs it again, every test rather than the affected ones). Each job
 only where the change touched what it reads (`changes`; a skipped job
 counts as passing). Expected times are each job's own, from its start;
@@ -281,9 +282,9 @@ they are what the budgets allow, to be lowered once runs show them:
 | `test-python` | One leg per suite the change touches: `test-planner`, `test-wingtip`, `test-jobs`, `test-ingest`, `test-weather` (`scripts/ci/python_suite.sh`); and `test-flight`, the planner's flight-critical test alone, on every change but words that does not run the planner's suite | 1-3 min each |
 | `test-gateway` | The Java's layout and `mvn test`, when the gateway changed | 2-3 min |
 | `api-compat`, `dependency-review`, `infra` | An API document's breaking changes; a manifest's or lock's new advisories; the production files | under 1 min |
-| `android` | `native-android.yml`: the engine (cached), compiled, `testDebugUnitTest lintDebug` with Gradle's caches | 4-5 min |
-| `ios` | `native-ios.yml` with `unit_only`: XcodeGen, the build, the string catalog held to what the Swift says, then the unit tests (`WingtipTests`) on the newest iPhone simulator (`scripts/ci/ios_test.sh`), DerivedData restored from main | 4-6 min |
-| `specs`, `e2e-page`, `e2e-page-push`, `e2e-images`, `e2e` | On a change to the web app or an API document: the browser specs it reaches (rule 18), against the stack built from the commit, on the phone project, three a shard, dealt to the shards by their time | 6-15 min |
+| `android` (beside the gate) | `native-android.yml`: the engine (cached), compiled, `testDebugUnitTest lintDebug` with Gradle's caches | 4-5 min |
+| `ios` (beside the gate) | `native-ios.yml` with `unit_only`: XcodeGen, the build, the string catalog held to what the Swift says, then the unit tests (`WingtipTests`) on the newest iPhone simulator (`scripts/ci/ios_test.sh`), DerivedData restored from main | 4-6 min |
+| `specs`, `e2e-page`, `e2e-page-push`, `e2e-images`, `e2e` (beside the gate; two specs a shard, sixteen shards at most) | On a change to the web app or an API document: the browser specs it reaches (rule 18), against the stack built from the commit, on the phone project, three a shard, dealt to the shards by their time | 6-15 min |
 
 A pull request that leaves the web app alone is about 3 minutes in all: `changes`, then the wheel from
 its cache, then `guards` beside the tests. One that changes the engine
@@ -466,8 +467,9 @@ workflows).
 main's ruleset requires one check, **CI passed** (the `passed` job in
 `ci.yml`), and `auto-merge-agents.yml` merges a pull request on it. It
 fails if any job it waits on failed or was cancelled; a skipped one
-counts as passing. It waits on every tier-1 job above, the browser specs
-a web change reaches among them (decision 0048), and nothing after merge:
+counts as passing. It waits on the fast tier-1 jobs above, not the browser specs or the
+phones' builds (decision 0066, superseding 0048 here: they run beside it,
+and one red after merge is the "Main CI failed (after merge)" issue), and nothing after merge:
 the smoke set and the image builds report on main's push, and a failure
 there is fixed forward (the owner, 2026-11-07, then 2026-11-10).
 
@@ -675,7 +677,6 @@ change needs; a job it skips counts as passing.
 | `standards` | Lighthouse and the speed lab against their thresholds, at night |
 | `flake-hunt-python`, `flake-hunt-web`, `flake-report` | The nightly flake hunt (below) |
 | `passed` | "CI passed", the one check a merge waits on |
-| `halt` | "Stop on red": on a pull request, once every tier-1 job but the phones' builds has ended and one of them failed, the run is cancelled, so "CI passed" fails at once (decision 0044) |
 | `sources` | At night: the live sources the stack reads still answer (`scripts/ci/sources_answer.py`) |
 | `backup-restore` | At night: a dump made by `scripts/dev/backup-db.sh` restored whole into an empty Postgres, its rows and grants counted (`scripts/ci/backup_restore.sh`) |
 | `budget` | Last, never failing, and on a cancelled run too (`if: always()`): on a red run, each failed job's first error and the narrow command for it on the Mac (`scripts/ci/failure_summary.py`, rule 12); then this run's minutes against the budget, its cache misses and the cache store's size (a warning past 9 of GitHub's 10 GB), in the run's summary (`scripts/ci/ci_budget.py`) |
@@ -989,3 +990,15 @@ To fix one: take the seed from the run that failed, repeat the order, and
 look at what the test before it left behind (a module global, a mock, fake
 timers, a component still mounted, a file). Fix the test, not the code,
 unless the code is wrong.
+
+## Smarter validation
+
+(The owner, 2026-11-28: "enforce smarter CI validation".) A red run is never
+cancelled, so the phones finish and one run names every failure. A fix reruns
+only what failed: `scripts/dev/rerun-failed.sh <pr|sha>` asks GitHub for
+`rerun-failed-jobs` and prints the failed spec ids; `--pin` sets the repo
+variable `E2E_SPECS`, which `browser_specs.py` runs alone on the next check or
+pull request run (`--unpin` clears it). A pull request opens only through
+`scripts/dev/pr.sh <branch>`: a small change (30 browser specs or fewer, no phone) opens at once; a big one is first pushed to `claude/check-<topic>` and opens only when green (on red it prints the failures, pins `E2E_SPECS` to them and reruns the failed jobs, so the fix push runs just those, one spec a shard, failures first; green unpins); `.claude/hooks/guard.py` refuses `gh pr create` or a `curl` to
+`/pulls` unless `scripts/dev/check-green.sh` passes. A spec a change touches
+first runs `--repeat-each 5` at `--cpus 4` on `scripts/dev/ci-stack.sh`.

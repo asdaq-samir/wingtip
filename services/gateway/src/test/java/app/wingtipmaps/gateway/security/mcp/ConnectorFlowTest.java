@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import app.wingtipmaps.gateway.SharedPostgres;
 import app.wingtipmaps.gateway.domain.Pilot;
 import app.wingtipmaps.gateway.security.SignInLanding;
 import app.wingtipmaps.gateway.service.PilotService;
@@ -35,8 +36,6 @@ import org.springframework.session.Session;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.web.util.UriComponentsBuilder;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -53,12 +52,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
             "app.mcp.internal-token=0123456789abcdef0123456789abcdef"
         })
 @AutoConfigureMockMvc
-@Testcontainers
 class ConnectorFlowTest {
 
-    @Container
     @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
+    static PostgreSQLContainer postgres = SharedPostgres.database();
 
     static final String CLAUDE = ConnectorFlowSteps.CLAUDE;
     static final String RESOURCE = ConnectorFlowSteps.RESOURCE;

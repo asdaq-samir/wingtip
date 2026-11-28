@@ -13,7 +13,11 @@ description: >
   it run on the same runner as engine-wheel.
 inputs:
   mode:
-    description: build (the engine-wheel job) or install (its consumers)
+    description: >
+      build (the engine-wheel job), install (its consumers, from that job's
+      artifact) or fetch (a consumer that does not wait for the job: the
+      wheel from the cache, or on a miss the artifact once the job has
+      uploaded it, for ten minutes at most)
     required: true
 runs:
   using: composite
@@ -22,7 +26,7 @@ runs:
     # its key, and the Mac mini's runners each have their own temp. Not a
     # dot-folder: upload-artifact leaves hidden paths out by default, and a
     # `.engine-wheel` folder uploaded nothing (run 42929115521).
-    - if: inputs.mode == 'build'
+    - if: inputs.mode == 'build' || inputs.mode == 'fetch'
       id: cache
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
       with:
@@ -84,4 +88,23 @@ runs:
       shell: bash
       run: |
         command -v uv > /dev/null || pip install -q uv
+        uv pip install --system "$RUNNER_TEMP"/engine-wheel/*.whl
+    - if: inputs.mode == 'fetch' && steps.cache.outputs.cache-hit == 'true'
+      name: The engine's wheel, from the cache
+      shell: bash
+      run: |
+        command -v uv > /dev/null || pip install -q uv
+        uv pip install --system wheel-out/*.whl
+    # A miss: the engine changed, and the engine-wheel job is building it.
+    - if: inputs.mode == 'fetch' && steps.cache.outputs.cache-hit != 'true'
+      name: The engine's wheel, from the engine-wheel job
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        command -v uv > /dev/null || pip install -q uv
+        for _ in $(seq 60); do
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n engine-wheel -D "$RUNNER_TEMP/engine-wheel" 2> /dev/null && break
+          sleep 10
+        done
         uv pip install --system "$RUNNER_TEMP"/engine-wheel/*.whl

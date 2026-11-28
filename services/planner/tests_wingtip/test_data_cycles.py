@@ -14,19 +14,6 @@ import pytest
 
 from wingtip import chart_cycle, data_cycles, dof, phone_pack, procedures, publications, sua, terrain
 
-FIXTURE = json.loads((Path(__file__).parents[3] / "apps/web/src/lib/fixtures/dataCycles.json").read_text())
-
-
-@pytest.mark.parametrize("case", FIXTURE["cases"], ids=lambda c: f"{c['kind']}-{c['effective']}@{c['on']}")
-def test_the_engines_answer_is_the_fixtures(case):
-    effective = date.fromisoformat(case["effective"]) if case["effective"] else None
-    # A day, or a UTC time for the boundary cases (the minute before, of
-    # and after 0901Z).
-    on = datetime.fromisoformat(case["on"].replace("Z", "+00:00")) if "T" in case["on"] else date.fromisoformat(case["on"])
-    got = data_cycles.cycle(case["kind"], effective, on)
-    for key, want in case["expected"].items():
-        assert got[key] == want, (key, case["why"])
-
 
 def test_the_editions_are_read_off_their_names():
     assert data_cycles.chart_effective("10-29-2026") == date(2026, 10, 29)

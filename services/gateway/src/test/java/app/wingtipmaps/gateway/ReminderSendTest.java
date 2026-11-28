@@ -30,8 +30,6 @@ import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -40,12 +38,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * is sent when the mail goes; and only the pilots who asked are reminded.
  */
 @SpringBootTest(properties = "app.reminders.cron=-")
-@Testcontainers
 class ReminderSendTest {
 
-    @Container
     @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
+    static PostgreSQLContainer postgres = SharedPostgres.database();
 
     @Autowired
     private ReminderService reminders;
