@@ -1549,7 +1549,7 @@ fun Engine.navaidHours(hours: String? = null): Result<String?> =
     rule("navaid_hours", EngineContract.NavaidHoursInput(hours = hours))
 
 /**
- * The navaid kinds by NASR's NAV_BASE NAV_TYPE, one copy for every reader: `vor`, the navaids the sectional draws as a VOR (the VOR's hexagon, the VOR/DME's in its box and the VORTAC's; FAA Aeronautical Chart User's Guide, VFR Terms and Symbols, Radio Aids to Navigation), and `navaid`, every kind a route may fly over, in the order one is kept over another of the same ident (not the VOR test facilities, VOT, the fan markers or a marine beacon, which no route flies to).
+ * The navaid kinds by NASR's NAV_BASE NAV_TYPE, one copy for every reader: `vor`, the navaids the sectional draws as a VOR (the VOR's hexagon, the VOR/DME's in its box and the VORTAC's; FAA Aeronautical Chart User's Guide, VFR Terms and Symbols, Radio Aids to Navigation), `navaid`, every kind a route may fly over, in the order one is kept over another of the same ident (not the VOR test facilities, VOT, the fan markers or a marine beacon, which no route flies to), and `radial`, those whose courses are radials, turned to true by the station's own variation (AIM 1-1-3; the TACAN, AIM 1-1-5).
  */
 fun Engine.navaidKinds(): Result<EngineContract.NavaidKindsAnswer> =
     rule("navaid_kinds", EngineContract.NavaidKindsInput())

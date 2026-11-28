@@ -8629,6 +8629,8 @@ nonisolated enum EngineContract {
         var vor: [String]
         /// Every kind a route flies over, the likelier to fly to first.
         var navaid: [String]
+        /// The VORs and the TACANs, whose courses are radials.
+        var radial: [String]
     }
 
     nonisolated struct NavaidKindsInput: Codable, Equatable, Sendable {

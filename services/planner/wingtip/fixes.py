@@ -19,7 +19,7 @@ import time
 from . import faa_data, geo, geo_boxes, magnetic
 from .engine import ask as engine
 from .config import DATA_DIR
-from .fix_rows import _read, _read_navaids
+from .fix_rows import RADIAL_KINDS, _read, _read_navaids
 
 FAA_CACHE_DIR = DATA_DIR / "raw" / "faa_nasr"
 
@@ -183,11 +183,6 @@ def preload() -> None:
     """Read the table now, at a service's start, rather than on the
     first route through a fix."""
     _fixes()
-
-
-#: The navaids whose bearings are radials, set to the station's own
-#: variation: the VORs and the military's TACANs.
-RADIAL_KINDS = ("VORTAC", "VOR/DME", "VOR", "TACAN")
 
 
 def parse_frd(ident: str) -> tuple[str, int, float] | None:
