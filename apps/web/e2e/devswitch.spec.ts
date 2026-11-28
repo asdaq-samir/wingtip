@@ -90,7 +90,7 @@ test("a signed-in developer does", async ({ page }) => {
   await expect(devSwitch(page)).toBeVisible({ timeout: 15000 });
 });
 
-test("the header holds together without it", async ({ page }) => {
+test("the header holds together without it", { tag: "@layout" }, async ({ page }) => {
   // The switch led the header once, and now lives in the settings.
   // For a pilot, the route form and the buttons must still be where
   // they belong, and the page no wider than the screen.

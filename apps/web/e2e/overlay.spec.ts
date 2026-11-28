@@ -56,55 +56,62 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
-test("the USGS's imagery over the chart, credited, at the strength picked; no Google where there is no key", async ({ page }) => {
-  await servers(page, null);
-  await page.goto("/app/plan");
-  await settle(page);
-  await openMapSettings(page);
-  // The Map card opens half way, as every card does (e7bb15ec8): pulled all the way up, its rows in reach.
-  await grabberTo(page, "full");
-  const overlay = page.getByTestId("overlay-select");
-  await expect(page.getByTestId("map-settings").getByRole("heading", { name: "Base Map" })).toBeVisible();
-  await expect(overlay.getByRole("button")).toHaveText(["None", "USGS"]);
-  await overlay.getByRole("button", { name: "USGS" }).click();
-  // The map's own layer, not the choice's picture of it.
-  const imagery = () => page.getByTestId("gl-map").getAttribute("data-imagery");
-  await expect.poll(imagery, { timeout: slow(15000) }).toMatch(/^usgs /);
-  // Its source in Status and About, not in small print on the map (the owner, 2026-11-11).
-  await expect(page.locator(".maplibregl-ctrl-attrib")).toHaveCount(0);
-  // Half to begin with, then full; over the base chart and the terminal
-  // sheet, on purpose (its slot, BaseGl).
-  await expect.poll(imagery).toBe("usgs 0.6");
-  // Its strength under the pictures while one is picked (the owner, 2026-11-13).
-  await page.getByTestId("overlay-strength").getByRole("button", { name: "Full" }).click();
-  await expect.poll(imagery).toBe("usgs 1");
-  // Off: gone, its credit too, and no strength to set.
-  await overlay.getByRole("button", { name: "None" }).click();
-  await expect.poll(imagery).toBeNull();
-  await expect(page.getByTestId("overlay-strength")).toHaveCount(0);
-});
+test(
+  "the USGS's imagery over the chart, credited, at the strength picked; no Google where there is no key",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await servers(page, null);
+    await page.goto("/app/plan");
+    await settle(page);
+    await openMapSettings(page);
+    // The Map card opens half way, as every card does (e7bb15ec8): pulled all the way up, its rows in reach.
+    await grabberTo(page, "full");
+    const overlay = page.getByTestId("overlay-select");
+    await expect(page.getByTestId("map-settings").getByRole("heading", { name: "Base Map" })).toBeVisible();
+    await expect(overlay.getByRole("button")).toHaveText(["None", "USGS"]);
+    await overlay.getByRole("button", { name: "USGS" }).click();
+    // The map's own layer, not the choice's picture of it.
+    const imagery = () => page.getByTestId("gl-map").getAttribute("data-imagery");
+    await expect.poll(imagery, { timeout: slow(15000) }).toMatch(/^usgs /);
+    // Its source in Status and About, not in small print on the map (the owner, 2026-11-11).
+    await expect(page.locator(".maplibregl-ctrl-attrib")).toHaveCount(0);
+    // Half to begin with, then full; over the base chart and the terminal
+    // sheet, on purpose (its slot, BaseGl).
+    await expect.poll(imagery).toBe("usgs 0.6");
+    // Its strength under the pictures while one is picked (the owner, 2026-11-13).
+    await page.getByTestId("overlay-strength").getByRole("button", { name: "Full" }).click();
+    await expect.poll(imagery).toBe("usgs 1");
+    // Off: gone, its credit too, and no strength to set.
+    await overlay.getByRole("button", { name: "None" }).click();
+    await expect.poll(imagery).toBeNull();
+    await expect(page.getByTestId("overlay-strength")).toHaveCount(0);
+  },
+);
 
-test("Google's map or its satellite over the chart where the deployment has a key, with Google Maps and its data's copyright", async ({
-  page,
-}) => {
-  const asked = await servers(page, "AIza-test");
-  await page.goto("/app/plan");
-  await settle(page);
-  await openMapSettings(page);
-  await grabberTo(page, "full");
-  await expect(page.getByTestId("overlay-select").getByRole("button")).toHaveText(["None", "USGS", "Google Map", "Google Satellite"]);
-  await page.getByTestId("overlay-select").getByRole("button", { name: "Google Map" }).click();
-  await expect.poll(() => asked.some((u) => u.includes("/v1/createSession?key=AIza-test")), { timeout: slow(15000) }).toBe(true);
-  await expect.poll(() => asked.some((u) => /\/v1\/2dtiles\/\d+\/\d+\/\d+\?session=test-session&key=AIza-test/.test(u))).toBe(true);
-  // Google's own logo (its Map Tiles API policies), then the copyright.
-  const credit = page.locator(".maplibregl-ctrl-attrib", { hasText: "Map data ©2026 Google" });
-  await expect(credit.getByRole("img", { name: "Google Maps" }).filter({ visible: true })).toHaveCount(1);
-  // Its satellite, its own picture beside it (the owner, 2026-11-13): a session of its own, with Google's roads over it.
-  await page.getByTestId("overlay-select").getByRole("button", { name: "Google Satellite" }).click();
-  await expect.poll(() => asked.filter((u) => u.includes("/v1/createSession")).length).toBe(2);
-});
+// unique: its own claim, that google's map or its satellite over the chart where the deployment has a key, with Google Maps and its data's copyright; the tests it shares an opening with check others.
+test(
+  "Google's map or its satellite over the chart where the deployment has a key, with Google Maps and its data's copyright",
+  { tag: "@layout" },
+  async ({ page }) => {
+    const asked = await servers(page, "AIza-test");
+    await page.goto("/app/plan");
+    await settle(page);
+    await openMapSettings(page);
+    await grabberTo(page, "full");
+    await expect(page.getByTestId("overlay-select").getByRole("button")).toHaveText(["None", "USGS", "Google Map", "Google Satellite"]);
+    await page.getByTestId("overlay-select").getByRole("button", { name: "Google Map" }).click();
+    await expect.poll(() => asked.some((u) => u.includes("/v1/createSession?key=AIza-test")), { timeout: slow(15000) }).toBe(true);
+    await expect.poll(() => asked.some((u) => /\/v1\/2dtiles\/\d+\/\d+\/\d+\?session=test-session&key=AIza-test/.test(u))).toBe(true);
+    // Google's own logo (its Map Tiles API policies), then the copyright.
+    const credit = page.locator(".maplibregl-ctrl-attrib", { hasText: "Map data ©2026 Google" });
+    await expect(credit.getByRole("img", { name: "Google Maps" }).filter({ visible: true })).toHaveCount(1);
+    // Its satellite, its own picture beside it (the owner, 2026-11-13): a session of its own, with Google's roads over it.
+    await page.getByTestId("overlay-select").getByRole("button", { name: "Google Satellite" }).click();
+    await expect.poll(() => asked.filter((u) => u.includes("/v1/createSession")).length).toBe(2);
+  },
+);
 
-test("a saved Google overlay where there is no key is off, with no Strength row left", async ({ page }) => {
+test("a saved Google overlay where there is no key is off, with no Strength row left", { tag: "@layout" }, async ({ page }) => {
   await servers(page, null);
   await page.addInitScript(() => {
     const kept = localStorage.getItem("wingtip.preferences");
@@ -121,29 +128,33 @@ test("a saved Google overlay where there is no key is off, with no Strength row 
   await expect(page.getByTestId("overlay-select").getByRole("button", { name: /^Google/ })).toHaveCount(0);
 });
 
-test("Google's session refused says so in the settings; a kept session of another key is not reused", async ({ page }) => {
-  const asked = await servers(page, "AIza-new");
-  await page.addInitScript(() => {
-    localStorage.setItem(
-      "wingtip.googleSession.map",
-      JSON.stringify({ session: "old-session", expiry: Math.round(Date.now() / 1000) + 14 * 86400, key: "AIza-old" }),
+test(
+  "Google's session refused says so in the settings; a kept session of another key is not reused",
+  { tag: "@layout" },
+  async ({ page }) => {
+    const asked = await servers(page, "AIza-new");
+    await page.addInitScript(() => {
+      localStorage.setItem(
+        "wingtip.googleSession.map",
+        JSON.stringify({ session: "old-session", expiry: Math.round(Date.now() / 1000) + 14 * 86400, key: "AIza-old" }),
+      );
+    });
+    await page.goto("/app/plan");
+    await settle(page);
+    await openMapSettings(page);
+    await grabberTo(page, "full");
+    await page.getByTestId("overlay-select").getByRole("button", { name: "Google Map" }).click();
+    await expect.poll(() => asked.some((u) => u.includes("/v1/createSession?key=AIza-new")), { timeout: slow(15000) }).toBe(true);
+    expect(asked.some((u) => u.includes("session=old-session"))).toBe(false);
+    // The key refused for the satellite: the settings say so, beside the choice.
+    await page.route(
+      (url) => url.hostname === "tile.googleapis.com",
+      (route) => route.fulfill({ status: 403, json: {} }),
     );
-  });
-  await page.goto("/app/plan");
-  await settle(page);
-  await openMapSettings(page);
-  await grabberTo(page, "full");
-  await page.getByTestId("overlay-select").getByRole("button", { name: "Google Map" }).click();
-  await expect.poll(() => asked.some((u) => u.includes("/v1/createSession?key=AIza-new")), { timeout: slow(15000) }).toBe(true);
-  expect(asked.some((u) => u.includes("session=old-session"))).toBe(false);
-  // The key refused for the satellite: the settings say so, beside the choice.
-  await page.route(
-    (url) => url.hostname === "tile.googleapis.com",
-    (route) => route.fulfill({ status: 403, json: {} }),
-  );
-  await page.getByTestId("overlay-select").getByRole("button", { name: "Google Satellite" }).click();
-  await expect(page.getByTestId("google-problem")).toBeVisible({ timeout: slow(30000) });
-});
+    await page.getByTestId("overlay-select").getByRole("button", { name: "Google Satellite" }).click();
+    await expect(page.getByTestId("google-problem")).toBeVisible({ timeout: slow(30000) });
+  },
+);
 
 test("on a phone the map's settings card has the app's close, the way out besides a tap on the map", async ({ page }) => {
   // The commonality audit's C-4: the sheet was put away only by a tap on

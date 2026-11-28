@@ -45,7 +45,7 @@ const WIND = { ident: "MSN", lat: 43.14, lon: -89.34, dir_true_deg: 265, speed_k
 
 test(
   "the map's button turns the weather on and off, and an area's card says how the route crosses it",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     await page.route(
       (url) => url.hostname === "mesonet.agron.iastate.edu",

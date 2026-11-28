@@ -10,7 +10,7 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
  * are pinned so the points have one answer; the flight is not filed for
  * real.
  */
-test("a quiet day is low, what the pilot ticks raises it, and Save files it with the flight", async ({ page }) => {
+test("a quiet day is low, what the pilot ticks raises it, and Save files it with the flight", { tag: "@layout" }, async ({ page }) => {
   await page.route("**/api/planner/briefing?*", async (route) => {
     const response = await route.fetch();
     const json = await response.json();

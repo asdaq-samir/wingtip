@@ -74,7 +74,7 @@ test("a planner that is down says so once, in one line, not once per call", asyn
   await expect(toasts(page).filter({ hasText: "unreachable" })).toHaveCount(0);
 });
 
-test("it offers a way out, the way out works, and the line goes with the problem", async ({ page }) => {
+test("it offers a way out, the way out works, and the line goes with the problem", { tag: "@layout" }, async ({ page }) => {
   // A failure with no action is just bad news. Try again refetches
   // everything currently in error, so one tap recovers the whole page
   // rather than a third of it; with no close, the line goes when what
@@ -239,36 +239,40 @@ test("a real field abroad is said to be outside the US charts, not planned", asy
   await expect(page.getByTestId("route-brief")).toBeDisabled();
 });
 
-test("the line sits beside the map's buttons, level with them, one line tall, and the location arrow takes its tap", async ({ page }) => {
-  // Problems that stayed were folded to lines over the map's buttons, and
-  // the location arrow under them was out of reach for as long as they
-  // lasted.
-  await plannerDown(page);
-  await page.goto(PLAN);
-  const line = banner(page).getByRole("status");
-  await expect(line).toBeVisible({ timeout: 20000 });
+test(
+  "the line sits beside the map's buttons, level with them, one line tall, and the location arrow takes its tap",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // Problems that stayed were folded to lines over the map's buttons, and
+    // the location arrow under them was out of reach for as long as they
+    // lasted.
+    await plannerDown(page);
+    await page.goto(PLAN);
+    const line = banner(page).getByRole("status");
+    await expect(line).toBeVisible({ timeout: 20000 });
 
-  const box = (await line.boundingBox())!;
-  const controls = (await page.locator("[data-map-controls]").boundingBox())!;
-  if (page.viewportSize()!.width < 660) {
-    // A phone: at the top, the buttons riding on the sheet below it
-    // (2026-10-26), clear of them.
-    expect(box.y + box.height <= controls.y || box.x + box.width <= controls.x).toBe(true);
-  } else {
-    expect(box.x + box.width).toBeLessThanOrEqual(controls.x);
-    const levelTop = Math.abs(box.y - controls.y) <= 1;
-    const levelBottom = Math.abs(box.y + box.height - (controls.y + controls.height)) <= 1;
-    expect(levelTop || levelBottom).toBe(true);
-  }
-  expect(box.height).toBeLessThanOrEqual(48);
+    const box = (await line.boundingBox())!;
+    const controls = (await page.locator("[data-map-controls]").boundingBox())!;
+    if (page.viewportSize()!.width < 660) {
+      // A phone: at the top, the buttons riding on the sheet below it
+      // (2026-10-26), clear of them.
+      expect(box.y + box.height <= controls.y || box.x + box.width <= controls.x).toBe(true);
+    } else {
+      expect(box.x + box.width).toBeLessThanOrEqual(controls.x);
+      const levelTop = Math.abs(box.y - controls.y) <= 1;
+      const levelBottom = Math.abs(box.y + box.height - (controls.y + controls.height)) <= 1;
+      expect(levelTop || levelBottom).toBe(true);
+    }
+    expect(box.height).toBeLessThanOrEqual(48);
 
-  const arrow = (await page.getByTestId("my-position-button").boundingBox())!;
-  const hit = await page.evaluate(
-    ([x, y]) => document.elementFromPoint(x, y)?.closest("[data-testid=my-position-button]") !== null,
-    [arrow.x + arrow.width / 2, arrow.y + arrow.height / 2],
-  );
-  expect(hit).toBe(true);
-});
+    const arrow = (await page.getByTestId("my-position-button").boundingBox())!;
+    const hit = await page.evaluate(
+      ([x, y]) => document.elementFromPoint(x, y)?.closest("[data-testid=my-position-button]") !== null,
+      [arrow.x + arrow.width / 2, arrow.y + arrow.height / 2],
+    );
+    expect(hit).toBe(true);
+  },
+);
 
 test("the panel all the way out goes over the line, and its grabber still lowers it", async ({ page }) => {
   // The line is the map's, under the panel: from the bottom of a phone the
@@ -298,7 +302,7 @@ test("the panel all the way out goes over the line, and its grabber still lowers
   await expect(sheet).toHaveAttribute("data-panel", "half");
 });
 
-test("the progress line spans the screen and is centred on it", async ({ page }) => {
+test("the progress line spans the screen and is centred on it", { tag: "@layout" }, async ({ page }) => {
   // On a phone the default 356px card left the screen empty either
   // side while the sentence inside it wrapped to three lines.
   await holdCourse(page);
@@ -331,7 +335,7 @@ test("the progress line spans the screen and is centred on it", async ({ page })
   }
 });
 
-test("a toast sits clear of the panel: at the top of a phone's screen, the bottom of a desktop's", async ({ page }) => {
+test("a toast sits clear of the panel: at the top of a phone's screen, the bottom of a desktop's", { tag: "@layout" }, async ({ page }) => {
   // On a phone the panel is a sheet up from the bottom of the screen,
   // and a toast anchored there covered it: it comes in from the top
   // there, as an iOS banner does. From md up the panel stands at the
@@ -354,7 +358,7 @@ test("a toast sits clear of the panel: at the top of a phone's screen, the botto
   }
 });
 
-test("the chart underneath stays draggable while a toast is showing", async ({ page }) => {
+test("the chart underneath stays draggable while a toast is showing", { tag: "@layout" }, async ({ page }) => {
   // Sonner gives its container and cards pointer-events, so the band
   // they occupy was swallowing wheel and drag events meant for the
   // map. A pilot moving the chart should not have to wait out a toast.

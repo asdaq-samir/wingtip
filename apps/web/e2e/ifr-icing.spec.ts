@@ -10,6 +10,7 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
+// unique: its own claim, that under IFR a leg in cloud at or above the freezing level is icing possible, in the Go / No-Go and the adverse conditions; the tests it shares an opening with check others.
 test("under IFR a leg in cloud at or above the freezing level is icing possible, in the Go / No-Go and the adverse conditions", async ({
   page,
 }) => {

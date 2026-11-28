@@ -9,7 +9,7 @@ import { openSettingsPage } from "./mapCard";
  * the map, a second puts them away. And the map's settings say how old
  * its weather layers' data is.
  */
-test("a SIGMET says its legs and times, and a tap shows the legs on the map", async ({ page }) => {
+test("a SIGMET says its legs and times, and a tap shows the legs on the map", { tag: "@layout" }, async ({ page }) => {
   const now = Date.now();
   const iso = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
   await page.route("**/api/planner/briefing?*", async (route) => {

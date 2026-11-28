@@ -53,7 +53,8 @@ for (const row of CARDS) {
       test.skip(page.viewportSize()!.width >= 660, "a phone's sheet; the desktop's side panel has no detents");
     });
 
-    test("scrolled to its end, its name and ✕ are still in sight and take a tap", async ({ page }) => {
+    // unique: its own claim, that scrolled to its end, its name and ✕ are still in sight and take a tap; the tests it shares an opening with check others.
+    test("scrolled to its end, its name and ✕ are still in sight and take a tap", { tag: "@layout" }, async ({ page }) => {
       test.skip(!!excused(row, "scroll"), excused(row, "scroll") ?? "");
       await open(page, row);
       await grabberTo(page, "full");
@@ -86,7 +87,8 @@ for (const row of CARDS) {
       }
     });
 
-    test("at half a drag up on its body raises the sheet before the body scrolls", async ({ page }) => {
+    // unique: its own claim, that at half a drag up on its body raises the sheet before the body scrolls; the tests it shares an opening with check others.
+    test("at half a drag up on its body raises the sheet before the body scrolls", { tag: "@layout" }, async ({ page }) => {
       test.skip(!!excused(row, "dragUp"), excused(row, "dragUp") ?? "");
       await open(page, row);
       await grabberTo(page, "half");
@@ -102,7 +104,8 @@ for (const row of CARDS) {
       expect(Math.max((await scrollOf(page, row.card)).top, 0)).toBe(Math.max(before.top, 0));
     });
 
-    test("all the way up, a drag down from its top lowers the sheet", async ({ page }) => {
+    // unique: its own claim, that all the way up, a drag down from its top lowers the sheet; the tests it shares an opening with check others.
+    test("all the way up, a drag down from its top lowers the sheet", { tag: "@layout" }, async ({ page }) => {
       test.skip(!!excused(row, "dragDown"), excused(row, "dragDown") ?? "");
       await open(page, row);
       await grabberTo(page, "full");
@@ -112,7 +115,8 @@ for (const row of CARDS) {
       await expect(panel(page)).not.toHaveAttribute("data-panel", "full");
     });
 
-    test("at twice the text size its last row is reached and takes a tap", async ({ page }) => {
+    // unique: its own claim, that at twice the text size its last row is reached and takes a tap; the tests it shares an opening with check others.
+    test("at twice the text size its last row is reached and takes a tap", { tag: "@layout" }, async ({ page }) => {
       test.skip(!!excused(row, "textSize"), excused(row, "textSize") ?? "");
       await page.addInitScript(() => {
         document.addEventListener("DOMContentLoaded", () => (document.documentElement.style.fontSize = "32px"));
@@ -131,7 +135,8 @@ for (const row of CARDS) {
       expect(hit, "the last control is the topmost thing at its middle").toBe(true);
     });
 
-    test("a sideways row slides sideways and leaves the sheet where it was", async ({ page }) => {
+    // unique: its own claim, that a sideways row slides sideways and leaves the sheet where it was; the tests it shares an opening with check others.
+    test("a sideways row slides sideways and leaves the sheet where it was", { tag: "@layout" }, async ({ page }) => {
       test.skip(!row.sideways, excused(row, "sideways") ?? "no sideways row");
       await open(page, row);
       await grabberTo(page, "full");
@@ -145,7 +150,7 @@ for (const row of CARDS) {
       await expect(panel(page)).toHaveAttribute("data-panel", "full");
     });
 
-    test("its place is kept going back to it; a new one of its kind starts at the top", async ({ page }) => {
+    test("its place is kept going back to it; a new one of its kind starts at the top", { tag: "@layout" }, async ({ page }) => {
       test.skip(!row.inside, excused(row, "position") ?? "nothing opens inside it");
       await open(page, row);
       await grabberTo(page, "full");

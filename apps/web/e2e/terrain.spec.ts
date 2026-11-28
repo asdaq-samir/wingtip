@@ -79,6 +79,7 @@ async function startTheRun(page: Page) {
   return sideDrawer(page).getByTestId("dry-run-pilot-view");
 }
 
+// unique: its own claim, that the dry run seen from the pilot's seat, its key a view and not clearance; the tests it shares an opening with check others.
 test("the dry run seen from the pilot's seat, its key a view and not clearance", async ({ page }) => {
   const pilot = await startTheRun(page);
   await expect(pilot).toHaveAttribute("aria-pressed", "false");

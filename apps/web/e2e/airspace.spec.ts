@@ -19,7 +19,7 @@ test.afterEach(async ({ page }) => {
 
 test(
   "C81's column: G at the surface, E from 700 ft above it, Chicago's Class B over both, in the Mode C veil",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     await page.goto("/app/plan?at=42.3172,-88.0905");
     const card = page.getByTestId("airspace-card");
@@ -34,7 +34,7 @@ test(
   },
 );
 
-test("a right-click on the chart asks what is there, and Close puts the card away", async ({ page }) => {
+test("a right-click on the chart asks what is there, and Close puts the card away", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
   // Once the right-click's listener is on the map (PickedGl): the page
@@ -105,24 +105,28 @@ test("a point held on the chart goes into the route as the pilot's own point off
   await expect(page).toHaveURL(/[?&]holds=VPBNG(%2F|\/)280(%2F|\/)20(%3A|:)\d{3}(%3A|:)R(%3A|:)1M(%3A|:)2T(&|$)/);
 });
 
-test("a point held opens its card at its size: the bands and the point's name come into the room held for them", async ({ page }) => {
-  await installFrameRecorder(page);
-  await page.goto("/app/plan");
-  await settle(page);
-  // Held once the map is at rest: held while it still flew to the pilot's
-  // place, the click met no card (PR #591's run, passed on its retry).
-  await mapStill(page);
-  const box = (await page.locator(".maplibregl-map").first().boundingBox())!;
-  // The lowest two bands' rows and the point's name from the first frame:
-  // "Fetching the airspace here…" gave way to the bands with the point's
-  // actions put in over them, a layout shift of 0.031 to 0.048 (the
-  // flicker audit's FL-11).
-  await expectDrawnOnce(
-    page,
-    async () => {
-      await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.25, { button: "right" });
-      await expect(page.getByTestId("airspace-card").getByTestId("airspace-band").first()).toBeVisible({ timeout: slow(30000) });
-    },
-    { card: "airspace-card", maxMoves: Number.POSITIVE_INFINITY, shiftBudget: 0.01 },
-  );
-});
+test(
+  "a point held opens its card at its size: the bands and the point's name come into the room held for them",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await installFrameRecorder(page);
+    await page.goto("/app/plan");
+    await settle(page);
+    // Held once the map is at rest: held while it still flew to the pilot's
+    // place, the click met no card (PR #591's run, passed on its retry).
+    await mapStill(page);
+    const box = (await page.locator(".maplibregl-map").first().boundingBox())!;
+    // The lowest two bands' rows and the point's name from the first frame:
+    // "Fetching the airspace here…" gave way to the bands with the point's
+    // actions put in over them, a layout shift of 0.031 to 0.048 (the
+    // flicker audit's FL-11).
+    await expectDrawnOnce(
+      page,
+      async () => {
+        await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.25, { button: "right" });
+        await expect(page.getByTestId("airspace-card").getByTestId("airspace-band").first()).toBeVisible({ timeout: slow(30000) });
+      },
+      { card: "airspace-card", maxMoves: Number.POSITIVE_INFINITY, shiftBudget: 0.01 },
+    );
+  },
+);

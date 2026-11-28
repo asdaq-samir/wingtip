@@ -38,7 +38,7 @@ async function casedLegs(page: Page): Promise<number> {
     );
 }
 
-test("a tap beside the course opens its Route Leg sheet, its figures the nav log's", async ({ page }) => {
+test("a tap beside the course opens its Route Leg sheet, its figures the nav log's", { tag: "@layout" }, async ({ page }) => {
   await noCheckpoints(page);
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);

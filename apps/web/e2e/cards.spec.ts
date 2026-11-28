@@ -146,7 +146,7 @@ for (const row of CARDS) {
       });
 
     if (row.fullHeight)
-      test("it is the one full-height card, its ✕ at the top right, the map not dimmed", async ({ page }) => {
+      test("it is the one full-height card, its ✕ at the top right, the map not dimmed", { tag: "@layout" }, async ({ page }) => {
         await open(page, row, row.entries[0]!);
         if (phone(page)) await expect(frontSheet(page)).toHaveAttribute("data-panel", "full");
         const close = (await page.getByTestId(row.close).filter({ visible: true }).first().boundingBox())!;

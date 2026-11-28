@@ -29,7 +29,7 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
 
 test(
   "plan page: the nav log's altitude opens the planner's own reasoning, and the briefing's Cruise Altitude section carries the same steps",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     // Three re-plans, each allowed 30 s below, inside the default 30 s for the whole test: 18 s on a quiet machine, and past the limit in a
     // full run, where the other workers are asking the planner too.
@@ -122,69 +122,73 @@ test(
   },
 );
 
-test("plan page: a departure time gives every checkpoint its time, and the nav log's line the arrival", async ({ page }) => {
-  await page.goto("/app/plan?dep=C81&dest=KDLH");
-  await settle(page);
-  await openPanel(page);
-  await openTab(page, "Nav Log");
-  const table = page.getByRole("table", { name: /Navigation log from/i });
-  const times = table.getByTestId("navlog-row-eta");
+test(
+  "plan page: a departure time gives every checkpoint its time, and the nav log's line the arrival",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.goto("/app/plan?dep=C81&dest=KDLH");
+    await settle(page);
+    await openPanel(page);
+    await openTab(page, "Nav Log");
+    const table = page.getByRole("table", { name: /Navigation log from/i });
+    const times = table.getByTestId("navlog-row-eta");
 
-  // The day after tomorrow at 15:00 in the browser's own zone: always
-  // more than 18 hours out, so the 24-hour winds product, and daytime
-  // in Chicago whether the browser keeps UTC (a test container) or
-  // Central time, so the day reserve.
-  const when = new Date();
-  when.setDate(when.getDate() + 2);
-  when.setHours(15, 0, 0, 0);
-  const pad = (n: number) => String(n).padStart(2, "0");
-  const isoDay = `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}`;
-  // The date picker: the day from React Aria's calendar in its popover (the next month's, when the day
-  // after tomorrow falls there), then the time in the box beside it. No native datetime-local control.
-  expect(await page.locator('input[type="datetime-local"]').count()).toBe(0);
-  await controlsInSight(page);
-  await openRoute(page);
-  await page.getByTestId("depart-date").click();
-  const calendar = page.locator('[data-slot="calendar"]');
-  await expect(calendar).toBeVisible();
-  const day = calendar.locator(`[data-day="${isoDay}"]:not([data-outside-month])`);
-  if ((await day.count()) === 0) await calendar.getByRole("button", { name: /^next/i }).click();
-  await day.click();
-  await expect(page).toHaveURL(/[?&]depart=/);
-  // The time under the calendar, and Done.
-  await fillTime(await departTime(page), "15:00");
-  await page.getByTestId("depart-done").click();
-  await expect(calendar).toHaveCount(0);
-  await expect(page.getByTestId("depart-date")).toContainText("15:00");
-  // The nav log, in its sheet: the departure row's time is the departure
-  // itself.
-  await openNavLog(page);
-  await expect(times.first()).toHaveText("15:00");
-  // The route's figures say where it lands, the time en route
-  // (the owner's "To, Dist, ETE"; its fuel is the timeline's gauges' and the nav log's).
-  await expect(page.getByTestId("navlog-to")).toHaveText("KDLH");
-  await expect(page.getByTestId("navlog-ete")).toHaveText(/^(\d+h( \d+m)?|\d+m)$/);
-  // Every later row has a time once its leg is in.
-  await expect.poll(async () => (await times.last().textContent())?.trim(), { timeout: slow(60000) }).toMatch(/^\d\d:\d\d$/);
-  await closeNavLog(page);
-  // The time en route tapped, the arrival in its place, and back.
-  await page.getByTestId("ete-eta-toggle").click();
-  await expect(page.getByTestId("navlog-eta")).toHaveText(/^\d\d:\d\d$/);
-  await page.getByTestId("ete-eta-toggle").click();
-  await expect(page.getByTestId("navlog-ete")).toHaveText(/^(\d+h( \d+m)?|\d+m)$/);
-  // And the fuel check, against the stock C172's 40 usable gallons, with
-  // the day reserve for a mid-afternoon flight: the figure's alone now,
-  // no line under the route (the owner's "Remove fuel required at the
-  // bottom of arrival"), and in full in the Brief.
-  await expect(page.getByTestId("fuel-check")).toHaveCount(0);
-  await openTab(page, "Preflight"); // the Brief pulled up first, as above
-  await openSection(page, "Fuel");
-  const detail = page.getByTestId("fuel-detail");
-  await expect(detail.locator("[data-slot=item]", { hasText: "Usable Fuel" })).toContainText("40 gal");
-  await expect(detail).toContainText("30 min day reserve");
-});
+    // The day after tomorrow at 15:00 in the browser's own zone: always
+    // more than 18 hours out, so the 24-hour winds product, and daytime
+    // in Chicago whether the browser keeps UTC (a test container) or
+    // Central time, so the day reserve.
+    const when = new Date();
+    when.setDate(when.getDate() + 2);
+    when.setHours(15, 0, 0, 0);
+    const pad = (n: number) => String(n).padStart(2, "0");
+    const isoDay = `${when.getFullYear()}-${pad(when.getMonth() + 1)}-${pad(when.getDate())}`;
+    // The date picker: the day from React Aria's calendar in its popover (the next month's, when the day
+    // after tomorrow falls there), then the time in the box beside it. No native datetime-local control.
+    expect(await page.locator('input[type="datetime-local"]').count()).toBe(0);
+    await controlsInSight(page);
+    await openRoute(page);
+    await page.getByTestId("depart-date").click();
+    const calendar = page.locator('[data-slot="calendar"]');
+    await expect(calendar).toBeVisible();
+    const day = calendar.locator(`[data-day="${isoDay}"]:not([data-outside-month])`);
+    if ((await day.count()) === 0) await calendar.getByRole("button", { name: /^next/i }).click();
+    await day.click();
+    await expect(page).toHaveURL(/[?&]depart=/);
+    // The time under the calendar, and Done.
+    await fillTime(await departTime(page), "15:00");
+    await page.getByTestId("depart-done").click();
+    await expect(calendar).toHaveCount(0);
+    await expect(page.getByTestId("depart-date")).toContainText("15:00");
+    // The nav log, in its sheet: the departure row's time is the departure
+    // itself.
+    await openNavLog(page);
+    await expect(times.first()).toHaveText("15:00");
+    // The route's figures say where it lands, the time en route
+    // (the owner's "To, Dist, ETE"; its fuel is the timeline's gauges' and the nav log's).
+    await expect(page.getByTestId("navlog-to")).toHaveText("KDLH");
+    await expect(page.getByTestId("navlog-ete")).toHaveText(/^(\d+h( \d+m)?|\d+m)$/);
+    // Every later row has a time once its leg is in.
+    await expect.poll(async () => (await times.last().textContent())?.trim(), { timeout: slow(60000) }).toMatch(/^\d\d:\d\d$/);
+    await closeNavLog(page);
+    // The time en route tapped, the arrival in its place, and back.
+    await page.getByTestId("ete-eta-toggle").click();
+    await expect(page.getByTestId("navlog-eta")).toHaveText(/^\d\d:\d\d$/);
+    await page.getByTestId("ete-eta-toggle").click();
+    await expect(page.getByTestId("navlog-ete")).toHaveText(/^(\d+h( \d+m)?|\d+m)$/);
+    // And the fuel check, against the stock C172's 40 usable gallons, with
+    // the day reserve for a mid-afternoon flight: the figure's alone now,
+    // no line under the route (the owner's "Remove fuel required at the
+    // bottom of arrival"), and in full in the Brief.
+    await expect(page.getByTestId("fuel-check")).toHaveCount(0);
+    await openTab(page, "Preflight"); // the Brief pulled up first, as above
+    await openSection(page, "Fuel");
+    const detail = page.getByTestId("fuel-detail");
+    await expect(detail.locator("[data-slot=item]", { hasText: "Usable Fuel" })).toContainText("40 gal");
+    await expect(detail).toContainText("30 min day reserve");
+  },
+);
 
-test("plan page: the nav log is computed for an airplane the pilot picks in its own header", async ({ page }) => {
+test("plan page: the nav log is computed for an airplane the pilot picks in its own header", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   // All the way up, which the address keeps (`view`), for the reload below.
@@ -228,101 +232,103 @@ test("plan page: the nav log is computed for an airplane the pilot picks in its 
   await expect(page.getByTestId("aircraft-input")).toHaveValue("181PA");
 });
 
-test("plan page: no legal altitude is the route's own problem: its chip says so at rest, and a mark beside the Nav Log opens to why and the two ways on", async ({
-  page,
-}) => {
-  // The planner's answer for Chicago to Las Vegas in a 172, without the
-  // minutes of terrain and winds it takes to reach it.
-  await page.route(
-    (url) => url.pathname.startsWith("/api/planner/navlog"),
-    (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: "application/x-ndjson",
-        body:
-          [
-            { type: "stage", detail: "Planning cruise altitudes…" },
-            {
-              type: "error",
-              retry: false,
-              detail: "No legal VFR cruising altitude 830-858 nm along the route",
-              brief: "Aircraft ceiling restricts mountainous flying",
-              reasons: [
-                "The terrain and obstacles there need 10,600 ft.",
-                "The first westbound VFR altitude above that is 12,500 ft.",
-                "The aircraft's service ceiling stops at 11,700 ft.",
-              ],
-              advice: "Route around the high ground, or set a cruise altitude of your own to plan it anyway.",
-            },
-          ]
-            .map((m) => JSON.stringify(m))
-            .join("\n") + "\n",
-      }),
-  );
-  await page.goto("/app/plan?dep=C81&dest=KDLH");
+test(
+  "plan page: no legal altitude is the route's own problem: its chip says so at rest, and a mark beside the Nav Log opens to why and the two ways on",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The planner's answer for Chicago to Las Vegas in a 172, without the
+    // minutes of terrain and winds it takes to reach it.
+    await page.route(
+      (url) => url.pathname.startsWith("/api/planner/navlog"),
+      (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: "application/x-ndjson",
+          body:
+            [
+              { type: "stage", detail: "Planning cruise altitudes…" },
+              {
+                type: "error",
+                retry: false,
+                detail: "No legal VFR cruising altitude 830-858 nm along the route",
+                brief: "Aircraft ceiling restricts mountainous flying",
+                reasons: [
+                  "The terrain and obstacles there need 10,600 ft.",
+                  "The first westbound VFR altitude above that is 12,500 ft.",
+                  "The aircraft's service ceiling stops at 11,700 ft.",
+                ],
+                advice: "Route around the high ground, or set a cruise altitude of your own to plan it anyway.",
+              },
+            ]
+              .map((m) => JSON.stringify(m))
+              .join("\n") + "\n",
+        }),
+    );
+    await page.goto("/app/plan?dep=C81&dest=KDLH");
 
-  // The route says so in its own altitude (no tab to mark since the one
-  // search, 2026-11-09): nothing over the map.
-  await controlsInSight(page);
-  await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/no legal altitude/, { timeout: slow(30000) });
-  await expect(page.locator("[data-problem-banner]")).toHaveCount(0);
-  await expect(page.locator("[data-slot=toast]", { hasText: "No legal" })).toHaveCount(0);
-  // The figures at half, under its profile (on a phone the pill is the
-  // one row since the fixed snap points): the book's time, marked "≈".
-  await grabberTo(page, "half");
-  await expect(sheetFoot(page).getByTestId("navlog-ete")).toHaveText(/^≈/);
+    // The route says so in its own altitude (no tab to mark since the one
+    // search, 2026-11-09): nothing over the map.
+    await controlsInSight(page);
+    await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/no legal altitude/, { timeout: slow(30000) });
+    await expect(page.locator("[data-problem-banner]")).toHaveCount(0);
+    await expect(page.locator("[data-slot=toast]", { hasText: "No legal" })).toHaveCount(0);
+    // The figures at half, under its profile (on a phone the pill is the
+    // one row since the fixed snap points): the book's time, marked "≈".
+    await grabberTo(page, "half");
+    await expect(sheetFoot(page).getByTestId("navlog-ete")).toHaveText(/^≈/);
 
-  // All the way up: the cruising altitude's chip red, and no line under
-  // the route.
-  await grabberTo(page, "full");
-  // The figures stay, the book's marked "≈", where why stood in their
-  // place in red; why is the Brief's, its Go / No-Go's altitude red.
-  await expect(sheetFoot(page).getByTestId("navlog-ete")).toHaveText(/^≈/);
-  await openTab(page, "Brief");
-  const altitude = sideDrawer(page).getByTestId("verdict-altitude");
-  await expect(altitude).toHaveAttribute("data-finding", "stop");
-  await expect(altitude).toContainText("Aircraft ceiling restricts mountainous flying");
-  await openTab(page, "Nav Log");
-  await controlsInSight(page);
-  const mark = page.getByTestId("altitude-why");
-  await expect(mark).toHaveAccessibleName(/no legal altitude/);
-  await expect(page.getByTestId("altitude-input")).toHaveValue("");
-  const problem = page.getByTestId("route-problem");
-  await expect(problem).toHaveCount(0);
-  // By its slot: on a phone the chip's sheet hides the page from the
-  // accessibility tree, and a role lookup with it.
-  const navLog = sideDrawer(page).getByTestId("navlog-scroller");
+    // All the way up: the cruising altitude's chip red, and no line under
+    // the route.
+    await grabberTo(page, "full");
+    // The figures stay, the book's marked "≈", where why stood in their
+    // place in red; why is the Brief's, its Go / No-Go's altitude red.
+    await expect(sheetFoot(page).getByTestId("navlog-ete")).toHaveText(/^≈/);
+    await openTab(page, "Brief");
+    const altitude = sideDrawer(page).getByTestId("verdict-altitude");
+    await expect(altitude).toHaveAttribute("data-finding", "stop");
+    await expect(altitude).toContainText("Aircraft ceiling restricts mountainous flying");
+    await openTab(page, "Nav Log");
+    await controlsInSight(page);
+    const mark = page.getByTestId("altitude-why");
+    await expect(mark).toHaveAccessibleName(/no legal altitude/);
+    await expect(page.getByTestId("altitude-input")).toHaveValue("");
+    const problem = page.getByTestId("route-problem");
+    await expect(problem).toHaveCount(0);
+    // By its slot: on a phone the chip's sheet hides the page from the
+    // accessibility tree, and a role lookup with it.
+    const navLog = sideDrawer(page).getByTestId("navlog-scroller");
 
-  // A tap on the mark: where, why as a list -- with no Try again, which
-  // would only say the same -- and the section left as it was.
-  await openProfile(page);
-  await expect(problem).toContainText("No legal VFR cruising altitude 830-858 nm along the route");
-  await expect(problem.getByRole("listitem")).toHaveText([
-    "The terrain and obstacles there need 10,600 ft.",
-    "The first westbound VFR altitude above that is 12,500 ft.",
-    "The aircraft's service ceiling stops at 11,700 ft.",
-  ]);
-  await expect(problem.getByRole("button", { name: "Try Again" })).toHaveCount(0);
-  await expect(navLog).toBeAttached();
-  await expect(sideDrawer(page).getByTestId("brief-card")).toHaveCount(0);
+    // A tap on the mark: where, why as a list -- with no Try again, which
+    // would only say the same -- and the section left as it was.
+    await openProfile(page);
+    await expect(problem).toContainText("No legal VFR cruising altitude 830-858 nm along the route");
+    await expect(problem.getByRole("listitem")).toHaveText([
+      "The terrain and obstacles there need 10,600 ft.",
+      "The first westbound VFR altitude above that is 12,500 ft.",
+      "The aircraft's service ceiling stops at 11,700 ft.",
+    ]);
+    await expect(problem.getByRole("button", { name: "Try Again" })).toHaveCount(0);
+    await expect(navLog).toBeAttached();
+    await expect(sideDrawer(page).getByTestId("brief-card")).toHaveCount(0);
 
-  // An altitude of the pilot's own, typed beside the airplane: planned
-  // anyway, at it.
-  await closeCard(page, "profile-close");
-  await page.getByTestId("altitude-input").fill("125");
-  await page.getByTestId("altitude-input").press("Enter");
-  await expect(page).toHaveURL(/[?&]altitude_ft=12500/);
+    // An altitude of the pilot's own, typed beside the airplane: planned
+    // anyway, at it.
+    await closeCard(page, "profile-close");
+    await page.getByTestId("altitude-input").fill("125");
+    await page.getByTestId("altitude-input").press("Enter");
+    await expect(page).toHaveURL(/[?&]altitude_ft=12500/);
 
-  // Or a stop: the one search asked for it, as the timeline's Add a Stop
-  // asks (decision 0047, useRouteListEdit's typeStopAt). Once planned again at that
-  // altitude: the problem goes and comes back as the plan is made, and a
-  // tap while it was gone found nothing -- the tap tried again with it.
-  await expect(page.locator("[data-slot=toast][data-type=loading]")).toHaveCount(0, { timeout: slow(30000) });
-  await expect(async () => {
-    if (!(await problem.isVisible())) await openProfile(page);
-    await problem.getByTestId("unflyable-add-stop").click({ timeout: 2000 });
-  }).toPass({ timeout: slow(30000) });
-  const search = page.getByTestId("search-airports");
-  await expect(search).toBeFocused();
-  await expect(search).toHaveAccessibleName("Search airports and waypoints");
-});
+    // Or a stop: the one search asked for it, as the timeline's Add a Stop
+    // asks (decision 0047, useRouteListEdit's typeStopAt). Once planned again at that
+    // altitude: the problem goes and comes back as the plan is made, and a
+    // tap while it was gone found nothing -- the tap tried again with it.
+    await expect(page.locator("[data-slot=toast][data-type=loading]")).toHaveCount(0, { timeout: slow(30000) });
+    await expect(async () => {
+      if (!(await problem.isVisible())) await openProfile(page);
+      await problem.getByTestId("unflyable-add-stop").click({ timeout: 2000 });
+    }).toPass({ timeout: slow(30000) });
+    const search = page.getByTestId("search-airports");
+    await expect(search).toBeFocused();
+    await expect(search).toHaveAccessibleName("Search airports and waypoints");
+  },
+);

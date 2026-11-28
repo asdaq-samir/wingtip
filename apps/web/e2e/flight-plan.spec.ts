@@ -50,97 +50,98 @@ test("under VFR the flight plan flies direct, with no alternate, and says where 
   expect(text).toContain("Item 15  Route: DCT");
 });
 
-test("items 10 and 19 come from the airplane's page, the pilot's and the persons typed, and Open in 1800wxbrief copies the form", async ({
-  page,
-  context,
-}) => {
-  test.slow();
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-  // The pilot's own airplane, with its flight plan's items, and the
-  // pilot's name, number and home base.
-  await page.route(
-    (url) => url.pathname === "/api/aircraft",
-    (route) =>
-      route.fulfill({
-        json: [
-          {
-            id: 5,
-            tailNumber: "N12345",
-            typeDesignator: "C172",
-            figures: NO_OWN_FIGURES,
-            cruiseTasKt: 110,
-            fuelBurnGph: 8.5,
-            cruisePowerPct: null,
-            climbTasKt: null,
-            climbFuelBurnGph: null,
-            usableFuelGal: 40,
-            createdAt: "2026-10-01T00:00:00Z",
-            vorCheck: null,
-            inspections: {},
-            openSquawks: [],
-            equipment: "SDFGRY",
-            surveillance: "B1",
-            colour: "White blue stripes",
-          },
-        ],
-      }),
-  );
-  await page.route(
-    (url) => url.pathname === "/api/me",
-    async (route) => {
-      const me = (await (await route.fetch()).json()) as Record<string, unknown>;
-      await route.fulfill({ json: { ...me, fullName: "Avery B. Pilot", phone: "608-555-0100", homeBase: "KMSN" } });
-    },
-  );
-  await page.addInitScript(() => {
-    const kept = JSON.parse(localStorage.getItem("wingtip.preferences") ?? '{"state":{},"version":0}');
-    localStorage.setItem(
-      "wingtip.preferences",
-      JSON.stringify({
-        ...kept,
-        state: {
-          ...kept.state,
-          flightRules: "vfr",
-          waypoints: false,
-          aircraft: { profile: "c172", label: "N12345 · C172", aircraftId: 5, cruiseTasKt: 110, fuelBurnGph: 8.5, usableFuelGal: 40 },
-        },
-      }),
+test(
+  "items 10 and 19 come from the airplane's page, the pilot's and the persons typed, and Open in 1800wxbrief copies the form",
+  { tag: "@layout" },
+  async ({ page, context }) => {
+    test.slow();
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    // The pilot's own airplane, with its flight plan's items, and the
+    // pilot's name, number and home base.
+    await page.route(
+      (url) => url.pathname === "/api/aircraft",
+      (route) =>
+        route.fulfill({
+          json: [
+            {
+              id: 5,
+              tailNumber: "N12345",
+              typeDesignator: "C172",
+              figures: NO_OWN_FIGURES,
+              cruiseTasKt: 110,
+              fuelBurnGph: 8.5,
+              cruisePowerPct: null,
+              climbTasKt: null,
+              climbFuelBurnGph: null,
+              usableFuelGal: 40,
+              createdAt: "2026-10-01T00:00:00Z",
+              vorCheck: null,
+              inspections: {},
+              openSquawks: [],
+              equipment: "SDFGRY",
+              surveillance: "B1",
+              colour: "White blue stripes",
+            },
+          ],
+        }),
     );
-  });
-  await page.goto("/app/plan?dep=KMSN&dest=KOSH");
-  await settle(page);
-  await openPanel(page);
-  await openTab(page, "Brief");
-  await openSection(page, "Flight Plan");
-  const form = page.getByTestId("flight-plan");
-  await expect(form.getByTestId("flight-plan-eet")).toContainText(/\d{4}/, { timeout: slow(90000) });
-  await expect(form.getByTestId("flight-plan-equipment")).toContainText("SDFGRY");
-  await expect(form.getByTestId("flight-plan-surveillance")).toContainText("B1");
-  await expect(form.getByTestId("flight-plan-colour")).toContainText("White blue stripes");
-  await expect(form.getByTestId("flight-plan-pilot")).toContainText("Avery B. Pilot, 608-555-0100, home base KMSN");
-  // The persons on board start blank, the flight's own to type.
-  const persons = form.getByTestId("flight-plan-persons");
-  await expect(persons).toHaveValue("");
-  await persons.fill("2");
-  // The form copied as the site opens in a new tab, to paste in: the
-  // FAA's site answered here, not asked.
-  await context.route(
-    (url) => url.hostname === "www.1800wxbrief.com",
-    (route) => route.fulfill({ contentType: "text/html", body: "<title>1800wxbrief</title>" }),
-  );
-  const opened = context.waitForEvent("page");
-  await form.getByTestId("flight-plan-open-wx").click();
-  const wx = await opened;
-  await wx.waitForURL((url) => url.hostname === "www.1800wxbrief.com");
-  await wx.close();
-  await expect(page.locator('[data-slot="toast"]').filter({ hasText: "Copied" })).toBeVisible();
-  const text = await page.evaluate(() => navigator.clipboard.readText());
-  expect(text).toContain("Item 10a  Equipment: SDFGRY");
-  expect(text).toContain("Item 10b  Surveillance: B1");
-  expect(text).toContain("Item 19  Persons on Board: 2");
-  expect(text).toContain("Item 19  Color and Markings: White blue stripes");
-  expect(text).toContain("Item 19  Pilot in Command: Avery B. Pilot, 608-555-0100, home base KMSN");
-});
+    await page.route(
+      (url) => url.pathname === "/api/me",
+      async (route) => {
+        const me = (await (await route.fetch()).json()) as Record<string, unknown>;
+        await route.fulfill({ json: { ...me, fullName: "Avery B. Pilot", phone: "608-555-0100", homeBase: "KMSN" } });
+      },
+    );
+    await page.addInitScript(() => {
+      const kept = JSON.parse(localStorage.getItem("wingtip.preferences") ?? '{"state":{},"version":0}');
+      localStorage.setItem(
+        "wingtip.preferences",
+        JSON.stringify({
+          ...kept,
+          state: {
+            ...kept.state,
+            flightRules: "vfr",
+            waypoints: false,
+            aircraft: { profile: "c172", label: "N12345 · C172", aircraftId: 5, cruiseTasKt: 110, fuelBurnGph: 8.5, usableFuelGal: 40 },
+          },
+        }),
+      );
+    });
+    await page.goto("/app/plan?dep=KMSN&dest=KOSH");
+    await settle(page);
+    await openPanel(page);
+    await openTab(page, "Brief");
+    await openSection(page, "Flight Plan");
+    const form = page.getByTestId("flight-plan");
+    await expect(form.getByTestId("flight-plan-eet")).toContainText(/\d{4}/, { timeout: slow(90000) });
+    await expect(form.getByTestId("flight-plan-equipment")).toContainText("SDFGRY");
+    await expect(form.getByTestId("flight-plan-surveillance")).toContainText("B1");
+    await expect(form.getByTestId("flight-plan-colour")).toContainText("White blue stripes");
+    await expect(form.getByTestId("flight-plan-pilot")).toContainText("Avery B. Pilot, 608-555-0100, home base KMSN");
+    // The persons on board start blank, the flight's own to type.
+    const persons = form.getByTestId("flight-plan-persons");
+    await expect(persons).toHaveValue("");
+    await persons.fill("2");
+    // The form copied as the site opens in a new tab, to paste in: the
+    // FAA's site answered here, not asked.
+    await context.route(
+      (url) => url.hostname === "www.1800wxbrief.com",
+      (route) => route.fulfill({ contentType: "text/html", body: "<title>1800wxbrief</title>" }),
+    );
+    const opened = context.waitForEvent("page");
+    await form.getByTestId("flight-plan-open-wx").click();
+    const wx = await opened;
+    await wx.waitForURL((url) => url.hostname === "www.1800wxbrief.com");
+    await wx.close();
+    await expect(page.locator('[data-slot="toast"]').filter({ hasText: "Copied" })).toBeVisible();
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    expect(text).toContain("Item 10a  Equipment: SDFGRY");
+    expect(text).toContain("Item 10b  Surveillance: B1");
+    expect(text).toContain("Item 19  Persons on Board: 2");
+    expect(text).toContain("Item 19  Color and Markings: White blue stripes");
+    expect(text).toContain("Item 19  Pilot in Command: Avery B. Pilot, 608-555-0100, home base KMSN");
+  },
+);
 
 test("where Flight Service is connected, the form is filed from here in the pilot's name", async ({ page }) => {
   test.slow();
@@ -188,7 +189,7 @@ test("where Flight Service is connected, the form is filed from here in the pilo
 
 test(
   "the pilot's number and home base are set in Setup's Pilot details, and a wrong one is said under its label",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     const sent: Record<string, unknown>[] = [];
     await page.route(

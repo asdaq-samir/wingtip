@@ -39,7 +39,7 @@ async function openPlannerConsole(page: Page) {
 
 test(
   "an add still saving when Edit is clicked says added, and leaves the airplane being edited in the form",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     await page.route("**/api/me", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(A_PILOT) }),
@@ -105,7 +105,7 @@ test.describe("the email sign-in link", () => {
     await expect(page.getByRole("dialog").getByRole("status")).toContainText("Check a@example.com");
   });
 
-  test("closed while sending, it opens again on the form", async ({ page }) => {
+  test("closed while sending, it opens again on the form", { tag: "@layout" }, async ({ page }) => {
     const hold = held();
     await page.route("**/api/auth/magic-link", async (route) => {
       await hold.gate;
@@ -135,6 +135,7 @@ test.describe("the email sign-in link", () => {
     await expect(page.getByRole("dialog").getByRole("status")).toHaveCount(0);
   });
 
+  // unique: its own claim, that too many asked for says so, not to check the address; the tests it shares an opening with check others.
   test("too many asked for says so, not to check the address", async ({ page }) => {
     await page.route("**/api/auth/magic-link", (route) => route.fulfill({ status: 429, body: "" }));
     const console = await openPlannerConsole(page);
@@ -158,7 +159,7 @@ test.describe("the email sign-in link", () => {
   });
 });
 
-test("the airplane the nav log flies is ticked, and a tap on another flies that one", async ({ page }) => {
+test("the airplane the nav log flies is ticked, and a tap on another flies that one", { tag: "@layout" }, async ({ page }) => {
   await page.route("**/api/me", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(A_PILOT) }));
   await page.route("**/api/aircraft", (route) =>
     route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify([aircraft(1, "N1"), aircraft(2, "N2")]) }),

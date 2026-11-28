@@ -54,53 +54,55 @@ test("Checklists are inside Airplanes, and Training holds the Coach and Practice
   await expect(sheet.getByTestId("hold-entry")).toBeVisible();
 });
 
-test("You is a card over the sheet as every card is: the avatar over one list, the gear and the ✕ its head row, Escape and the ✕ closing it", async ({
-  page,
-}) => {
-  const sheet = await you(page);
-  // The stock Drawer's nested drawer over the map's sheet (the owner,
-  // 2026-11-13: "make everything a nested drawer except the welcome one").
-  expect(await sheet.evaluate((el) => !!el.closest('[data-slot="map-panel"] [data-sheet-card]'))).toBe(true);
-  // One list of rows in order, each opening its page; Pilot Details is a
-  // tap on the avatar and name, not a row (the owner, 2026-11-20). The
-  // Scratchpad beside the Documents (gap-ipad-cockpit) and Connected Apps
-  // last (the AI apps through the connector, round2-security).
-  const rows = sheet.getByTestId("library-section").getByRole("button");
-  await expect(rows).toHaveText([
-    /^Airplanes/,
-    /^Flights/,
-    /^Logbook/,
-    /^Minimums/,
-    /^Documents/,
-    /^Scratchpad/,
-    /^Training/,
-    /^Emergency/,
-    /^Connected Apps/,
-  ]);
-  await expect(sheet.getByTestId("library-section").getByRole("group")).toHaveCount(1);
-  // Signed out: Sign In said once, the head's large line, no "You" and no
-  // "Sign In to Use" on the greyed rows (the owner, 2026-11-13: "Instead
-  // of saying you, just say sign in once").
-  const head = sheet.getByTestId("setup-pill-account");
-  await expect(head.getByRole("button", { name: "Sign In", exact: true })).toBeVisible();
-  await expect(head).not.toContainText("You");
-  await expect(sheet.getByRole("button", { name: /^Sign in$/i })).toHaveCount(1);
-  for (const row of [/^Flights/, /^Logbook/]) await expect(rows.filter({ hasText: row })).toBeDisabled();
-  await expect(sheet.getByTestId("library-section")).not.toContainText("Sign In to Use");
-  // Its one head row: the gear at the top left (Settings, the owner,
-  // 2026-11-13) and the ✕ at the right, level.
-  const box = (await sheet.boundingBox())!;
-  const gear = (await sheet.getByTestId("settings-row").boundingBox())!;
-  const close = (await sheet.getByTestId("console-close").boundingBox())!;
-  expect(gear.x).toBeLessThan(box.x + 32);
-  expect(Math.abs(gear.y - close.y)).toBeLessThan(2);
-  await sheet.getByTestId("console-close").click();
-  await expect(consoleSheet(page)).toHaveCount(0);
-  // Escape closes it too.
-  await openConsole(page);
-  await page.keyboard.press("Escape");
-  await expect(consoleSheet(page)).toHaveCount(0);
-});
+test(
+  "You is a card over the sheet as every card is: the avatar over one list, the gear and the ✕ its head row, Escape and the ✕ closing it",
+  { tag: "@layout" },
+  async ({ page }) => {
+    const sheet = await you(page);
+    // The stock Drawer's nested drawer over the map's sheet (the owner,
+    // 2026-11-13: "make everything a nested drawer except the welcome one").
+    expect(await sheet.evaluate((el) => !!el.closest('[data-slot="map-panel"] [data-sheet-card]'))).toBe(true);
+    // One list of rows in order, each opening its page; Pilot Details is a
+    // tap on the avatar and name, not a row (the owner, 2026-11-20). The
+    // Scratchpad beside the Documents (gap-ipad-cockpit) and Connected Apps
+    // last (the AI apps through the connector, round2-security).
+    const rows = sheet.getByTestId("library-section").getByRole("button");
+    await expect(rows).toHaveText([
+      /^Airplanes/,
+      /^Flights/,
+      /^Logbook/,
+      /^Minimums/,
+      /^Documents/,
+      /^Scratchpad/,
+      /^Training/,
+      /^Emergency/,
+      /^Connected Apps/,
+    ]);
+    await expect(sheet.getByTestId("library-section").getByRole("group")).toHaveCount(1);
+    // Signed out: Sign In said once, the head's large line, no "You" and no
+    // "Sign In to Use" on the greyed rows (the owner, 2026-11-13: "Instead
+    // of saying you, just say sign in once").
+    const head = sheet.getByTestId("setup-pill-account");
+    await expect(head.getByRole("button", { name: "Sign In", exact: true })).toBeVisible();
+    await expect(head).not.toContainText("You");
+    await expect(sheet.getByRole("button", { name: /^Sign in$/i })).toHaveCount(1);
+    for (const row of [/^Flights/, /^Logbook/]) await expect(rows.filter({ hasText: row })).toBeDisabled();
+    await expect(sheet.getByTestId("library-section")).not.toContainText("Sign In to Use");
+    // Its one head row: the gear at the top left (Settings, the owner,
+    // 2026-11-13) and the ✕ at the right, level.
+    const box = (await sheet.boundingBox())!;
+    const gear = (await sheet.getByTestId("settings-row").boundingBox())!;
+    const close = (await sheet.getByTestId("console-close").boundingBox())!;
+    expect(gear.x).toBeLessThan(box.x + 32);
+    expect(Math.abs(gear.y - close.y)).toBeLessThan(2);
+    await sheet.getByTestId("console-close").click();
+    await expect(consoleSheet(page)).toHaveCount(0);
+    // Escape closes it too.
+    await openConsole(page);
+    await page.keyboard.press("Escape");
+    await expect(consoleSheet(page)).toHaveCount(0);
+  },
+);
 
 test("the Emergency Assistant is a row of You's, two taps from the map", async ({ page }) => {
   const sheet = await you(page);

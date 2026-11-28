@@ -47,7 +47,7 @@ const ROUTE = "/app/plan?dep=C81&dest=KJVL";
 
 test(
   "a planned flight's nav log and emergency keep working offline once its charts are kept",
-  { tag: "@flight-critical" },
+  { tag: ["@flight-critical", "@layout"] },
   async ({ page, context }) => {
     await page.goto(ROUTE);
     await settle(page);
@@ -130,7 +130,7 @@ test(
  */
 test(
   "offline from the first ask: the nav log, Emergency, Nearest and Direct To each answer or say No connection",
-  { tag: "@flight-critical" },
+  { tag: ["@flight-critical", "@layout"] },
   async ({ page, context }) => {
     await page.goto(ROUTE);
     await settle(page);

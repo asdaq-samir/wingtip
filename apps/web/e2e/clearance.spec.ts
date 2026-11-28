@@ -16,7 +16,7 @@ test.beforeEach(({ page }) => extrasOn(page, "atcCopilot"));
  * through Gopher (GEP), "then as filed", and the expected altitude flown
  * (AIM 4-4-3, 5-2-6).
  */
-test("a clearance read is shown in its items and entered as the route", async ({ page }) => {
+test("a clearance read is shown in its items and entered as the route", { tag: "@layout" }, async ({ page }) => {
   // A browser with no recognizer, as Firefox: no voice is offered, and
   // the comms button opens the card to type in, with no microphone in it.
   await page.addInitScript(() => {

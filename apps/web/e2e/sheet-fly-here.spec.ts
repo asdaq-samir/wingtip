@@ -55,7 +55,8 @@ async function expectPlanLive(page: Page) {
   }).toPass({ timeout: slow(12_000) });
 }
 
-test("Fly Here from an airport tapped on the map lands on FPL, live", { tag: "@smoke" }, async ({ page }) => {
+// unique: its own claim, that fly Here from an airport tapped on the map lands on FPL, live; the tests it shares an opening with check others.
+test("Fly Here from an airport tapped on the map lands on FPL, live", { tag: ["@smoke", "@layout"] }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
   await grabberTo(page, "half");
@@ -64,7 +65,7 @@ test("Fly Here from an airport tapped on the map lands on FPL, live", { tag: "@s
   await expectPlanLive(page);
 });
 
-test("Fly Here from the map over a route, from Search at the pill", async ({ page }) => {
+test("Fly Here from the map over a route, from Search at the pill", { tag: "@layout" }, async ({ page }) => {
   await page.goto(ROUTE);
   await settle(page);
   await grabberTo(page, "half");
@@ -87,7 +88,7 @@ test("Fly Here from the map over a route, from Search at the pill", async ({ pag
 
 // Not from the pill: the field there lists nothing until the sheet comes up.
 for (const size of ["half", "full"] as const) {
-  test(`Fly Here from the search's card, the sheet at ${size}`, async ({ page }) => {
+  test(`Fly Here from the search's card, the sheet at ${size}`, { tag: "@layout" }, async ({ page }) => {
     await page.goto(size === "full" ? ROUTE : "/app/plan");
     await settle(page);
     // Search from FPL by its toggle, at half: all the way up the map's
@@ -104,7 +105,7 @@ for (const size of ["half", "full"] as const) {
   });
 }
 
-test("Fly Here again to the airport the route already goes to brings FPL back", async ({ page }) => {
+test("Fly Here again to the airport the route already goes to brings FPL back", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
   await grabberTo(page, "half");
@@ -120,7 +121,7 @@ test("Fly Here again to the airport the route already goes to brings FPL back", 
   await expectPlanLive(page);
 });
 
-test("the top hit's Fly Here and Depart From land on FPL", async ({ page }) => {
+test("the top hit's Fly Here and Depart From land on FPL", { tag: "@layout" }, async ({ page }) => {
   await page.goto(ROUTE);
   await settle(page);
   await grabberTo(page, "half");
@@ -139,7 +140,7 @@ test("the top hit's Fly Here and Depart From land on FPL", async ({ page }) => {
   await expectPlanLive(page);
 });
 
-test("Fly Here from Nearest's row lands on FPL", async ({ page }) => {
+test("Fly Here from Nearest's row lands on FPL", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
   await grabberTo(page, "half");
@@ -153,7 +154,7 @@ test("Fly Here from Nearest's row lands on FPL", async ({ page }) => {
   await expectPlanLive(page);
 });
 
-test("Fly Here from a Favorite lands on FPL", async ({ page }) => {
+test("Fly Here from a Favorite lands on FPL", { tag: "@layout" }, async ({ page }) => {
   await page.addInitScript(() => {
     const kept = { ident: "KOSH", name: "Wittman Regional Airport", municipality: "Oshkosh", lat: 43.9844, lon: -88.5569 };
     localStorage.setItem("wingtip.preferences", JSON.stringify({ state: { favoriteAirports: [kept], waypoints: true }, version: 1 }));
@@ -167,7 +168,7 @@ test("Fly Here from a Favorite lands on FPL", async ({ page }) => {
   await expectPlanLive(page);
 });
 
-test("Fly Here from a card opened over another card lands on FPL", async ({ page }) => {
+test("Fly Here from a card opened over another card lands on FPL", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
   await grabberTo(page, "half");
@@ -178,7 +179,8 @@ test("Fly Here from a card opened over another card lands on FPL", async ({ page
   await expectPlanLive(page);
 });
 
-test("Add Stop from Search's card over a route lands on FPL", async ({ page }) => {
+// unique: its own claim, that add Stop from Search's card over a route lands on FPL; the tests it shares an opening with check others.
+test("Add Stop from Search's card over a route lands on FPL", { tag: "@layout" }, async ({ page }) => {
   await page.goto(ROUTE);
   await settle(page);
   await grabberTo(page, "half");

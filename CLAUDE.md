@@ -245,7 +245,9 @@ caches (docs/LOCAL-DEV.md, "Shared build caches").
   commit them all.
 - **Browser tests** (`apps/web/e2e`) need the whole stack: write or update
   the spec for a change a pilot sees, with the code; its run is the pull
-  request's (the owner, 2026-11-14).
+  request's (the owner, 2026-11-14). Mobile runs every test, desktop only
+  those tagged `@layout`: tag a test that measures positions, sizes,
+  overlaps or detents, branches on the viewport, or is a desktop's own.
 - **CI stays lean** (decision 0068): one job per area, run only when its
   paths change, each running only what the change touches with its tools'
   own selection; caches keyed by content; nothing tested twice on the same

@@ -137,13 +137,14 @@ export default defineConfig({
     // test.use({ serviceWorkers: "allow" }).
     serviceWorkers: "block",
   },
-  // Both projects run the whole suite -- most of it (corner-flush
-  // checks, overflow checks, nav links) computes its assertions off
-  // `page.viewportSize()` rather than a hard-coded number, so it holds
-  // at either size unmodified. The handful of tests that are
-  // genuinely mobile-only (shadcn's Sidebar swaps to a Sheet overlay
-  // below its own breakpoint, a real behavior change, not just a
-  // resize) skip themselves on "desktop", by the viewport's width.
+  // Mobile runs the whole suite, desktop its @layout tests -- most of
+  // them (corner-flush checks, overflow checks, nav links) compute their
+  // assertions off `page.viewportSize()` rather than a hard-coded
+  // number, so they hold at either size unmodified. The handful of tests
+  // that are genuinely mobile-only (shadcn's Sidebar swaps to a Sheet
+  // overlay below its own breakpoint, a real behavior change, not just a
+  // resize) skip themselves on "desktop", by the viewport's width, and
+  // carry no tag.
   //
   // Both as the developer: the local stack signs in the way a
   // deployment does (docker-compose.yml's inbox), so "setup" signs in
@@ -158,10 +159,16 @@ export default defineConfig({
       testIgnore: ["**/ios/**", "**/sheet-webkit.spec.ts", "**/ipad-*.spec.ts"],
       use: { viewport: { width: 390, height: 844 }, storageState: DEVELOPER_STATE },
     },
+    // The desktop's width only for what the width changes: a test tagged
+    // @layout measures positions, sizes, overlaps or detents, branches on
+    // the viewport, or is a desktop's alone. A journey of data and taps
+    // (planning, the nav log, weather, the planner's answers) runs once,
+    // in mobile, the size nearest the iPad (decision 0058).
     {
       name: "desktop",
       dependencies: ["setup"],
       testIgnore: ["**/ios/**", "**/sheet-webkit.spec.ts", "**/ipad-*.spec.ts"],
+      grep: /@layout/,
       use: { viewport: { width: 1280, height: 800 }, storageState: DEVELOPER_STATE },
     },
     // The phone's sheet in Safari's engine at an iPhone's size and touch

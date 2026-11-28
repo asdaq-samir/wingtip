@@ -93,6 +93,7 @@ async function sendNear(page: Page, words = "near C81") {
   return list;
 }
 
+// unique: its own claim, that a search sent lists the fields round the place, its chips and Filters narrow them, a row's card closes back to it, and ✕ clears it; the tests it shares an opening with check others.
 test("a search sent lists the fields round the place, its chips and Filters narrow them, a row's card closes back to it, and ✕ clears it", async ({
   page,
 }) => {
@@ -149,7 +150,7 @@ test("a search sent lists the fields round the place, its chips and Filters narr
   await expect(sideDrawer(page).getByTestId("sheet-page-toggle")).toBeVisible();
 });
 
-test("a search sent marks its fields on the map, and a mark opens its card", async ({ page }) => {
+test("a search sent marks its fields on the map, and a mark opens its card", { tag: "@layout" }, async ({ page }) => {
   await nearestStubbed(page);
   await page.goto("/app/plan");
   await settle(page);

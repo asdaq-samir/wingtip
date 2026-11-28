@@ -57,6 +57,7 @@ test("the Brief's Before You Go says what is left to do, and opens Ready to Fly 
   await expect(page.locator('[data-testid="aircraft-select"] input')).toBeFocused({ timeout: slow(10_000) });
 });
 
+// unique: its own claim, that starting a dry run with something to fix shows Ready to fly once, and the pilot flies anyway; the tests it shares an opening with check others.
 test("starting a dry run with something to fix shows Ready to fly once, and the pilot flies anyway", async ({ page }) => {
   // The dry run flies an airplane's speeds: one picked.
   await pickAirplane(page);

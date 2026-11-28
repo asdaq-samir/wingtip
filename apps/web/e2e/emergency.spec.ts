@@ -40,7 +40,8 @@ async function flying(page: Page) {
   await expect(play).toHaveAttribute("aria-pressed", "false");
 }
 
-test("in flight, Emergency opens the best fields, the squawk and the MAYDAY", { tag: "@smoke" }, async ({ page }) => {
+// unique: its own claim, that in flight, Emergency opens the best fields, the squawk and the MAYDAY; the tests it shares an opening with check others.
+test("in flight, Emergency opens the best fields, the squawk and the MAYDAY", { tag: ["@smoke", "@layout"] }, async ({ page }) => {
   await flying(page);
   const entry = page.getByTestId("flying-emergency");
   await expect(entry).toHaveText("Emergency");
@@ -77,6 +78,7 @@ test("in flight, Emergency opens the best fields, the squawk and the MAYDAY", { 
   await expect(page.getByTestId("map-emergency")).toHaveCount(0);
 });
 
+// unique: its own claim, that it opens on its title, and the next Tab is Direct To the best field, which flies there at once; the tests it shares an opening with check others.
 test("it opens on its title, and the next Tab is Direct To the best field, which flies there at once", async ({ page }) => {
   await flying(page);
   await page.getByTestId("flying-emergency").click();
@@ -195,7 +197,7 @@ test.describe("from the search, where the pilot is", () => {
   // the mobile and desktop projects have none of their own.
   test.use({ geolocation: { latitude: 42.3246, longitude: -88.0741 }, permissions: ["geolocation"], hasTouch: true });
 
-  test("Emergency opens at its size: Direct To and the fields come into the room held for them", async ({ page }) => {
+  test("Emergency opens at its size: Direct To and the fields come into the room held for them", { tag: "@layout" }, async ({ page }) => {
     await installFrameRecorder(page);
     await page.goto("/app/plan");
     await settle(page);

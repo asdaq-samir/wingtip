@@ -66,7 +66,8 @@ async function turnOnRadar(page: Page) {
   }).toPass({ timeout: slow(10000) });
 }
 
-test("the radar loop is turned on from the Map menu, plays once loaded, and scrubs", { tag: "@smoke" }, async ({ page }) => {
+// unique: its own claim, that the radar loop is turned on from the Map menu, plays once loaded, and scrubs; the tests it shares an opening with check others.
+test("the radar loop is turned on from the Map menu, plays once loaded, and scrubs", { tag: ["@smoke", "@layout"] }, async ({ page }) => {
   const asked = await stubLoop(page);
   await page.goto("/app/plan");
   await settle(page);
@@ -101,7 +102,8 @@ test("the radar loop is turned on from the Map menu, plays once loaded, and scru
   await expect(bar).toHaveCount(0);
 });
 
-test("under Reduce Motion the loop shows the newest frame and does not play", async ({ page }) => {
+// unique: its own claim, that under Reduce Motion the loop shows the newest frame and does not play; the tests it shares an opening with check others.
+test("under Reduce Motion the loop shows the newest frame and does not play", { tag: "@layout" }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await stubLoop(page);
   await page.goto("/app/plan");
@@ -115,38 +117,44 @@ test("under Reduce Motion the loop shows the newest frame and does not play", as
   await expect(page.getByTestId("weather-loop-play")).toHaveAttribute("aria-pressed", "false");
 });
 
-test("the loop bar's keys: arrows step a frame, Space plays, one pass stops on the newest, Now goes back to it", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await stubLoop(page);
-  await page.goto("/app/plan");
-  await settle(page);
-  await turnOnRadar(page);
-  const play = page.getByTestId("weather-loop-play");
-  const time = page.getByTestId("weather-loop-time");
-  await expect(time).toContainText(/\d{4}Z/);
-  await expect(play).toHaveAttribute("aria-pressed", "false");
-  const slider = page.getByRole("slider", { name: "Radar frame" });
-  await slider.focus();
-  // ← steps back a frame: the newest no longer shown.
-  const newest = await time.textContent();
-  await page.keyboard.press("ArrowLeft");
-  await expect(time).not.toHaveText(newest ?? "");
-  // Now takes it back to the newest frame.
-  await page.getByTestId("weather-loop-now").click();
-  await expect(time).toHaveText(newest ?? "");
-  // Space from the scrubber plays a pass from the oldest frame (Reduce
-  // Motion only keeps it from starting by itself), which ends still on
-  // the newest: twelve frames at half a second each.
-  await slider.focus();
-  await page.keyboard.press(" ");
-  await expect(play).toHaveAttribute("aria-pressed", "true");
-  await expect(play).toHaveAttribute("aria-pressed", "false", { timeout: slow(15000) });
-  await expect(time).toHaveText(newest ?? "");
-  // The bar is one toolbar: Play and Now its buttons.
-  await expect(page.getByRole("toolbar", { name: "Radar loop" })).toBeVisible();
-});
+// unique: its own claim, that the loop bar's keys: arrows step a frame, Space plays, one pass stops on the newest, Now goes back to it; the tests it shares an opening with check others.
+test(
+  "the loop bar's keys: arrows step a frame, Space plays, one pass stops on the newest, Now goes back to it",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await stubLoop(page);
+    await page.goto("/app/plan");
+    await settle(page);
+    await turnOnRadar(page);
+    const play = page.getByTestId("weather-loop-play");
+    const time = page.getByTestId("weather-loop-time");
+    await expect(time).toContainText(/\d{4}Z/);
+    await expect(play).toHaveAttribute("aria-pressed", "false");
+    const slider = page.getByRole("slider", { name: "Radar frame" });
+    await slider.focus();
+    // ← steps back a frame: the newest no longer shown.
+    const newest = await time.textContent();
+    await page.keyboard.press("ArrowLeft");
+    await expect(time).not.toHaveText(newest ?? "");
+    // Now takes it back to the newest frame.
+    await page.getByTestId("weather-loop-now").click();
+    await expect(time).toHaveText(newest ?? "");
+    // Space from the scrubber plays a pass from the oldest frame (Reduce
+    // Motion only keeps it from starting by itself), which ends still on
+    // the newest: twelve frames at half a second each.
+    await slider.focus();
+    await page.keyboard.press(" ");
+    await expect(play).toHaveAttribute("aria-pressed", "true");
+    await expect(play).toHaveAttribute("aria-pressed", "false", { timeout: slow(15000) });
+    await expect(time).toHaveText(newest ?? "");
+    // The bar is one toolbar: Play and Now its buttons.
+    await expect(page.getByRole("toolbar", { name: "Radar loop" })).toBeVisible();
+  },
+);
 
-test("the scrubber is live while the frames' tiles still load: a key then moves the frame", async ({ page }) => {
+// unique: its own claim, that the scrubber is live while the frames' tiles still load: a key then moves the frame; the tests it shares an opening with check others.
+test("the scrubber is live while the frames' tiles still load: a key then moves the frame", { tag: "@layout" }, async ({ page }) => {
   // Under Reduce Motion, so nothing plays by itself once the tiles are in
   // (PRELOAD_CAP_MS at the latest) and the frame is the key's alone.
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -178,23 +186,27 @@ test("the scrubber is live while the frames' tiles still load: a key then moves 
   release();
 });
 
-test("on a desktop a mouse over the scrubber shows that frame and says its time, and leaving goes back", async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 0) < 1024, "a mouse's hover, a desktop's");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await stubLoop(page);
-  await page.goto("/app/plan");
-  await settle(page);
-  await turnOnRadar(page);
-  const time = page.getByTestId("weather-loop-time");
-  await expect(time).toContainText(/\d{4}Z/);
-  const newest = await time.textContent();
-  // The oldest frame under the pointer, at the scrubber's start: an hour
-  // old, said in the time; the loop itself not moved (docs/design/web.md §7).
-  const peek = page.getByTestId("weather-loop-peek");
-  const box = (await peek.boundingBox())!;
-  await page.mouse.move(box.x + 2, box.y + box.height / 2);
-  await expect(time).toContainText(/Old: \d+m ago|Old: 1h/);
-  // Away from it: the frame the loop is on again.
-  await page.mouse.move(box.x + box.width / 2, box.y - 200);
-  await expect(time).toHaveText(newest ?? "");
-});
+test(
+  "on a desktop a mouse over the scrubber shows that frame and says its time, and leaving goes back",
+  { tag: "@layout" },
+  async ({ page }) => {
+    test.skip((page.viewportSize()?.width ?? 0) < 1024, "a mouse's hover, a desktop's");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await stubLoop(page);
+    await page.goto("/app/plan");
+    await settle(page);
+    await turnOnRadar(page);
+    const time = page.getByTestId("weather-loop-time");
+    await expect(time).toContainText(/\d{4}Z/);
+    const newest = await time.textContent();
+    // The oldest frame under the pointer, at the scrubber's start: an hour
+    // old, said in the time; the loop itself not moved (docs/design/web.md §7).
+    const peek = page.getByTestId("weather-loop-peek");
+    const box = (await peek.boundingBox())!;
+    await page.mouse.move(box.x + 2, box.y + box.height / 2);
+    await expect(time).toContainText(/Old: \d+m ago|Old: 1h/);
+    // Away from it: the frame the loop is on again.
+    await page.mouse.move(box.x + box.width / 2, box.y - 200);
+    await expect(time).toHaveText(newest ?? "");
+  },
+);

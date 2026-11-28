@@ -52,7 +52,8 @@ async function planSettled(page: Page) {
   await steady(async () => page.url(), { gap: 2000, timeout: 30_000 });
 }
 
-test("a flight is filed once, whole, and a new plan is offered for saving again", { tag: "@smoke" }, async ({ page }) => {
+// unique: its own claim, that a flight is filed once, whole, and a new plan is offered for saving again; the tests it shares an opening with check others.
+test("a flight is filed once, whole, and a new plan is offered for saving again", { tag: ["@smoke", "@layout"] }, async ({ page }) => {
   test.setTimeout(120_000);
   const filed: Record<string, unknown>[] = [];
   await signedIn(page, filed);
@@ -105,7 +106,7 @@ test("a flight is filed once, whole, and a new plan is offered for saving again"
 
 // Fly Here's Direct-To in the air starts where the airplane is, and is a
 // flight to file like any other: it was offered no Save.
-test("a flight from a present position is filed from that position", async ({ page }) => {
+test("a flight from a present position is filed from that position", { tag: "@layout" }, async ({ page }) => {
   test.setTimeout(120_000);
   const filed: Record<string, unknown>[] = [];
   await signedIn(page, filed);
@@ -127,7 +128,7 @@ test("a flight from a present position is filed from that position", async ({ pa
   expect(filed[0]).toMatchObject({ departureIdent: "@42.2340,-87.9877", destinationIdent: "KDLH" });
 });
 
-test("signed out, there is nothing to save", async ({ page }) => {
+test("signed out, there is nothing to save", { tag: "@layout" }, async ({ page }) => {
   await page.route("**/api/me", (route) => route.fulfill({ status: 401, body: "" }));
   await page.goto("/app/plan?dep=C81&dest=KDLH&view=full");
   await controlsInSight(page);
@@ -142,7 +143,7 @@ test("signed out, there is nothing to save", async ({ page }) => {
   await page.keyboard.press("Escape");
 });
 
-test("opening a saved flight puts its route in the header, and Load plans that route", async ({ page }) => {
+test("opening a saved flight puts its route in the header, and Load plans that route", { tag: "@layout" }, async ({ page }) => {
   // The header read the address once. Opening a saved flight changes the
   // address in the page, so the header still showed the old route, and
   // Load quietly re-planned that one instead of the flight.
@@ -202,7 +203,8 @@ test("opening a saved flight puts its route in the header, and Load plans that r
   await expect.poll(rules).toBe("ifr");
 });
 
-test("a saved flight opened from FPL's Saved opens its page, and Open on the map plans it", async ({ page }) => {
+// unique: its own claim, that a saved flight opened from FPL's Saved opens its page, and Open on the map plans it; the tests it shares an opening with check others.
+test("a saved flight opened from FPL's Saved opens its page, and Open on the map plans it", { tag: "@layout" }, async ({ page }) => {
   // The same page as Setup's, outside Setup: its Open on the map was a
   // dialog's close with no dialog round it, which threw as the page was
   // drawn and took the whole planner down.
@@ -287,77 +289,85 @@ test("Edit over the saved flights puts a minus before each, and the minus delete
   await expect.poll(() => removed).toEqual(["DELETE"]);
 });
 
-test("a saved flight's ••• and its long press offer Edit, Share and Remove, as every list's do; Remove has an Undo", async ({ page }) => {
-  const removed: string[] = [];
-  await signedIn(
-    page,
-    [],
-    [
-      {
-        id: 9,
-        departureIdent: "KMSP",
-        destinationIdent: "KDLH",
-        stops: [],
-        cruiseAltitudeFt: 5500,
-        aircraftTailNumber: null,
-        createdAt: "2026-09-20T12:00:00Z",
-        plannedFor: null,
-        totalDistanceNm: 120,
-        totalEteMin: 55,
-        totalFuelGal: 8,
-      },
-    ],
-  );
-  await page.route("**/api/flights/*", async (route) => {
-    removed.push(route.request().method());
-    await route.fulfill({ status: 204, body: "" });
-  });
-  await page.goto("/app/plan");
-  // The saved flights are FPL's page's (FplStrip; the owner: "We can remove
-  // plan button and saved from search"), all the way up.
-  await showPage(page, 1);
-  await grabberTo(page, "full");
-  const panel = sideDrawer(page);
-  await panel.getByTestId("pill-section-saved-more").click();
-  // A right click, as a long press on a phone, brings the same menu up.
-  await panel.getByRole("button", { name: /^KMSP → KDLH/ }).click({ button: "right" });
-  await expect(page.getByTestId("saved-flight-share")).toBeVisible();
-  // Share and Remove, each with its icon (the owner, 2026-10-28), and
-  // Edit for its name and notes since they can be changed (2026-11-09).
-  await expect(page.getByRole("menuitem")).toHaveText(["Edit", "Share", "Remove"]);
-  await expect(page.getByRole("menuitem").locator("svg")).toHaveCount(3);
-  await page.keyboard.press("Escape");
-  // Remove picked from the keyboard, as VoiceOver picks it: gone at once,
-  // the toast's Undo up, and sent once that has gone.
-  await panel.getByTestId("saved-flight-more").click();
-  // Picked again where the pick went unanswered: on the phone project, one
-  // run in ten, the menu stays open with Remove focused.
-  const undo = page.getByTestId("saved-flight-undo");
-  await expect(async () => {
-    if (await undo.isVisible()) return;
-    if (!(await page.getByTestId("saved-flight-delete").isVisible())) await panel.getByTestId("saved-flight-more").click();
-    await page.getByTestId("saved-flight-delete").focus();
-    await page.keyboard.press("Enter");
-    await expect(undo).toBeVisible({ timeout: 2000 });
-  }).toPass({ timeout: 30_000 });
-  await expect(undo).toHaveCount(0, { timeout: 15_000 });
-  await expect.poll(() => removed).toEqual(["DELETE"]);
-});
+test(
+  "a saved flight's ••• and its long press offer Edit, Share and Remove, as every list's do; Remove has an Undo",
+  { tag: "@layout" },
+  async ({ page }) => {
+    const removed: string[] = [];
+    await signedIn(
+      page,
+      [],
+      [
+        {
+          id: 9,
+          departureIdent: "KMSP",
+          destinationIdent: "KDLH",
+          stops: [],
+          cruiseAltitudeFt: 5500,
+          aircraftTailNumber: null,
+          createdAt: "2026-09-20T12:00:00Z",
+          plannedFor: null,
+          totalDistanceNm: 120,
+          totalEteMin: 55,
+          totalFuelGal: 8,
+        },
+      ],
+    );
+    await page.route("**/api/flights/*", async (route) => {
+      removed.push(route.request().method());
+      await route.fulfill({ status: 204, body: "" });
+    });
+    await page.goto("/app/plan");
+    // The saved flights are FPL's page's (FplStrip; the owner: "We can remove
+    // plan button and saved from search"), all the way up.
+    await showPage(page, 1);
+    await grabberTo(page, "full");
+    const panel = sideDrawer(page);
+    await panel.getByTestId("pill-section-saved-more").click();
+    // A right click, as a long press on a phone, brings the same menu up.
+    await panel.getByRole("button", { name: /^KMSP → KDLH/ }).click({ button: "right" });
+    await expect(page.getByTestId("saved-flight-share")).toBeVisible();
+    // Share and Remove, each with its icon (the owner, 2026-10-28), and
+    // Edit for its name and notes since they can be changed (2026-11-09).
+    await expect(page.getByRole("menuitem")).toHaveText(["Edit", "Share", "Remove"]);
+    await expect(page.getByRole("menuitem").locator("svg")).toHaveCount(3);
+    await page.keyboard.press("Escape");
+    // Remove picked from the keyboard, as VoiceOver picks it: gone at once,
+    // the toast's Undo up, and sent once that has gone.
+    await panel.getByTestId("saved-flight-more").click();
+    // Picked again where the pick went unanswered: on the phone project, one
+    // run in ten, the menu stays open with Remove focused.
+    const undo = page.getByTestId("saved-flight-undo");
+    await expect(async () => {
+      if (await undo.isVisible()) return;
+      if (!(await page.getByTestId("saved-flight-delete").isVisible())) await panel.getByTestId("saved-flight-more").click();
+      await page.getByTestId("saved-flight-delete").focus();
+      await page.keyboard.press("Enter");
+      await expect(undo).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 30_000 });
+    await expect(undo).toHaveCount(0, { timeout: 15_000 });
+    await expect.poll(() => removed).toEqual(["DELETE"]);
+  },
+);
 
-test("Print is in the Brief's Share menu; Keep for the Air is in the map's menu, which cannot be on over plain http", async ({ page }) => {
-  await page.goto("/app/plan?dep=C81&dest=KDLH");
-  await controlsInSight(page);
-  await openBrief(page);
-  await page.getByTestId("card-share").click();
-  await expect(page.getByTestId("print-briefing")).toBeVisible();
-  await page.keyboard.press("Escape");
+test(
+  "Print is in the Brief's Share menu; Keep for the Air is in the map's menu, which cannot be on over plain http",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.goto("/app/plan?dep=C81&dest=KDLH");
+    await controlsInSight(page);
+    await openBrief(page);
+    await page.getByTestId("card-share").click();
+    await expect(page.getByTestId("print-briefing")).toBeVisible();
+    await page.keyboard.press("Escape");
 
-  // From the search bar, the route closed.
-  await page.goto("/app/plan");
-  await openSettingsPage(page);
-  const keep = page.getByTestId("keep-offline-toggle");
-  await expect(keep).toBeVisible();
-  // The suite's stack is plain http, where the service worker that keeps
-  // the tiles is not allowed: it cannot be turned on.
-  if (!(await page.evaluate(() => window.isSecureContext))) await expect(keep).toBeDisabled();
-});
+    // From the search bar, the route closed.
+    await page.goto("/app/plan");
+    await openSettingsPage(page);
+    const keep = page.getByTestId("keep-offline-toggle");
+    await expect(keep).toBeVisible();
+    // The suite's stack is plain http, where the service worker that keeps
+    // the tiles is not allowed: it cannot be turned on.
+    if (!(await page.evaluate(() => window.isSecureContext))) await expect(keep).toBeDisabled();
+  },
+);

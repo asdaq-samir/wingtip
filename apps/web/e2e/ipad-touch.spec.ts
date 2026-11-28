@@ -56,7 +56,7 @@ test("a field is 16 or more to a finger in every look, so Safari never zooms the
     expect(size, `Tail Number, ${look}`).toBeGreaterThanOrEqual(16);
 });
 
-test("the clearance card's two boxes are 16 or more to a finger in every look", async ({ page }) => {
+test("the clearance card's two boxes are 16 or more to a finger in every look", { tag: "@layout" }, async ({ page }) => {
   await extrasOn(page, "atcCopilot");
   // No recognizer, so the comms button opens the card to type in (clearance.spec).
   await page.addInitScript(() => {

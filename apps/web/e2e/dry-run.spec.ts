@@ -75,38 +75,45 @@ test("the dry run flies own ship along the route, and gives it back as it was", 
   expect(kept.trail).toBeNull();
 });
 
-test("the dry run's chart draws the airspace the course passes through, named as the side view names it", async ({ page }) => {
-  // The owner's ask: "Also draw the airspace on the dry run as well". Out
-  // of C81, under Chicago's Class B, to Madison's Class C.
-  await page.goto("/app/plan?dep=C81&dest=KMSN");
-  await settle(page);
-  await openProfile(page);
-  const side = sideDrawer(page).getByTestId("mini-profile-airspace");
-  await expect(side.first()).toBeVisible({ timeout: slow(60_000) });
-  const names = (await side.allTextContents()).map((t) => t.trim()).sort();
-  expect(names.some((n) => n.startsWith("KMSN "))).toBe(true);
+test(
+  "the dry run's chart draws the airspace the course passes through, named as the side view names it",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The owner's ask: "Also draw the airspace on the dry run as well". Out
+    // of C81, under Chicago's Class B, to Madison's Class C.
+    await page.goto("/app/plan?dep=C81&dest=KMSN");
+    await settle(page);
+    await openProfile(page);
+    const side = sideDrawer(page).getByTestId("mini-profile-airspace");
+    await expect(side.first()).toBeVisible({ timeout: slow(60_000) });
+    const names = (await side.allTextContents()).map((t) => t.trim()).sort();
+    expect(names.some((n) => n.startsWith("KMSN "))).toBe(true);
 
-  await pressDryRunStart(page, sideDrawer(page).getByTestId("dry-run-start"));
-  const run = sideDrawer(page).getByTestId("dry-run");
-  // Each piece drawn, and each name once, as the side view had them (the
-  // chart's only labels: recharts draws them in a layer of their own).
-  await expect.poll(() => run.locator(".recharts-reference-area").count(), { timeout: slow(10_000) }).toBeGreaterThanOrEqual(names.length);
-  const drawn = async () => (await run.locator(".recharts-label").allTextContents()).map((t) => t.trim()).sort();
-  await expect.poll(drawn).toEqual(names);
-  // Inside the chart, its ends' names too.
-  const chart = (await run.locator(".recharts-surface").boundingBox())!;
-  for (const box of await run.locator(".recharts-label").evaluateAll((els) =>
-    els.map((el) => {
-      const r = el.getBoundingClientRect();
-      return { left: r.left, right: r.right };
-    }),
-  )) {
-    expect(box.left).toBeGreaterThanOrEqual(chart.x - 1);
-    expect(box.right).toBeLessThanOrEqual(chart.x + chart.width + 1);
-  }
-});
+    await pressDryRunStart(page, sideDrawer(page).getByTestId("dry-run-start"));
+    const run = sideDrawer(page).getByTestId("dry-run");
+    // Each piece drawn, and each name once, as the side view had them (the
+    // chart's only labels: recharts draws them in a layer of their own).
+    await expect
+      .poll(() => run.locator(".recharts-reference-area").count(), { timeout: slow(10_000) })
+      .toBeGreaterThanOrEqual(names.length);
+    const drawn = async () => (await run.locator(".recharts-label").allTextContents()).map((t) => t.trim()).sort();
+    await expect.poll(drawn).toEqual(names);
+    // Inside the chart, its ends' names too.
+    const chart = (await run.locator(".recharts-surface").boundingBox())!;
+    for (const box of await run.locator(".recharts-label").evaluateAll((els) =>
+      els.map((el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, right: r.right };
+      }),
+    )) {
+      expect(box.left).toBeGreaterThanOrEqual(chart.x - 1);
+      expect(box.right).toBeLessThanOrEqual(chart.x + chart.width + 1);
+    }
+  },
+);
 
-test("the dry run waits for the legs: no way to it until the plan is in, and then it flies", async ({ page }) => {
+// unique: its own claim, that the dry run waits for the legs: no way to it until the plan is in, and then it flies; the tests it shares an opening with check others.
+test("the dry run waits for the legs: no way to it until the plan is in, and then it flies", { tag: "@layout" }, async ({ page }) => {
   // A tap before the legs had streamed in did nothing (the side view is
   // drawn before them): seen as the phone's run of this spec tapped it.
   // The Profile card, where the dry run is, opens from the altitude's
@@ -186,49 +193,51 @@ test("the dry run keeps the flight's own figures at the foot, counting down from
   await expect.poll(leftNm, { timeout: slow(15_000) }).toBeLessThan(plannedNm - 1);
 });
 
-test("the dry run's airplane is kept in the middle of what the panel leaves as the sheet goes down and up; panned, it is the pilot's map until the arrow", async ({
-  page,
-}) => {
-  // The owner's notice: "during dry run map should adjust as well to the
-  // pill and half card". A pan makes the map the pilot's, as Apple Maps'
-  // tracking ends on a drag (4087efc57, "I like the stock behavior"): the
-  // sheet then only pads it, and the location arrow takes it back.
-  await page.goto("/app/plan?dep=C81&dest=KDLH");
-  await settle(page);
-  await openPanel(page);
-  await openProfile(page);
-  const start = sideDrawer(page).getByTestId("dry-run-start");
-  await expect(start).toBeVisible({ timeout: slow(60_000) });
-  await pressDryRunStart(page, start);
-  await expect(page.locator('[data-own-ship="on"]')).toHaveCount(1);
-  const inTheMiddle = async () => {
-    await settled(frontSheet(page));
-    await expect(async () => {
-      const at = await shipAt(page, true),
-        middle = await middleOfFront(page);
-      expect(Math.abs(at.x - middle.x)).toBeLessThan(40);
-      expect(Math.abs(at.y - middle.y)).toBeLessThan(40);
-    }).toPass({ timeout: slow(10_000) });
-  };
-  await grabberTo(page, "peek");
-  await inTheMiddle();
-  await grabberTo(page, "half");
-  await inTheMiddle();
-  // Panned by hand, off the middle: the map no longer follows it, and the arrow offers to again.
-  const viewport = page.viewportSize()!;
-  const from = { x: viewport.width < 660 ? viewport.width / 2 : viewport.width * 0.75, y: 150 };
-  await page.mouse.move(from.x, from.y);
-  await page.mouse.down();
-  await page.mouse.move(from.x - 90, from.y - 60, { steps: 8 });
-  await page.mouse.up();
-  // Never the whole route in sight at the run's zoom: the route's first (MyPositionButton's routeAway).
-  const arrow = page.locator("[data-map-controls]").getByTestId("my-position-button");
-  await expect(arrow).toHaveAccessibleName("Show the whole route");
-  await arrow.click();
-  await expect(arrow).toHaveAccessibleName("Follow the airplane");
-  await arrow.click();
-  await inTheMiddle();
-});
+test(
+  "the dry run's airplane is kept in the middle of what the panel leaves as the sheet goes down and up; panned, it is the pilot's map until the arrow",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The owner's notice: "during dry run map should adjust as well to the
+    // pill and half card". A pan makes the map the pilot's, as Apple Maps'
+    // tracking ends on a drag (4087efc57, "I like the stock behavior"): the
+    // sheet then only pads it, and the location arrow takes it back.
+    await page.goto("/app/plan?dep=C81&dest=KDLH");
+    await settle(page);
+    await openPanel(page);
+    await openProfile(page);
+    const start = sideDrawer(page).getByTestId("dry-run-start");
+    await expect(start).toBeVisible({ timeout: slow(60_000) });
+    await pressDryRunStart(page, start);
+    await expect(page.locator('[data-own-ship="on"]')).toHaveCount(1);
+    const inTheMiddle = async () => {
+      await settled(frontSheet(page));
+      await expect(async () => {
+        const at = await shipAt(page, true),
+          middle = await middleOfFront(page);
+        expect(Math.abs(at.x - middle.x)).toBeLessThan(40);
+        expect(Math.abs(at.y - middle.y)).toBeLessThan(40);
+      }).toPass({ timeout: slow(10_000) });
+    };
+    await grabberTo(page, "peek");
+    await inTheMiddle();
+    await grabberTo(page, "half");
+    await inTheMiddle();
+    // Panned by hand, off the middle: the map no longer follows it, and the arrow offers to again.
+    const viewport = page.viewportSize()!;
+    const from = { x: viewport.width < 660 ? viewport.width / 2 : viewport.width * 0.75, y: 150 };
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(from.x - 90, from.y - 60, { steps: 8 });
+    await page.mouse.up();
+    // Never the whole route in sight at the run's zoom: the route's first (MyPositionButton's routeAway).
+    const arrow = page.locator("[data-map-controls]").getByTestId("my-position-button");
+    await expect(arrow).toHaveAccessibleName("Show the whole route");
+    await arrow.click();
+    await expect(arrow).toHaveAccessibleName("Follow the airplane");
+    await arrow.click();
+    await inTheMiddle();
+  },
+);
 
 test("half way a dry run started from the profile's card plays in the card, in on its airplane", async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 660, "a phone's sheet");
@@ -262,7 +271,7 @@ test("half way a dry run started from the profile's card plays in the card, in o
 
 test(
   "the side view is a skeleton of the ground and the climb while its ground is fetched, not an empty box",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     // The design review, 2026-10-28: a blank white box under the Dry run.
     let answer: (() => void) | null = null;

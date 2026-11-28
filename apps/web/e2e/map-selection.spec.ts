@@ -30,7 +30,7 @@ test("a checkpoint's ring goes with its card: its ✕ and a tap on the chart eac
   await expect.poll(() => rings(page), { timeout: slow(10000) }).toBe(0);
 });
 
-test("a point the route turns at opens its card, ringed, where it only brought the map in", async ({ page }) => {
+test("a point the route turns at opens its card, ringed, where it only brought the map in", { tag: "@layout" }, async ({ page }) => {
   // Nothing of the route through it asked of the planner past its course.
   await page.route(
     (url) => /\/(checkpoints|navlog|briefing)$/.test(url.pathname) && url.searchParams.get("stops") === "VPBNG",
@@ -57,7 +57,7 @@ test("a point the route turns at opens its card, ringed, where it only brought t
   await expect.poll(() => rings(page), { timeout: slow(10000) }).toBeGreaterThan(0);
 });
 
-test("a new pick puts the last card away: a field tapped closes a VOR's card and its ring", async ({ page }) => {
+test("a new pick puts the last card away: a field tapped closes a VOR's card and its ring", { tag: "@layout" }, async ({ page }) => {
   await page.goto(`/app/plan?navaid=${encodeURIComponent("OBK@42.2214,-87.9517")}`);
   await expect(openCard(page).getByRole("heading", { name: "OBK" })).toBeVisible({ timeout: slow(20000) });
   await expect.poll(() => rings(page), { timeout: slow(10000) }).toBeGreaterThan(0);
@@ -84,43 +84,55 @@ test("a new pick puts the last card away: a field tapped closes a VOR's card and
 test.describe("own ship", () => {
   test.use({ permissions: ["geolocation"] });
 
-  test("a tap on own ship opens its card, as Maps' My Location: where it is, Nearest and Direct To", async ({ page }) => {
-    // A GPS on the ground at Campbell Airport (C81), a fix a second.
-    await page.addInitScript(() => {
-      const position = () =>
-        ({
-          coords: { latitude: 42.3246, longitude: -88.0741, accuracy: 10, heading: null, speed: 0, altitude: null, altitudeAccuracy: null },
-          timestamp: Date.now(),
-        }) as unknown as GeolocationPosition;
-      Geolocation.prototype.watchPosition = function (success: PositionCallback) {
-        window.setTimeout(() => success(position()), 0);
-        return window.setInterval(() => success(position()), 1000);
-      };
-      Geolocation.prototype.clearWatch = function (id: number) {
-        window.clearInterval(id);
-      };
-      Geolocation.prototype.getCurrentPosition = function (success: PositionCallback) {
-        window.setTimeout(() => success(position()), 0);
-      };
-      localStorage.setItem(
-        "wingtip.ownship",
-        JSON.stringify({ state: { enabled: true, follow: true, lastFix: { lat: 42.3246, lon: -88.0741 } }, version: 0 }),
-      );
-    });
-    await page.goto("/app/plan");
-    await settle(page);
-    const ship = page.locator('[data-own-ship="on"]');
-    await expect(ship).toBeVisible({ timeout: slow(15000) });
-    await mapStill(page);
-    const at = (await ship.boundingBox())!;
-    await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
-    const card = openCard(page);
-    await expect(card.getByRole("heading", { name: "My Location" })).toBeVisible({ timeout: slow(10000) });
-    await expect(card.getByTestId("card-sub")).toContainText("N42°");
-    await expect(card.getByTestId("own-ship-direct-to")).toBeVisible();
-    // Nearest: the fields nearest it, its card put away.
-    await card.getByTestId("own-ship-nearest").click();
-    await expect(page.getByTestId("nearest-card").filter({ visible: true })).toBeVisible({ timeout: slow(15000) });
-    await expect(page.getByRole("heading", { name: "My Location" })).toHaveCount(0);
-  });
+  test(
+    "a tap on own ship opens its card, as Maps' My Location: where it is, Nearest and Direct To",
+    { tag: "@layout" },
+    async ({ page }) => {
+      // A GPS on the ground at Campbell Airport (C81), a fix a second.
+      await page.addInitScript(() => {
+        const position = () =>
+          ({
+            coords: {
+              latitude: 42.3246,
+              longitude: -88.0741,
+              accuracy: 10,
+              heading: null,
+              speed: 0,
+              altitude: null,
+              altitudeAccuracy: null,
+            },
+            timestamp: Date.now(),
+          }) as unknown as GeolocationPosition;
+        Geolocation.prototype.watchPosition = function (success: PositionCallback) {
+          window.setTimeout(() => success(position()), 0);
+          return window.setInterval(() => success(position()), 1000);
+        };
+        Geolocation.prototype.clearWatch = function (id: number) {
+          window.clearInterval(id);
+        };
+        Geolocation.prototype.getCurrentPosition = function (success: PositionCallback) {
+          window.setTimeout(() => success(position()), 0);
+        };
+        localStorage.setItem(
+          "wingtip.ownship",
+          JSON.stringify({ state: { enabled: true, follow: true, lastFix: { lat: 42.3246, lon: -88.0741 } }, version: 0 }),
+        );
+      });
+      await page.goto("/app/plan");
+      await settle(page);
+      const ship = page.locator('[data-own-ship="on"]');
+      await expect(ship).toBeVisible({ timeout: slow(15000) });
+      await mapStill(page);
+      const at = (await ship.boundingBox())!;
+      await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+      const card = openCard(page);
+      await expect(card.getByRole("heading", { name: "My Location" })).toBeVisible({ timeout: slow(10000) });
+      await expect(card.getByTestId("card-sub")).toContainText("N42°");
+      await expect(card.getByTestId("own-ship-direct-to")).toBeVisible();
+      // Nearest: the fields nearest it, its card put away.
+      await card.getByTestId("own-ship-nearest").click();
+      await expect(page.getByTestId("nearest-card").filter({ visible: true })).toBeVisible({ timeout: slow(15000) });
+      await expect(page.getByRole("heading", { name: "My Location" })).toHaveCount(0);
+    },
+  );
 });

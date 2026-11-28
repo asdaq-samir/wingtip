@@ -61,46 +61,50 @@ async function signedInWithAnswer(page: Page) {
   );
 }
 
-test("the Brief says when to go: an hour strip under the verdict, the best window over it, a tap saying why", async ({ page }) => {
-  await signedInWithAnswer(page);
-  await page.goto("/app/plan?dep=C81&dest=KDLH&view=full");
-  await settle(page);
-  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
-  await openBrief(page);
-  // The Brief's card opens half way, as every card does (e7bb15ec8), the
-  // strip under its foot, where no scroll reaches: pulled all the way up.
-  await grabberTo(page, "full");
-  const glance = sideDrawer(page).getByTestId("brief-glance");
-  const strip = glance.getByTestId("departure-window");
-  await expect(strip).toBeVisible({ timeout: slow(30_000) });
+test(
+  "the Brief says when to go: an hour strip under the verdict, the best window over it, a tap saying why",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await signedInWithAnswer(page);
+    await page.goto("/app/plan?dep=C81&dest=KDLH&view=full");
+    await settle(page);
+    await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+    await openBrief(page);
+    // The Brief's card opens half way, as every card does (e7bb15ec8), the
+    // strip under its foot, where no scroll reaches: pulled all the way up.
+    await grabberTo(page, "full");
+    const glance = sideDrawer(page).getByTestId("brief-glance");
+    const strip = glance.getByTestId("departure-window");
+    await expect(strip).toBeVisible({ timeout: slow(30_000) });
 
-  // The verdict first, under the Brief's name, then the strip (the owner's "Verdict first").
-  const top = async (id: string) => (await sideDrawer(page).getByTestId("brief-card").getByTestId(id).first().boundingBox())!.y;
-  expect(await top("brief-verdict")).toBeLessThan(await top("departure-window"));
+    // The verdict first, under the Brief's name, then the strip (the owner's "Verdict first").
+    const top = async (id: string) => (await sideDrawer(page).getByTestId("brief-card").getByTestId(id).first().boundingBox())!.y;
+    expect(await top("brief-verdict")).toBeLessThan(await top("departure-window"));
 
-  // The best window in a line over the hours, in the device's clock.
-  await expect(strip).toContainText(/Best: (\w{3} )?\d\d:00–\d\d:00 \S+/);
-  const hours = strip.getByTestId("departure-window-hour");
-  await expect(hours).toHaveCount(5);
-  await expect(hours.nth(0)).toHaveAttribute("data-verdict", "no-go");
-  await expect(hours.nth(2)).toHaveAttribute("data-verdict", "go");
-  // Not colour alone: each tile carries a mark, and says itself in words.
-  await expect(hours.nth(0).locator("svg").first()).toBeVisible();
-  await expect(hours.nth(0)).toHaveAttribute("aria-label", /No-go\. VFR not recommended/);
+    // The best window in a line over the hours, in the device's clock.
+    await expect(strip).toContainText(/Best: (\w{3} )?\d\d:00–\d\d:00 \S+/);
+    const hours = strip.getByTestId("departure-window-hour");
+    await expect(hours).toHaveCount(5);
+    await expect(hours.nth(0)).toHaveAttribute("data-verdict", "no-go");
+    await expect(hours.nth(2)).toHaveAttribute("data-verdict", "go");
+    // Not colour alone: each tile carries a mark, and says itself in words.
+    await expect(hours.nth(0).locator("svg").first()).toBeVisible();
+    await expect(hours.nth(0)).toHaveAttribute("aria-label", /No-go\. VFR not recommended/);
 
-  // 44-point hit areas, the tiles side by side in one scrolling row.
-  const box = (await hours.nth(1).boundingBox())!;
-  expect(box.height).toBeGreaterThanOrEqual(44);
+    // 44-point hit areas, the tiles side by side in one scrolling row.
+    const box = (await hours.nth(1).boundingBox())!;
+    expect(box.height).toBeGreaterThanOrEqual(44);
 
-  // A tap opens why, with its time and fuel; a second closes it.
-  await hours.nth(1).click();
-  const detail = strip.getByTestId("departure-window-detail");
-  await expect(detail).toContainText("Caution leaving");
-  await expect(detail).toContainText("G-AIRMET Sierra (IFR) along the route");
-  await expect(strip.getByTestId("departure-window-figures")).toHaveText("ETE 1h 32m · 14.2 gal");
-  await hours.nth(1).click();
-  await expect(detail).toBeHidden();
-});
+    // A tap opens why, with its time and fuel; a second closes it.
+    await hours.nth(1).click();
+    const detail = strip.getByTestId("departure-window-detail");
+    await expect(detail).toContainText("Caution leaving");
+    await expect(detail).toContainText("G-AIRMET Sierra (IFR) along the route");
+    await expect(strip.getByTestId("departure-window-figures")).toHaveText("ETE 1h 32m · 14.2 gal");
+    await hours.nth(1).click();
+    await expect(detail).toBeHidden();
+  },
+);
 
 test("signed out, the Brief has no When to go and the planner is not asked", async ({ page }) => {
   let asked = false;

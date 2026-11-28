@@ -10,6 +10,7 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
  * brings) and its strip shows each leg's hour and forecast category, what
  * the airplane meets now and, once reached, the alert with its source.
  */
+// unique: its own claim, that forecast mode plays the dry run against the forecast: the legs' hours and categories, and the alert cited; the tests it shares an opening with check others.
 test("forecast mode plays the dry run against the forecast: the legs' hours and categories, and the alert cited", async ({ page }) => {
   let asked: { track: { t: number; row: number }[]; fields: { role: string }[]; rules: string } | null = null;
   await page.route(

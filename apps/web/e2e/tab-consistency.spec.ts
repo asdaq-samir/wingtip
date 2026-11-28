@@ -70,41 +70,45 @@ async function layout(page: Page) {
   });
 }
 
-test("every page of the sheet is laid out as one: its sections' sides, headings and the room between them", async ({ page }) => {
-  await page.goto("/app/plan");
-  await settle(page);
-  const pages: Record<string, Section[]> = {};
-  const opens: [string, () => Promise<void>][] = [
-    ["Search", () => showSearch(page)],
-    ["Account", () => openConsole(page)],
-  ];
-  for (const [name, open] of opens) {
-    await open();
-    for (const size of ["half", "full"] as const) {
-      await grabberTo(page, size);
-      // The account page is its own chunk: drawn a moment after the menu's
-      // tap on a first visit, so waited for, not read at once.
-      await expect.poll(async () => (await layout(page)) !== null, { message: `${name} ${size}: a page` }).toBe(true);
-      const seen = await layout(page);
-      pages[`${name} ${size}`] = seen!.sections;
+test(
+  "every page of the sheet is laid out as one: its sections' sides, headings and the room between them",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.goto("/app/plan");
+    await settle(page);
+    const pages: Record<string, Section[]> = {};
+    const opens: [string, () => Promise<void>][] = [
+      ["Search", () => showSearch(page)],
+      ["Account", () => openConsole(page)],
+    ];
+    for (const [name, open] of opens) {
+      await open();
+      for (const size of ["half", "full"] as const) {
+        await grabberTo(page, size);
+        // The account page is its own chunk: drawn a moment after the menu's
+        // tap on a first visit, so waited for, not read at once.
+        await expect.poll(async () => (await layout(page)) !== null, { message: `${name} ${size}: a page` }).toBe(true);
+        const seen = await layout(page);
+        pages[`${name} ${size}`] = seen!.sections;
+      }
     }
-  }
-  const all = Object.entries(pages);
-  for (const [where, sections] of all) {
-    expect(sections.length, `${where}: its sections`).toBeGreaterThan(0);
-    for (const s of sections) {
-      expect(Math.round(s.left), `${where} ${s.heading}: left`).toBe(16);
-      expect(Math.round(s.right), `${where} ${s.heading}: right`).toBe(16);
+    const all = Object.entries(pages);
+    for (const [where, sections] of all) {
+      expect(sections.length, `${where}: its sections`).toBeGreaterThan(0);
+      for (const s of sections) {
+        expect(Math.round(s.left), `${where} ${s.heading}: left`).toBe(16);
+        expect(Math.round(s.right), `${where} ${s.heading}: right`).toBe(16);
+      }
     }
-  }
-  // One heading, the Favorites' (PillSection), on every page.
-  const fonts = new Set(all.flatMap(([, sections]) => sections.filter((s) => s.font).map((s) => s.font)));
-  expect([...fonts]).toHaveLength(1);
-  // One room between sections, on every page.
-  const gaps = all.flatMap(([where, sections]) => sections.slice(1).map((s, i) => ({ where, gap: s.top - sections[i]!.bottom })));
-  expect(gaps.length).toBeGreaterThan(2);
-  for (const { where, gap } of gaps) expect(Math.abs(gap - gaps[0]!.gap), `${where}: ${gap} apart`).toBeLessThan(1.5);
-});
+    // One heading, the Favorites' (PillSection), on every page.
+    const fonts = new Set(all.flatMap(([, sections]) => sections.filter((s) => s.font).map((s) => s.font)));
+    expect([...fonts]).toHaveLength(1);
+    // One room between sections, on every page.
+    const gaps = all.flatMap(([where, sections]) => sections.slice(1).map((s, i) => ({ where, gap: s.top - sections[i]!.bottom })));
+    expect(gaps.length).toBeGreaterThan(2);
+    for (const { where, gap } of gaps) expect(Math.abs(gap - gaps[0]!.gap), `${where}: ${gap} apart`).toBeLessThan(1.5);
+  },
+);
 
 /** The floating bar in sight (FloatingBar): its rect and its items' in
  *  points, its bottom from the window's foot. */
@@ -132,46 +136,48 @@ async function floatingBar(page: Page) {
   });
 }
 
-test("FPL's floating bar and the airport card's sit in one place and look alike: foot, height, centre, items, glyph and word", async ({
-  page,
-}) => {
-  test.setTimeout(slow(240000));
-  // At the default text size and the owner's (19.65 px on a 393-point iPhone).
-  for (const root of ["", "19.65px"]) {
-    const bars = [];
-    for (const [url, item] of [
-      ["/app/plan?dep=C81&dest=KDLH", "route-navlog"],
-      ["/app/plan?place=KOSH", "place-tab-radio"],
-    ] as const) {
-      await page.goto(url);
-      await settle(page);
-      await page.evaluate((size) => (document.documentElement.style.fontSize = size), root);
-      // A route's link opens at the pill, its bar put away there (FlightFoot): in
-      // sight from half.
-      await expect(page.getByTestId(item)).toBeAttached({ timeout: slow(120000) });
-      await grabberTo(page, "half");
-      await expect(page.getByTestId(item)).toBeVisible();
-      await expect.poll(() => floatingBar(page)).not.toBeNull();
-      bars.push((await floatingBar(page))!);
+test(
+  "FPL's floating bar and the airport card's sit in one place and look alike: foot, height, centre, items, glyph and word",
+  { tag: "@layout" },
+  async ({ page }) => {
+    test.setTimeout(slow(240000));
+    // At the default text size and the owner's (19.65 px on a 393-point iPhone).
+    for (const root of ["", "19.65px"]) {
+      const bars = [];
+      for (const [url, item] of [
+        ["/app/plan?dep=C81&dest=KDLH", "route-navlog"],
+        ["/app/plan?place=KOSH", "place-tab-radio"],
+      ] as const) {
+        await page.goto(url);
+        await settle(page);
+        await page.evaluate((size) => (document.documentElement.style.fontSize = size), root);
+        // A route's link opens at the pill, its bar put away there (FlightFoot): in
+        // sight from half.
+        await expect(page.getByTestId(item)).toBeAttached({ timeout: slow(120000) });
+        await grabberTo(page, "half");
+        await expect(page.getByTestId(item)).toBeVisible();
+        await expect.poll(() => floatingBar(page)).not.toBeNull();
+        bars.push((await floatingBar(page))!);
+      }
+      const [fpl, card] = bars as [
+        NonNullable<Awaited<ReturnType<typeof floatingBar>>>,
+        NonNullable<Awaited<ReturnType<typeof floatingBar>>>,
+      ];
+      const where = root || "the default size";
+      expect(fpl.foot, `${where}: foot`).toBeCloseTo(card.foot, 0);
+      expect(fpl.height, `${where}: height`).toBeCloseTo(card.height, 0);
+      expect(fpl.centre, `${where}: centre`).toBeCloseTo(card.centre, 0);
+      for (const item of [...fpl.items, ...card.items]) {
+        expect(item.width, `${where}: an item's width`).toBeCloseTo(card.items[0]!.width, 0);
+        expect(item.height, `${where}: an item's height`).toBeCloseTo(card.items[0]!.height, 0);
+        expect(item.glyph, `${where}: a glyph`).toBeCloseTo(card.items[0]!.glyph, 0);
+        expect(item.word, `${where}: a word`).toBe(card.items[0]!.word);
+      }
     }
-    const [fpl, card] = bars as [
-      NonNullable<Awaited<ReturnType<typeof floatingBar>>>,
-      NonNullable<Awaited<ReturnType<typeof floatingBar>>>,
-    ];
-    const where = root || "the default size";
-    expect(fpl.foot, `${where}: foot`).toBeCloseTo(card.foot, 0);
-    expect(fpl.height, `${where}: height`).toBeCloseTo(card.height, 0);
-    expect(fpl.centre, `${where}: centre`).toBeCloseTo(card.centre, 0);
-    for (const item of [...fpl.items, ...card.items]) {
-      expect(item.width, `${where}: an item's width`).toBeCloseTo(card.items[0]!.width, 0);
-      expect(item.height, `${where}: an item's height`).toBeCloseTo(card.items[0]!.height, 0);
-      expect(item.glyph, `${where}: a glyph`).toBeCloseTo(card.items[0]!.glyph, 0);
-      expect(item.word, `${where}: a word`).toBe(card.items[0]!.word);
-    }
-  }
-});
+  },
+);
 
-test("FPL's File button stands beside its bar, at its height, and the pair fits the phone", async ({ page }) => {
+test("FPL's File button stands beside its bar, at its height, and the pair fits the phone", { tag: "@layout" }, async ({ page }) => {
   test.skip(!FILING_OFFERED, FILING_OFF);
   test.setTimeout(slow(240000));
   for (const root of ["", "17.88px", "19.65px"]) {

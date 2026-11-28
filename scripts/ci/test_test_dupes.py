@@ -12,6 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import dupe_journeys  # noqa: E402
 import test_dupes  # noqa: E402
 
 WALK = """
@@ -29,14 +30,15 @@ def spec(second_note: str = "") -> str:
         'import { test, expect } from "@playwright/test";\n'
         f'test("a stop typed lands on the route", async ({{ page }}) => {{{WALK}  await expect(page).toHaveURL(/KOSH/);\n}});\n\n'
         f"{second_note}"
-        f'test("a stop typed shows in the nav log", async ({{ page }}) => {{{WALK}  await expect(page.getByText("KOSH")).toBeVisible();\n}});\n'
+        'test("a stop typed shows in the nav log", async ({ page }) => {'
+        f'{WALK}  await expect(page.getByText("KOSH")).toBeVisible();\n}});\n'
     )
 
 
 class Journeys(unittest.TestCase):
     def found(self, src: str) -> list[str]:
-        with mock.patch.object(test_dupes, "read", lambda _path: src):
-            return test_dupes.same_journeys(["apps/web/e2e/x.spec.ts"])
+        with mock.patch.object(dupe_journeys, "read", lambda _path: src):
+            return dupe_journeys.same_journeys(["apps/web/e2e/x.spec.ts"])
 
     def test_the_same_walk_twice_is_found(self):
         found = self.found(spec())

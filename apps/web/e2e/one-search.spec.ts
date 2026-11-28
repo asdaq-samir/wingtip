@@ -32,7 +32,7 @@ import { violations } from "./a11yAxe";
 
 test(
   "the account button at the one search's end, no title row over it; typed, its results come in groups, and an airport's card's Add Stop sets the plan",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     await page.goto("/app/plan?dep=C81&dest=KDLH");
     await settle(page);
@@ -114,7 +114,7 @@ test(
   },
 );
 
-test("with no route the sheet opens on the search's own page, and the plan's empty box is FPL's", async ({ page }) => {
+test("with no route the sheet opens on the search's own page, and the plan's empty box is FPL's", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
   await grabberTo(page, "half");
@@ -129,36 +129,40 @@ test("with no route the sheet opens on the search's own page, and the plan's emp
   await expect(home).not.toBeInViewport();
 });
 
-test("the account button opens the account page itself, no menu first, and its close puts it away", async ({ page }) => {
-  // The owner, 2026-11-10: "When tapping the avatar just open the settings".
-  await page.goto("/app/plan");
-  await settle(page);
-  await showTabs(page);
-  await page.getByTestId("account-button").click();
-  await expect(page.getByRole("menu")).toHaveCount(0);
-  const account = page.getByTestId("console-sheet");
-  await expect(account.getByTestId("setup-page")).toBeVisible();
-  // Half way as every card opens (e7bb15ec8): About, at Settings' foot, is
-  // under its edge, reached by pulling the card up.
-  await grabberTo(page, "full");
-  await consolePage(account, "About");
-  await expect(page.getByTestId("about-build")).toBeVisible();
-  // One ✕ in sight on a page, its own, back one page at a time (About is
-  // Help & About's, under Settings: the pages under it keep theirs, hidden);
-  // then You's own.
-  await expect(account.getByTestId("console-close")).toBeHidden();
-  const pageClose = account.getByTestId("console-page-close").locator("visible=true");
-  for (const back of ["Back to Help & About", "Back to Settings", "Back to You"]) {
-    await expect(pageClose).toHaveCount(1);
-    await expect(pageClose).toHaveAccessibleName(back);
-    await pageClose.click();
-  }
-  await account.getByTestId("console-close").click();
-  await expect(account).toHaveCount(0);
-  // Its button back at the end of the search's row (the owner, 2026-11-20).
-  await grabberTo(page, "half");
-  await expect(firstRow(page).getByTestId("account-button")).toBeVisible();
-});
+test(
+  "the account button opens the account page itself, no menu first, and its close puts it away",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The owner, 2026-11-10: "When tapping the avatar just open the settings".
+    await page.goto("/app/plan");
+    await settle(page);
+    await showTabs(page);
+    await page.getByTestId("account-button").click();
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    const account = page.getByTestId("console-sheet");
+    await expect(account.getByTestId("setup-page")).toBeVisible();
+    // Half way as every card opens (e7bb15ec8): About, at Settings' foot, is
+    // under its edge, reached by pulling the card up.
+    await grabberTo(page, "full");
+    await consolePage(account, "About");
+    await expect(page.getByTestId("about-build")).toBeVisible();
+    // One ✕ in sight on a page, its own, back one page at a time (About is
+    // Help & About's, under Settings: the pages under it keep theirs, hidden);
+    // then You's own.
+    await expect(account.getByTestId("console-close")).toBeHidden();
+    const pageClose = account.getByTestId("console-page-close").locator("visible=true");
+    for (const back of ["Back to Help & About", "Back to Settings", "Back to You"]) {
+      await expect(pageClose).toHaveCount(1);
+      await expect(pageClose).toHaveAccessibleName(back);
+      await pageClose.click();
+    }
+    await account.getByTestId("console-close").click();
+    await expect(account).toHaveCount(0);
+    // Its button back at the end of the search's row (the owner, 2026-11-20).
+    await grabberTo(page, "half");
+    await expect(firstRow(page).getByTestId("account-button")).toBeVisible();
+  },
+);
 
 test("the search's Do runs a screen by its name, and Show Traffic", async ({ page }) => {
   await page.goto("/app/plan");
@@ -183,7 +187,7 @@ test("the search's Do runs a screen by its name, and Show Traffic", async ({ pag
   await expect(sideDrawer(page).getByTestId("search-do-traffic")).toHaveCount(0);
 });
 
-test("⌘K or Ctrl K focuses the one search from anywhere on a desktop", async ({ page }) => {
+test("⌘K or Ctrl K focuses the one search from anywhere on a desktop", { tag: "@layout" }, async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 1024, "a desktop's keys");
   await page.goto("/app/plan");
   await settle(page);

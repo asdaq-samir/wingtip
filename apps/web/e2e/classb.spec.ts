@@ -113,7 +113,7 @@ test("every Class B is on the map by name, always: no switch, the owner's 2026-1
   expect((await chips(page)).filter((c) => c.ident === "KORD")).toHaveLength(1);
 });
 
-test("the marker's weather dot is the field's own flight category", async ({ page }) => {
+test("the marker's weather dot is the field's own flight category", { tag: "@layout" }, async ({ page }) => {
   await mockClassB(page);
   await page.goto(PLAN);
   await routeDrawn(page);
@@ -125,7 +125,7 @@ test("the marker's weather dot is the field's own flight category", async ({ pag
   expect((await chip(page, "KMSP"))?.weather.toLowerCase()).toBe("#6b7f8c");
 });
 
-test("tapping one opens its card in the panel, with Fly Here, as any airport on the chart does", async ({ page }) => {
+test("tapping one opens its card in the panel, with Fly Here, as any airport on the chart does", { tag: "@layout" }, async ({ page }) => {
   // It had a card of its own on the map, the METAR and the TAF raw and a
   // pin for its terminal chart; the field's card in the panel has the
   // weather, the radio and the runways, and the settings' TAC the chart.
@@ -148,7 +148,7 @@ test("tapping one opens its card in the panel, with Fly Here, as any airport on 
   await expect(page.locator(".maplibregl-popup")).toHaveCount(0);
 });
 
-test("a tap a little off one's mark opens its card, as off any airport on the chart", async ({ page }) => {
+test("a tap a little off one's mark opens its card, as off any airport on the chart", { tag: "@layout" }, async ({ page }) => {
   // A tap near KORD's chip opens O'Hare's card. It put the card away,
   // where near any other field it opened that field's. (The chart's own
   // O'Hare, from the overlay tiles, is under the chip, and opens the same.)
@@ -160,37 +160,41 @@ test("a tap a little off one's mark opens its card, as off any airport on the ch
   await tapNear(page, ord(page), /[?&]place=KORD(&|$)/);
 });
 
-test("on the training map, which has no card, a tap brings the field to the map's middle at the pilot's zoom", async ({ page }) => {
-  // The terminal chart is drawn over the sectional at every zoom (the
-  // owner, 2026-11-16: "just keep the TAC all the time"), so the tap no
-  // longer goes in to where it starts, and a thing tapped keeps the
-  // pilot's zoom (docs/design/rules.md §14, 5): O'Hare comes to the
-  // middle, the TAC drawn there, the zoom the pilot's.
-  await mockClassB(page);
-  await page.goto("/app/dev?dep=C81&dest=KDLH");
-  await expect.poll(ord(page), { timeout: 20000 }).not.toBeNull();
-  await expect(page.getByTestId("gl-map")).toHaveAttribute("data-chart-kinds", "sec tac");
+test(
+  "on the training map, which has no card, a tap brings the field to the map's middle at the pilot's zoom",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The terminal chart is drawn over the sectional at every zoom (the
+    // owner, 2026-11-16: "just keep the TAC all the time"), so the tap no
+    // longer goes in to where it starts, and a thing tapped keeps the
+    // pilot's zoom (docs/design/rules.md §14, 5): O'Hare comes to the
+    // middle, the TAC drawn there, the zoom the pilot's.
+    await mockClassB(page);
+    await page.goto("/app/dev?dep=C81&dest=KDLH");
+    await expect.poll(ord(page), { timeout: 20000 }).not.toBeNull();
+    await expect(page.getByTestId("gl-map")).toHaveAttribute("data-chart-kinds", "sec tac");
 
-  await mapStill(page);
-  await ordInSight(page);
-  const before = await mapZoom(page);
-  await tapMark(page, "class-b-fields", "KORD");
-  // GlMapShell's data-center, the map's middle once at rest.
-  const middle = async () => (await page.getByTestId("gl-map").getAttribute("data-center"))!.split(",").map(Number);
-  await expect
-    .poll(
-      async () => {
-        const [lat, lon] = await middle();
-        return Math.hypot(lat - 41.978, lon + 87.908);
-      },
-      { timeout: 20000 },
-    )
-    .toBeLessThan(0.05);
-  expect(await mapZoom(page)).toBeCloseTo(before, 2);
-  await expect(page.locator(".maplibregl-popup")).toHaveCount(0);
-});
+    await mapStill(page);
+    await ordInSight(page);
+    const before = await mapZoom(page);
+    await tapMark(page, "class-b-fields", "KORD");
+    // GlMapShell's data-center, the map's middle once at rest.
+    const middle = async () => (await page.getByTestId("gl-map").getAttribute("data-center"))!.split(",").map(Number);
+    await expect
+      .poll(
+        async () => {
+          const [lat, lon] = await middle();
+          return Math.hypot(lat - 41.978, lon + 87.908);
+        },
+        { timeout: 20000 },
+      )
+      .toBeLessThan(0.05);
+    expect(await mapZoom(page)).toBeCloseTo(before, 2);
+    await expect(page.locator(".maplibregl-popup")).toHaveCount(0);
+  },
+);
 
-test("on an IFR base, the IFR area chart is drawn at a Class B field", async ({ page }) => {
+test("on an IFR base, the IFR area chart is drawn at a Class B field", { tag: "@layout" }, async ({ page }) => {
   // The terminal sheet over an IFR chart is the IFR area chart, always
   // drawn where it exists (the owner, 2026-11-14: no switch).
   const areaTiles: string[] = [];

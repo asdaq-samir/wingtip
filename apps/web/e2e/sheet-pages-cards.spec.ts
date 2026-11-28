@@ -13,7 +13,7 @@ import { expectPage, expectSearchInUse, expectShown, openAirport, showPage } fro
 test.describe("cards over the pages", () => {
   test.use({ geolocation: { latitude: 42.3246, longitude: -88.0741 }, permissions: ["geolocation"] });
 
-  test("an airport's card opened on Search over a route and closed leaves Search in sight", async ({ page }) => {
+  test("an airport's card opened on Search over a route and closed leaves Search in sight", { tag: "@layout" }, async ({ page }) => {
     await page.goto("/app/plan?dep=C81&dest=KDLH");
     await settle(page);
     await grabberTo(page, "half");
@@ -27,7 +27,7 @@ test.describe("cards over the pages", () => {
     await expectSearchInUse(page, "KOSH");
   });
 
-  test("Find Nearby's Stops open over Search and their close goes back to it", async ({ page }) => {
+  test("Find Nearby's Stops open over Search and their close goes back to it", { tag: "@layout" }, async ({ page }) => {
     // docs/design/rules.md, card rule 1: the close goes back where it came from.
     await page.goto("/app/plan");
     await settle(page);
@@ -41,7 +41,7 @@ test.describe("cards over the pages", () => {
     await expectShown(page, 0);
   });
 
-  test("the route cleared, the empty box's Close goes back to the airport it was flown to from", async ({ page }) => {
+  test("the route cleared, the empty box's Close goes back to the airport it was flown to from", { tag: "@layout" }, async ({ page }) => {
     await page.goto("/app/plan");
     await settle(page);
     await grabberTo(page, "half");

@@ -37,32 +37,37 @@ async function watchMotion(page: Page) {
 }
 const motion = (page: Page) => page.evaluate(() => (window as unknown as { motion: string[] }).motion);
 
-test("on an iPad on its side a card in the inspector comes in from its edge and fades, and leaves the way it came", async ({ page }) => {
-  await page.setViewportSize({ width: 1194, height: 834 });
-  await page.goto("/app/plan");
-  await settle(page);
-  await showTabs(page);
-  await sheetUpToType(page);
-  await page.getByTestId("search-airports").fill("KORD");
-  const row = searchAirports(page).first();
-  await expect(row).toBeVisible();
-  await watchMotion(page);
-  await row.click();
-  const card = page.locator('[data-slot="map-inspector"] [data-sheet-card][data-open]');
-  await expect(card).toBeVisible();
-  // Its fade on the Drawer's time (WebKit names no transitionrun for the
-  // move from the edge, which eases with it on the same time).
-  await expect.poll(() => motion(page)).toEqual(expect.arrayContaining(["card:opacity:0.45s"]));
-  await expect.poll(() => card.evaluate((c) => getComputedStyle(c).opacity)).toBe("1");
-  await page.evaluate(() => ((window as unknown as { motion: string[] }).motion.length = 0));
-  await card.focus();
-  await page.keyboard.press("Escape");
-  // Put away on a page's time, shorter than its coming (cardMotion's AWAY, --motion-page).
-  await expect.poll(() => motion(page)).toEqual(expect.arrayContaining(["card:opacity:0.25s"]));
-  await expect(page.locator('[data-slot="map-inspector"] [data-sheet-card]')).toHaveCount(0);
-});
+// unique: its own claim, that on an iPad on its side a card in the inspector comes in from its edge and fades, and leaves the way it came; the tests it shares an opening with check others.
+test(
+  "on an iPad on its side a card in the inspector comes in from its edge and fades, and leaves the way it came",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 1194, height: 834 });
+    await page.goto("/app/plan");
+    await settle(page);
+    await showTabs(page);
+    await sheetUpToType(page);
+    await page.getByTestId("search-airports").fill("KORD");
+    const row = searchAirports(page).first();
+    await expect(row).toBeVisible();
+    await watchMotion(page);
+    await row.click();
+    const card = page.locator('[data-slot="map-inspector"] [data-sheet-card][data-open]');
+    await expect(card).toBeVisible();
+    // Its fade on the Drawer's time (WebKit names no transitionrun for the
+    // move from the edge, which eases with it on the same time).
+    await expect.poll(() => motion(page)).toEqual(expect.arrayContaining(["card:opacity:0.45s"]));
+    await expect.poll(() => card.evaluate((c) => getComputedStyle(c).opacity)).toBe("1");
+    await page.evaluate(() => ((window as unknown as { motion: string[] }).motion.length = 0));
+    await card.focus();
+    await page.keyboard.press("Escape");
+    // Put away on a page's time, shorter than its coming (cardMotion's AWAY, --motion-page).
+    await expect.poll(() => motion(page)).toEqual(expect.arrayContaining(["card:opacity:0.25s"]));
+    await expect(page.locator('[data-slot="map-inspector"] [data-sheet-card]')).toHaveCount(0);
+  },
+);
 
-test("on an iPad the side panel's edge glides between its head and the window's height", async ({ page }) => {
+test("on an iPad the side panel's edge glides between its head and the window's height", { tag: "@layout" }, async ({ page }) => {
   await page.setViewportSize({ width: 834, height: 1194 });
   await page.goto("/app/plan");
   await settle(page);

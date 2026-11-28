@@ -5,7 +5,7 @@ import { ownHomeBase } from "./oneSearch";
 // Apple Maps' Favorites row has one Add at its end: the airports, then the
 // airplanes, then a menu offering what to add (the owner, 2026-11-13: two
 // Add tiles read as the same twice).
-test("the search's Favorites row has one Add, a menu of Airport and Airplane", async ({ page }) => {
+test("the search's Favorites row has one Add, a menu of Airport and Airplane", { tag: "@layout" }, async ({ page }) => {
   await ownHomeBase(page, "C81");
   await page.addInitScript(() => {
     const kept = JSON.parse(localStorage.getItem("wingtip.preferences") ?? '{"state":{},"version":9}');
