@@ -12,7 +12,7 @@ the night is this workflow with `FULL`.
 | Event | What runs |
 |---|---|
 | Pull request | `guards`, and each area its paths reach (`.github/filters.yml`), each running only what the change touches |
-| Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`), `e2e-images` the browser suite's three by key, and `caches` and `caches-ios` the exact-key caches a pull request reads (the web's packages, the engine's wheel, Android library and XCFramework), since a pull request's own caches are its own |
+| Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`), `e2e-images` the browser suite's three by key, and `e2e-images` also the planner's warmed data/raw once a week (`WARM_ONLY=1 e2e.sh`, the shards' cache), `caches` and `caches-ios` the exact-key caches a pull request reads (the web's packages, the engine's wheel, Android library and XCFramework), since a pull request's own caches are its own |
 | The night (09:17 UTC), or by hand with `full` | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
 
 `release.yml` sends the phones' builds to TestFlight and Play's internal
@@ -27,7 +27,7 @@ passed"; `claude-review.yml` reviews on its label; `codeql.yml` runs weekly.
 | `changes` | dorny/paths-filter over `.github/filters.yml` | the areas to run; a change to CI itself reaches all |
 | `guards` | `guards.sh` | the repository's rules, below |
 | `web` | `web.sh` | the API types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build (beside the checks) within its first-load budget, the generated files touched; tsc's, ESLint's and Prettier's caches kept between runs |
-| `e2e-plan` | `PLAN=1 e2e.sh` | the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches (and the @smoke set when the suite's machinery changed), once, in shards by wall time (`e2e_groups.py`: about a spec each, the heaviest first, at most 16), and the page's key; none reached, no shard |
+| `e2e-plan` | `PLAN=1 e2e.sh` | the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches (and the @smoke set when the suite's machinery changed), once, and a shard for each three of their tests as Playwright lists them (about 20 s of a runner, at most 16; `--shard` splits by test), and the page's key; none reached, no shard |
 | `e2e (<i/n>)` | `e2e.sh` | the three images pulled by key (`.github/e2e-keys.sh`; built only on a key no commit pushed), the page (cached by key), the stack, all side by side, the gateway's class-data archive from the last run, then its specs |
 | `engine` | `engine.sh` | the layers, rustfmt, clippy, cargo-machete, the WebAssembly and its size when a crate changed, nextest over `rdeps()` of the changed crates |
 | `python (<service>)` | `python.sh <service>` | ruff, import-linter, pytest with testmon (the night records its data) |
@@ -69,7 +69,12 @@ A one-area change now skips what it does not reach and builds on the
 night's outputs. The planner's warm-up is in-process parsing of the FAA
 files, whose on-disk products are already in the cached data/raw; what
 `e2e.sh` prints (images pulled, stack healthy, planner warm, the
-gateway's start) says where a shard's setup goes. Each job's floor is GitHub's: a runner and the checkout,
+gateway's start, any warm-up step that failed) says where a shard's
+setup goes. Its second run (4582d487d) had no data/raw in any cache:
+every shard downloaded the FAA files, the stack healthy at 90 s and the
+planner warm at 203 s (113 s of it the planner, the gateway 15 s), and
+two specs met a planner short of its data; main's `e2e-images` now warms
+data/raw once a week for them. Each job's floor is GitHub's: a runner and the checkout,
 10 to 20 s on Linux and 20 to 40 s on macOS, and an iOS simulator's boot,
 30 to 60 s, which now overlaps the build.
 

@@ -5,9 +5,12 @@
 # follows a changed source file through the import graph to the specs that
 # draw it, and the @smoke set when the suite's own machinery changed; BASE
 # empty, every spec. PLAN=1 only works them out, for ci.yml's e2e-plan:
-# `groups=`, the shards by wall time (e2e_groups.py, about a spec each, at
-# most 16), and `page=`, the page's key. SPECS (a shard's) and PAGE (the
-# plan's key) are then used as given. Each image is pulled by its key
+# `specs=`, `shards=` (one for each three tests Playwright lists, about 20
+# s of a runner, at most 16; Playwright's --shard splits by test) and
+# `page=`, the page's key. SPECS, SHARD (i/n) and PAGE are then used as
+# given. WARM_ONLY=1 starts the planner alone on data/raw and stops it once
+# warm: main's e2e-images does, so the FAA files and what the warm-up
+# keeps beside them are in CI's cache before a shard needs them. Each image is pulled by its key
 # (.github/e2e-keys.sh), which main's push builds (e2e_images.sh), and
 # built here only when no commit has pushed that key; the page is built
 # once per key. The pulls, the page and the stack start side by side, and
@@ -32,12 +35,20 @@ fi
 keys=$(bash .github/e2e-keys.sh)
 PAGE=${PAGE:-$(awk '$1 == "page" { print $2 }' <<< "$keys")}
 if [ -n "${PLAN:-}" ]; then
-  if [ -n "$BASE" ] && [ -z "$specs" ]; then groups='[]'; else groups=$(python3 scripts/ci/e2e_groups.py 16 <<< "$specs"); fi
-  echo "groups=$groups"
+  n=0
+  if [ -z "$BASE" ] || [ -n "$specs" ]; then
+    web_packages
+    # shellcheck disable=SC2086  # the specs are a word list
+    tests=$(cd apps/web && CI=1 npx playwright test --list $specs | sed -nE 's/^Total: ([0-9]+) tests?.*/\1/p')
+    n=$(((${tests:-48} + 2) / 3))
+    [ "$n" -le 16 ] || n=16
+  fi
+  echo "specs=$specs"
+  echo "shards=$(jq -nc --argjson n "$n" '[range(1; $n + 1) | "\(.)/\($n)"]')"
   echo "page=$PAGE"
   exit 0
 fi
-[ -n "$specs" ] || [ -z "$BASE" ] || { echo "e2e: the change reaches no spec" && exit 0; }
+[ -n "$specs" ] || [ -z "$BASE" ] || [ -n "${WARM_ONLY:-}" ] || { echo "e2e: the change reaches no spec" && exit 0; }
 
 mkdir -p data/raw/packs/tiles data/raw/gateway-cds apps/web/dist
 [ -e data/raw/elevation_cache.csv ] || cp apps/web/e2e/fixtures/elevation_cache.csv data/raw/
@@ -49,8 +60,10 @@ chmod -R a+rwX data
 # image by its key (a miss is built), and the page.
 start=$SECONDS
 pids=()
-docker pull -q "$PW" > /dev/null &
-pids+=($!)
+if [ -z "${WARM_ONLY:-}" ]; then
+  docker pull -q "$PW" > /dev/null &
+  pids+=($!)
+fi
 pulls=()
 while read -r name key; do
   [ "$name" != page ] || continue
@@ -60,7 +73,7 @@ while read -r name key; do
   pulls+=("$!:$name")
 done <<< "$keys"
 # The page, unless dist already holds this key's (CI's cache, or the last run here).
-if [ "$(cat apps/web/dist/.page-key 2> /dev/null)" != "$PAGE" ]; then
+if [ -z "${WARM_ONLY:-}" ] && [ "$(cat apps/web/dist/.page-key 2> /dev/null)" != "$PAGE" ]; then
   web_packages
   { run_in apps/web npx vite build && echo "$PAGE" > apps/web/dist/.page-key; } &
   pids+=($!)
@@ -69,6 +82,21 @@ missing=()
 for p in "${pulls[@]}"; do wait "${p%%:*}" || missing+=("${p#*:}"); done
 echo "e2e: images pulled in $((SECONDS - start)) s${missing[*]:+, building ${missing[*]}}"
 [ ${#missing[@]} = 0 ] || run docker buildx bake -f .github/ci-images.hcl "${missing[@]}" --load
+warmed() {
+  for _ in $(seq 900); do
+    if curl -sf http://localhost:8084/ | grep -q '"warm":true'; then break; fi
+    sleep 1
+  done
+  curl -sf http://localhost:8084/ | grep -q '"warm":true' || { echo "::error::the planner never reported itself warm" && compose logs --tail 80 planner && exit 1; }
+  echo "e2e: planner warm at $((SECONDS - start)) s"
+  compose logs planner 2> /dev/null | grep -E 'warm-up failed|Traceback' | sed 's/^/::warning::/' || true
+}
+if [ -n "${WARM_ONLY:-}" ]; then
+  run compose up -d --no-build --wait db planner weather
+  warmed
+  run compose down
+  exit 0
+fi
 # Stopped at the end, on CI, so the JVM writes its class-data archive.
 [ -z "${GITHUB_ACTIONS:-}" ] || trap 'compose stop -t 20 gateway > /dev/null 2>&1 || true' EXIT
 run compose up -d --no-build --wait db mailpit gateway planner weather
@@ -78,12 +106,8 @@ for _ in $(seq 240); do
   if curl -sf -o /dev/null http://localhost:8080/app/plan; then break; fi
   sleep 1
 done
-for _ in $(seq 900); do
-  if curl -sf http://localhost:8084/ | grep -q '"warm":true'; then break; fi
-  sleep 1
-done
-curl -sf http://localhost:8084/ | grep -q '"warm":true' || { echo "::error::the planner never reported itself warm" && compose logs --tail 80 planner && exit 1; }
-echo "e2e: planner warm at $((SECONDS - start)) s; $(compose logs gateway 2> /dev/null | grep -om1 'Started [A-Za-z]* in [0-9.]* seconds' || true)"
+warmed
+echo "e2e: gateway $(compose logs gateway 2> /dev/null | grep -om1 'Started [A-Za-z]* in [0-9.]* seconds' || true)"
 # shellcheck disable=SC2086  # the specs are a word list
 run docker run --rm --network host -e CI=1 -e IOS_AUDIT -v "$PWD/apps/web:/w" -w /w "$PW" \
-  npx playwright test $specs --reporter=list,github
+  npx playwright test $specs ${SHARD:+--shard="$SHARD"} --reporter=list,github

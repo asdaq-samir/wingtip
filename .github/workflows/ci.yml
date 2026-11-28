@@ -100,8 +100,8 @@ jobs:
       - run: scripts/ci/web.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
 
-  # The specs the change reaches, worked out once, in shards by wall time
-  # (about a spec each, at most 16), and the page's key; none reached, no
+  # The specs the change reaches, worked out once, and a shard for each
+  # three of their tests (at most 16), and the page's key; none reached, no
   # shard starts.
   e2e-plan:
     needs: changes
@@ -109,7 +109,8 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
-      groups: ${{ steps.plan.outputs.groups }}
+      specs: ${{ steps.plan.outputs.specs }}
+      shards: ${{ steps.plan.outputs.shards }}
       page: ${{ steps.plan.outputs.page }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -123,16 +124,15 @@ jobs:
         env: { BASE: "${{ needs.changes.outputs.base }}" }
 
   e2e:
-    name: e2e (${{ matrix.shard.name }})
     needs: [changes, e2e-plan]
-    if: needs.e2e-plan.outputs.groups != '[]' && needs.e2e-plan.outputs.groups != ''
+    if: needs.e2e-plan.outputs.shards != '[]' && needs.e2e-plan.outputs.shards != ''
     runs-on: ubuntu-26.04
     timeout-minutes: 35
     permissions: { contents: read, packages: read }
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.e2e-plan.outputs.groups) }}
+        shard: ${{ fromJSON(needs.e2e-plan.outputs.shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
@@ -145,7 +145,7 @@ jobs:
       - id: week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: data/raw, key: "e2e-raw-v1-${{ steps.week.outputs.week }}", restore-keys: e2e-raw-v1- }
+        with: { path: data/raw, key: "e2e-raw-v2-${{ steps.week.outputs.week }}", restore-keys: e2e-raw-v2- }
       # The page, built once per key (.github/e2e-keys.sh).
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: apps/web/dist, key: "e2e-page-v1-${{ needs.e2e-plan.outputs.page }}" }
@@ -155,7 +155,8 @@ jobs:
       - run: scripts/ci/e2e.sh
         env:
           BASE: ${{ needs.changes.outputs.base }}
-          SPECS: ${{ matrix.shard.specs }}
+          SPECS: ${{ needs.e2e-plan.outputs.specs }}
+          SHARD: ${{ matrix.shard }}
           PAGE: ${{ needs.e2e-plan.outputs.page }}
           REGISTRY: ghcr.io/${{ github.repository }}
           IOS_AUDIT: ${{ env.FULL == 'true' && '1' || '' }}
@@ -390,6 +391,19 @@ jobs:
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - run: scripts/ci/e2e_images.sh
+      # The planner's data, warmed once a week here: the FAA files and what
+      # the warm-up keeps beside them, so no shard downloads or parses them
+      # cold (PR #596's sixteen did, 113 s each, and two specs met a
+      # planner short of its charts).
+      - id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - id: raw
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: data/raw, key: "e2e-raw-v2-${{ steps.week.outputs.week }}", restore-keys: e2e-raw-v2- }
+      - if: steps.raw.outputs.cache-hit != 'true'
+        uses: ./.github/actions/hub-mirror
+      - if: steps.raw.outputs.cache-hit != 'true'
+        run: WARM_ONLY=1 scripts/ci/e2e.sh
 
   # The one check main's ruleset requires: every area that ran passed, the
   # phones and the browser specs among them; one not reached is skipped and

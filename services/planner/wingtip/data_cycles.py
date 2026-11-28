@@ -256,8 +256,11 @@ HELD_S = 600
 def held() -> list[dict]:
     """`status()` for now, kept HELD_S, and never past the next 0901Z an
     edition changes at: a status worked out at 0855Z on a changeover day
-    would otherwise call the old edition in force for ten minutes after."""
-    if _HELD["entries"] is None or time.time() >= _HELD["until"]:
+    would otherwise call the old edition in force for ten minutes after.
+    Nothing on disk yet is not held: a planner asked before its first
+    download is in answered no data sets for ten minutes after (the
+    Status page's FAA Data missing, PR #596's sheet-webkit spec)."""
+    if not _HELD["entries"] or time.time() >= _HELD["until"]:
         entries = status()
         changes = [utc.epoch(cycle(k)["next_at"]) for k in {e["kind"] for e in entries}]
         _HELD.update(entries=entries, until=min([time.time() + HELD_S, *changes]))

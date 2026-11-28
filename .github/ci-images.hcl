@@ -74,7 +74,9 @@ target "base" {
   context    = "."
   dockerfile = "services/Dockerfile.base"
   target     = "base"
-  cache-from = cache("base")
+  # Its layers are in main's `base:buildcache` alone: it is never pushed
+  # with an e2e tag, and asking for one only logged a "not found" error.
+  cache-from = REGISTRY == "" ? [] : ["type=registry,ref=${REGISTRY}/base:buildcache"]
 }
 
 target "planner" {
