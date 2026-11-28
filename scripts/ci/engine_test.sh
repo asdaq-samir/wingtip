@@ -25,7 +25,7 @@ if command -v sccache > /dev/null; then
   export RUSTC_WRAPPER=sccache SCCACHE_GHA_ENABLED=true CARGO_INCREMENTAL=0
 fi
 # shellcheck disable=SC2086  # engine_affected.py's -p flags, one a word
-cargo nextest run --cargo-profile ci "${manifest[@]}" $PACKAGES --partition "count:$part"
+cargo nextest run --cargo-profile ci "${manifest[@]}" $PACKAGES --partition "count:$part" --no-tests=pass
 if [ "${part%%/*}" = 1 ] && [ "${CONTRACT:-false}" = true ]; then
   cargo nextest run --cargo-profile ci "${manifest[@]}" -p wingtip-engine --test contract
 fi
