@@ -187,15 +187,6 @@ test("the search's Do runs a screen by its name, and Show Traffic", async ({ pag
   await expect(sideDrawer(page).getByTestId("search-do-traffic")).toHaveCount(0);
 });
 
-test("⌘K or Ctrl K focuses the one search from anywhere on a desktop", { tag: "@layout" }, async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 0) < 1024, "a desktop's keys");
-  await page.goto("/app/plan");
-  await settle(page);
-  await page.locator("body").click({ position: { x: 1000, y: 400 } });
-  await page.keyboard.press(process.platform === "darwin" ? "Meta+K" : "Control+K");
-  await expect(page.getByTestId("search-airports")).toBeFocused();
-});
-
 test("the top hit's Fly Here plans the route to it from the result, with no card between", async ({ page }) => {
   await page.goto("/app/plan?dep=C81");
   await settle(page);

@@ -112,7 +112,6 @@ test(
   },
 );
 
-// unique: its own claim, that the dry run waits for the legs: no way to it until the plan is in, and then it flies; the tests it shares an opening with check others.
 test("the dry run waits for the legs: no way to it until the plan is in, and then it flies", { tag: "@layout" }, async ({ page }) => {
   // A tap before the legs had streamed in did nothing (the side view is
   // drawn before them): seen as the phone's run of this spec tapped it.
@@ -144,54 +143,58 @@ test("the dry run waits for the legs: no way to it until the plan is in, and the
   await expect(page.locator('[data-own-ship="on"]')).toHaveCount(1);
 });
 
-test("the dry run keeps the flight's own figures at the foot, counting down from where the airplane is", async ({ page }) => {
-  // The owner's "Dry run should keep the calculations as in the profile":
-  // Dist, ETE and Track (Track in Fuel's place, the owner 2026-11-21:
-  // "replace Fuel with Track at the bottom figures"), their taps the same,
-  // where the run had its own (Dist left, Time left, ETA, To burn); no To,
-  // which the flying head over the map names (the owner, 2026-11-17).
-  await page.goto("/app/plan?dep=C81&dest=KDLH");
-  await settle(page);
-  await openPanel(page);
-  const line = sheetFoot(page).getByTestId("flight-line");
-  // Each figure's name as shown: TripFigures' dt also holds the words a
-  // screen reader hears ("To KDLH"), hidden from sight (sr-only), and a
-  // name that explains itself is a button (Explain), not a hidden span.
-  const names = (strip: Locator) =>
-    strip.locator("dt").evaluateAll((dts) =>
-      dts.map((dt) => {
-        const shown = dt.cloneNode(true) as HTMLElement;
-        shown.querySelectorAll(".sr-only").forEach((n) => n.remove());
-        return (shown.textContent ?? "").trim();
-      }),
-    );
-  // FPL's pinned strip at half, thin, its names in the FAA's short forms
-  // (TripFigures' SHORT; the owner, 2026-11-22: "Show the labels even for
-  // thin strip"), and on the ground the leg's magnetic Course where the
-  // Track is once the airplane flies (TripFigures' legCourseDeg).
-  await expect.poll(() => names(line), { timeout: slow(60_000) }).toEqual(["Dest", "Dist", "ETE", "Crs"]);
-  // The figures once the plan has settled: the runways picked into the
-  // wind as the route comes in plan it again with their patterns flown
-  // (with_procedures), a few miles more.
-  // Read before the Profile's card opens: FPL's foot bar is put away under
-  // a card (MapPanel's footBarUp).
-  const distNow = async () => ((await line.locator("dd").nth(1).textContent()) ?? "").replace(/,/g, "");
-  await steady(distNow, { gap: 1500, timeout: slow(30_000) });
-  const plannedNm = parseFloat(await distNow());
-  await openProfile(page);
-  const start = sideDrawer(page).getByTestId("dry-run-start");
-  await expect(start).toBeEnabled({ timeout: slow(60_000) });
+test(
+  "the dry run keeps the flight's own figures at the foot, counting down from where the airplane is",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The owner's "Dry run should keep the calculations as in the profile":
+    // Dist, ETE and Track (Track in Fuel's place, the owner 2026-11-21:
+    // "replace Fuel with Track at the bottom figures"), their taps the same,
+    // where the run had its own (Dist left, Time left, ETA, To burn); no To,
+    // which the flying head over the map names (the owner, 2026-11-17).
+    await page.goto("/app/plan?dep=C81&dest=KDLH");
+    await settle(page);
+    await openPanel(page);
+    const line = sheetFoot(page).getByTestId("flight-line");
+    // Each figure's name as shown: TripFigures' dt also holds the words a
+    // screen reader hears ("To KDLH"), hidden from sight (sr-only), and a
+    // name that explains itself is a button (Explain), not a hidden span.
+    const names = (strip: Locator) =>
+      strip.locator("dt").evaluateAll((dts) =>
+        dts.map((dt) => {
+          const shown = dt.cloneNode(true) as HTMLElement;
+          shown.querySelectorAll(".sr-only").forEach((n) => n.remove());
+          return (shown.textContent ?? "").trim();
+        }),
+      );
+    // FPL's pinned strip at half, thin, its names in the FAA's short forms
+    // (TripFigures' SHORT; the owner, 2026-11-22: "Show the labels even for
+    // thin strip"), and on the ground the leg's magnetic Course where the
+    // Track is once the airplane flies (TripFigures' legCourseDeg).
+    await expect.poll(() => names(line), { timeout: slow(60_000) }).toEqual(["Dest", "Dist", "ETE", "Crs"]);
+    // The figures once the plan has settled: the runways picked into the
+    // wind as the route comes in plan it again with their patterns flown
+    // (with_procedures), a few miles more.
+    // Read before the Profile's card opens: FPL's foot bar is put away under
+    // a card (MapPanel's footBarUp).
+    const distNow = async () => ((await line.locator("dd").nth(1).textContent()) ?? "").replace(/,/g, "");
+    await steady(distNow, { gap: 1500, timeout: slow(30_000) });
+    const plannedNm = parseFloat(await distNow());
+    await openProfile(page);
+    const start = sideDrawer(page).getByTestId("dry-run-start");
+    await expect(start).toBeEnabled({ timeout: slow(60_000) });
 
-  await pressDryRunStart(page, start);
-  const figures = sheetFoot(page).getByTestId("dry-run-figures");
-  // The same figures from where the airplane is, flying: its Track.
-  await expect.poll(async () => (await names(figures)).slice(0, 3)).toEqual(["Distance", "ETE", "Track"]);
-  await expect(figures.getByTestId("navlog-to")).toHaveCount(0);
-  await expect(figures.getByTestId("ete-eta-toggle")).toBeVisible();
-  const leftNm = async () => parseFloat((await figures.locator("dd").nth(0).innerText()).replace(/,/g, ""));
-  expect(await leftNm()).toBeLessThanOrEqual(Math.ceil(plannedNm));
-  await expect.poll(leftNm, { timeout: slow(15_000) }).toBeLessThan(plannedNm - 1);
-});
+    await pressDryRunStart(page, start);
+    const figures = sheetFoot(page).getByTestId("dry-run-figures");
+    // The same figures from where the airplane is, flying: its Track.
+    await expect.poll(async () => (await names(figures)).slice(0, 3)).toEqual(["Distance", "ETE", "Track"]);
+    await expect(figures.getByTestId("navlog-to")).toHaveCount(0);
+    await expect(figures.getByTestId("ete-eta-toggle")).toBeVisible();
+    const leftNm = async () => parseFloat((await figures.locator("dd").nth(0).innerText()).replace(/,/g, ""));
+    expect(await leftNm()).toBeLessThanOrEqual(Math.ceil(plannedNm));
+    await expect.poll(leftNm, { timeout: slow(15_000) }).toBeLessThan(plannedNm - 1);
+  },
+);
 
 test(
   "the dry run's airplane is kept in the middle of what the panel leaves as the sheet goes down and up; panned, it is the pilot's map until the arrow",

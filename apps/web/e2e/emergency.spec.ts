@@ -40,7 +40,6 @@ async function flying(page: Page) {
   await expect(play).toHaveAttribute("aria-pressed", "false");
 }
 
-// unique: its own claim, that in flight, Emergency opens the best fields, the squawk and the MAYDAY; the tests it shares an opening with check others.
 test("in flight, Emergency opens the best fields, the squawk and the MAYDAY", { tag: ["@smoke", "@layout"] }, async ({ page }) => {
   await flying(page);
   const entry = page.getByTestId("flying-emergency");
@@ -78,7 +77,6 @@ test("in flight, Emergency opens the best fields, the squawk and the MAYDAY", { 
   await expect(page.getByTestId("map-emergency")).toHaveCount(0);
 });
 
-// unique: its own claim, that it opens on its title, and the next Tab is Direct To the best field, which flies there at once; the tests it shares an opening with check others.
 test("it opens on its title, and the next Tab is Direct To the best field, which flies there at once", async ({ page }) => {
   await flying(page);
   await page.getByTestId("flying-emergency").click();

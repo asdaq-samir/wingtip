@@ -106,7 +106,6 @@ test("a stop suggested on a flight from a present position is dashed in the rout
   await expect.poll(() => pinned(page)).toBe(1);
 });
 
-// unique: its own claim, that a suggested fuel stop is dismissed from its menu or by Delete and comes back, and one tap puts it in the route; the tests it shares an opening with check others.
 test("a suggested fuel stop is dismissed from its menu or by Delete and comes back, and one tap puts it in the route", async ({ page }) => {
   // The owner's ask (2026-10-24): "Fuel stops should also have a way to
   // delete them and add them back as pleased"; one tap adds it, no menu
@@ -242,7 +241,6 @@ test("a long flight the tanks hold is offered a break about half way, kept as th
   await expect(page).not.toHaveURL(/[?&]fuel=/);
 });
 
-// unique: its own claim, that fPL's Add a Stop row has the fuel glyph's Add Stops, and once they are in, Remove Stops; the tests it shares an opening with check others.
 test("FPL's Add a Stop row has the fuel glyph's Add Stops, and once they are in, Remove Stops", async ({ page }) => {
   // The owner's ask (2026-11-20): "We should have a add fuel stops pill in
   // the last row and when added, remove fuel stops pill".

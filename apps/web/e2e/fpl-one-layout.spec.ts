@@ -95,7 +95,6 @@ test.describe("/app/plan", () => {
     });
   });
 
-  // unique: its own claim, that the route is its timeline at half, no list to open: ident, time and grip a line, the figures and the Routes under it; the tests it shares an opening with check others.
   test(
     "the route is its timeline at half, no list to open: ident, time and grip a line, the figures and the Routes under it",
     { tag: "@layout" },
@@ -245,31 +244,35 @@ test.describe("/app/plan", () => {
     },
   );
 
-  test('a Direct To from where the airplane is reads "POS0", its Direct to line and Cancel folded and open', async ({ page }) => {
-    // A present position on the route is POS0, as a GPS names it, the
-    // pilot's own points going on from it (the owner, 2026-11-24: "Replace
-    // my location to POS0"); said once, not over "Present position".
-    await page.goto("/app/plan?dep=@42.2333,-87.9883&dest=KUGN&direct=KUGN&was=C81%7C%7CKUGN");
-    await settle(page);
-    await fromRest(page);
-    await openPanel(page);
-    const drawer = sideDrawer(page);
-    const timeline = drawer.getByTestId("route-summary");
-    await expect(timeline.getByTestId("timeline-ident")).toHaveText(["POS0", "KUGN"], { timeout: slow(30_000) });
-    await expect(timeline).not.toContainText("Present position");
-    // The Direct to line over the figures.
-    const direct = sheetFoot(page).getByTestId("direct-strip");
-    await expect(direct).toBeVisible();
-    await expect(drawer).not.toContainText("Present position");
-    // Cancel gives the route back as it was; brought into sight first, the
-    // airplane's strip over the route since FPL's title took the first row
-    // (the owner, 2026-11-19), so at half it can be under the floating bar.
-    const cancel = direct.getByRole("button", { name: /Cancel/ });
-    await inSheet(page, cancel);
-    await cancel.click();
-    await expect(page).toHaveURL(/[?&]dep=C81(&|$)/);
-    await expect(page).not.toHaveURL(/[?&]direct=/);
-  });
+  test(
+    'a Direct To from where the airplane is reads "POS0", its Direct to line and Cancel folded and open',
+    { tag: "@layout" },
+    async ({ page }) => {
+      // A present position on the route is POS0, as a GPS names it, the
+      // pilot's own points going on from it (the owner, 2026-11-24: "Replace
+      // my location to POS0"); said once, not over "Present position".
+      await page.goto("/app/plan?dep=@42.2333,-87.9883&dest=KUGN&direct=KUGN&was=C81%7C%7CKUGN");
+      await settle(page);
+      await fromRest(page);
+      await openPanel(page);
+      const drawer = sideDrawer(page);
+      const timeline = drawer.getByTestId("route-summary");
+      await expect(timeline.getByTestId("timeline-ident")).toHaveText(["POS0", "KUGN"], { timeout: slow(30_000) });
+      await expect(timeline).not.toContainText("Present position");
+      // The Direct to line over the figures.
+      const direct = sheetFoot(page).getByTestId("direct-strip");
+      await expect(direct).toBeVisible();
+      await expect(drawer).not.toContainText("Present position");
+      // Cancel gives the route back as it was; brought into sight first, the
+      // airplane's strip over the route since FPL's title took the first row
+      // (the owner, 2026-11-19), so at half it can be under the floating bar.
+      const cancel = direct.getByRole("button", { name: /Cancel/ });
+      await inSheet(page, cancel);
+      await cancel.click();
+      await expect(page).toHaveURL(/[?&]dep=C81(&|$)/);
+      await expect(page).not.toHaveURL(/[?&]direct=/);
+    },
+  );
 
   test(
     "a new plan is the timeline's card, its two ends to pick, no head; a route typed in keeps its field till Done",
@@ -330,30 +333,34 @@ test.describe("/app/plan", () => {
     await expect(page.getByTestId("point-menu-move-up")).toHaveCount(0);
   });
 
-  test("the routes button resets with the route: pills out, the route cleared, a new route's pills hidden", async ({ page }) => {
-    await oneWay(page);
-    await page.goto("/app/plan?dep=C81&dest=KDLH");
-    await settle(page);
-    await openPanel(page);
-    const drawer = sideDrawer(page);
-    await suggestedRoutes(page);
-    await expect(sheetFoot(page).getByTestId("route-group")).toBeVisible();
-    await clearTheRoute(page);
-    await expect(page).not.toHaveURL(/[?&]dest=/);
-    // A new route typed in the same page, no reload: its suggested routes
-    // behind the button again, the button not pressed, no pills.
-    await emptyPlan(page);
-    await drawer.getByTestId("route-type").click();
-    await page.keyboard.insertText("KORD KMSP");
-    await page.keyboard.press("Enter");
-    await expect(drawer.locator('[data-testid="route-type-open"][aria-pressed="true"]')).toBeVisible({ timeout: slow(30_000) });
-    await foldRoute(page);
-    await expect(page).toHaveURL(/[?&]dest=KMSP(&|$)/);
-    await expect(async () => {
-      const item = await routeOptionsItem(page);
-      await expect(item).toBeVisible({ timeout: 2000 });
-      await expect(item).toHaveAttribute("aria-pressed", "false");
-    }).toPass({ timeout: slow(30_000) });
-    await expect(sheetFoot(page).getByTestId("route-group")).toHaveCount(0);
-  });
+  test(
+    "the routes button resets with the route: pills out, the route cleared, a new route's pills hidden",
+    { tag: "@layout" },
+    async ({ page }) => {
+      await oneWay(page);
+      await page.goto("/app/plan?dep=C81&dest=KDLH");
+      await settle(page);
+      await openPanel(page);
+      const drawer = sideDrawer(page);
+      await suggestedRoutes(page);
+      await expect(sheetFoot(page).getByTestId("route-group")).toBeVisible();
+      await clearTheRoute(page);
+      await expect(page).not.toHaveURL(/[?&]dest=/);
+      // A new route typed in the same page, no reload: its suggested routes
+      // behind the button again, the button not pressed, no pills.
+      await emptyPlan(page);
+      await drawer.getByTestId("route-type").click();
+      await page.keyboard.insertText("KORD KMSP");
+      await page.keyboard.press("Enter");
+      await expect(drawer.locator('[data-testid="route-type-open"][aria-pressed="true"]')).toBeVisible({ timeout: slow(30_000) });
+      await foldRoute(page);
+      await expect(page).toHaveURL(/[?&]dest=KMSP(&|$)/);
+      await expect(async () => {
+        const item = await routeOptionsItem(page);
+        await expect(item).toBeVisible({ timeout: 2000 });
+        await expect(item).toHaveAttribute("aria-pressed", "false");
+      }).toPass({ timeout: slow(30_000) });
+      await expect(sheetFoot(page).getByTestId("route-group")).toHaveCount(0);
+    },
+  );
 });

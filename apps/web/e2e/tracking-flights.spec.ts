@@ -188,7 +188,6 @@ test(
   },
 );
 
-// unique: its own claim, that an airplane quiet for a fortnight is looked for further back by itself, and said to be unheard where the archive ends; the tests it shares an opening with check others.
 test(
   "an airplane quiet for a fortnight is looked for further back by itself, and said to be unheard where the archive ends",
   { tag: "@layout" },

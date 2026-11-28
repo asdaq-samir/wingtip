@@ -57,7 +57,6 @@ async function airportRecentsList(page: Page) {
   await expect(sideDrawer(page).getByTestId("airport-recents-page")).toBeVisible();
 }
 
-// unique: its own claim, that a row's ••• takes an airport off the Recents, and Clear takes them all; the tests it shares an opening with check others.
 test("a row's ••• takes an airport off the Recents, and Clear takes them all", { tag: "@layout" }, async ({ page }) => {
   await seed(page);
   await page.goto("/app/plan");

@@ -47,7 +47,6 @@ async function slowSearch(page: Page, heldFor: string) {
   });
 }
 
-// unique: its own claim, that enter before the lookup has answered keeps what was typed, not the first row of an older answer; the tests it shares an opening with check others.
 test(
   "Enter before the lookup has answered keeps what was typed, not the first row of an older answer",
   { tag: "@smoke" },

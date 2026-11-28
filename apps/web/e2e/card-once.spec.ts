@@ -66,7 +66,6 @@ async function openKugn(page: Page) {
   return card;
 }
 
-// unique: its own claim, that fly Here closes the airport's card once, to the route, and it never comes back; the tests it shares an opening with check others.
 test("Fly Here closes the airport's card once, to the route, and it never comes back", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);

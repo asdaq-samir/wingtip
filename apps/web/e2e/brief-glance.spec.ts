@@ -27,7 +27,6 @@ async function briefingAs(page: Page, change: (json: Record<string, unknown>) =>
   });
 }
 
-// unique: its own claim, that the Brief opens on the verdict and at most three one-sentence lines, each unfolding to why it matters; the tests it shares an opening with check others.
 test(
   "the Brief opens on the verdict and at most three one-sentence lines, each unfolding to why it matters",
   { tag: "@layout" },

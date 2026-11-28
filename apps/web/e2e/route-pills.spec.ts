@@ -13,7 +13,6 @@ import { stopsAre } from "./stopsParam";
  * 2026-11-23), a single one its ident (fuel-stops.spec).
  */
 
-// unique: its own claim, that a pill's tap is its menu, Info first and Remove last; Insert After asks the one search; the arrows go pill to pill; the tests it shares an opening with check others.
 test("a pill's tap is its menu, Info first and Remove last; Insert After asks the one search; the arrows go pill to pill", async ({
   page,
 }) => {

@@ -34,7 +34,6 @@ async function openServices(page: Page) {
   await expect(consoleSheet(page).getByRole("heading", { name: "Services" })).toBeVisible();
 }
 
-// unique: its own claim, that a service this deployment does not report on reads not configured; the tests it shares an opening with check others.
 test("a service this deployment does not report on reads not configured", async ({ page }) => {
   await page.route("**/api/planner/status", async (route) => {
     const response = await route.fetch();
@@ -53,7 +52,6 @@ test("a service this deployment does not report on reads not configured", async 
   await expect(row(page, /db \(Postgres\)/)).not.toContainText("checking");
 });
 
-// unique: its own claim, that a snapshot that failed reads no answer, and nothing waits for it for ever; the tests it shares an opening with check others.
 test("a snapshot that failed reads no answer, and nothing waits for it for ever", { tag: "@smoke" }, async ({ page }) => {
   await page.route("**/api/planner/status", (route) =>
     route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ detail: "planner down" }) }),
@@ -76,7 +74,6 @@ test("a snapshot that failed reads no answer, and nothing waits for it for ever"
   await expect(consoleSheet(page).getByText("Asking the planner for its status…")).toHaveCount(0);
 });
 
-// unique: its own claim, that a snapshot from long ago -- the service worker's, with the planner out of reach -- says so, and is not read as up; the tests it shares an opening with check others.
 test(
   "a snapshot from long ago -- the service worker's, with the planner out of reach -- says so, and is not read as up",
   { tag: "@layout" },
@@ -98,7 +95,6 @@ test(
   },
 );
 
-// unique: its own claim, that the System tab's rows open a page each, as Settings does, and back returns to the row; the tests it shares an opening with check others.
 test("the System tab's rows open a page each, as Settings does, and back returns to the row", async ({ page }) => {
   await openSystemTab(page);
   const sheet = consoleSheet(page);

@@ -52,7 +52,6 @@ async function planSettled(page: Page) {
   await steady(async () => page.url(), { gap: 2000, timeout: 30_000 });
 }
 
-// unique: its own claim, that a flight is filed once, whole, and a new plan is offered for saving again; the tests it shares an opening with check others.
 test("a flight is filed once, whole, and a new plan is offered for saving again", { tag: ["@smoke", "@layout"] }, async ({ page }) => {
   test.setTimeout(120_000);
   const filed: Record<string, unknown>[] = [];
@@ -203,7 +202,6 @@ test("opening a saved flight puts its route in the header, and Load plans that r
   await expect.poll(rules).toBe("ifr");
 });
 
-// unique: its own claim, that a saved flight opened from FPL's Saved opens its page, and Open on the map plans it; the tests it shares an opening with check others.
 test("a saved flight opened from FPL's Saved opens its page, and Open on the map plans it", { tag: "@layout" }, async ({ page }) => {
   // The same page as Setup's, outside Setup: its Open on the map was a
   // dialog's close with no dialog round it, which threw as the page was

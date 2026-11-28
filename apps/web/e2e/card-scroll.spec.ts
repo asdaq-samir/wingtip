@@ -53,7 +53,6 @@ for (const row of CARDS) {
       test.skip(page.viewportSize()!.width >= 660, "a phone's sheet; the desktop's side panel has no detents");
     });
 
-    // unique: its own claim, that scrolled to its end, its name and ✕ are still in sight and take a tap; the tests it shares an opening with check others.
     test("scrolled to its end, its name and ✕ are still in sight and take a tap", { tag: "@layout" }, async ({ page }) => {
       test.skip(!!excused(row, "scroll"), excused(row, "scroll") ?? "");
       await open(page, row);
@@ -87,7 +86,6 @@ for (const row of CARDS) {
       }
     });
 
-    // unique: its own claim, that at half a drag up on its body raises the sheet before the body scrolls; the tests it shares an opening with check others.
     test("at half a drag up on its body raises the sheet before the body scrolls", { tag: "@layout" }, async ({ page }) => {
       test.skip(!!excused(row, "dragUp"), excused(row, "dragUp") ?? "");
       await open(page, row);
@@ -104,7 +102,6 @@ for (const row of CARDS) {
       expect(Math.max((await scrollOf(page, row.card)).top, 0)).toBe(Math.max(before.top, 0));
     });
 
-    // unique: its own claim, that all the way up, a drag down from its top lowers the sheet; the tests it shares an opening with check others.
     test("all the way up, a drag down from its top lowers the sheet", { tag: "@layout" }, async ({ page }) => {
       test.skip(!!excused(row, "dragDown"), excused(row, "dragDown") ?? "");
       await open(page, row);
@@ -115,7 +112,6 @@ for (const row of CARDS) {
       await expect(panel(page)).not.toHaveAttribute("data-panel", "full");
     });
 
-    // unique: its own claim, that at twice the text size its last row is reached and takes a tap; the tests it shares an opening with check others.
     test("at twice the text size its last row is reached and takes a tap", { tag: "@layout" }, async ({ page }) => {
       test.skip(!!excused(row, "textSize"), excused(row, "textSize") ?? "");
       await page.addInitScript(() => {
@@ -135,7 +131,6 @@ for (const row of CARDS) {
       expect(hit, "the last control is the topmost thing at its middle").toBe(true);
     });
 
-    // unique: its own claim, that a sideways row slides sideways and leaves the sheet where it was; the tests it shares an opening with check others.
     test("a sideways row slides sideways and leaves the sheet where it was", { tag: "@layout" }, async ({ page }) => {
       test.skip(!row.sideways, excused(row, "sideways") ?? "no sideways row");
       await open(page, row);

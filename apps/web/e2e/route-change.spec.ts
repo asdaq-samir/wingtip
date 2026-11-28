@@ -67,7 +67,6 @@ test(
   },
 );
 
-// unique: its own claim, that a stop taken out fits the map to the course again, above the half sheet; the tests it shares an opening with check others.
 test("a stop taken out fits the map to the course again, above the half sheet", { tag: "@layout" }, async ({ page }) => {
   test.skip(page.viewportSize()!.width >= 660, "a phone's sheet; from md up the card is at the side");
   await page.goto("/app/plan?dep=C81&stops=KDPA&dest=KPWK");

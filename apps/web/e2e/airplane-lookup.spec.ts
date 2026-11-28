@@ -95,7 +95,6 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
-// unique: its own claim, that an N-number's FAA record shows at once, whether it is in the air when the live find answers, and its card's flights replay; the tests it shares an opening with check others.
 test("an N-number's FAA record shows at once, whether it is in the air when the live find answers, and its card's flights replay", async ({
   page,
 }) => {

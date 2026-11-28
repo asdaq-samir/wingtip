@@ -143,7 +143,6 @@ async function stubFlow(page: Page) {
   return asked;
 }
 
-// unique: its own claim, that model weather is off by default, turned on from the Map menu, and its legend and timeline say what it is; the tests it shares an opening with check others.
 test(
   "model weather is off by default, turned on from the Map menu, and its legend and timeline say what it is",
   { tag: "@layout" },

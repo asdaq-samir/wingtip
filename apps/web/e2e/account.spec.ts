@@ -135,7 +135,6 @@ test.describe("the email sign-in link", () => {
     await expect(page.getByRole("dialog").getByRole("status")).toHaveCount(0);
   });
 
-  // unique: its own claim, that too many asked for says so, not to check the address; the tests it shares an opening with check others.
   test("too many asked for says so, not to check the address", async ({ page }) => {
     await page.route("**/api/auth/magic-link", (route) => route.fulfill({ status: 429, body: "" }));
     const console = await openPlannerConsole(page);

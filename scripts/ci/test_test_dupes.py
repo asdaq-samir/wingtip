@@ -43,11 +43,16 @@ class Journeys(unittest.TestCase):
     def test_the_same_walk_twice_is_found(self):
         found = self.found(spec())
         self.assertEqual(len(found), 1)
-        self.assertIn("the same 6 actions", found[0])
+        self.assertIn("the same 6 actions from the same start", found[0])
 
     def test_a_walk_that_says_what_it_alone_checks_is_let_be(self):
         note = "// unique: the nav log's row, which the URL does not show\n"
         self.assertEqual(self.found(spec(note)), [])
+
+    def test_the_same_taps_from_another_start_are_another_path(self):
+        second = 'test("a stop typed shows in the nav log", async ({ page }) => {'
+        other = spec().replace(second, second + '\n  await page.route("**/api/planner/navlog", (r) => r.abort());')
+        self.assertEqual(self.found(other), [])
 
     def test_a_bare_unique_mark_is_no_reason(self):
         self.assertEqual(len(self.found(spec("// unique: yes\n"))), 1)

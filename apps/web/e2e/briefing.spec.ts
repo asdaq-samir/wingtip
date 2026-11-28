@@ -184,38 +184,42 @@ test(
   },
 );
 
-test("plan page: the nav log and the summary on screen, the 'planning aid only' reminder no longer under them", async ({ page }) => {
-  await page.goto("/app/plan?dep=C81&dest=KDLH");
-  await settle(page);
+test(
+  "plan page: the nav log and the summary on screen, the 'planning aid only' reminder no longer under them",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.goto("/app/plan?dep=C81&dest=KDLH");
+    await settle(page);
 
-  await openBriefing(page);
-  // In Settings' About now, at the pilot's ask, not at the foot of the
-  // tabs; never a toast, which covered the nav log's last rows.
-  await expect(sideDrawer(page).getByTestId("planning-aid-note")).toHaveCount(0);
-  await expect(page.locator("[data-slot=toast]", { hasText: "planning aid for VFR and IFR flight" })).toHaveCount(0);
+    await openBriefing(page);
+    // In Settings' About now, at the pilot's ask, not at the foot of the
+    // tabs; never a toast, which covered the nav log's last rows.
+    await expect(sideDrawer(page).getByTestId("planning-aid-note")).toHaveCount(0);
+    await expect(page.locator("[data-slot=toast]", { hasText: "planning aid for VFR and IFR flight" })).toHaveCount(0);
 
-  // FPL's route in order, the nav log a sheet of its own, and the briefing
-  // in the Brief's pages. No "Flight Plan Summary": the line at the foot
-  // carries the totals, its chip beside the airplane the altitude.
-  const drawer = sideDrawer(page);
-  await openTab(page, "Nav Log");
-  await openRoute(page);
-  const route = drawer.getByTestId("procedures");
-  await expect(route).toBeVisible();
-  await expect(drawer.getByText("Flight Plan Summary")).toHaveCount(0);
-  await openNavLog(page);
-  await expect(navLogSheet(page).getByRole("table", { name: /Navigation log from/i })).toBeVisible();
-  await closeNavLog(page);
-  // Another tab takes its place, and back.
-  await openTab(page, "Brief");
-  await openSection(page, "C81 · Departure");
-  await expect(drawer.locator('[data-tab="depart"] [data-title="C81 · Departure"]')).toBeVisible();
-  // Kept, hidden, for the way back (Activity).
-  await expect(route).toBeHidden();
-  await openTab(page, "Nav Log");
-  await openRoute(page);
-  await expect(route).toBeVisible();
-});
+    // FPL's route in order, the nav log a sheet of its own, and the briefing
+    // in the Brief's pages. No "Flight Plan Summary": the line at the foot
+    // carries the totals, its chip beside the airplane the altitude.
+    const drawer = sideDrawer(page);
+    await openTab(page, "Nav Log");
+    await openRoute(page);
+    const route = drawer.getByTestId("procedures");
+    await expect(route).toBeVisible();
+    await expect(drawer.getByText("Flight Plan Summary")).toHaveCount(0);
+    await openNavLog(page);
+    await expect(navLogSheet(page).getByRole("table", { name: /Navigation log from/i })).toBeVisible();
+    await closeNavLog(page);
+    // Another tab takes its place, and back.
+    await openTab(page, "Brief");
+    await openSection(page, "C81 · Departure");
+    await expect(drawer.locator('[data-tab="depart"] [data-title="C81 · Departure"]')).toBeVisible();
+    // Kept, hidden, for the way back (Activity).
+    await expect(route).toBeHidden();
+    await openTab(page, "Nav Log");
+    await openRoute(page);
+    await expect(route).toBeVisible();
+  },
+);
 
 test("plan page: the drawer closes the way the stock components close, and nothing else", { tag: "@layout" }, async ({ page }) => {
   // This app binds no key of its own to the drawer. A hand-written

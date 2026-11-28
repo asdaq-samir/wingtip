@@ -66,7 +66,6 @@ async function turnOnRadar(page: Page) {
   }).toPass({ timeout: slow(10000) });
 }
 
-// unique: its own claim, that the radar loop is turned on from the Map menu, plays once loaded, and scrubs; the tests it shares an opening with check others.
 test("the radar loop is turned on from the Map menu, plays once loaded, and scrubs", { tag: ["@smoke", "@layout"] }, async ({ page }) => {
   const asked = await stubLoop(page);
   await page.goto("/app/plan");
@@ -102,7 +101,6 @@ test("the radar loop is turned on from the Map menu, plays once loaded, and scru
   await expect(bar).toHaveCount(0);
 });
 
-// unique: its own claim, that under Reduce Motion the loop shows the newest frame and does not play; the tests it shares an opening with check others.
 test("under Reduce Motion the loop shows the newest frame and does not play", { tag: "@layout" }, async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await stubLoop(page);
@@ -117,7 +115,6 @@ test("under Reduce Motion the loop shows the newest frame and does not play", { 
   await expect(page.getByTestId("weather-loop-play")).toHaveAttribute("aria-pressed", "false");
 });
 
-// unique: its own claim, that the loop bar's keys: arrows step a frame, Space plays, one pass stops on the newest, Now goes back to it; the tests it shares an opening with check others.
 test(
   "the loop bar's keys: arrows step a frame, Space plays, one pass stops on the newest, Now goes back to it",
   { tag: "@layout" },
@@ -153,7 +150,6 @@ test(
   },
 );
 
-// unique: its own claim, that the scrubber is live while the frames' tiles still load: a key then moves the frame; the tests it shares an opening with check others.
 test("the scrubber is live while the frames' tiles still load: a key then moves the frame", { tag: "@layout" }, async ({ page }) => {
   // Under Reduce Motion, so nothing plays by itself once the tiles are in
   // (PRELOAD_CAP_MS at the latest) and the frame is the key's alone.

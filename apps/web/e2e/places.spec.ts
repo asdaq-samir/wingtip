@@ -178,7 +178,6 @@ test(
   },
 );
 
-// unique: its own claim, that a field with no report wears the nearest station's category as "≈" within ten statute miles, and none farther; its Weather tab says whose; the tests it shares an opening with check others.
 test(
   'a field with no report wears the nearest station\'s category as "≈" within ten statute miles, and none farther; its Weather tab says whose',
   { tag: "@layout" },

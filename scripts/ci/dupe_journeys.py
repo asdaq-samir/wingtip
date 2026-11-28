@@ -12,9 +12,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 TS_TEST = re.compile(r"(?<![\w.])(?:test|it)(?:\.(?:only|skip|fixme|fail|slow|concurrent))?\(\s*([\"'`])((?:\\.|(?!\1)[^\\])*)\1")
 UNIQUE = re.compile(r"//\s*unique:\s*\S+(\s+\S+){2,}")
-MIN_SAME = 4  # actions, for two identical walks
-MIN_CONTAINED = 8  # actions in the shorter, for one walk inside another (at 5, a shared opening was most of the 1,039 found)
-CONTAINED = 0.8
+MIN_SAME = 4  # actions, for a walk to be worth comparing
 
 
 def read(path: str) -> str:
@@ -24,7 +22,7 @@ def read(path: str) -> str:
         return ""
 
 
-def block_end(src: str, i: int) -> int:
+def block_end(src: str, i: int, pair: str = "{}") -> int:
     """The index after the brace that closes the one at src[i], strings,
     template literals and comments skipped."""
     depth, n = 0, len(src)
@@ -44,9 +42,9 @@ def block_end(src: str, i: int) -> int:
             i = src.find("*/", i)
             i = n if i < 0 else i + 2
             continue
-        if c == "{":
+        if c == pair[0]:
             depth += 1
-        elif c == "}":
+        elif c == pair[1]:
             depth -= 1
             if depth == 0:
                 return i + 1
@@ -58,8 +56,33 @@ ACTION = re.compile(r"\.(click|dblclick|fill|press|pressSequentially|tap|check|u
 TARGET = re.compile(r"\b(getBy\w+|locator)\(\s*([^()]*(?:\([^()]*\)[^()]*)*)\)")
 GOTO = re.compile(r"\.goto\(\s*([\"'`])(.*?)\1")
 # A route mocked is the walk's data: the same taps over another answer are another path.
-ROUTE = re.compile(r"\.route\(\s*(?:([\"'`])(.*?)\1|(/(?:\\.|[^/])+/))")
+ROUTE = re.compile(r"\.route\(")
 INIT = re.compile(r"\.addInitScript\(")
+USE = re.compile(r"(?<![\w.])test\.use\(")
+# A test skipped at some widths runs in other projects than one that is not.
+SKIP = re.compile(r"(?<![\w.])test\.skip\(")
+
+
+def skips(text: str) -> list[str]:
+    """Each width a test skips at, by its condition (its reason left out)."""
+    out = []
+    for m in SKIP.finditer(text):
+        call = text[m.end() - 1 : block_end(text, m.end() - 1, "()")]
+        cond = re.sub(r"\bpage\.viewportSize\(\)[!?]*\.?width|\?\?\s*0|[()]", "", call.split(",")[0])
+        out.append("skip:" + squash(cond))
+    return out
+
+
+def in_scope(src: str, at: int, test_at: int) -> bool:
+    """Whether a test.use at `at` holds for the test at `test_at`: no
+    describe's block that holds the use has closed before the test."""
+    opened = src.rfind("test.describe", 0, at)
+    if opened < 0:
+        return True
+    brace = src.find("{", src.find("=>", opened))
+    return block_end(src, brace) > test_at
+
+
 CALL = re.compile(r"(?<![\w.])(\w+)\(([^()]*)")
 LOCAL_FN = re.compile(
     r"(?:^|\n)\s*(?:export\s+)?(?:async\s+)?function\s+(\w+)\s*\(|(?:^|\n)\s*(?:export\s+)?const\s+(\w+)\s*=\s*(?:async\s*)?\("
@@ -86,11 +109,15 @@ def actions(body: str, local: dict[str, str], helpers: set[str], seen: frozenset
         brace = body.find("{", m.end())
         events.append((m.start(), ["init:" + squash(body[brace : block_end(body, brace)] if brace > 0 else "")]))
     for m in ROUTE.finditer(body):
-        events.append((m.start(), ["route:" + squash(m.group(2) or m.group(3) or "")]))
+        # The whole call, its answer too: another answer to the same URL is another start.
+        paren = m.end() - 1
+        events.append((m.start(), ["route:" + squash(body[paren : block_end(body, paren, "()")])]))
     for m in ACTION.finditer(body):
         start = max(body.rfind(";", 0, m.start()), body.rfind("{", 0, m.start()), body.rfind("\n\n", 0, m.start()))
         targets = [f"{a}({squash(b)})" for a, b in TARGET.findall(body[start + 1 : m.start()])]
-        events.append((m.start(), [f"{m.group(1)}:{'.'.join(targets[-3:])}"]))
+        # What is typed, pressed or picked is the walk's too: another value is another path.
+        given = squash(body[m.end() - 1 : block_end(body, m.end() - 1, "()")])
+        events.append((m.start(), [f"{m.group(1)}:{'.'.join(targets[-3:])}{given}"]))
     for m in CALL.finditer(body):
         name = m.group(1)
         if name in local and name not in seen:
@@ -119,9 +146,20 @@ def spec_tests(path: str) -> list[tuple[str, list[str], bool]]:
         if arrow < 0 or brace < 0:
             continue
         body = src[brace : block_end(src, brace)]
+        hooks = [h.start() for h in re.finditer(r"(?<![\w.])test\.beforeEach\(", src[: m.start()]) if in_scope(src, h.start(), m.start())]
+        hook_skips = [t for h in hooks for t in skips(src[h : block_end(src, h + len("test.beforeEach"), "()")])]
+        uses = (
+            hook_skips
+            + skips(body)
+            + [
+                f"use:{squash(src[u.end() - 1 : block_end(src, u.end() - 1, '()')])}"
+                for u in USE.finditer(src[: m.start()])
+                if in_scope(src, u.start(), m.start())
+            ]
+        )
         above = src[max(0, src.rfind("\n", 0, max(0, src.rfind("\n", 0, src.rfind("\n", 0, m.start()))))) : m.start()]
         unique = bool(UNIQUE.search(above) or UNIQUE.search(body))
-        out.append((f"{path}:{src.count(chr(10), 0, m.start()) + 1} {m.group(2)[:70]}", actions(body, local, helpers), unique))
+        out.append((f"{path}:{src.count(chr(10), 0, m.start()) + 1} {m.group(2)[:70]}", uses + actions(body, local, helpers), unique))
     return out
 
 
@@ -135,19 +173,35 @@ def lcs(a: list[str], b: list[str]) -> int:
     return prev[-1]
 
 
+def start(walk: list[str]) -> tuple[str, ...]:
+    """What a walk is given: its pages, routes mocked, init scripts and the
+    helpers' arguments. Two walks are one path only from the same start."""
+    return tuple(
+        sorted(
+            t
+            for t in walk
+            if t.startswith(("use:", "skip:", "goto:", "route:", "init:", "with:")) or (t.startswith("call:") and not t.endswith("()"))
+        )
+    )
+
+
 def same_journeys(specs: list[str]) -> list[str]:
-    tests = [t for p in specs for t in spec_tests(p) if not t[2] and len(t[1]) >= MIN_SAME]
-    found, sets = [], [set(t[1]) for t in tests]
-    for i in range(len(tests)):
-        for j in range(i + 1, len(tests)):
-            (na, a, _), (nb, b, _) = tests[i], tests[j]
-            short, long_ = (a, b) if len(a) <= len(b) else (b, a)
-            if a == b:
-                found.append(f"{na} | {nb}: the same {len(a)} actions")
-                continue
-            if len(short) < MIN_CONTAINED or len(sets[i] & sets[j]) < CONTAINED * len(set(short)):
-                continue
-            n = lcs(short, long_)
-            if n >= CONTAINED * len(short):
-                found.append(f"{na} | {nb}: {n} of the shorter's {len(short)} actions in order")
+    """Pairs of tests from the same start whose walks are the same, or one
+    walk wholly inside the other, in order: a true copy, the shorter's
+    checks to be folded into the longer."""
+    groups: dict[tuple[str, ...], list[tuple[str, list[str]]]] = {}
+    for p in specs:
+        for name, walk, unique in spec_tests(p):
+            if not unique and len(walk) >= MIN_SAME:
+                groups.setdefault(start(walk), []).append((name, walk))
+    found = []
+    for tests in groups.values():
+        for i in range(len(tests)):
+            for j in range(i + 1, len(tests)):
+                (na, a), (nb, b) = tests[i], tests[j]
+                short, long_ = (a, b) if len(a) <= len(b) else (b, a)
+                if a == b:
+                    found.append(f"{na} | {nb}: the same {len(a)} actions from the same start")
+                elif lcs(short, long_) == len(short):
+                    found.append(f"{na} | {nb}: the shorter's {len(short)} actions all inside the other's, from the same start")
     return found

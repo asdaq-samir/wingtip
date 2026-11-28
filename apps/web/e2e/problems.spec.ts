@@ -302,87 +302,71 @@ test("the panel all the way out goes over the line, and its grabber still lowers
   await expect(sheet).toHaveAttribute("data-panel", "half");
 });
 
-test("the progress line spans the screen and is centred on it", { tag: "@layout" }, async ({ page }) => {
-  // On a phone the default 356px card left the screen empty either
-  // side while the sentence inside it wrapped to three lines.
-  await holdCourse(page);
-  await page.goto(PLAN);
+test(
+  "the progress line spans the screen, centred, clear of the panel, and lets the chart under it be dragged",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // On a phone the default 356px card left the screen empty either
+    // side while the sentence inside it wrapped to three lines.
+    await holdCourse(page);
+    await page.goto(PLAN);
 
-  const first = toasts(page).first();
-  await expect(first).toBeVisible({ timeout: 15000 });
-  await settled(page, "[data-slot=toast]");
-  const box = (await first.boundingBox())!;
-  const viewport = page.viewportSize()!;
+    const first = toasts(page).first();
+    await expect(first).toBeVisible({ timeout: 15000 });
+    await settled(page, "[data-slot=toast]");
+    const box = (await first.boundingBox())!;
+    const viewport = page.viewportSize()!;
 
-  // Its room: the screen on a phone; from md up the map's beside the side
-  // panel, between the panel's edge and the map's buttons' glass card
-  // (AppToaster).
-  let [from, to] = [0, viewport.width];
-  if (viewport.width >= 768) {
-    const panel = (await page.locator('[data-slot="map-panel"]').boundingBox())!;
-    const buttons = (await page.locator("[data-map-controls] [data-map-group]").boundingBox())!;
-    [from, to] = [panel.x + panel.width, buttons.x];
-  }
-  const leftGap = box.x - from;
-  const rightGap = to - (box.x + box.width);
-  expect(leftGap).toBeGreaterThanOrEqual(8); // a gutter, not edge to edge
-  expect(Math.abs(leftGap - rightGap)).toBeLessThanOrEqual(2); // centred
-  if (viewport.width < 660) {
-    // A phone: the screen's width less a gutter either side, at its top
-    // (the map's buttons ride on the sheet since 2026-10-26).
-    expect(box.y).toBeLessThan(80);
-    expect(box.width).toBeGreaterThan(viewport.width * 0.7);
-  }
-});
+    // Its room: the screen on a phone; from md up the map's beside the side
+    // panel, between the panel's edge and the map's buttons' glass card
+    // (AppToaster).
+    let [from, to] = [0, viewport.width];
+    if (viewport.width >= 768) {
+      const panel = (await page.locator('[data-slot="map-panel"]').boundingBox())!;
+      const buttons = (await page.locator("[data-map-controls] [data-map-group]").boundingBox())!;
+      [from, to] = [panel.x + panel.width, buttons.x];
+    }
+    const leftGap = box.x - from;
+    const rightGap = to - (box.x + box.width);
+    expect(leftGap).toBeGreaterThanOrEqual(8); // a gutter, not edge to edge
+    expect(Math.abs(leftGap - rightGap)).toBeLessThanOrEqual(2); // centred
+    if (viewport.width < 660) {
+      // A phone: the screen's width less a gutter either side, at its top
+      // (the map's buttons ride on the sheet since 2026-10-26).
+      expect(box.y).toBeLessThan(80);
+      expect(box.width).toBeGreaterThan(viewport.width * 0.7);
+    }
 
-test("a toast sits clear of the panel: at the top of a phone's screen, the bottom of a desktop's", { tag: "@layout" }, async ({ page }) => {
-  // On a phone the panel is a sheet up from the bottom of the screen,
-  // and a toast anchored there covered it: it comes in from the top
-  // there, as an iOS banner does. From md up the panel stands at the
-  // left the window's whole height, and the toast comes in from the
-  // bottom in the map's room beside it.
-  await holdCourse(page);
-  await page.goto(PLAN);
+    // Clear of the panel. On a phone the panel is a sheet up from the bottom
+    // of the screen, and a toast anchored there covered it: it comes in from
+    // the top there, as an iOS banner does. From md up the panel stands at
+    // the left the window's whole height, and the toast comes in from the
+    // bottom in the map's room beside it.
+    const sheet = (await page.locator('[data-slot="map-panel"]').boundingBox())!;
+    if (viewport.width < 660) {
+      expect(box.y).toBeLessThan(60);
+      expect(box.y + box.height).toBeLessThanOrEqual(sheet.y);
+    } else {
+      expect(box.x).toBeGreaterThanOrEqual(sheet.x + sheet.width);
+      expect(box.y + box.height).toBeGreaterThan(viewport.height * 0.75);
+    }
 
-  const first = toasts(page).first();
-  await expect(first).toBeVisible({ timeout: 15000 });
-  await settled(page, "[data-slot=toast]");
-  const box = (await first.boundingBox())!;
-  const panel = (await page.locator('[data-slot="map-panel"]').boundingBox())!;
-  if (page.viewportSize()!.width < 660) {
-    expect(box.y).toBeLessThan(60);
-    expect(box.y + box.height).toBeLessThanOrEqual(panel.y);
-  } else {
-    expect(box.x).toBeGreaterThanOrEqual(panel.x + panel.width);
-    expect(box.y + box.height).toBeGreaterThan(page.viewportSize()!.height * 0.75);
-  }
-});
-
-test("the chart underneath stays draggable while a toast is showing", { tag: "@layout" }, async ({ page }) => {
-  // Sonner gives its container and cards pointer-events, so the band
-  // they occupy was swallowing wheel and drag events meant for the
-  // map. A pilot moving the chart should not have to wait out a toast.
-  // The progress toast here lets the pointer through (index.css): a toast
-  // with words to read is held under a touch (15e8f6b28), but one saying
-  // what is under way has nothing to hold.
-  await holdCourse(page);
-  await page.goto(PLAN);
-
-  const first = toasts(page).first();
-  await expect(first).toBeVisible({ timeout: 15000 });
-  await settled(page, "[data-slot=toast]");
-  const box = (await first.boundingBox())!;
-
-  // Dead centre of the toast card -- the worst case.
-  const beneath = await page.evaluate(
-    ([x, y]) => {
-      const el = document.elementFromPoint(x, y);
-      return el?.closest("[data-slot=toast]") ? "the toast" : "something under it";
-    },
-    [box.x + box.width / 2, box.y + box.height / 2],
-  );
-  expect(beneath).toBe("something under it");
-});
+    // The chart underneath stays draggable: Sonner gives its container and
+    // cards pointer-events, so the band they occupy was swallowing wheel and
+    // drag events meant for the map. The progress toast lets the pointer
+    // through (index.css): a toast with words to read is held under a touch
+    // (15e8f6b28), but one saying what is under way has nothing to hold.
+    // Dead centre of the toast card -- the worst case.
+    const beneath = await page.evaluate(
+      ([x, y]) => {
+        const el = document.elementFromPoint(x, y);
+        return el?.closest("[data-slot=toast]") ? "the toast" : "something under it";
+      },
+      [box.x + box.width / 2, box.y + box.height / 2],
+    );
+    expect(beneath).toBe("something under it");
+  },
+);
 
 // What the planner is working on is a toast however far out the panel is,
 // at the pilot's ask, and the flight's line keeps its figures; a toast

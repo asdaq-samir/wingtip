@@ -21,7 +21,6 @@ async function chartPaintOf(page: Page, attribute: "data-chart-brightness" | "da
   return chart ? Number(chart.split(" ")[1]) : null;
 }
 
-// unique: its own claim, that the Dimmer and Contrast sliders set the chart's paint as they move, and sunlight undims it; the tests it shares an opening with check others.
 test("the Dimmer and Contrast sliders set the chart's paint as they move, and sunlight undims it", async ({ page }) => {
   test.setTimeout(slow(60_000));
   await page.goto("/app/plan?dep=C81&dest=KDLH");

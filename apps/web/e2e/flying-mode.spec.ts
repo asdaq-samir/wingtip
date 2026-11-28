@@ -85,7 +85,6 @@ test(
   },
 );
 
-// unique: its own claim, that done flying leaves flying mode with one tap while the airplane flies on; the tests it shares an opening with check others.
 test("Done flying leaves flying mode with one tap while the airplane flies on", async ({ page }) => {
   await startDryRun(page);
   await expect(page.getByTestId("flying-head")).toBeVisible({ timeout: slow(10_000) });

@@ -171,7 +171,7 @@ for (const row of CARDS) {
 
 test(
   "the airport card from the search: opened, scrolled, closed back to the search with its query",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     const row = CARDS.find((r) => r.name === "airport")!;
     const entry = row.entries.find((e) => e.name === "search pick")!;

@@ -8,7 +8,6 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
  * The dry run's map follows its airplane as one move, not a start and a
  * stop at every fix (the camera's owner, lib/map/gl/camera).
  */
-// unique: its own claim, that the dry run's map follows its airplane at one steady pace, each fix's ease joined to the last and nothing else moving it; the tests it shares an opening with check others.
 test(
   "the dry run's map follows its airplane at one steady pace, each fix's ease joined to the last and nothing else moving it",
   { tag: "@layout" },

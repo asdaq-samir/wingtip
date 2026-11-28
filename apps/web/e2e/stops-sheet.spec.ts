@@ -197,7 +197,6 @@ test(
   },
 );
 
-// unique: its own claim, that with no route the Stops look round the pilot, 25 nm at first, the distance and the kind picked from the sheet; the tests it shares an opening with check others.
 test(
   "with no route the Stops look round the pilot, 25 nm at first, the distance and the kind picked from the sheet",
   { tag: "@layout" },

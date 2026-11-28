@@ -7,7 +7,6 @@ import { R27 } from "./approachR27";
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
-// unique: its own claim, that the profile is a card from its button beside the AI brief's, no swipe at the foot; a dry run started there plays over the route, and stopped, the card is back; the tests it shares an opening with check others.
 test(
   "the profile is a card from its button beside the AI brief's, no swipe at the foot; a dry run started there plays over the route, and stopped, the card is back",
   { tag: "@layout" },

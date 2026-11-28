@@ -35,7 +35,6 @@ async function onGrip(grip: Locator) {
 // keys go from one place between the points to the next, Enter puts it
 // down there. The route box's pills are not dragged (their menu moves
 // them, below).
-// unique: its own claim, that a point's grip in FPL's list moves it anywhere, by a mouse or the keyboard, the ends too: before the departure it is the departure; the tests it shares an opening with check others.
 test(
   "a point's grip in FPL's list moves it anywhere, by a mouse or the keyboard, the ends too: before the departure it is the departure",
   { tag: "@layout" },
@@ -108,7 +107,6 @@ test(
 // owner, 2026-11-17 and 2026-11-18): put down between two points, the
 // drop is refused, the list stays as it was, and why is said under it,
 // in place (lib/problems), not in a toast.
-// unique: its own claim, that my Location put down in the middle of the route stays where it was, and its line says why; the tests it shares an opening with check others.
 test("My Location put down in the middle of the route stays where it was, and its line says why", async ({ page }) => {
   await page.route(
     (url) => /\/(checkpoints|navlog|briefing)$/.test(url.pathname),

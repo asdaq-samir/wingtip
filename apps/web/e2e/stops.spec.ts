@@ -125,68 +125,70 @@ test(
   },
 );
 
-test("the route's box reads its points in order with no arrows, a pill's tap its menu, what is typed after the last the new destination with the old a stop; any point comes out from its menu or Delete", async ({
-  page,
-}) => {
-  await page.route(
-    (url) => /\/(checkpoints|navlog|briefing)$/.test(url.pathname),
-    (route) => route.abort(),
-  );
-  await page.goto("/app/plan?dep=C81&dest=KDLH&stops=KRYV,KMSN");
-  await settle(page);
-  await openPanel(page);
-  await typeRoute(page);
-  const lines = sideDrawer(page).getByTestId("route-slide");
-  // In that order, each a token of the route's field, no arrow between
-  // them and no cross on any pill (ForeFlight's, the owner, 2026-11-23).
-  const order = await lines.evaluate((el) =>
-    [...el.querySelectorAll("[data-point], [data-testid=route-type], [data-testid=route-arrow]")].map(
-      (n) => n.getAttribute("data-testid") ?? "",
-    ),
-  );
-  expect(order).toEqual(["route-type", "route-dep", "stop", "stop", "route-dest"]);
-  expect(await lines.getByRole("button", { name: /^Remove/ }).count()).toBe(0);
+test(
+  "the route's box reads its points in order with no arrows, a pill's tap its menu, what is typed after the last the new destination with the old a stop; any point comes out from its menu or Delete",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.route(
+      (url) => /\/(checkpoints|navlog|briefing)$/.test(url.pathname),
+      (route) => route.abort(),
+    );
+    await page.goto("/app/plan?dep=C81&dest=KDLH&stops=KRYV,KMSN");
+    await settle(page);
+    await openPanel(page);
+    await typeRoute(page);
+    const lines = sideDrawer(page).getByTestId("route-slide");
+    // In that order, each a token of the route's field, no arrow between
+    // them and no cross on any pill (ForeFlight's, the owner, 2026-11-23).
+    const order = await lines.evaluate((el) =>
+      [...el.querySelectorAll("[data-point], [data-testid=route-type], [data-testid=route-arrow]")].map(
+        (n) => n.getAttribute("data-testid") ?? "",
+      ),
+    );
+    expect(order).toEqual(["route-type", "route-dep", "stop", "stop", "route-dest"]);
+    expect(await lines.getByRole("button", { name: /^Remove/ }).count()).toBe(0);
 
-  // What is typed after the last point is the new destination, the old
-  // one a stop on the way.
-  const field = sideDrawer(page).getByTestId("route-type");
-  await field.fill("KMSP");
-  await field.press("Enter");
-  await expect(page).toHaveURL(/[?&]dest=KMSP(&|$)/);
-  await expect(page).toHaveURL(stopsAre("KRYV,KMSN,KDLH"));
-  // Taken back out: the route as it was but for the new destination.
-  await lines.getByRole("button", { name: "Stop 3 KDLH" }).focus();
-  await page.keyboard.press("Delete");
-  await expect(page).toHaveURL(stopsAre("KRYV,KMSN"));
+    // What is typed after the last point is the new destination, the old
+    // one a stop on the way.
+    const field = sideDrawer(page).getByTestId("route-type");
+    await field.fill("KMSP");
+    await field.press("Enter");
+    await expect(page).toHaveURL(/[?&]dest=KMSP(&|$)/);
+    await expect(page).toHaveURL(stopsAre("KRYV,KMSN,KDLH"));
+    // Taken back out: the route as it was but for the new destination.
+    await lines.getByRole("button", { name: "Stop 3 KDLH" }).focus();
+    await page.keyboard.press("Delete");
+    await expect(page).toHaveURL(stopsAre("KRYV,KMSN"));
 
-  // A tap on a pill: its menu, Remove last (its Undo the plan's toast).
-  await lines.getByRole("button", { name: "Stop 2 KMSN" }).click();
-  await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
-  await expect(page).toHaveURL(stopsAre("KRYV"));
+    // A tap on a pill: its menu, Remove last (its Undo the plan's toast).
+    await lines.getByRole("button", { name: "Stop 2 KMSN" }).click();
+    await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
+    await expect(page).toHaveURL(stopsAre("KRYV"));
 
-  // The departure taken out from its menu: the next airport along is the
-  // departure.
-  await lines.getByRole("button", { name: "Departure C81" }).click();
-  await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
-  await expect(page).toHaveURL(/[?&]dep=KRYV(&|$)/);
-  await expect(page).not.toHaveURL(/[?&]stops=/);
+    // The departure taken out from its menu: the next airport along is the
+    // departure.
+    await lines.getByRole("button", { name: "Departure C81" }).click();
+    await page.getByRole("menuitem", { name: "Remove", exact: true }).click();
+    await expect(page).toHaveURL(/[?&]dep=KRYV(&|$)/);
+    await expect(page).not.toHaveURL(/[?&]stops=/);
 
-  // Of two, Delete on the destination: half a route, the departure kept,
-  // the destination still to be typed.
-  await lines.getByRole("button", { name: "Destination KMSP" }).focus();
-  await page.keyboard.press("Delete");
-  await expect(page).not.toHaveURL(/[?&]dest=/);
-  await expect(page).toHaveURL(/[?&]dep=KRYV(&|$)/);
-  // No word in the field, the owner's (2026-11-23): a reader is told it takes the destination.
-  await expect(sideDrawer(page).getByTestId("route-type")).toHaveAccessibleName("The destination");
-  // And the last: no route, the empty route's card to start another, its
-  // field folded behind the box's toggle at the Destination's end.
-  await lines.getByRole("button", { name: "Departure KRYV" }).focus();
-  await page.keyboard.press("Delete");
-  await expect(page).not.toHaveURL(/[?&]dep=/);
-  await showTabs(page);
-  await expect(sideDrawer(page).getByTestId("route-type-open")).toBeVisible();
-});
+    // Of two, Delete on the destination: half a route, the departure kept,
+    // the destination still to be typed.
+    await lines.getByRole("button", { name: "Destination KMSP" }).focus();
+    await page.keyboard.press("Delete");
+    await expect(page).not.toHaveURL(/[?&]dest=/);
+    await expect(page).toHaveURL(/[?&]dep=KRYV(&|$)/);
+    // No word in the field, the owner's (2026-11-23): a reader is told it takes the destination.
+    await expect(sideDrawer(page).getByTestId("route-type")).toHaveAccessibleName("The destination");
+    // And the last: no route, the empty route's card to start another, its
+    // field folded behind the box's toggle at the Destination's end.
+    await lines.getByRole("button", { name: "Departure KRYV" }).focus();
+    await page.keyboard.press("Delete");
+    await expect(page).not.toHaveURL(/[?&]dep=/);
+    await showTabs(page);
+    await expect(sideDrawer(page).getByTestId("route-type-open")).toBeVisible();
+  },
+);
 
 // The route cleared, its box asks for the route, at the pilot's ask: the
 // first airport typed is the departure, and then it asks for the

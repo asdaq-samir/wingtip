@@ -28,23 +28,25 @@ test("the Nav Log, a card of its own, opens at half from the pill and leaves the
   await expect(sideDrawer(page)).toHaveAttribute("data-panel", "peek");
 });
 
-test("the Nav Log opened over the sheet all the way up opens at half, as every card does, and leaves the sheet all the way up", async ({
-  page,
-}) => {
-  await page.goto(ROUTE);
-  await settle(page);
-  await grabberTo(page, "full");
-  await sheetFoot(page)
-    .getByTestId("route-navlog")
-    .click({ timeout: slow(60_000) });
-  await expect(navLogSheet(page)).toBeVisible();
-  // Medium, whatever it covers (the owner, 2026-11-11: "I thought stock was to open each card medium by default").
-  await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
-  await expect(sideDrawer(page)).toHaveAttribute("data-panel", "full");
-  await closeNavLog(page);
-  await settled(sideDrawer(page));
-  await expect(sideDrawer(page)).toHaveAttribute("data-panel", "full");
-});
+test(
+  "the Nav Log opened over the sheet all the way up opens at half, as every card does, and leaves the sheet all the way up",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.goto(ROUTE);
+    await settle(page);
+    await grabberTo(page, "full");
+    await sheetFoot(page)
+      .getByTestId("route-navlog")
+      .click({ timeout: slow(60_000) });
+    await expect(navLogSheet(page)).toBeVisible();
+    // Medium, whatever it covers (the owner, 2026-11-11: "I thought stock was to open each card medium by default").
+    await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
+    await expect(sideDrawer(page)).toHaveAttribute("data-panel", "full");
+    await closeNavLog(page);
+    await settled(sideDrawer(page));
+    await expect(sideDrawer(page)).toHaveAttribute("data-panel", "full");
+  },
+);
 
 test("a link to a list opens it half way, not all the way up", async ({ page }) => {
   await page.goto("/app/plan?saved=1");

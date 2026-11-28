@@ -37,7 +37,6 @@ async function watchMotion(page: Page) {
 }
 const motion = (page: Page) => page.evaluate(() => (window as unknown as { motion: string[] }).motion);
 
-// unique: its own claim, that on an iPad on its side a card in the inspector comes in from its edge and fades, and leaves the way it came; the tests it shares an opening with check others.
 test(
   "on an iPad on its side a card in the inspector comes in from its edge and fades, and leaves the way it came",
   { tag: "@layout" },

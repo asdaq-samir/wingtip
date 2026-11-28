@@ -238,7 +238,6 @@ test.describe("/app/plan", () => {
   // One bar, the panel's head, the same shape as Dev's: no tabs in it
   // (the briefing is the flight planning panel, not a second view), the
   // route leading it, and the panel's grabber on its far edge.
-  // unique: its own claim, that the panel's head is the page's one bar, with no tabs: at the bottom of a phone and the top from md up, the route leading it, and the panel's grabber opens the nav log; the tests it shares an opening with check others.
   test(
     "the panel's head is the page's one bar, with no tabs: at the bottom of a phone and the top from md up, the route leading it, and the panel's grabber opens the nav log",
     { tag: "@layout" },

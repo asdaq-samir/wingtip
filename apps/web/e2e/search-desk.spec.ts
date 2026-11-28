@@ -11,7 +11,6 @@ test.beforeEach(({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 1024, "a desktop's layout");
 });
 
-// unique: its own claim, that enter opens the first airport's card, the row the search highlights; the tests it shares an opening with check others.
 test("Enter opens the first airport's card, the row the search highlights", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);

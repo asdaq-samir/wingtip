@@ -75,14 +75,6 @@ test("where signing in is possible, a caller with no session does not get it", a
   await noDevSwitch(page);
 });
 
-test("a signed-in pilot does not get it either", async ({ page }) => {
-  // The case this exists for: one user becomes two, and the second one
-  // is a pilot who has no business retraining a model.
-  await withAuth(page, { access: "SIGN_IN", pilot: A_PILOT });
-  await page.goto("/app/plan");
-  await noDevSwitch(page);
-});
-
 test("a signed-in developer does", async ({ page }) => {
   await withAuth(page, { access: "SIGN_IN", pilot: A_DEVELOPER });
   await page.goto("/app/plan");

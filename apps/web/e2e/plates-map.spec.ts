@@ -218,7 +218,6 @@ async function openPlacedPlate(page: Page) {
 test.describe("own ship on the plate full screen", () => {
   test.use({ permissions: ["geolocation"] });
 
-  // unique: its own claim, that the position is on the plate's plan view where its georeference puts it, and stays there through a zoom; the tests it shares an opening with check others.
   test(
     "the position is on the plate's plan view where its georeference puts it, and stays there through a zoom",
     { tag: "@layout" },

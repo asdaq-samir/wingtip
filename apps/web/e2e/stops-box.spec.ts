@@ -44,7 +44,6 @@ test(
   },
 );
 
-// unique: its own claim, that the route's box is round, one line tall for a short route and the panel's width, the Nav log and Share inside it under its line, no words after its destination, a tap on its empty room the field at its end, and Enter takes the first airport offered for what is typed; the tests it shares an opening with check others.
 test(
   "the route's box is round, one line tall for a short route and the panel's width, the Nav log and Share inside it under its line, no words after its destination, a tap on its empty room the field at its end, and Enter takes the first airport offered for what is typed",
   { tag: "@layout" },
@@ -115,7 +114,6 @@ test(
   },
 );
 
-// unique: its own claim, that a town's name typed with the airports shown takes the first of them at Enter, before the planner's waypoints answer; the tests it shares an opening with check others.
 test("a town's name typed with the airports shown takes the first of them at Enter, before the planner's waypoints answer", async ({
   page,
 }) => {

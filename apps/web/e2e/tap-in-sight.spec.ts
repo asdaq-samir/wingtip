@@ -73,7 +73,6 @@ async function vor(page: Page): Promise<{ x: number; y: number } | null> {
   return mark ? { x: box.x + Number(mark.x), y: box.y + Number(mark.y) } : null;
 }
 
-// unique: its own claim, that a VOR tapped low on the chart is brought over its card once, and own ship's next fix leaves it there; the tests it shares an opening with check others.
 test("a VOR tapped low on the chart is brought over its card once, and own ship's next fix leaves it there", async ({ page }) => {
   test.skip(page.viewportSize()!.width >= 660, "a phone's card over the chart");
   await standing(page);

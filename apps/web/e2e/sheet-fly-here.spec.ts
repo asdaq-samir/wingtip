@@ -55,7 +55,6 @@ async function expectPlanLive(page: Page) {
   }).toPass({ timeout: slow(12_000) });
 }
 
-// unique: its own claim, that fly Here from an airport tapped on the map lands on FPL, live; the tests it shares an opening with check others.
 test("Fly Here from an airport tapped on the map lands on FPL, live", { tag: ["@smoke", "@layout"] }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
@@ -179,7 +178,6 @@ test("Fly Here from a card opened over another card lands on FPL", { tag: "@layo
   await expectPlanLive(page);
 });
 
-// unique: its own claim, that add Stop from Search's card over a route lands on FPL; the tests it shares an opening with check others.
 test("Add Stop from Search's card over a route lands on FPL", { tag: "@layout" }, async ({ page }) => {
   await page.goto(ROUTE);
   await settle(page);

@@ -88,7 +88,6 @@ test(
   },
 );
 
-// unique: its own claim, that google's map or its satellite over the chart where the deployment has a key, with Google Maps and its data's copyright; the tests it shares an opening with check others.
 test(
   "Google's map or its satellite over the chart where the deployment has a key, with Google Maps and its data's copyright",
   { tag: "@layout" },

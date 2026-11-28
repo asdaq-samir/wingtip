@@ -130,7 +130,7 @@ test.describe("by a pointer's drag", () => {
   });
 });
 
-test("an airport's card closed by its ✕ goes with its face on it, fading, not cut in one frame", async ({ page }) => {
+test("an airport's card closed by its ✕ goes with its face on it, fading, not cut in one frame", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
   await grabberTo(page, "peek");

@@ -13,78 +13,80 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
-test("every point's row ends in its time over its altitude and a menu: an airport's elevation until set, Direct to skipping the route before it, and Cancel giving it back", async ({
-  page,
-}) => {
-  // The owner's asks (2026-10-20): "All the other fixes and stops can have
-  // a direct to and altitude. Where airports default to field elevation
-  // but changeable"; "direct to skips all the route before"; then row A,
-  // "keep the format of altitude (elev/published/cruising) and eta to the
-  // right side", and "Each stop can have a menu ... the menu can include
-  // direct to".
-  await recordedStops(page);
-  await page.goto("/app/plan?dep=C81&dest=KDLH&stops=KMSN");
-  await openPanel(page);
-  await openRoute(page);
-  const route = sideDrawer(page).getByTestId("procedures");
-  const madison = route.getByRole("region", { name: "KMSN · Arrive" });
-  const altitude = madison.getByTestId("point-altitude-figure");
-  // Madison's field elevation (887 ft, NASR), not a figure the pilot set,
-  // under its time.
-  await expect(altitude).toHaveAttribute("data-kind", "elev", { timeout: slow(30_000) });
-  // The mountain before it for the eye (PointFigures), "ft" after.
-  await expect(altitude).toHaveText(/^(\d{3}|\d,\d{3}) ft/);
-  await expect(altitude.locator(".sr-only")).toHaveText(/ft, field elevation$/);
-  await expect(madison.getByTestId("timeline-time")).toContainText(/^\d\d:\d\d/);
-  // No Direct to where the flight starts, nor on the stop's leaving again.
-  // One menu an airport now, at its ident (boards 4 and 5): Madison's is
-  // its landing's, flown to.
-  for (const name of ["C81 · Depart"]) {
-    await inSheet(page, route.getByRole("region", { name }).getByTestId("point-menu"));
-    await route.getByRole("region", { name }).getByTestId("point-menu").click();
-    // The menu in sight first: it draws a frame or two after the tap, and
-    // an absence read before then held for nothing, and the Escape after it
-    // went to the mark, leaving the menu to open over the rows below.
-    const menu = page.getByRole("menu", { name: `${name.split(" ")[0]}: more` });
-    await expect(menu).toBeVisible();
-    await expect(page.getByTestId("point-menu-direct")).toHaveCount(0);
-    await page.keyboard.press("Escape");
-    await expect(menu).toHaveCount(0);
-  }
+test(
+  "every point's row ends in its time over its altitude and a menu: an airport's elevation until set, Direct to skipping the route before it, and Cancel giving it back",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The owner's asks (2026-10-20): "All the other fixes and stops can have
+    // a direct to and altitude. Where airports default to field elevation
+    // but changeable"; "direct to skips all the route before"; then row A,
+    // "keep the format of altitude (elev/published/cruising) and eta to the
+    // right side", and "Each stop can have a menu ... the menu can include
+    // direct to".
+    await recordedStops(page);
+    await page.goto("/app/plan?dep=C81&dest=KDLH&stops=KMSN");
+    await openPanel(page);
+    await openRoute(page);
+    const route = sideDrawer(page).getByTestId("procedures");
+    const madison = route.getByRole("region", { name: "KMSN · Arrive" });
+    const altitude = madison.getByTestId("point-altitude-figure");
+    // Madison's field elevation (887 ft, NASR), not a figure the pilot set,
+    // under its time.
+    await expect(altitude).toHaveAttribute("data-kind", "elev", { timeout: slow(30_000) });
+    // The mountain before it for the eye (PointFigures), "ft" after.
+    await expect(altitude).toHaveText(/^(\d{3}|\d,\d{3}) ft/);
+    await expect(altitude.locator(".sr-only")).toHaveText(/ft, field elevation$/);
+    await expect(madison.getByTestId("timeline-time")).toContainText(/^\d\d:\d\d/);
+    // No Direct to where the flight starts, nor on the stop's leaving again.
+    // One menu an airport now, at its ident (boards 4 and 5): Madison's is
+    // its landing's, flown to.
+    for (const name of ["C81 · Depart"]) {
+      await inSheet(page, route.getByRole("region", { name }).getByTestId("point-menu"));
+      await route.getByRole("region", { name }).getByTestId("point-menu").click();
+      // The menu in sight first: it draws a frame or two after the tap, and
+      // an absence read before then held for nothing, and the Escape after it
+      // went to the mark, leaving the menu to open over the rows below.
+      const menu = page.getByRole("menu", { name: `${name.split(" ")[0]}: more` });
+      await expect(menu).toBeVisible();
+      await expect(page.getByTestId("point-menu-direct")).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(menu).toHaveCount(0);
+    }
 
-  // Set from its menu, as the route box's menu sets it: the address's
-  // `altitudes`.
-  await inSheet(page, madison.getByTestId("point-menu"));
-  await madison.getByTestId("point-menu").click();
-  await page.getByTestId("point-menu-altitude").click();
-  await page.getByTestId("point-altitude-input").fill("2600");
-  await page.getByTestId("point-altitude-set").click();
-  await expect(page).toHaveURL(/[?&]altitudes=KMSN(%3A|:)2600(&|$)/);
-  await expect(altitude).toHaveAttribute("data-kind", "set");
-  await expect(altitude).toContainText("2,600 ft");
+    // Set from its menu, as the route box's menu sets it: the address's
+    // `altitudes`.
+    await inSheet(page, madison.getByTestId("point-menu"));
+    await madison.getByTestId("point-menu").click();
+    await page.getByTestId("point-menu-altitude").click();
+    await page.getByTestId("point-altitude-input").fill("2600");
+    await page.getByTestId("point-altitude-set").click();
+    await expect(page).toHaveURL(/[?&]altitudes=KMSN(%3A|:)2600(&|$)/);
+    await expect(altitude).toHaveAttribute("data-kind", "set");
+    await expect(altitude).toContainText("2,600 ft");
 
-  // Direct to Duluth with no position: from the departure, Madison
-  // skipped; the route as it was kept for Cancel.
-  const duluth = route.getByRole("region", { name: "KDLH · Arrive" });
-  await inSheet(page, duluth.getByTestId("point-menu"));
-  await duluth.getByTestId("point-menu").click();
-  await page.getByTestId("point-menu-direct").click();
-  await expect(page).toHaveURL(/[?&]direct=KDLH(&|$)/);
-  await expect(page).not.toHaveURL(/[?&]stops=/);
-  await expect(sheetFoot(page).getByTestId("direct-strip")).toContainText("Direct to KDLH");
-  await expect(route.getByRole("region", { name: "KMSN · Arrive" })).toHaveCount(0);
-  await expect(duluth).toContainText("Direct To");
-  await sheetFoot(page).getByTestId("direct-cancel").click();
-  await expect(page).toHaveURL(stopsAre("KMSN"));
-  await expect(page).not.toHaveURL(/[?&](direct|was)=/);
-  await expect(sheetFoot(page).getByTestId("direct-strip")).toHaveCount(0);
+    // Direct to Duluth with no position: from the departure, Madison
+    // skipped; the route as it was kept for Cancel.
+    const duluth = route.getByRole("region", { name: "KDLH · Arrive" });
+    await inSheet(page, duluth.getByTestId("point-menu"));
+    await duluth.getByTestId("point-menu").click();
+    await page.getByTestId("point-menu-direct").click();
+    await expect(page).toHaveURL(/[?&]direct=KDLH(&|$)/);
+    await expect(page).not.toHaveURL(/[?&]stops=/);
+    await expect(sheetFoot(page).getByTestId("direct-strip")).toContainText("Direct to KDLH");
+    await expect(route.getByRole("region", { name: "KMSN · Arrive" })).toHaveCount(0);
+    await expect(duluth).toContainText("Direct To");
+    await sheetFoot(page).getByTestId("direct-cancel").click();
+    await expect(page).toHaveURL(stopsAre("KMSN"));
+    await expect(page).not.toHaveURL(/[?&](direct|was)=/);
+    await expect(sheetFoot(page).getByTestId("direct-strip")).toHaveCount(0);
 
-  // Taken out from its menu: the route without it.
-  await inSheet(page, madison.getByTestId("point-menu"));
-  await madison.getByTestId("point-menu").click();
-  await page.getByTestId("point-menu-remove").click();
-  await expect(page).not.toHaveURL(/[?&]stops=/);
-});
+    // Taken out from its menu: the route without it.
+    await inSheet(page, madison.getByTestId("point-menu"));
+    await madison.getByTestId("point-menu").click();
+    await page.getByTestId("point-menu-remove").click();
+    await expect(page).not.toHaveURL(/[?&]stops=/);
+  },
+);
 
 test(
   "on a phone a point's altitude is asked in the floating sheet from the bottom, Cancel and Set in its title row",

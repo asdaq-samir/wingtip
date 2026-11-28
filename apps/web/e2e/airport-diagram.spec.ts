@@ -53,7 +53,6 @@ test("an airport's card has its diagram as a row, and a tap shows it full screen
   await expect(card(page)).toBeVisible();
 });
 
-// unique: the card's pictures, their order and the diagram's crop, where place-tabs.spec's walk to the same card reads its Weather tab.
 test(
   "the card's runways are a page of its pictures under its title and actions, the FAA's diagram cropped to them, its elevation in its details",
   { tag: "@layout" },

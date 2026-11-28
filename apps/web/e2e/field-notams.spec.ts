@@ -240,7 +240,6 @@ test("a taxiway closed between runways puts no badge on a runway", async ({ page
  * its place, the FAA's instructions and whom to call, the telephone a
  * link the phone dials, and its NOTAM as sent.
  */
-// unique: its own claim, that a TFR near the field is its kind, rule, levels and place, its instructions and whom to call; the tests it shares an opening with check others.
 test(
   "a TFR near the field is its kind, rule, levels and place, its instructions and whom to call",
   { tag: "@layout" },

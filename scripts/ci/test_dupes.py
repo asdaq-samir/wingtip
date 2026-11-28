@@ -9,14 +9,14 @@ Three counts, each a layer's, none allowed to rise:
             same once normalized: case, punctuation, tags, a test_ or test
             prefix and the small words dropped, camelCase and snake_case
             split into words.
-  journeys  two browser tests that walk the same path: the ordered page
-            actions of each (goto paths, the getBy*/locator targets of each
-            click, fill, press, tap, check or hover, the shared helpers it
-            calls with what they are given, a route mocked, an init script, and a local helper's
-            own actions in its place) are the same (four or more), or the
-            shorter's (eight or more) is at least 80% of the other's, in order. A test that carries
-            `// unique: <what it checks that the other does not>` (three
-            words or more, on the lines above it or in its body) is left out.
+  journeys  two browser tests from the same start (the pages, the routes
+            mocked, the init scripts and the helpers' arguments) whose
+            ordered page actions (goto paths, the getBy*/locator targets of
+            each click, fill, press, tap, check or hover, the helpers called,
+            a local helper's own actions in its place) are the same, or the
+            one's (four or more) wholly inside the other's, in order. A test
+            that carries `// unique: <what it checks that the other does
+            not>` (three words or more, above it or in its body) is left out.
   engine    a web, phone or Python test file that runs a shared fixture's
             cases through the engine (callEngine, Engine.call*, wingtip_native
             .call) against their answers, where the Rust tests (engine/) read
