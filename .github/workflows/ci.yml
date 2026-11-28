@@ -130,14 +130,14 @@ jobs:
           persist-credentials: false
           fetch-depth: 2
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        id: node
         with:
           node-version-file: .tool-versions
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-      - if: steps.node.outputs.cache-hit != 'true'
-        run: echo "::notice title=Cache miss::npm (apps/web)"
-      - run: npm ci
+      - name: Restore the packages
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: apps/web/node_modules
+          key: e2e-node-modules-pw1.65.0-${{ hashFiles('apps/web/package-lock.json') }}
+      - run: '[ -d node_modules ] || npm ci'
       # The API types, generated from services/planner/openapi.json --
       # test-planner proves that file matches the running app.
       - run: npm run types
@@ -176,12 +176,10 @@ jobs:
       - if: steps.java.outputs.cache-hit != 'true'
         run: echo "::notice title=Cache miss::maven (gateway)"
       # The Java as palantir-java-format writes it (Spotless, in the pom).
-      - name: The Java's layout
-        working-directory: services/gateway
-        run: ./mvnw -B -q spotless:check
+      # Spotless's layout check and the tests, in one Maven start.
       - name: mvn test (gateway)
         working-directory: services/gateway
-        run: ./mvnw -B test
+        run: ./mvnw -B spotless:check test
       # Each failing test as an annotation, which anyone can read (a log
       # takes admin rights).
       - name: Failing tests, as annotations
@@ -1186,13 +1184,14 @@ jobs:
       - run: pip install -q uv
       - if: matrix.part == 'web' && needs.changes.outputs.test-web == 'true'
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        id: node
         with:
           node-version-file: .tool-versions
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-      - if: matrix.part == 'web' && needs.changes.outputs.test-web == 'true' && steps.node.outputs.cache-hit != 'true'
-        run: echo "::notice title=Cache miss::npm (guards)"
+      # The e2e job's node_modules, keyed by the lock: guards.sh installs only on a miss.
+      - if: matrix.part == 'web' && needs.changes.outputs.test-web == 'true'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: apps/web/node_modules
+          key: e2e-node-modules-pw1.65.0-${{ hashFiles('apps/web/package-lock.json') }}
       # Clippy's and flight-critical's builds, as test-engine keeps its own.
       - if: matrix.part == 'engine' && (needs.changes.outputs.test-engine == 'true' || needs.changes.outputs.docs-only != 'true')
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0

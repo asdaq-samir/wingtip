@@ -120,7 +120,7 @@ site() { python3 apps/site/build.py && python3 apps/site/check.py; }
 web() {
   need npm || return $?
   cd apps/web || return 1
-  if [ "${INSTALL:-}" = true ]; then npm ci --no-audit --no-fund || return 1; fi
+  if [ "${INSTALL:-}" = true ] && [ ! -d node_modules ]; then npm ci --no-audit --no-fund || return 1; fi
   npm run types || return 1
   start "Web: tsc" npx tsc --noEmit
   start "Web: ESLint" npx eslint . --max-warnings 0
