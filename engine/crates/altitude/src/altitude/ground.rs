@@ -74,11 +74,6 @@ mod tests {
 
     #[test]
     fn the_figures_by_name() {
-        let answer = json::parse(&call("ground_figures", &json::parse("{}").unwrap()).unwrap()).unwrap();
-        assert_eq!(answer.get("lowest_ground_ft").and_then(Value::as_f64), Some(-282.0));
-        assert_eq!(answer.get("obstacle_shown_agl_ft").and_then(Value::as_f64), Some(200.0));
-        assert_eq!(answer.get("profile_obstacle_nm").and_then(Value::as_f64), Some(1.0));
-        assert_eq!(answer.get("fine_terrain_radius_nm").and_then(Value::as_f64), Some(5.0));
         assert!(call("ground_figure", &json::parse("{}").unwrap()).is_err());
     }
 

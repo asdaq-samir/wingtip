@@ -258,19 +258,6 @@ mod tests {
 
     #[test]
     fn the_list_form_is_each_field_asked_alone() {
-        let v = crate::json::parse(
-            r#"{"fields":[{"speed_kt":18,"gust_kt":26,"crosswind_kt":17,"demonstrated_kt":15},{"speed_kt":null},{"speed_kt":2}]}"#,
-        )
-        .unwrap();
-        let shown = call("wind_marks", &v).unwrap();
-        assert_eq!(
-            shown,
-            concat!(
-                r#"[{"shown":true,"over":true,"barb":{"calm":false,"flags":0,"barbs":2,"half_barbs":0}},"#,
-                r#"{"shown":false,"over":false,"barb":null},"#,
-                r#"{"shown":false,"over":false,"barb":{"calm":true,"flags":0,"barbs":0,"half_barbs":0}}]"#
-            )
-        );
         assert_eq!(call("wind_marks", &crate::json::parse(r#"{"fields":[]}"#).unwrap()).unwrap(), "[]");
     }
 

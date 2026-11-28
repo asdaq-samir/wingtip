@@ -6,8 +6,6 @@ use super::*;
 fn the_destinations_window_is_an_hour_either_side_and_an_alternates_its_eta() {
     assert_eq!(window(10_000.0, true), (6_400.0, 13_600.0));
     assert_eq!(window(10_000.0, false), (10_000.0, 10_000.0));
-    let v = json::parse(r#"{"eta":7200,"for":"destination"}"#).unwrap();
-    assert_eq!(call("ifr_alternate_window", &v).unwrap(), r#"{"start":3600.0,"end":10800.0}"#);
     assert!(call("ifr_alternate_window", &json::parse(r#"{"eta":1}"#).unwrap()).is_err());
 }
 

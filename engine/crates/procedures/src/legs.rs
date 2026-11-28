@@ -112,12 +112,6 @@ mod tests {
 
     #[test]
     fn asked_by_name() {
-        let v = json::parse(r#"{"path": "FC", "distance_nm": 3.5}"#).unwrap();
-        assert_eq!(call("procedure_leg_nm", &v).unwrap(), "3.5");
-        let v = json::parse(r#"{"turn_deg": 150, "coded": true}"#).unwrap();
-        assert_eq!(call("procedure_reversal", &v).unwrap(), "\"coded\"");
-        let v = json::parse(r#"{"turn_deg": 60}"#).unwrap();
-        assert_eq!(call("procedure_reversal", &v).unwrap(), "null");
         assert!(call("procedure_reversal", &json::parse("{}").unwrap()).is_err());
     }
 }

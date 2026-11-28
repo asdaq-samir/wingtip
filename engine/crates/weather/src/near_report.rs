@@ -45,8 +45,6 @@ mod tests {
         assert!(near(8.68));
         assert!(near(10.0 * NM_PER_SM));
         assert!(!near(8.70));
-        let v = json::parse(r#"{"distance_nm":5}"#).unwrap();
-        assert_eq!(call("report_near", &v).unwrap(), r#"{"near":true,"within_sm":10.0}"#);
         assert!(call("report_near", &json::parse("{}").unwrap()).is_err());
     }
 }

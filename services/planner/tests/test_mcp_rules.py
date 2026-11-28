@@ -65,9 +65,8 @@ def test_engine_rules_lists_every_rule_and_gives_a_named_ones_schema():
 
 
 def test_engine_rule_answers_the_engines_figures():
-    # 14 CFR 91.155(a), Class E: under 10,000 ft MSL 3 statute miles, 500 ft
-    # below, 1,000 above, 2,000 horizontal; at or above it 5 sm, 1,000
-    # below, 1,000 above, 1 statute mile horizontal.
+    # 14 CFR 91.155(a), Class E under 10,000 ft MSL: 3 statute miles, 500 ft
+    # below, 1,000 above, 2,000 horizontal.
     low = answer(call("engine_rule", {"name": "vfr_minimums", "input": {"class": "E", "altitude_ft": 9500}}))
     assert low["rule"] == "vfr_minimums" and "91.155" in low["sources"][0]["rule"]
     assert {k: low["answer"]["day"][k] for k in ("visibility_sm", "below_ft", "above_ft", "horizontal_ft")} == {
@@ -76,17 +75,8 @@ def test_engine_rule_answers_the_engines_figures():
         "above_ft": 1000,
         "horizontal_ft": 2000,
     }
-    high = answer(call("engine_rule", {"name": "vfr_minimums", "input": {"class": "E", "altitude_ft": 10000}}))["answer"]["day"]
-    assert (high["visibility_sm"], high["below_ft"], high["horizontal_ft"]) == (5, 1000, 5280)
-    # 91.159(a): 0 through 179 degrees odd thousands + 500, 180 through 359 even.
-    asked = {"floor_ft": 3000, "ceiling_ft": 8000, "rules": "vfr"}
-    east = answer(call("engine_rule", {"name": "legal_cruising_altitudes", "input": {**asked, "magnetic_course_deg": 179}}))
-    west = answer(call("engine_rule", {"name": "legal_cruising_altitudes", "input": {**asked, "magnetic_course_deg": 180}}))
-    assert east["answer"] == [3500, 5500, 7500] and west["answer"] == [4500, 6500]
-    # 91.151(a): VFR by day 30 minutes, at night 45.
-    day = answer(call("engine_rule", {"name": "reserve_min", "input": {"night": False}}))["answer"]
-    night = answer(call("engine_rule", {"name": "reserve_min", "input": {"night": True}}))["answer"]
-    assert (day, night) == (30, 45)
+    # Each rule's figures are the engine's test (flightCritical.json); here
+    # one, to show the tool passes the engine's answer and its sources on.
 
 
 def test_a_rule_not_marked_is_refused_and_told_where_the_rules_are():

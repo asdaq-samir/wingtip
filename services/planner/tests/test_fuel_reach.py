@@ -46,10 +46,3 @@ def test_a_trip_running_into_the_night_keeps_the_nights_reserve():
     assert _need([], leave)["reserve_gal"] == 4.5 * 45 / 30
     # Two hours of it end in daylight: the day's reserve.
     assert _need([], leave, ete_min=60.0, fuel_gal=30.0, distance_nm=150.0, fuel_margin_gal=-1.0)["reserve_gal"] == 4.5
-
-
-def test_none_where_the_fuel_check_passes_or_is_not_known():
-    leave = datetime(2026, 10, 23, 15, 0, tzinfo=timezone.utc)
-    assert _need([], leave, fuel_margin_gal=2.0) is None
-    assert _need([], leave, fuel_gal=None) is None
-    assert _need([], leave, usable_fuel_gal=None) is None

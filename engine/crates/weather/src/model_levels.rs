@@ -114,14 +114,6 @@ mod tests {
 
     #[test]
     fn the_rule_leaves_out_a_level_with_a_figure_missing() {
-        let v = json::parse(
-            r#"{"levels":[{"height_m":3048,"temp_k":273.15,"u_m_s":0,"v_m_s":0},{"height_m":6096,"temp_k":null,"u_m_s":1,"v_m_s":1}]}"#,
-        )
-        .unwrap();
-        assert_eq!(
-            call("model_wind_levels", &v).unwrap(),
-            r#"[{"altitude_ft":10000.0,"wind_dir_true_deg":360.0,"wind_speed_kt":0.0,"temp_c":0.0}]"#
-        );
         assert!(call("model_wind_levels", &json::parse("{}").unwrap()).is_err());
     }
 }

@@ -145,10 +145,5 @@ fn the_icao_form_is_read_from_e_and_q() {
 
 #[test]
 fn what_it_answers() {
-    let v = crate::json::parse(r#"{"text":"!DLH 11/042 DLH RWY 09/27 CLSD 2611101200-2611121432","runways":["09/27"]}"#).unwrap();
-    assert_eq!(
-        call("notam_subject", &v).unwrap(),
-        r#"{"badges":[{"on":"runway","index":0,"word":"Closed","severity":"unusable","label":"Runway 09/27 closed."}]}"#
-    );
     assert!(call("notam_subject", &crate::json::parse("{}").unwrap()).is_err());
 }

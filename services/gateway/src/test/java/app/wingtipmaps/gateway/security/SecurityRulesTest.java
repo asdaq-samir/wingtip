@@ -89,13 +89,6 @@ class SecurityRulesTest {
                 .contains("script-src 'self' 'wasm-unsafe-eval';");
     }
 
-    @Test
-    void anAnonymousCallerIsRefusedWith401RatherThanRedirected() throws Exception {
-        // A redirect here is the trap: fetch() follows it and reports a
-        // 200 carrying a login page.
-        mockMvc.perform(get("/api/flights")).andExpect(status().isUnauthorized());
-    }
-
     /** Who is signed in, asked by every page: signed out is an empty
      *  answer, not a 401 the browser logs as an error on every visit. */
     @Test
@@ -151,7 +144,8 @@ class SecurityRulesTest {
 
     /** Aircraft and flights are private to whoever owns them, so a
      *  caller with no session is refused before AircraftController --
-     *  not in this slice -- ever runs. */
+     *  not in this slice -- ever runs: a 401, never a redirect, which
+     *  fetch() follows and reports as a 200 carrying a login page. */
     @Test
     void aircraftAndFlightsRequireASession() throws Exception {
         mockMvc.perform(get("/api/aircraft")).andExpect(status().isUnauthorized());

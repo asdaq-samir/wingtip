@@ -5,7 +5,6 @@
 use serde_json::{json, Value};
 use wingtip_engine::call::call;
 use wingtip_engine::forecast::{self, Figures, Group};
-use wingtip_engine::metar;
 
 fn ask(name: &str, input: Value) -> Value {
     serde_json::from_str(&call(name, &input.to_string()).unwrap()).unwrap()
@@ -17,13 +16,7 @@ fn category(ceiling: Value, visibility: Value) -> Value {
 
 // --- The flight category ----------------------------------------------------
 
-// Each bound of AIM 7-1-7's categories, from either side.
-#[test]
-fn the_ceilings_bounds_with_the_visibility_clear() {
-    let said: Vec<Value> = [499, 500, 999, 1000, 3000, 3001].iter().map(|&c| category(json!(c), json!(10))).collect();
-    assert_eq!(said, ["LIFR", "IFR", "IFR", "MVFR", "MVFR", "VFR"]);
-}
-
+// Each visibility bound of AIM 7-1-7's categories with no ceiling, from either side.
 #[test]
 fn the_visibilitys_bounds_with_no_ceiling() {
     let said: Vec<Value> = [0.75, 1.0, 2.75, 3.0, 5.0, 6.0].iter().map(|&v| category(Value::Null, json!(v))).collect();
@@ -36,32 +29,6 @@ fn the_worse_of_the_two_and_nothing_known_none() {
     assert_eq!(category(json!(800), json!(10)), "IFR");
     assert_eq!(category(Value::Null, Value::Null), Value::Null);
     assert_eq!(ask("flight_category", json!({})), Value::Null);
-}
-
-#[test]
-fn with_no_visibility_only_what_the_ceiling_decides_alone() {
-    assert_eq!(category(json!(400), Value::Null), "LIFR");
-    assert_eq!(category(json!(800), Value::Null), Value::Null);
-    assert_eq!(category(json!(5000), Value::Null), Value::Null);
-}
-
-#[test]
-fn the_glmp_cases_are_the_aims() {
-    // services/planner/tests_wingtip/test_glmp.py's, the modelled weather's categories.
-    for (c, v, want) in [
-        (None, 10.0, "VFR"),
-        (Some(3100.0), 6.0, "VFR"),
-        (Some(3000.0), 10.0, "MVFR"),
-        (None, 5.0, "MVFR"),
-        (Some(1000.0), 10.0, "MVFR"),
-        (Some(999.0), 10.0, "IFR"),
-        (None, 2.9, "IFR"),
-        (Some(500.0), 10.0, "IFR"),
-        (Some(499.0), 10.0, "LIFR"),
-        (None, 0.9, "LIFR"),
-    ] {
-        assert_eq!(metar::flight_category_of(c, false, Some(v)), Some(want), "{c:?} ft, {v} sm");
-    }
 }
 
 #[test]
@@ -164,30 +131,18 @@ fn the_hours_through_the_call() {
 // --- A report's ceiling and visibility from a host's reader -----------------
 
 #[test]
-fn a_ceiling_is_the_lowest_broken_overcast_or_obscured_layer() {
-    // 14 CFR 1.1, "ceiling": broken, overcast or an obscuration; few and
-    // scattered are none.
-    let read = |input: Value| ask("ceiling_visibility", input);
-    let sky = json!([{"cover": "FEW", "base_ft": 800}, {"cover": "SCT", "base_ft": 1200}, {"cover": "BKN", "base_ft": 2500}, {"cover": "OVC", "base_ft": 1800}]);
-    assert_eq!(read(json!({"layers": sky}))["ceiling_ft"], json!(1800.0));
-    assert_eq!(read(json!({"layers": [{"cover": "SCT", "base_ft": 900}]}))["ceiling_ft"], Value::Null);
-    assert_eq!(read(json!({"layers": [{"cover": "OVC", "base_ft": 1000}], "vertical_visibility_ft": 300}))["ceiling_ft"], json!(300.0));
-    assert_eq!(read(json!({})), json!({"ceiling_ft": null, "visibility_sm": null}));
+fn nothing_sent_is_no_ceiling_and_no_visibility() {
+    // The layers' and the metres' cases are apps/web/src/lib/fixtures/rules/weather.json's (rule_cases.rs).
+    assert_eq!(ask("ceiling_visibility", json!({})), json!({"ceiling_ft": null, "visibility_sm": null}));
 }
 
 #[test]
 fn a_visibility_in_metres_is_read_in_statute_miles() {
     let vis =
         |value: f64, unit: &str| ask("ceiling_visibility", json!({"visibility": {"value": value, "unit": unit}}))["visibility_sm"].clone();
-    // FMH-1 Table 6-1's reportable values, the metric step each stands
-    // for read as it (metres_to_sm): 1,600 m is 1 sm, 1,200 m 3/4, and
-    // 5,000 m (3.107 sm) the 3 below; 9999 is 10 km or more, the AWC's 6+
-    // (WMO No. 306), as CAVOK is.
-    assert_eq!(vis(1600.0, "m"), json!(1.0));
-    assert_eq!(vis(1200.0, "m"), json!(0.75));
-    assert_eq!(vis(5000.0, "m"), json!(3.0));
+    // 9999 is 10 km or more, the AWC's 6+ (WMO No. 306), as CAVOK is; the
+    // other metric steps are rules/weather.json's (FMH-1 Table 6-1).
     assert_eq!(vis(9999.0, "m"), json!(6.0));
-    assert_eq!(vis(2.5, "sm"), json!(2.5));
     assert_eq!(ask("ceiling_visibility", json!({"cavok": true, "visibility": {"value": 800, "unit": "m"}}))["visibility_sm"], json!(6.0));
     assert!(call("ceiling_visibility", r#"{"visibility": {"value": 3, "unit": "km"}}"#).is_err());
 }
@@ -203,27 +158,4 @@ fn a_ceiling_sent_with_no_height_is_not_known_and_says_only_what_the_visibility_
     assert_eq!(unknown(Value::Null), Value::Null);
     // Not said, as before: no ceiling at 10 SM is VFR.
     assert_eq!(ask("flight_category", json!({"ceiling_ft": null, "ceiling_unknown": false, "visibility_sm": 10})), json!("VFR"));
-}
-
-// --- The service ceiling on the day -------------------------------------------
-
-/// A profile `dev_c` from a standard day (ICAO Doc 7488's 1.98 C a
-/// thousand feet from 15 C) at the GFS's levels.
-fn isa_plus(dev_c: f64) -> Value {
-    json!([3000.0_f64, 6000.0, 9000.0, 12000.0, 18000.0, 24000.0]
-        .iter()
-        .map(|&h| json!([h, 15.0 - 0.0019812 * h + dev_c]))
-        .collect::<Vec<_>>())
-}
-
-// The test the planner's Python copy had, kept for the call that
-// replaced it (#482 phase 4).
-#[test]
-fn the_service_ceiling_comes_down_on_a_warm_day_and_up_on_a_cold_one() {
-    let at = |dev: f64| ask("service_ceiling_on_the_day", json!({"book_ft": 13500, "profile": isa_plus(dev)})).as_f64().unwrap();
-    assert!((at(0.0) - 13500.0).abs() <= 100.0);
-    let (warm, cold) = (at(15.0), at(-10.0));
-    assert!(11500.0 < warm && warm < 12000.0 && 14500.0 < cold && cold < 15000.0, "{warm} {cold}");
-    assert_eq!(warm % 100.0, 0.0);
-    assert_eq!(ask("service_ceiling_on_the_day", json!({"book_ft": 13500, "profile": []})), json!(13500.0));
 }

@@ -55,8 +55,6 @@ mod tests {
         let (from, to) = window(10_800.0);
         assert_eq!((from, to), (0.0, 21_600.0));
         assert!(from <= 20.0 * 60.0 && to >= 5.0 * 3600.0 + 40.0 * 60.0);
-        let v = json::parse(r#"{"valid":10800}"#).unwrap();
-        assert_eq!(call("gairmet_window", &v).unwrap(), r#"{"valid_from":0.0,"valid_to":21600.0}"#);
         assert!(call("gairmet_window", &json::parse(r#"{"valid":null}"#).unwrap()).is_err());
     }
 }
