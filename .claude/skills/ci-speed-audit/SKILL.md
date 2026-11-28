@@ -9,7 +9,7 @@ The owner's rules (2026-11-28): "lightning fast", "only build what was changed a
 
 ## 1. Measure (public API, no token)
 - The last runs' jobs and steps: `curl -s "https://api.github.com/repos/asdaq-samir/wingtip/actions/runs?per_page=20"`, then `/runs/<id>/jobs`. Tabulate seconds per job and per step; mark setup, cache restore, build, wait, test.
-- What blocks "CI passed" (decision 0066: the fast tier only) and its wall time.
+- What blocks "CI passed" (decision 0066: the fast tier only) and its wall time. The goal is seconds, not minutes (the owner, 2026-11-28).
 
 ## 2. Build only what changed
 - Every build step (engine wheel, wasm, page, images, xcframework, Android engine, Gradle) hashes its inputs first (scripts/areas.yml paths), restores on a hit and builds nothing, builds only on a miss and saves for the next runs.
