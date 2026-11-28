@@ -1,6 +1,7 @@
 {
   "x-call": "wingtip_core::geo::call",
   "description": "The initial course of the geodesic from the first point to the second on the WGS-84 ellipsoid, as distance_nm, degrees true 0 to 360 (wingtip.geo.bearing_deg, pyproj's Geod(ellps=\"WGS84\") forward azimuth); 0 for two points that coincide.",
+  "x-assistant": true,
   "type": "object",
   "properties": {
     "input": {

@@ -2,7 +2,9 @@
 //! answer, its description (with the CFR, AIM or handbook source of its
 //! figures) and its flags in a file of its own beside its code:
 //! `engine/crates/<crate>/contract/<name>.json`, the file's name the
-//! rule's; the facade answers none itself. The same file says which Rust
+//! rule's; the facade answers none itself, and `"x-assistant": true` where
+//! a pilot's own AI may ask it through the MCP connector (decision 0065,
+//! scripts/build/engine_tools.py). The same file says which Rust
 //! function answers it (`"x-call"`, and `"x-feature"` where a cargo feature
 //! gates it), which the facade's build script reads to build the
 //! dispatcher (engine/facade/build.rs), so the dispatcher and the contract
@@ -102,6 +104,12 @@ pub fn assemble(engine: &Path) -> Result<Value, String> {
             match rule.get("x-call") {
                 Some(Value::String(_)) => {}
                 _ => return Err(format!("{}: no \"x-call\", the Rust function that answers it", path.display())),
+            }
+            // A rule a pilot's own AI may ask through the MCP connector
+            // (decision 0065) says so with `true`; nothing else is a mark.
+            match rule.get("x-assistant") {
+                None | Some(Value::Bool(true)) => {}
+                _ => return Err(format!("{}: \"x-assistant\" is true or left out", path.display())),
             }
             for key in BUILD_ONLY {
                 rule.shift_remove(key);

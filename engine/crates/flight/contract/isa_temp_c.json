@@ -1,6 +1,7 @@
 {
   "x-call": "wingtip_flight::calls::call",
   "description": "A standard day's temperature at a pressure altitude (ICAO Doc 7488).",
+  "x-assistant": true,
   "type": "object",
   "properties": {
     "input": {
