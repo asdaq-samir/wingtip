@@ -141,7 +141,7 @@ ios() {
   # (exit 64) when this script named a second. So the build runs inside a
   # turn of this script's, where xcodebuild.sh runs at once, and the app is
   # copied out of that DerivedData before the turn ends and another build
-  # takes it. Signed ad hoc, as check.sh and native-ios.yml do (the
+  # takes it. Signed ad hoc, as check.sh and ci.yml do (the
   # simulator's keychain needs a signature).
   local out=$HOME/Library/Developer/Xcode/DerivedData/wingtip-simulators-ios
   rm -rf "$out" && mkdir -p "$out"

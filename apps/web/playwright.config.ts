@@ -177,7 +177,7 @@ export default defineConfig({
     // setting the window to every iPad size, held either way, and every
     // Split View and Stage Manager width it is measured at. After merge
     // with mobile's, in a wave's validation and at night
-    // (scripts/ci/browser_specs.py). Its own grep keeps the night from
+    // (scripts/ci/e2e.sh). Its own grep keeps the night from
     // running the whole suite a fourth time in WebKit; a grep reads a
     // test's file path too, so the ipad-* specs are named by it.
     {

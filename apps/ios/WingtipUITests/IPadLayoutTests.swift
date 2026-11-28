@@ -2,7 +2,7 @@ import XCTest
 
 /// The iPad's own layout and inputs (docs/design/ios.md §16; the owner,
 /// 2026-11-21: "Primary app users are on iPad"), one test each, on the
-/// iPad simulator after merge (scripts/ci/ios_test.sh) and every night:
+/// iPad simulator after merge (scripts/ci/ios.sh) and every night:
 /// the sidebar put away and brought back, the menu bar's keys, and a card
 /// in a window too narrow for the sidebar beside it. Skipped on the iPhone,
 /// whose sheet has no sidebar.

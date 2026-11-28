@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The App Store build (native-ios.yml, testflight, main only): archived,
+# The App Store build (ci.yml, testflight, main only): archived,
 # signed with the App Store Connect key, exported and uploaded to
 # TestFlight, then the export's push entitlement read where an .ipa is
 # left, then the build sent to the pilots' beta group with its What to

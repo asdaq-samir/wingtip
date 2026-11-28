@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# native-android.yml's build job: the app compiled, unit-tested and linted
-# on every run; this workflow's own runs (OWN_RUN) package the debug APK
-# too, and main's pushes and the night (RELEASE) the release build, R8's,
-# as an APK and as the Android App Bundle Google Play takes (bundleRelease).
+# release.yml's play job (RELEASE=true): the release build, R8's, as an
+# APK and as the Android App Bundle Google Play takes (bundleRelease); the
+# tests and lint are CI's (scripts/ci/android.sh), not run again here.
 # The job keeps the bundle and R8's mapping file
 # (app/build/outputs/mapping/release/mapping.txt) with the run: a crash
 # report from a release build names R8's short names, unreadable without it.
@@ -19,8 +18,7 @@
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 cd "$here/../../apps/android"
-tasks=(testDebugUnitTest lintDebug)
-if [[ "${OWN_RUN:-}" == true ]]; then tasks+=(assembleDebug); fi
+tasks=()
 if [[ "${RELEASE:-}" == true ]]; then
   tasks+=(assembleRelease bundleRelease)
   # Play takes an upload only above the last one's version code: the

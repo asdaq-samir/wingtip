@@ -5,7 +5,7 @@ system that compares times (xcodebuild's) treats every source as changed and
 recompiles the lot, cached DerivedData or not. Stamped from a hash of its
 bytes, a file has the same time in every run it is the same in, and another
 time the moment it differs: a cached build recompiles what changed and no
-more (native-ios.yml). Directories get one from the names they hold.
+more (ci.yml). Directories get one from the names they hold.
 
     python3 scripts/ci/content-mtimes.py PATH...
 """

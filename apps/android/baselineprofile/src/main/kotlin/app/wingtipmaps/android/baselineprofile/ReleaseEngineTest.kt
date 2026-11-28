@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 
 /**
  * The release build still reaches the engine after R8 (CI's emulator,
- * native-android.yml): the app's benchmarkRelease build -- the release's
+ * ci.yml): the app's benchmarkRelease build -- the release's
  * shrinking and keep rules, signed with the debug key -- is started and its
  * map left to settle. The map's first rest asks the engine `distance_nm`
  * through the generated bindings (MapPane's onView), so a JNA interface

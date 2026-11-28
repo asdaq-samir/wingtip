@@ -1,6 +1,6 @@
 # The native iOS app (docs/NATIVE.md): SwiftUI, no web view, a client of
 # the same planner and gateway the website uses. XcodeGen makes the
-# Xcode project from this file on GitHub's macOS runner (native-ios.yml);
+# Xcode project from this file on GitHub's macOS runner (ci.yml);
 # the project is never committed, and the owner's Mac, which cannot run a
 # current Xcode, never needs it.
 name: Wingtip
@@ -40,7 +40,7 @@ settings:
     # passes the repo's WINGTIP_URL host over this.
     WINGTIP_HOST: wingtipmaps.app
     # The app's bundle id, which CI passes the repo's IOS_BUNDLE_ID over
-    # (native-ios.yml): one setting the app and its widget extension both
+    # (ci.yml): one setting the app and its widget extension both
     # take their ids from, so the extension's stays the app's with its
     # suffix however CI names the app.
     WINGTIP_BUNDLE_ID: app.wingtipmaps.ios
@@ -281,7 +281,7 @@ targets:
         # the App Store export re-signs with the distribution profile and
         # the app carries that profile's value, production, in its place
         # (the profile's entitlements win over the file's at signing).
-        # native-ios.yml checks the exported app where the export leaves
+        # ci.yml checks the exported app where the export leaves
         # one (docs/NATIVE.md, "Push in the App Store build").
         aps-environment: development
         # A call to us on the radio, traffic near own ship and a watched
@@ -513,7 +513,7 @@ schemes:
         WINGTIP_HOST: $(WINGTIP_HOST)
     archive:
       config: Release
-  # The app and its unit tests alone, for a pull request (native-ios.yml's
+  # The app and its unit tests alone, for a pull request (ci.yml's
   # unit_only): -only-testing:WingtipTests on the Wingtip scheme still
   # compiled and linked WingtipUITests (run 42929115521), which no pull
   # request runs. Same targets otherwise, so the DerivedData is shared.

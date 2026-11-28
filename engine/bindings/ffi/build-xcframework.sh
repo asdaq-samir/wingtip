@@ -6,7 +6,7 @@
 # (Generated/WingtipEngine.swift, the app's `import WingtipEngine`, a
 # static framework target of apps/ios/project.yml). Generated from the library each time, never
 # edited: the Rust's #[uniffi::export] functions are the one source.
-# Run on a Mac with Xcode and rustup (GitHub's macOS runner, native-ios.yml);
+# Run on a Mac with Xcode and rustup (GitHub's macOS runner, ci.yml);
 # writes apps/ios/Frameworks/WingtipEngine/, which is not committed, with
 # engine.hash, the engine it was built from.
 #

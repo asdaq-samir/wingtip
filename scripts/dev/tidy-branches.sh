@@ -2,8 +2,7 @@
 # Deletes the branches a wave leaves behind, here and on GitHub in one pass
 # (the owner, 2026-11-23: "Make git cleanups faster"), and removes the
 # sessions' worktrees whose work has landed. go-live.sh and after-merge.sh
-# run it at their end; .github/workflows/tidy-branches.yml runs it on
-# GitHub (--github) each night and after each push to main.
+# run it at their end; --github tidies GitHub's branches too.
 #
 # A branch (claude/* and the harness's worktree-agent-*, local and on
 # origin) goes when its work is on origin/main: its tip is there, or
@@ -227,7 +226,7 @@ if [ ${#remote_gone[@]} -gt 0 ]; then
   for b in ${remote_gone[@]+"${remote_gone[@]}"}; do specs+=(":refs/heads/$b"); done
   if [ -n "$github" ]; then
     # On GitHub the checkout keeps no token: a helper hands GH_TOKEN to git,
-    # in no command line and no file (as scripts/ci/autofix_format.sh does).
+    # in no command line and no file.
     git -c credential.helper= -c credential.helper='!f() { echo username=x-access-token; echo "password=$GH_TOKEN"; }; f' \
       push -q --no-verify origin ${specs[@]+"${specs[@]}"}
   else

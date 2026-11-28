@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# The engine's area (engine/): its layering, rustfmt, clippy with warnings
+# denied, no unused dependency, the licences, the committed WebAssembly and
+# its size, then the tests: on a pull request the crates the change touches
+# and every crate that uses them (nextest's own rdeps() filterset), all of
+# them when the workspace, the contract or the shared fixtures changed, or
+# BASE is empty.
+# shellcheck source=scripts/ci/lib.sh
+. "$(dirname "$0")/lib.sh"
+M=(--manifest-path engine/Cargo.toml)
+NEXTEST=0.9.152
+MACHETE=0.9.2
+if [ -z "${DRY_RUN:-}" ]; then
+  command -v cargo-nextest > /dev/null || {
+    case "$(uname -m)" in aarch64 | arm64) os=linux-arm ;; *) os=linux ;; esac
+    mkdir -p "$HOME/.cargo/bin" && curl -LsSf "https://get.nexte.st/$NEXTEST/$os" | tar -xzf - -C "$HOME/.cargo/bin"
+  }
+  command -v cargo-machete > /dev/null || cargo install -q --locked "cargo-machete@$MACHETE"
+fi
+
+run python3 scripts/ci/engine_layers.py
+run scripts/dev/format.sh --check rust
+run cargo clippy "${M[@]}" --workspace --all-targets -- -D warnings
+run cargo machete engine
+if [ -z "$BASE" ] || touches '^engine/(Cargo\.lock|about\.toml)'; then
+  run scripts/build/licences.sh engine --check
+fi
+if [ -z "$BASE" ] || touches '^engine/(crates|facade|bindings/wasm)/|^engine/Cargo\.'; then
+  run scripts/build/build-engine-wasm.sh
+  run git diff --exit-code --stat apps/web/src/lib/engine/wingtip-engine.wasm
+  run python3 scripts/ci/wasm_size.py
+fi
+
+filter=()
+if [ -n "$BASE" ] && ! touches '^engine/(Cargo\.(toml|lock)|rust-toolchain\.toml|contract/|\.config/)|^apps/web/src/lib/fixtures/'; then
+  expr=
+  for dir in $(changed | sed -nE 's#^(engine/(crates/[^/]+|facade|bindings/[^/]+))/.*#\1#p' | sort -u); do
+    [ -f "$dir/Cargo.toml" ] || continue
+    name=$(sed -nE 's/^name = "(.*)"/\1/p' "$dir/Cargo.toml" | head -1)
+    expr="${expr:+$expr | }rdeps($name)"
+  done
+  [ -n "$expr" ] || { echo "engine: no crate changed, no tests to run"; exit 0; }
+  filter=(-E "$expr")
+fi
+run cargo nextest run --cargo-profile ci "${M[@]}" --workspace --no-tests=pass ${filter[@]+"${filter[@]}"}

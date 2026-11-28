@@ -4,7 +4,7 @@
     xcrun simctl list devices available -j | scripts/dev/newest_simulator.py iPhone|iPad|"iPhone Duo"
 
 Prints the udid, or nothing when the kind is not installed. The one pick
-for simulators.sh, check.sh, validate-wave.sh and native-ios.yml.
+for simulators.sh, check.sh, validate-wave.sh and ci.yml.
 
 Sorting by name put "iPhone Air" after every numbered model on Xcode 27.2,
 so the tests ran on the Air rather than the newest iPhone. The pick is the

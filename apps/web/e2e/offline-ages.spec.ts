@@ -8,7 +8,7 @@ import { settle, sideDrawer, slow, withFoot } from "./helpers";
  * 27.4.1); an airport card nothing was kept for says "No connection" in
  * place rather than "Fetching" for good, and fills by itself once the
  * connection is back (lib/problems' noConnection, lib/queryClientCore's
- * ask again on the online event). Nightly (scripts/ci/test_tiers_nightly.txt).
+ * ask again on the online event).
  */
 
 const two = (n: number) => String(n).padStart(2, "0");
