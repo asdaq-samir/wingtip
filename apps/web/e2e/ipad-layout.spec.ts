@@ -63,6 +63,11 @@ test(
       // Out, so its column is what the map is beside.
       if (size.side && (await sideDrawer(page).getAttribute("data-panel")) === "peek") await grabberTo(page, "half");
       await settle(page);
+      // Both in the page before they are read: the panel swapped between the
+      // sheet and the side column is drawn anew, and the map's room with it
+      // (WebKit read #content as gone mid-swap, 8c3de3a20's run).
+      await expect(page.locator("#content")).toBeAttached();
+      await expect(page.locator('[data-slot="map-panel"]')).toBeAttached();
       const at = await layout(page);
       expect(at.scrollWidth, `${size.name}: nothing wider than the window`).toBeLessThanOrEqual(at.width);
       expect(at.panel.left, `${size.name}: the panel inside the window's left`).toBeGreaterThanOrEqual(0);

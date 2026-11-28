@@ -104,8 +104,8 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
   sizes, overlaps, detents, a branch on the viewport, a desktop's own);
   the iPad's WebKit only the layout-sensitive journeys; and no test
   runs an engine fixture's cases again where the Rust tests own them
-  (`test_dupes.py`). Three Playwright workers a shard on the four-core
-  runner, the fourth core left to the stack.
+  (`test_dupes.py`). Two Playwright workers a shard on the four-core
+  runner: at three the stack on the same cores answered late (#598).
 - **Actions pinned** to a commit, its tag in a comment; permissions read
   only unless a job says otherwise; actionlint and zizmor hold both.
 
