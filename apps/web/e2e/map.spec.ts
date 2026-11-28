@@ -200,8 +200,9 @@ test("plan page: VFR Checkpoints draws the route's checkpoints and the landmarks
   await expect(page.getByTestId("navlog-ete")).toBeAttached({ timeout: slow(60000) });
   await openNavLog(page);
   const rows = navLogSheet(page).locator('[role="row"][data-kind]');
+  // The rows first: a count of none is true before the log has drawn any.
+  await expect.poll(() => rows.count(), { timeout: slow(30000) }).toBeGreaterThan(0);
   await expect(navLogSheet(page).locator('[role="row"][data-kind="checkpoint"]')).toHaveCount(0);
-  expect(await rows.count()).toBeGreaterThan(0);
   expect(asked).not.toContain("checkpoints");
 });
 
