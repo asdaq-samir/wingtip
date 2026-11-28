@@ -214,6 +214,8 @@ private fun RegistrationField() {
                     is AirplaneHit.Registered -> ("N" + hit.registration.nNumber.uppercase().removePrefix("N")) to
                         listOfNotNull(hit.registration.manufacturer, hit.registration.model).joinToString(" ").ifEmpty { stringResource(R.string.airplane_registry) }
                     is AirplaneHit.Type -> hit.profile.name.uppercase() to hit.profile.type
+                    // The map's heard airplanes are the one search's; this field lists the pilot's own and the registry's.
+                    is AirplaneHit.Heard -> hit.plane.hex.uppercase() to stringResource(R.string.search_heard_now)
                 }
                 DropdownMenuItem(
                     text = { Text("$name · $line") },

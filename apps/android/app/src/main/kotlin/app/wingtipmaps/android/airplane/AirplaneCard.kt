@@ -164,6 +164,8 @@ fun AirplaneCard(at: ProfileOpen.At, plan: Plan, exit: CardExit, onFlown: () -> 
                 }
                 val flyable = AirplaneRow.flyable(tail, stock, owned = own.record != null, flying = flying)
                 AirplaneButtons(tail, looked, flyable, flying, fly, { figures = true }, Modifier.fillMaxWidth().padding(horizontal = WingtipSpace.Lg, vertical = WingtipSpace.Xs))
+                // What it is in a strip under its buttons and over its pictures (the owner, 2026-11-26).
+                AirplaneFacts(AirplaneFactsSaid.of(record, looked.details?.model))
             }
             SecondaryTabRow(selectedTabIndex = section.coerceAtMost(tabs.lastIndex), containerColor = Color.Transparent) {
                 tabs.forEachIndexed { i, title ->
@@ -189,7 +191,11 @@ fun AirplaneCard(at: ProfileOpen.At, plan: Plan, exit: CardExit, onFlown: () -> 
             val page = tabs.getOrNull(section) ?: tabs.first()
             when (page) {
                 R.string.airplane_tab_flights -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { AirplaneFlights(looked, name) }
-                R.string.airplane_tab_info -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { AirplaneInfo(looked, own = own.record != null, history = history) }
+                R.string.airplane_tab_info -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    // Where it has flown, sketched where that says something (SketchSays).
+                    FlownSketch(looked, Modifier.padding(horizontal = WingtipSpace.Lg, vertical = WingtipSpace.Xs))
+                    AirplaneInfo(looked, own = own.record != null, history = history)
+                }
                 R.string.profile_figures -> AirplaneProfileScreen(airplane, at.focus) {
                     if (flownCard) FlownAirplaneRows(plan, onYourAirplanes = { onOpen(SheetPage.YourAirplanes) })
                 }

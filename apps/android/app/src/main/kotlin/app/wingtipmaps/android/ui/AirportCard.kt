@@ -140,13 +140,17 @@ fun AirportCard(ident: String, plan: Plan, exit: CardExit, onDone: () -> Unit, a
         onDiagram = place?.airportDiagramUrl?.let { { diagram = true } },
         words = words,
         frequencyOrder = remember(place?.frequencies) { place?.let(AirportFacts::frequencyOrder) },
+        facts = facts,
     )
 
     // The field's name and ← where the search was, ✕ at the end (CardPage).
     CardPage(
-        title = place?.let { "${it.ident} · ${it.name}" } ?: ident.uppercase(),
+        title = place?.ident ?: ident.uppercase(),
         exit = exit,
-        subtitle = place?.let { p -> listOfNotNull(p.municipality, p.region).joinToString(", ").ifEmpty { null } },
+        // Its full name, then whether it has a tower, as Maps says a place's kind beside its name (the web's PlaceSubtitle).
+        subtitle = place?.let { p ->
+            listOfNotNull(p.name.takeIf { it != p.ident }, stringResource(if (p.towered) R.string.airport_towered else R.string.airport_non_towered)).joinToString(" · ")
+        },
     ) { padding ->
         // The card is fetched as it opens; no pull to refresh in a sheet,
         // whose drag down is the sheet's (the scrolling rule, 2026-11-10).
@@ -171,13 +175,10 @@ fun AirportCard(ident: String, plan: Plan, exit: CardExit, onDone: () -> Unit, a
                 // Closed (NASR, decision 0043) and who may land there, under
                 // the name as the iPhone's head and the web's title say them.
                 if (words.closed != null || words.use != null) item(key = "use") { FieldUseLines(words, Modifier.padding(horizontal = WingtipSpace.Lg)) }
-                facts?.let { f -> item(key = "facts") { FactsRow(f) } }
                 // The four actions in the card under its head, in sight at half
                 // as Maps' place sheet has them: docked at
                 // the foot of the full-height layout they sat below the window.
                 item(key = "actions") { ActionPills(place, facts, actions, asStop, onDone = onDone) }
-                // The field's own report in one line under the actions.
-                item(key = "weather-line") { AirportWeatherLine(place.metar, Modifier.padding(horizontal = WingtipSpace.Lg)) }
                 airportSection(AirportSection.entries[section], place, state, view)
             }
         }
@@ -207,37 +208,6 @@ private fun rememberFavorite(place: AirportPlace): Pair<Boolean, () -> Unit> {
     // The card says what the field is now: a remembered label put right.
     LaunchedEffect(place.ident, place.closed) { memory.status(place.ident, place.closed) }
     return starred to { memory.toggleFavorite(Remembered(Remembered.Kind.AIRPORT, place.ident, place.name, closed = FieldMarks.closed(place.closed))) }
-}
-
-/** The facts under the title, each in its own container, read as one
- *  ("Wind, 270° 9 kt"): Weather, Wind, Longest Runway, Distance. */
-@Composable
-private fun FactsRow(f: AirportFacts) {
-    val calm = stringResource(R.string.wind_calm)
-    val wind = when {
-        f.calm -> calm
-        f.windKt == null -> null
-        else -> listOfNotNull(f.windFromDeg?.let(Format::heading) ?: "VRB", Format.speed(f.windKt), f.gustKt?.let { "G" + Format.speed(it) }).joinToString(" ")
-    }
-    val facts = listOfNotNull(
-        stringResource(R.string.fact_weather) to (f.category ?: stringResource(R.string.fact_no_report)),
-        wind?.let { stringResource(R.string.fact_wind) to it },
-        f.longestRunwayFt?.let { stringResource(R.string.fact_longest_runway) to Format.altitude(it.toDouble()) },
-        // Whole miles, as the web's card says a field's distance.
-        f.distanceNm?.let { (f.fromIdent?.let { from -> stringResource(R.string.fact_from, from) } ?: stringResource(R.string.fact_distance)) to Format.wholeMiles(it) },
-    )
-    LazyRow(contentPadding = PaddingValues(horizontal = WingtipSpace.Lg, vertical = WingtipSpace.Sm), horizontalArrangement = Arrangement.spacedBy(WingtipSpace.Sm)) {
-        facts.forEach { (name, value) ->
-            item(key = name) {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), modifier = Modifier.clearAndSetSemantics { contentDescription = "$name, $value" }) {
-                    Column(Modifier.padding(horizontal = WingtipSpace.Md, vertical = WingtipSpace.Sm)) {
-                        Text(name, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(value, style = MaterialTheme.typography.titleMediumEmphasized)
-                    }
-                }
-            }
-        }
-    }
 }
 
 /** The airport row's kind (design/card-actions.json): opened while a stop

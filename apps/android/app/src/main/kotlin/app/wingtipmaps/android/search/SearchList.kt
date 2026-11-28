@@ -252,6 +252,13 @@ private fun AirplaneRow(hit: AirplaneHit, onPick: (SearchPick) -> Unit) {
                 onPick(SearchPick.Airplane(tail, null, tail))
             }
         }
+        is AirplaneHit.Heard -> {
+            val plane = hit.plane
+            val call = plane.callsign?.trim().orEmpty()
+            val name = call.ifEmpty { plane.registration ?: plane.hex.uppercase() }
+            val detail = listOfNotNull(plane.type, plane.registration?.takeIf { call.isNotEmpty() }).joinToString(" · ").ifEmpty { stringResource(R.string.search_heard_now) }
+            ResultRow(name, null, detail, WingtipIcons.airplane) { onPick(SearchPick.Traffic(plane.hex, plane.registration)) }
+        }
         is AirplaneHit.Type -> {
             val p = hit.profile
             ResultRow(p.name.uppercase(), null, "${p.type} · " + stringResource(R.string.airplane_stock_type), WingtipIcons.airplane) {
