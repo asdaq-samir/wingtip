@@ -1,6 +1,7 @@
 {
   "x-call": "wingtip_wording::wording::answer",
   "description": "A navaid's ident in Morse code (AIM 1-1-3), the letters two spaces apart.",
+  "x-assistant": true,
   "type": "object",
   "properties": {
     "input": {

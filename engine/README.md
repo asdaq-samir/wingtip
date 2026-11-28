@@ -222,7 +222,9 @@ A rule goes in this way, each step in the same pull request:
    source cited in a comment: a function reading the input `Value` and
    writing JSON, or an arm in the module's existing `call(name, v)`.
 2. Its file, `crates/<crate>/contract/<name>.json`: `"x-call"`, the
-   description with its source, and its `input` and `answer`.
+   description with its source, and its `input` and `answer`; and
+   `"x-assistant": true` where a pilot's own AI may ask it through the
+   MCP connector, then `scripts/build/engine-tools.sh` (decision 0065).
 3. `cargo run -p wingtip-contract-gen` in `engine/`, then `npm run types`
    in `apps/web/` and `scripts/build/engine-contract-apps.sh`; commit what
    they write.

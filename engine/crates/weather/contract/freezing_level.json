@@ -1,6 +1,7 @@
 {
   "x-call": "wingtip_weather::forecast::calls::call",
   "description": "Where a temperature profile crosses 0 C, by linear interpolation; at_or_below where it is already freezing at the lowest level; null where it stays above freezing.",
+  "x-assistant": true,
   "type": "object",
   "properties": {
     "input": {

@@ -1,6 +1,7 @@
 {
   "x-call": "wingtip_brief::gonogo::calls::call",
   "description": "Density altitude, ft, from pressure altitude and temperature (PHAK ch. 4).",
+  "x-assistant": true,
   "type": "object",
   "properties": {
     "input": {

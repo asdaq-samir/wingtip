@@ -1,6 +1,7 @@
 {
   "x-call": "wingtip_brief::runway::calls::call",
   "description": "A field's traffic pattern altitude: the published height, else 1,000 ft above the field (AC 90-66C) to the nearest hundred feet.",
+  "x-assistant": true,
   "type": "object",
   "properties": {
     "input": {

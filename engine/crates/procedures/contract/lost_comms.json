@@ -1,6 +1,7 @@
 {
   "x-call": "wingtip_procedures::figures::calls::lost_comms",
   "description": "The planner's /api/lost-comms answer (14 CFR 91.185): VFR's words, the routes in the rule's order (c)(1), each segment's altitude (c)(2) and when to leave the clearance limit (c)(3).",
+  "x-assistant": true,
   "type": "object",
   "properties": {
     "input": {
