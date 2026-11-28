@@ -205,3 +205,15 @@ data class NearestEntity(
     /** The link that opens its card in the app. */
     val link: String,
 )
+
+/** An engine rule's answer (the rules PhoneRules lists), as the engine gave it. */
+@Serializable
+@AppFunctionSerializable(isDescribedByKDoc = true)
+data class EngineRuleEntity(
+    /** The rule asked, as named. */
+    val rule: String,
+    /** The engine's answer, as JSON text. */
+    val answer: String,
+    /** Where its figures come from: the rule and its citation. */
+    val source: String,
+)

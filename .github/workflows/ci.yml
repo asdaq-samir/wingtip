@@ -226,12 +226,9 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
-      # wingtip's and the planner's reference files (data/raw), a week at a
-      # time: 131 s fetched against 11 s warm (#452), and no FAA outage fails
-      # a suite.
-      # The planner's holds the charts and tiles too: its first C81-KDLH
-      # plans read the corridor's tiles (185 of 215 s uncached, run
-      # 42302178567).
+      # wingtip's and the planner's reference files (data/raw), a week at a time
+      # (131 s fetched, 11 s warm, #452; no FAA outage fails a suite). The planner's
+      # holds the charts and tiles too (185 of 215 s uncached, run 42302178567).
       - name: The week, for the reference data's cache
         id: week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
@@ -497,6 +494,8 @@ jobs:
                 - docs/design/icons.md
                 - scripts/build/engine?tools.*
                 - services/planner/app/generated/engine_rules.json
+                - apps/ios/Wingtip/OnDevice/PhoneRules.swift
+                - apps/android/app/src/main/kotlin/app/wingtipmaps/android/ai/functions/PhoneRules.kt
               test-wingtip:
                 - services/planner/wingtip/**
                 - engine/**

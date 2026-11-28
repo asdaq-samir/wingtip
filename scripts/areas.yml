@@ -464,3 +464,5 @@ generators:
       - scripts/build/emit.py
     outputs:
       - services/planner/app/generated/engine_rules.json
+      - apps/ios/Wingtip/OnDevice/PhoneRules.swift
+      - apps/android/app/src/main/kotlin/app/wingtipmaps/android/ai/functions/PhoneRules.kt

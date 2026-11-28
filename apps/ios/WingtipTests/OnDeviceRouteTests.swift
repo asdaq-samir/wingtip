@@ -42,7 +42,7 @@ struct OnDeviceRouteTests {
         #expect(none.hasPrefix("Not available: This iPhone holds the briefing's fields only (KMSN)"))
         #expect(log.called == ["runwayWind", "fieldWeather", "fieldWeather"])
         #expect(log.figures.map(\.id) == ["wind:KMSN:36", "metar:KMSN", "taf:KMSN", "density:KMSN"])
-        #expect(OnDeviceTools.all(facts, log: log).map(\.name) == ["fieldWeather", "runwayWind", "fuel", "glide", "nearestFields"])
+        #expect(OnDeviceTools.all(facts, log: log).map(\.name) == ["fieldWeather", "runwayWind", "fuel", "glide", "nearestFields", "engineRule"])
     }
 
     // MARK: The Brief's glance

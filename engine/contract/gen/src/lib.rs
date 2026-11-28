@@ -4,7 +4,8 @@
 //! `engine/crates/<crate>/contract/<name>.json`, the file's name the
 //! rule's; the facade answers none itself, and `"x-assistant": true` where
 //! a pilot's own AI may ask it through the MCP connector (decision 0065,
-//! scripts/build/engine_tools.py). The same file says which Rust
+//! scripts/build/engine_tools.py), and `"x-phones": true` where a phone's
+//! on-device assistant may too. The same file says which Rust
 //! function answers it (`"x-call"`, and `"x-feature"` where a cargo feature
 //! gates it), which the facade's build script reads to build the
 //! dispatcher (engine/facade/build.rs), so the dispatcher and the contract
@@ -110,6 +111,13 @@ pub fn assemble(engine: &Path) -> Result<Value, String> {
             match rule.get("x-assistant") {
                 None | Some(Value::Bool(true)) => {}
                 _ => return Err(format!("{}: \"x-assistant\" is true or left out", path.display())),
+            }
+            // A rule the phones' on-device assistants may ask (a few, for
+            // their small context) says so with `true`, and is marked
+            // "x-assistant" too (scripts/build/engine_tools.py checks).
+            match rule.get("x-phones") {
+                None | Some(Value::Bool(true)) => {}
+                _ => return Err(format!("{}: \"x-phones\" is true or left out", path.display())),
             }
             for key in BUILD_ONLY {
                 rule.shift_remove(key);

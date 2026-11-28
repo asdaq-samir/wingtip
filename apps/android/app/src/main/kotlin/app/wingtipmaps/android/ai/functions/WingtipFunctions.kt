@@ -7,6 +7,7 @@ import androidx.annotation.RequiresApi
 import androidx.appfunctions.AppFunctionDeclaration
 import androidx.appfunctions.AppFunctionElementNotFoundException
 import androidx.appfunctions.AppFunctionInstruction
+import androidx.appfunctions.AppFunctionInvalidArgumentException
 import androidx.appfunctions.AppFunctionService
 import androidx.appfunctions.AppFunctionServiceEntryPoint
 import androidx.core.net.toUri
@@ -89,6 +90,17 @@ abstract class WingtipFunctions : AppFunctionService() {
     @AppFunctionDeclaration(isDescribedByKDoc = false)
     @AppFunctionInstruction(FunctionWords.EMERGENCY)
     suspend fun openEmergency(): OpenedEntity = opened { actions.screen("emergency") }
+
+    @AppFunctionDeclaration(isDescribedByKDoc = false)
+    @AppFunctionInstruction(PhoneRules.WORDS)
+    suspend fun askEngineRule(
+        @AppFunctionInstruction(FunctionWords.P_RULE) rule: String,
+        @AppFunctionInstruction(FunctionWords.P_RULE_INPUT) input: String,
+    ): EngineRuleEntity = try {
+        EngineRules.ask(rule, input)
+    } catch (e: EngineRules.Refused) {
+        throw AppFunctionInvalidArgumentException(e.message)
+    }
 
     /** An action's answer, or why there is none in words the agent can
      *  say (AppFunctions' not-found, which an agent reads as "no such
