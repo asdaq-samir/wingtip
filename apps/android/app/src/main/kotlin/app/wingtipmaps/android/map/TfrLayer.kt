@@ -157,10 +157,14 @@ internal class TfrLayer {
             }
         }.toString()
 
-        private fun askWhen(nowUs: Double, fromUs: Double?, toUs: Double?) = Engine.gonogoTfrWhen(nowUs, fromUs, toUs)
+        // With no margin: the TFR's own times, as the web's card and map say
+        // it; the Go / No-Go's half hour either side of a pass time had the
+        // card say Active half an hour before it started.
+        private fun askWhen(nowUs: Double, fromUs: Double?, toUs: Double?) = Engine.gonogoTfrWhen(nowUs, fromUs, toUs, marginMin = 0.0)
 
-        /** In force at `nowMs` by the engine's gonogo_tfr_when, the map's
-         *  solid edge and the card's Active alike; in force where it cannot say. */
+        /** In force at `nowMs` by the engine's gonogo_tfr_when between its own
+         *  times, the map's solid edge and the card's Active alike; in force
+         *  where it cannot say. */
         fun inForce(tfr: Tfr, nowMs: Long, ask: (Double, Double?, Double?) -> Result<String> = ::askWhen): Boolean {
             fun us(iso: String?) = FieldNotams.instantOf(iso)?.toEpochMilli()?.times(1000.0)
             return ask(nowMs * 1000.0, us(tfr.effective), us(tfr.expires)).getOrNull()?.let { it == "in-force" } ?: true

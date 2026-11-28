@@ -6348,11 +6348,13 @@ nonisolated enum EngineContract {
         var atUs: Double
         var effectiveUs: Double?
         var expiresUs: Double?
+        var marginMin: Double?
 
         enum CodingKeys: String, CodingKey {
             case atUs = "at_us"
             case effectiveUs = "effective_us"
             case expiresUs = "expires_us"
+            case marginMin = "margin_min"
         }
     }
 

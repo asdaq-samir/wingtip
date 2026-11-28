@@ -2611,7 +2611,7 @@ export interface EngineContract {
     answer: GonogoSuaWhenAnswer;
   };
   /**
-   * A TFR's window against the pass time, widened by a margin.
+   * A TFR's window against a time: "before", "after" or "in-force", widened by `margin_min` either way (30, PASS_MARGIN_MIN, where missing: a pass time is an estimate; 0 for whether it is active now, its own times).
    */
   gonogo_tfr_when: {
     input: GonogoTfrWhenInput;
@@ -9319,6 +9319,7 @@ export interface GonogoTfrWhenInput {
   at_us: number;
   effective_us?: number | null;
   expires_us?: number | null;
+  margin_min?: number | null;
 }
 export interface GonogoUnderMinimumsInput {
   /**

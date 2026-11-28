@@ -423,8 +423,9 @@ A tap inside a TFR's area (`map/TfrLayer`'s washes), the last thing a
 tap is asked for (`ChartMap.pick`, the web's TAP ranks: an area after a
 mark and a line), opens its card on the sheet (`MapPick.Tfr`,
 `ui/TfrCard`, its words `ui/TfrWords`), as the web's: its NOTAM number,
-its kind with Active or Later by the engine's `gonogo_tfr_when` (the rule
-the map draws it by), where it is and the rule it is under (`tfr_read`),
+its kind with Active or Later by the engine's `gonogo_tfr_when` with no
+margin, its own times (the rule the map draws it by; the Go / No-Go's half
+hour either side is a pass time's), where it is and the rule it is under (`tfr_read`),
 its times with their zone and, where either end is not this year's, the
 year, its NOTAM on tfr.faa.gov, and Share.
 

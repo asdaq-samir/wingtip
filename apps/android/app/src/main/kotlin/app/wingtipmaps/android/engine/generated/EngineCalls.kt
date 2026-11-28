@@ -1189,10 +1189,10 @@ fun Engine.gonogoSuaWhen(timesOfUse: String? = null, utc: List<JsonElement>, loc
     rule("gonogo_sua_when", EngineContract.GonogoSuaWhenInput(timesOfUse = timesOfUse, utc = utc, local = local))
 
 /**
- * A TFR's window against the pass time, widened by a margin.
+ * A TFR's window against a time: "before", "after" or "in-force", widened by `margin_min` either way (30, PASS_MARGIN_MIN, where missing: a pass time is an estimate; 0 for whether it is active now, its own times).
  */
-fun Engine.gonogoTfrWhen(atUs: Double, effectiveUs: Double? = null, expiresUs: Double? = null): Result<String> =
-    rule("gonogo_tfr_when", EngineContract.GonogoTfrWhenInput(atUs = atUs, effectiveUs = effectiveUs, expiresUs = expiresUs))
+fun Engine.gonogoTfrWhen(atUs: Double, effectiveUs: Double? = null, expiresUs: Double? = null, marginMin: Double? = null): Result<String> =
+    rule("gonogo_tfr_when", EngineContract.GonogoTfrWhenInput(atUs = atUs, effectiveUs = effectiveUs, expiresUs = expiresUs, marginMin = marginMin))
 
 /**
  * The sentences where the weather is under the pilot's own minimums, at each field landed at and the destination's forecast.

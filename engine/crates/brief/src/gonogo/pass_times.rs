@@ -33,11 +33,15 @@ pub fn pass_minutes(legs: &[(f64, Option<f64>)], along_nm: f64) -> Option<f64> {
     None
 }
 
-/// A TFR's window against the pass time, widened by PASS_MARGIN_MIN:
-/// "before", "after" or "in-force"; one with no start or no end is open
-/// that way. All in microseconds since 1970.
-pub fn tfr_when(at_us: i64, effective_us: Option<i64>, expires_us: Option<i64>) -> &'static str {
-    let margin = PASS_MARGIN_MIN * 60_000_000;
+/// A TFR's window against the pass time, widened by `margin_min` either
+/// way: "before", "after" or "in-force"; one with no start or no end is
+/// open that way. All in microseconds since 1970. PASS_MARGIN_MIN for a
+/// pass time, an estimate; 0 for a card's or a map's "Active" now, which
+/// states the TFR's own times (the NOTAM's effective and expiry, 14 CFR
+/// 91.137 to 91.145 restricting flight only between them), so a TFR is
+/// not called active half an hour before it starts.
+pub fn tfr_when(at_us: i64, effective_us: Option<i64>, expires_us: Option<i64>, margin_min: i64) -> &'static str {
+    let margin = margin_min * 60_000_000;
     if effective_us.is_some_and(|e| at_us < e - margin) {
         "before"
     } else if expires_us.is_some_and(|e| at_us > e + margin) {

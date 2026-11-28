@@ -19,4 +19,10 @@ describe("inForce", () => {
     // An unreadable end was NaN, every comparison false: drawn as not in force.
     expect(inForce(tfr("2026-11-21T14:00:00Z", "until further notice"), now)).toBe(true);
   });
+
+  it("is in force between its own times alone, with no half hour either side", () => {
+    // The pass time's 30 minutes are not the card's: one starting at 15:20Z is Later at 15:00Z.
+    expect(inForce(tfr("2026-11-21T15:20:00Z", "2026-11-21T16:00:00Z"), now)).toBe(false);
+    expect(inForce(tfr("2026-11-21T13:00:00Z", "2026-11-21T14:40:00Z"), now)).toBe(false);
+  });
 });

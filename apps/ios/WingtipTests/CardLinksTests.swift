@@ -23,8 +23,8 @@ struct CardLinksTests {
         #expect(NavaidKey("OBK") == nil && NavaidKey("obk@1,2") == nil && NavaidKey("OBK@95,0") == nil)
     }
 
-    /// By the engine's gonogo_tfr_when, as the map draws it: its window
-    /// widened half an hour either way, the safe side.
+    /// By the engine's gonogo_tfr_when, as the map draws it: its own
+    /// window, not the Go / No-Go's half hour either side of it.
     @Test func aTfrIsInForceBetweenItsStartAndItsEnd() throws {
         let json = #"{"notam_id":"6/4116","kind":"Security","effective":"2026-11-14T18:00:00Z","expires":"2026-11-14T22:00:00Z","geometry":{}}"#
         let tfr = try Planner.json.decode(APITfr.self, from: Data(json.utf8))
@@ -32,6 +32,9 @@ struct CardLinksTests {
         #expect(!TfrCard.active(tfr, now: at("2026-11-14T17:29:00Z")))
         #expect(TfrCard.active(tfr, now: at("2026-11-14T20:00:00Z")))
         #expect(!TfrCard.active(tfr, now: at("2026-11-14T22:31:00Z")))
+        #expect(!TfrCard.active(tfr, now: at("2026-11-14T17:45:00Z")))
+        #expect(TfrCard.active(tfr, now: at("2026-11-14T22:00:00Z")))
+        #expect(!TfrCard.active(tfr, now: at("2026-11-14T22:15:00Z")))
     }
 
     @Test func aTfrsTimesSayTheYearWhereEitherEndIsNotThisYears() throws {

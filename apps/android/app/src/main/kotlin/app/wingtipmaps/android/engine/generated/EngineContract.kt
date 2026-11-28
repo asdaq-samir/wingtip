@@ -6571,6 +6571,8 @@ object EngineContract {
         val effectiveUs: Double? = null,
         @SerialName("expires_us")
         val expiresUs: Double? = null,
+        @SerialName("margin_min")
+        val marginMin: Double? = null,
     )
 
     @Serializable

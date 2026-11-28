@@ -541,7 +541,8 @@ code:
   instead, so a runway of unknown or water surface is olive there and
   grey here.
 - **TFRs**: always drawn (`Map/TfrLayer`, the web's TfrGl), in force
-  by the engine's `gonogo_tfr_when`; a tap inside one opens its card
+  by the engine's `gonogo_tfr_when` with no margin, its own times, as the
+  web's (the Go / No-Go's half hour either side is a pass time's); a tap inside one opens its card
   (`Map/TfrTap`, `Views/TfrCard`) in the sheet, as the web's, last of what
   a tap can mean (a mark, then the course's leg, then a plate's page): its
   NOTAM number, its kind with Active or Later, where it is and the rule it

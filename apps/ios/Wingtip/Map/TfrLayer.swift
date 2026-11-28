@@ -156,13 +156,16 @@ final class TfrLayer {
     }
 
     /// Whether a TFR is in force now, by the engine's gonogo_tfr_when, the
-    /// one rule the planner's Go / No-Go reads it by; a time that does not
-    /// read is no bound. Drawn in force where the engine cannot say: the
-    /// safe side, never a restriction drawn as only coming.
+    /// one rule the planner's Go / No-Go reads it by, with no margin: its
+    /// own times, as the web's card and map say it, where the Go / No-Go's
+    /// half hour either side of a pass time had the card say Active half
+    /// an hour before it started. A time that does not read is no bound.
+    /// Drawn in force where the engine cannot say: the safe side, never a
+    /// restriction drawn as only coming.
     nonisolated static func inForce(_ tfr: APITfr, now: Date) -> Bool {
         func us(_ iso: String?) -> Double? { AirportWords.date(iso).map { $0.timeIntervalSince1970 * 1_000_000 } }
         guard let when = try? Engine.gonogoTfrWhen(atUs: now.timeIntervalSince1970 * 1_000_000, effectiveUs: us(tfr.effective),
-                                                   expiresUs: us(tfr.expires)) else { return true }
+                                                   expiresUs: us(tfr.expires), marginMin: 0) else { return true }
         return when == "in-force"
     }
 
