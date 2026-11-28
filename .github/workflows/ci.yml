@@ -230,9 +230,11 @@ jobs:
       - run: scripts/ci/gateway.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
 
+  # The night only (the owner, 2026-11-28): a pull request waits on no
+  # phone build or simulator; a red night is fixed first.
   ios:
     needs: changes
-    if: contains(fromJSON(needs.changes.outputs.areas), 'ios')
+    if: (github.event_name == 'schedule' || inputs.full == true) && contains(fromJSON(needs.changes.outputs.areas), 'ios')
     runs-on: xcode-27
     timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.full == true) && 100 || 30 }}
     strategy:
@@ -267,9 +269,11 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "ios-${{ matrix.device }}", path: "${{ runner.temp }}/Wingtip.xcresult", if-no-files-found: ignore, retention-days: 7 }
 
+  # The night only (the owner, 2026-11-28): a pull request waits on no
+  # phone build or simulator; a red night is fixed first.
   android:
     needs: changes
-    if: contains(fromJSON(needs.changes.outputs.areas), 'android')
+    if: (github.event_name == 'schedule' || inputs.full == true) && contains(fromJSON(needs.changes.outputs.areas), 'android')
     runs-on: ubuntu-26.04
     timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.full == true) && 60 || 30 }}
     env: { WINGTIP_ENGINE_ABIS: x86_64, WINGTIP_HOST: wingtipmaps.app }
@@ -331,12 +335,11 @@ jobs:
 
   # Main's push: the caches keyed by exact hash that a pull request reads
   # (a pull request's own caches are its own), built on a miss: the web's
-  # packages, the engine's wheel and its Android library.
+  # packages and the engine's wheel.
   caches:
     if: github.event_name == 'push'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
-    env: { WINGTIP_ENGINE_ABIS: x86_64 }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
@@ -350,30 +353,6 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with: { python-version-file: .tool-versions }
       - uses: ./.github/actions/engine-wheel
-      - id: android
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: apps/android/app/engine
-          key: engine-android-x86_64-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
-      - if: steps.android.outputs.cache-hit != 'true'
-        run: engine/bindings/ffi/build-android.sh
-
-  # Main's push: the engine's XCFramework for the simulator when its key
-  # missed (eight minutes of a pull request's iOS job otherwise).
-  caches-ios:
-    if: github.event_name == 'push'
-    runs-on: xcode-27
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false }
-      - id: xcf
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: apps/ios/Frameworks/WingtipEngine
-          key: engine-ios-sim-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
-      - if: steps.xcf.outputs.cache-hit != 'true'
-        run: WINGTIP_ENGINE_SLICES=simulator engine/bindings/ffi/build-xcframework.sh
 
   # Main's push and the night: each browser-suite image whose key
   # (.github/e2e-keys.sh) no commit has pushed, for the shards to pull.
