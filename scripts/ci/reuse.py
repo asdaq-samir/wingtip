@@ -42,7 +42,10 @@ def keys(jobs=JOBS):
 def green(key):
     """True when a green marker with this key is readable from this run."""
     ref = os.environ.get("GITHUB_REF", "")
-    api = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/caches?key={key}&per_page=20"
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    if not repo:  # off CI (the pre-push preflight): nothing is reused, every suite runs
+        return False
+    api = f"repos/{repo}/actions/caches?key={key}&per_page=20"
     found = subprocess.run(
         ["gh", "api", api, "--jq", ".actions_caches[] | select(.key == \"" + key + "\") | .ref"], capture_output=True, text=True
     )
