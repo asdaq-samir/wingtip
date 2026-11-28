@@ -823,7 +823,6 @@ jobs:
           path: apps/web/node_modules
           key: e2e-node-modules-pw1.65.0-${{ hashFiles('apps/web/package-lock.json') }}
 
-      # Every piece healthy, the page served, the planner warm.
       - name: Wait for the stack, the page and a warm planner
         run: scripts/ci/e2e_wait.sh
       # The cycle served, the corridor reader's code and Keep for the Air's files: the charts cache's key,

@@ -68,15 +68,14 @@ jobs:
       # Licences taken so Gradle fetches the SDK; the NDK is the image's (AGP's download failed run 42876898472).
       - name: The SDK's licences
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
-      # Cached by the engine's own files, saved at once for the device job;
-      # a pull request's (no APK) is arm64-v8a alone, for the bindings.
+      # Cached by the engine's files, saved at once; a pull request's is arm64-v8a alone.
       - name: The engine, as last built
         id: engine
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: apps/android/app/engine
           key: engine-android-${{ env.OWN_RUN != 'true' && 'arm64-' || '' }}${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
-      # A changed engine rebuilds only its own crates: Cargo's downloads and the dependencies' build, from main's last.
+      # Cargo's downloads and dependencies' build, from main's last: a changed engine rebuilds its own crates.
       - name: Cargo's build, as main left it
         if: steps.engine.outputs.cache-hit != 'true'
         id: cargo

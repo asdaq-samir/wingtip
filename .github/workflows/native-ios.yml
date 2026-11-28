@@ -95,9 +95,7 @@ jobs:
       - name: The Swift's layout
         if: env.BUILDS == 'true'
         run: scripts/dev/format.sh --check swift
-      # The engine changes far less than the app, so cached by its own files:
-      # the simulator's slice alone, all a test links (testflight builds its
-      # own; three slices took 342 s, run 44932668280). Saved at once.
+      # The engine, cached by its own files: the simulator's slice alone, all a test links (three took 342 s).
       - name: The engine, as last built
         if: env.BUILDS == 'true'
         id: engine
@@ -117,9 +115,8 @@ jobs:
         with:
           path: apps/ios/Frameworks/WingtipEngine
           key: engine-ios-sim-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
-      # The project, then DerivedData as main's last build left it. xcodebuild compares file times and a checkout
-      # stamps every file anew, so each input is stamped from its content (content-mtimes.py) and XCBuild ignores
-      # the new inodes. Written from main and the nights only (a pull request's would crowd the 10 GB of cache).
+      # DerivedData as main's last build left it; inputs stamped by content (content-mtimes.py), as a checkout
+      # stamps every file anew. Written from main and the nights only (a pull request's would crowd the cache).
       - name: The Xcode project, its inputs stamped by content
         if: env.BUILDS == 'true'
         run: |
@@ -249,6 +246,12 @@ jobs:
       - name: The engine, for the app
         if: steps.engine.outputs.cache-hit != 'true'
         run: engine/bindings/ffi/build-xcframework.sh
+      - name: The engine, kept
+        if: steps.engine.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: apps/ios/Frameworks/WingtipEngine
+          key: engine-ios-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
       - name: The Xcode project, from project.yml
         run: |
           command -v xcodegen >/dev/null || brew install xcodegen
