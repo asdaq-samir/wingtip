@@ -163,6 +163,27 @@ class PastFlightSummary(BaseModel):
     source: str | None = None
 
 
+class LastHeardNear(BaseModel):
+    """The landing field nearest where an airplane was last heard, and how far."""
+
+    ident: str
+    name: str | None = None
+    city: str | None = None
+    distance_nm: float
+
+
+class LastHeard(BaseModel):
+    """Where an airplane was last heard, from a recording with no end known
+    (wingtip.traffic.legs.heard_only): when (s since 1970), where, its
+    height (ft; None on the ground) and the field nearest it."""
+
+    t: float
+    lat: float
+    lon: float
+    alt_ft: float | None = None
+    near: LastHeardNear | None = None
+
+
 class PastFlights(BaseModel):
     """An airplane's last flights found, ten at most, newest first, from
     adsb.lol's traces (Open Database License 1.0)."""
@@ -178,6 +199,14 @@ class PastFlights(BaseModel):
     #: for the flights before these; None where adsb.lol's archive, about
     #: six weeks, has none older.
     next_until: str | None = None
+    #: Where it was last heard, from a recording that started in the air
+    #: and has no end known, newer than the newest flight listed: said as
+    #: "Last heard", not listed as a flight. Only on the first page.
+    last_heard: LastHeard | None = None
+    #: When the OpenSky Network will be asked again for the days not read
+    #: (s since 1970), where it is holding off after a refusal or its
+    #: day's credits are spent; None where it is not.
+    retry_at: float | None = None
 
 
 class PastFlightPoint(BaseModel):

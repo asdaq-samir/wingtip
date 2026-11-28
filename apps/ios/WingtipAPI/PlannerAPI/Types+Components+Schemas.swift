@@ -11981,6 +11981,88 @@ extension Components {
                 case role
             }
         }
+        /// Where an airplane was last heard, from a recording with no end known
+        /// (wingtip.traffic.legs.heard_only): when (s since 1970), where, its
+        /// height (ft; None on the ground) and the field nearest it.
+        ///
+        /// - Remark: Generated from `#/components/schemas/LastHeard`.
+        public struct LastHeard: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/LastHeard/alt_ft`.
+            public var altFt: Swift.Double?
+            /// - Remark: Generated from `#/components/schemas/LastHeard/lat`.
+            public var lat: Swift.Double
+            /// - Remark: Generated from `#/components/schemas/LastHeard/lon`.
+            public var lon: Swift.Double
+            /// - Remark: Generated from `#/components/schemas/LastHeard/near`.
+            public var near: Components.Schemas.LastHeardNear?
+            /// - Remark: Generated from `#/components/schemas/LastHeard/t`.
+            public var t: Swift.Double
+            /// Creates a new `LastHeard`.
+            ///
+            /// - Parameters:
+            ///   - altFt:
+            ///   - lat:
+            ///   - lon:
+            ///   - near:
+            ///   - t:
+            public init(
+                altFt: Swift.Double? = nil,
+                lat: Swift.Double,
+                lon: Swift.Double,
+                near: Components.Schemas.LastHeardNear? = nil,
+                t: Swift.Double
+            ) {
+                self.altFt = altFt
+                self.lat = lat
+                self.lon = lon
+                self.near = near
+                self.t = t
+            }
+            public enum CodingKeys: String, CodingKey {
+                case altFt = "alt_ft"
+                case lat
+                case lon
+                case near
+                case t
+            }
+        }
+        /// The landing field nearest where an airplane was last heard, and how far.
+        ///
+        /// - Remark: Generated from `#/components/schemas/LastHeardNear`.
+        public struct LastHeardNear: Codable, Hashable, Sendable {
+            /// - Remark: Generated from `#/components/schemas/LastHeardNear/city`.
+            public var city: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/LastHeardNear/distance_nm`.
+            public var distanceNm: Swift.Double
+            /// - Remark: Generated from `#/components/schemas/LastHeardNear/ident`.
+            public var ident: Swift.String
+            /// - Remark: Generated from `#/components/schemas/LastHeardNear/name`.
+            public var name: Swift.String?
+            /// Creates a new `LastHeardNear`.
+            ///
+            /// - Parameters:
+            ///   - city:
+            ///   - distanceNm:
+            ///   - ident:
+            ///   - name:
+            public init(
+                city: Swift.String? = nil,
+                distanceNm: Swift.Double,
+                ident: Swift.String,
+                name: Swift.String? = nil
+            ) {
+                self.city = city
+                self.distanceNm = distanceNm
+                self.ident = ident
+                self.name = name
+            }
+            public enum CodingKeys: String, CodingKey {
+                case city
+                case distanceNm = "distance_nm"
+                case ident
+                case name
+            }
+        }
         /// One dead-reckoning leg. `wind` is None when no winds-aloft station
         /// is near enough, which is not the same as calm: groundspeed then falls
         /// back to true airspeed. groundspeed/ETE/fuel are None when the wind
@@ -15887,10 +15969,14 @@ extension Components {
             public var flights: [Components.Schemas.PastFlightSummary]
             /// - Remark: Generated from `#/components/schemas/PastFlights/hex`.
             public var hex: Swift.String
+            /// - Remark: Generated from `#/components/schemas/PastFlights/last_heard`.
+            public var lastHeard: Components.Schemas.LastHeard?
             /// - Remark: Generated from `#/components/schemas/PastFlights/next_until`.
             public var nextUntil: Swift.String?
             /// - Remark: Generated from `#/components/schemas/PastFlights/registration`.
             public var registration: Swift.String?
+            /// - Remark: Generated from `#/components/schemas/PastFlights/retry_at`.
+            public var retryAt: Swift.Double?
             /// - Remark: Generated from `#/components/schemas/PastFlights/type`.
             public var type: Swift.String?
             /// - Remark: Generated from `#/components/schemas/PastFlights/unread_days`.
@@ -15900,30 +15986,38 @@ extension Components {
             /// - Parameters:
             ///   - flights:
             ///   - hex:
+            ///   - lastHeard:
             ///   - nextUntil:
             ///   - registration:
+            ///   - retryAt:
             ///   - type:
             ///   - unreadDays:
             public init(
                 flights: [Components.Schemas.PastFlightSummary],
                 hex: Swift.String,
+                lastHeard: Components.Schemas.LastHeard? = nil,
                 nextUntil: Swift.String? = nil,
                 registration: Swift.String? = nil,
+                retryAt: Swift.Double? = nil,
                 type: Swift.String? = nil,
                 unreadDays: Swift.Int? = nil
             ) {
                 self.flights = flights
                 self.hex = hex
+                self.lastHeard = lastHeard
                 self.nextUntil = nextUntil
                 self.registration = registration
+                self.retryAt = retryAt
                 self.type = type
                 self.unreadDays = unreadDays
             }
             public enum CodingKeys: String, CodingKey {
                 case flights
                 case hex
+                case lastHeard = "last_heard"
                 case nextUntil = "next_until"
                 case registration
+                case retryAt = "retry_at"
                 case type
                 case unreadDays = "unread_days"
             }

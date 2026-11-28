@@ -118,3 +118,35 @@ def _left_from(first: dict) -> dict | None:
         if engine("track_left_from", distance_nm=field["distance_nm"], above_ft=above)["left"]:
             return {"ident": field["ident"], "name": field.get("name"), "at": round(first["t"])}
     return None
+
+
+def heard_only(flight: dict) -> bool:
+    """A recording, not a flight: heard first already in the air and with
+    no end known -- no takeoff seen (its first report on the ground, or a
+    field it left), no landing, no field it was bound for. N237AK, an
+    Alaska 737 crossing Tennessee at FL373 out of most receivers' reach,
+    was listed as a 4-minute "flight" with a replay (the owner's iPhone,
+    2026-11-28). A flight with either end seen is kept."""
+    return not any(flight.get(k) for k in ("seen_off", "seen_on", "origin", "destination", "landed"))
+
+
+def split_heard(flights: list[dict]) -> tuple[list[dict], list[dict]]:
+    """The recordings (`heard_only`) and the flights, each in the order given."""
+    return [f for f in flights if heard_only(f)], [f for f in flights if not heard_only(f)]
+
+
+def last_heard(heard: list[dict], flights: list[dict]) -> dict | None:
+    """Where the newest of the recordings (`heard_only`) was last heard,
+    where it is newer than the newest flight listed: {"t", "lat", "lon",
+    "alt_ft", "near" (the landing field nearest it, `_near`, with
+    "distance_nm"; None with none near)}, for the card's "Last heard"
+    in place of a flight. None where there is no such recording."""
+    newest = next((f for f in heard if f.get("last")), None)
+    if newest is None or (flights and flights[0]["on"] >= newest["on"]):
+        return None
+    last = newest["last"]
+    # Over the US, its nearest field however far, where `_near` looks abroad past FIELD_APPROACH_NM.
+    near = next(iter(_near(last["lat"], last["lon"]) or airports.nearest(last["lat"], last["lon"], limit=1)), None)
+    if near:
+        near = {"ident": near["ident"], "name": near.get("name"), "city": near.get("municipality"), "distance_nm": near["distance_nm"]}
+    return {**last, "near": near}

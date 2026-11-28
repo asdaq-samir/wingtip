@@ -11,8 +11,8 @@ import requests
 from cachetools import TTLCache
 
 from .. import airports, registry
-from .legs import LEG_GAP_S as LEG_GAP_S, _field_at as _field_at, _left_from as _left_from, _legs
-from .common import _LOCK, _clock, _number
+from .legs import LEG_GAP_S as LEG_GAP_S, _field_at as _field_at, _left_from as _left_from, _legs, last_heard, split_heard
+from .common import STALE_S, _LOCK, _clock, _number, _wall
 from .globe import GLOBE, UNREAD, _GlobeRefused, _Unread, _globe_get, _trace
 from .recorded import _recorded, follow
 from .watched import _WATCHED, _watch
@@ -32,6 +32,7 @@ _GEOM_RATE = 4
 #: replay_track tells a held pressure altitude by the GNSS height and the
 #: rates).
 _SHOWN = ("t", "lat", "lon", "alt_ft", "gs_kt", "track_deg", "vrate_fpm")
+_LAST = ("t", "lat", "lon", "alt_ft")  # a flight's last report, and its ends seen on the ground: legs.heard_only, last_heard
 PAST_KEYS = _SHOWN + ("alt_baro_ft", "alt_geom_ft", "baro_rate_fpm", "geom_rate_fpm", "ground")
 
 
@@ -86,14 +87,15 @@ def flight(hex_id: str, pilot: str | None = None) -> dict:
     step = max(1, math.ceil(len(leg) / TRAIL_POINTS))
     kept = leg[::step] + ([leg[-1]] if leg and (len(leg) - 1) % step else [])
     trail = [{"t": round(base + p[0], 1), "lat": round(p[1], 5), "lon": round(p[2], 5), "alt_ft": _altitude_ft(p)} for p in kept]
-    if not trail:
-        # No trace to be had (adsb.lol's globe turns the planner away, or no
-        # feeder heard it): its card open, it is watched -- asked for and its
-        # positions recorded -- and its trail the track recorded so far, the
-        # field it left where that track starts low over one.
+    if not trail or _wall() - trail[-1]["t"] > STALE_S:
+        # No trace to be had, or none heard lately (adsb.lol's globe turns the planner away, or no feeder hears it:
+        # N237AK at FL373, its trace two minutes old, 2026-11-28): its card open, it is watched -- asked for, its
+        # positions recorded and the map's poll given it (_watched_near) -- and with no trace its trail the track
+        # recorded so far, the field it left where that track starts low over one.
         with _LOCK:
             _WATCHED[hex_id] = _clock()
         _watch(hex_id)
+    if not trail:
         recorded = _recorded(hex_id)
         rstep = max(1, math.ceil(len(recorded) / TRAIL_POINTS))
         trail = [{"t": p["t"], "lat": p["lat"], "lon": p["lon"], "alt_ft": p["alt_ft"]} for p in recorded[::rstep]]
@@ -240,6 +242,7 @@ def _summaries(points: list[dict], named: bool = True) -> list[dict]:
                 "landed": not in_air and end is not None,
                 "in_air": in_air,
                 "max_alt_ft": max(p["alt_ft"] for p in air),
+                **{"seen_off": leg[0]["alt_ft"] is None, "seen_on": leg[-1]["alt_ft"] is None, "last": {k: air[-1][k] for k in _LAST}},
             }
         )
     return flights
@@ -336,6 +339,7 @@ def history(hex_id: str, limit: int = HISTORY_FLIGHTS, until=None, before: float
         flights + [f for f in recorded if not any(off <= f["on"] and f["off"] <= on for off, on in taken)], key=lambda f: f["id"]
     )
     flights.reverse()
+    heard, flights = split_heard(flights)  # recordings with no end known: said as where last heard, not listed
     shown = flights[:limit]
     if ask and opensky.on():
         opensky.warm(hex_id, shown, time.time())
@@ -353,6 +357,8 @@ def history(hex_id: str, limit: int = HISTORY_FLIGHTS, until=None, before: float
         "flights": shown,
         "next_until": next_until,
         "unread_days": unread,
+        "last_heard": last_heard(heard, shown) if before is None and until == today else None,
+        "retry_at": opensky.again_at() if unread and opensky.on() else None,
     }
 
 

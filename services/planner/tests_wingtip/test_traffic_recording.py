@@ -166,7 +166,7 @@ def test_a_recorded_track_begun_in_the_air_says_no_departure(clock, monkeypatch)
 
 def test_a_watched_flight_is_kept_across_a_restart_and_listed_with_the_archives(clock, monkeypatch):
     """N3429J's flight watched from its card: kept on disk, so a restart of
-    the planner still has it, and listed in its last flights where adsb.lol's
+    the planner still has it, and said in its last flights where adsb.lol's
     archive, closed behind a browser check, has none."""
     wall = {"now": 1791800000.0}
     stand_in(monkeypatch, "_wall", lambda: wall["now"])
@@ -183,7 +183,10 @@ def test_a_watched_flight_is_kept_across_a_restart_and_listed_with_the_archives(
     # it passes out of the archive's ARCHIVE_DAYS (from 2026-11-23 UTC).
     today = dt.datetime.fromtimestamp(wall["now"], dt.timezone.utc).date()
     found = traffic.history("a128b9", limit=5, today=today)
-    assert [f["id"] for f in found["flights"]] == [1791800000] and found["flights"][0]["origin"] is None
+    # Begun in the air and with no end known: where it was last heard, not a
+    # flight with a replay (legs.heard_only; N237AK, 2026-11-28); its
+    # reports still there for a link to it.
+    assert found["flights"] == [] and found["last_heard"]["t"] == 1791800000.0 + 20 * 11
     replay = traffic.past_flight("a128b9", 1791800000, today=today)
     assert replay is not None and len(replay["points"]) == 12
 

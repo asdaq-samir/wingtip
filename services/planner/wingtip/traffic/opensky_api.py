@@ -14,7 +14,7 @@ import requests
 
 from .. import outside, ratelimit
 from ..config import get_settings
-from .common import HEADERS, _LOCK, _clock, _number
+from .common import HEADERS, _LOCK, _clock, _number, _wall
 
 log = logging.getLogger(__name__)
 
@@ -140,3 +140,17 @@ def _refused_s(headers) -> float:
         if wait is not None and wait > 0:
             return wait
     return REFUSED_S
+
+
+def again_at(family: str = "flights") -> float | None:
+    """When OpenSky's `family` will be asked again, s since 1970: the end of
+    a refusal's hold, else the next UTC midnight once the day's credits are
+    spent (OpenSky's day, its REST page); None where nothing holds it. The
+    card says it ("Tries again at 14:05") where it said only that flight
+    history can't be read now (the owner's iPhone, 2026-11-28)."""
+    gate, now = _BUDGET[family], _clock()
+    if gate.held(now):
+        return _wall() + (gate.until - now)
+    if gate.spent(_today()):
+        return dt.datetime.combine(_today() + dt.timedelta(days=1), dt.time(), dt.timezone.utc).timestamp()
+    return None

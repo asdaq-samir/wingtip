@@ -13230,6 +13230,92 @@
         "title": "KeptPlateField",
         "type": "object"
       },
+      "LastHeard": {
+        "description": "Where an airplane was last heard, from a recording with no end known\n(wingtip.traffic.legs.heard_only): when (s since 1970), where, its\nheight (ft; None on the ground) and the field nearest it.",
+        "properties": {
+          "alt_ft": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alt Ft"
+          },
+          "lat": {
+            "title": "Lat",
+            "type": "number"
+          },
+          "lon": {
+            "title": "Lon",
+            "type": "number"
+          },
+          "near": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastHeardNear"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "t": {
+            "title": "T",
+            "type": "number"
+          }
+        },
+        "required": [
+          "t",
+          "lat",
+          "lon"
+        ],
+        "title": "LastHeard",
+        "type": "object"
+      },
+      "LastHeardNear": {
+        "description": "The landing field nearest where an airplane was last heard, and how far.",
+        "properties": {
+          "city": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "City"
+          },
+          "distance_nm": {
+            "title": "Distance Nm",
+            "type": "number"
+          },
+          "ident": {
+            "title": "Ident",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "ident",
+          "distance_nm"
+        ],
+        "title": "LastHeardNear",
+        "type": "object"
+      },
       "Leg": {
         "description": "One dead-reckoning leg. `wind` is None when no winds-aloft station\nis near enough, which is not the same as calm: groundspeed then falls\nback to true airspeed. groundspeed/ETE/fuel are None when the wind\nexceeds true airspeed, i.e. the leg cannot be flown.\n\nThe true airspeed and fuel flow are the aeroplane's in the leg's own\nair (the engine's wingtip_flight::performance): its cruise figures are at a reference\naltitude on a standard day, and the forecast temperature at this\naltitude gives the density altitude they are flown at, at the power\nit allows -- the cruise power, or less where full throttle cannot\nmake it; `power_pct` None where the profile names no cruise power, its\nTAS and burn then as given. `oat_c` is None where no forecast\ntemperature was near: a standard day is assumed there.",
         "properties": {
@@ -17684,6 +17770,16 @@
             "title": "Hex",
             "type": "string"
           },
+          "last_heard": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LastHeard"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "next_until": {
             "anyOf": [
               {
@@ -17705,6 +17801,17 @@
               }
             ],
             "title": "Registration"
+          },
+          "retry_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry At"
           },
           "type": {
             "anyOf": [

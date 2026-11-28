@@ -33,6 +33,9 @@ TRACE = {
 
 def test_a_tracked_flight_is_what_it_is_where_it_took_off_and_its_track_since(clock, monkeypatch):
     stand_in(monkeypatch, "_TRACES", {})
+    # The trace's reads alone: its trace is long quiet by today's clock, so
+    # the card also asks for the airplane itself (`_watch`, test_traffic_heard_only).
+    stand_in(monkeypatch, "_watch", lambda hex_id: None)
     monkeypatch.setattr(
         airports,
         "nearest",
