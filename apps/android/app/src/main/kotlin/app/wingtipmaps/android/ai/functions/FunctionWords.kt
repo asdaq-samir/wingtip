@@ -38,6 +38,8 @@ object FunctionWords {
 
     const val P_IDENT = "The airport's FAA or ICAO ident, such as KPAO or PAO."
     const val P_QUERY = "Words to match: an ident, a name or a town."
+    const val P_RULE = "The engine rule's name, one of those listed."
+    const val P_RULE_INPUT = "The rule's input as a JSON object, as its schema says."
     const val P_COUNT = "How many flights, 1 to 10."
     const val P_SCREEN = "The screen's id, one of the ids listed."
     const val P_DEP = "The departure airport's ident."

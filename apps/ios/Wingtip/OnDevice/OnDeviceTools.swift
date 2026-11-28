@@ -6,8 +6,9 @@ import FoundationModels
 /// phone (FieldFigures, FlightFigures) and hands the model the figures
 /// with the ids it must cite, so an answer is worked out, not guessed.
 /// What the model is handed is logged (FigureLog), and the answer's
-/// sentences may cite only those (OnDeviceAsk). Five, not more: the
-/// on-device model's context is small, and each tool's schema is in it.
+/// sentences may cite only those (OnDeviceAsk). Five, and one generic
+/// tool for the engine's marked rules (EngineRuleTool): the on-device
+/// model's context is small, and each tool's schema is in it.
 /// Nonisolated, as the figures they hand over are (FieldFigures,
 /// FlightFigures, EngineWords): the model calls its tools on its own
 /// threads, each with a Sendable snapshot of the flight (OnDeviceFacts).
@@ -15,7 +16,7 @@ nonisolated enum OnDeviceTools {
     static func all(_ facts: OnDeviceFacts, log: FigureLog) -> [any Tool] {
         [
             FieldWeatherTool(facts: facts, log: log), RunwayWindTool(facts: facts, log: log), FuelTool(facts: facts, log: log),
-            GlideTool(facts: facts, log: log), NearestFieldsTool(facts: facts, log: log),
+            GlideTool(facts: facts, log: log), NearestFieldsTool(facts: facts, log: log), EngineRuleTool(log: log),
         ]
     }
 
