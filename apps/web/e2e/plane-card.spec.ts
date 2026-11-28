@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { inSheet, settle, slow } from "./helpers";
+import { inSheet, settle, slow, withFoot } from "./helpers";
 import { FAA } from "./faaRecord";
 
 /**
@@ -194,4 +194,41 @@ test("a helicopter's card: its facts strip one row at the owner's larger text, i
   await expect(info).not.toContainText("Category");
   // No photo of it and nothing flown to sketch: no pictures row (the owner, 2026-11-27).
   await expect(card.getByTestId("airplane-pictures")).toHaveCount(0);
+});
+
+test("an airplane last heard on its way with no end known says when, how high and where, and lists no flight for it", async ({ page }) => {
+  // N237AK's four minutes at FL373 over Tennessee were a "flight" with a
+  // replay (the owner's iPhone, 2026-11-28): now the planner's last_heard.
+  await notHeard(page);
+  // Not in the air by the live find, its record the registry's.
+  await page.route(
+    (url) => url.pathname.endsWith("/api/planner/traffic/find"),
+    (route) => route.fulfill({ json: { aircraft: [], checked: true, source: "adsb.lol", license: "ODbL 1.0" } }),
+  );
+  await page.route(
+    (url) => url.pathname.endsWith("/api/planner/traffic/registered"),
+    (route) => route.fulfill({ json: PIPER }),
+  );
+  await page.route(
+    (url) => url.pathname.startsWith("/api/planner/traffic/flight/a89c1e/history"),
+    (route) =>
+      route.fulfill({
+        json: {
+          hex: "a89c1e",
+          flights: [],
+          unread_days: 0,
+          next_until: null,
+          last_heard: { t: Date.now() / 1000 - 300, lat: 35.87, lon: -88.04, alt_ft: 37325, near: { ident: "KMKL", distance_nm: 21.6 } },
+        },
+      }),
+  );
+  await page.goto("/app/plan?flight=a89c1e");
+  await settle(page);
+  const card = page.getByTestId("airplane-profile");
+  await expect(card).toContainText("N654FL", { timeout: slow(15_000) });
+  await withFoot(card).getByTestId("airplane-tab-flights").click();
+  const said = /^Last heard \d\d:\d\d today · 37,300 ft · 22 nm from KMKL$/;
+  await expect(card.getByTestId("airplane-status")).toHaveText(said, { timeout: slow(15_000) });
+  await expect(card.getByTestId("past-flights-last-heard")).toHaveText(said);
+  await expect(card.getByTestId("past-flight")).toHaveCount(0);
 });

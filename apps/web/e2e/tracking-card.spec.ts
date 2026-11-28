@@ -212,3 +212,29 @@ test("an airplane not heard now has its last flight sketched, on the ground wher
   await expect(page).toHaveURL(new RegExp(`[?&]past=${Math.floor(off)}`));
   await expect(page.getByTestId("past-flight-card").getByTestId("past-flight-name")).toHaveText("LCI → LWM");
 });
+
+test("the card's sketch is left out where it says nothing: no end known and a few miles of way, and drawn once its way goes somewhere", async ({
+  page,
+}) => {
+  // N237AK's four minutes at FL373, no end known, drew a bare line on
+  // white (the owner, 2026-11-26 and 2026-11-28). The Cessna's call sign
+  // is its N-number, so no route names its ends.
+  const now = Date.now() / 1000;
+  const short = [0, 1, 2].map((i) => ({ t: now - 240 + i * 120, lat: 42.3 + i * 0.03, lon: -88.12, alt_ft: 2500 }));
+  await sky(page, { ...DETAIL, hex: "a128b9", registration: "N174HA", departed: null, trail: short });
+  await page.goto("/app/plan?flight=a128b9");
+  await settle(page);
+  const card = page.getByTestId("airplane-profile");
+  await expect(card.getByTestId("airplane-facts")).toBeVisible({ timeout: slow(15_000) });
+  await expect(card.getByTestId("trail-sketch")).toHaveCount(0);
+  // Half a degree of latitude, 30 nm from where it was first heard: drawn.
+  const long = [0, 1, 2].map((i) => ({ t: now - 900 + i * 400, lat: 42.3 - 0.5 + i * 0.25, lon: -88.12, alt_ft: 2500 }));
+  // A route of its own over sky's, the newest a page has asked first.
+  await page.route(
+    (url) => url.pathname.startsWith("/api/planner/traffic/flight/"),
+    (route) => route.fulfill({ json: { ...DETAIL, hex: "a128b9", registration: "N174HA", departed: null, trail: long } }),
+  );
+  await page.reload();
+  await settle(page);
+  await expect(page.getByTestId("airplane-profile").getByTestId("trail-sketch")).toBeVisible({ timeout: slow(15_000) });
+});

@@ -21,6 +21,13 @@ describe("the airplane card's status line", () => {
     expect(statusLine({ state: "flying", plane: PLANE }, [landed], NOW).text).toBe("In the air · 4,500 ft · 112 kt");
   });
 
+  it("not in the air, says where it was last heard since its last flight, with no end known", () => {
+    const heard = { t: NOW / 1000 - 600, lat: 35.87, lon: -88.04, alt_ft: 37325, near: { ident: "KMKL", distance_nm: 21.6 } };
+    expect(statusLine({ state: "ground" }, [landed], NOW, heard).text).toMatch(
+      /^Last heard \d\d:\d\d today · 37,300 ft · 22 nm from KMKL$/,
+    );
+  });
+
   it("says it is being checked while the live find is out", () => {
     expect(statusLine({ state: "checking" }, [landed], NOW).text).toBe("Checking whether it's in the air…");
   });

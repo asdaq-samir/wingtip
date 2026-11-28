@@ -484,11 +484,18 @@ theirs, with Settings one of its rows (§8), where Setup was. The approved canva
   status badge, its ends with the bar of the way flown, height, speed and
   track, when it arrives, how far and how high from own ship, carried on
   each second; on the ground one line ("On the ground · landed KPWK 2h
-  ago", "Not heard in the last 6 weeks", "Checking whether it's in the
-  air…" while the live find is out). Info opens with its pictures, one sideways row as the
+  ago", "Last heard 02:43 today · 37,300 ft · 22 nm from KMKL", "Not
+  heard in the last 6 weeks", "Checking whether it's in the
+  air…" while the live find is out). A recording heard first in the air
+  with no end known is that "Last heard" line, at the head of its
+  Flights too, never a flight with a replay; flights that cannot be read
+  for now say when they are asked again ("Tries again at 14:05"). Track
+  works wherever a position is known, the map's traffic's or the live
+  find's. Info opens with its pictures, one sideways row as the
   airport card's ("info can show the pictures"): its photo, credited and
-  linked to its page, then, where it has flown two reports at the least,
-  the sketch of where it has flown; none where it has neither. Who flies it and its
+  linked to its page, then the sketch of where it has flown where it
+  says something -- two reports at the least, and an end known or a way
+  that reaches 20 nm (2026-11-28); none where it has neither. Who flies it and its
   squawk are facts in the strip over the pictures, as is traffic's ICAO
   address where the FAA's
   registry does not hold it (the owner, 2026-11-27: no Now section, its

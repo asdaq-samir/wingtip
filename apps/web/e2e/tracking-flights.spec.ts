@@ -207,3 +207,50 @@ test("an airplane quiet for a fortnight is looked for further back by itself, an
   expect(asked.map((q) => q.get("until"))).toEqual([null, "2026-09-28", "2026-09-14"]);
   await expect(card.getByTestId("past-flights-more")).toHaveCount(0);
 });
+
+test("a recording with no end known is said as where it was last heard, not a flight to replay, and a held OpenSky says when it tries again", async ({
+  page,
+}) => {
+  // N237AK, an Alaska 737 heard four minutes at FL373 out of most
+  // receivers' reach, OpenSky holding off (the owner's iPhone, 2026-11-28):
+  // the planner sends no flight for it, but where it was last heard and when
+  // it asks OpenSky again.
+  const heardAt = Date.now() / 1000 - 600;
+  const retryAt = Date.now() / 1000 + 3600;
+  await sky(page);
+  await page.route(
+    (url) => /\/api\/planner\/traffic\/flight\/a0b7d8\/history$/.test(url.pathname),
+    (route) =>
+      route.fulfill({
+        json: {
+          hex: "a0b7d8",
+          registration: "N14511",
+          type: "A21N",
+          flights: [],
+          unread_days: 13,
+          next_until: null,
+          retry_at: retryAt,
+          last_heard: {
+            t: heardAt,
+            lat: 35.87,
+            lon: -88.04,
+            alt_ft: 37325,
+            near: { ident: "KMKL", name: "McKellar-Sipes", city: "Jackson", distance_nm: 21.6 },
+          },
+        },
+      }),
+  );
+  await page.goto("/app/plan?flight=a0b7d8");
+  await settle(page);
+  const card = page.getByTestId("airplane-profile");
+  await withFoot(card).getByTestId("airplane-tab-flights").click();
+  await grabberTo(page, "full");
+  await expect(card.getByTestId("past-flights-last-heard")).toHaveText(/^Last heard \d\d:\d\d today · 37,300 ft · 22 nm from KMKL$/, {
+    timeout: slow(15_000),
+  });
+  await expect(card.getByTestId("past-flight")).toHaveCount(0);
+  await expect(card.getByTestId("past-flight-play")).toHaveCount(0);
+  await expect(
+    card.getByText(/^Flight history can't be read now, so only flights followed in this app are listed\. Tries again at \d\d:\d\d/),
+  ).toBeVisible();
+});
