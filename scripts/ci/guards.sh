@@ -123,7 +123,8 @@ web() {
   if [ "${INSTALL:-}" = true ] && [ ! -d node_modules ]; then npm ci --no-audit --no-fund || return 1; fi
   npm run types || return 1
   start "Web: tsc" npx tsc --noEmit
-  start "Web: ESLint" npx eslint . --max-warnings 0
+  # Cached by content (a fresh checkout has new mtimes): ci.yml saves node_modules/.cache.
+  start "Web: ESLint" npx eslint . --max-warnings 0 --cache --cache-strategy content --cache-location node_modules/.cache/eslint/
   start "Web: Prettier" npm run format:check
   start "Web: knip" npx knip --no-progress
   start "Web: layers" npm run -s layers

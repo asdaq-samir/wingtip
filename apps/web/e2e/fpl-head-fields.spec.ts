@@ -39,7 +39,9 @@ for (const size of ["half", "full"] as const)
     expect(await scroller.evaluate((el) => getComputedStyle(el).overscrollBehaviorY)).toBe("contain");
   });
 
-test("the plan's two fields behave as fields: the cruise altitude can be emptied and left empty goes back to the figure flown, the N-number is one width with five places", async ({ page }) => {
+test("the plan's two fields behave as fields: the cruise altitude can be emptied and left empty goes back to the figure flown, the N-number is one width with five places", async ({
+  page,
+}) => {
   await page.goto("/app/plan?dep=C81&dest=KMSN");
   await settle(page);
   await grabberTo(page, "half");

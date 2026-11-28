@@ -10,7 +10,7 @@ here=$(dirname "$0")
 branch=$1
 check=claude/check-${branch#claude/}
 # The Mac has no Node: the specs reached are listed by the web's image's node.
-command -v node > /dev/null || export REACHED_SPECS_NODE="docker run --rm -i -v $PWD/apps/web:/w -w /w node:24-slim node"
+command -v node > /dev/null || export REACHED_SPECS_NODE="docker run --rm -i -v $PWD/apps/web:/w -w /w node:26-slim node"
 # A count that could not be made is a big change, never a small one.
 reach=$(python3 "$here/../ci/browser_specs.py" --list origin/main) && reach=$(grep -c . <<< "$reach") || reach=999
 git push -q origin "$branch"

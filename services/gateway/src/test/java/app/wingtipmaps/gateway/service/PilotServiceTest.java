@@ -3,6 +3,7 @@ package app.wingtipmaps.gateway.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import app.wingtipmaps.gateway.SharedPostgres;
 import app.wingtipmaps.gateway.domain.Pilot;
 import app.wingtipmaps.gateway.domain.PilotRole;
 import app.wingtipmaps.gateway.repository.PilotRepository;
@@ -22,8 +23,6 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 /**
@@ -37,12 +36,10 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  * failing alternative.
  */
 @SpringBootTest(properties = "app.developer-emails= Listed@Example.com , google-dev@example.com,later@example.com")
-@Testcontainers
 class PilotServiceTest {
 
-    @Container
     @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
+    static PostgreSQLContainer postgres = SharedPostgres.database();
 
     @Autowired
     private PilotService pilotService;

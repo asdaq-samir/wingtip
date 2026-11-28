@@ -43,7 +43,9 @@ def green(key):
     """True when a green marker with this key is readable from this run."""
     ref = os.environ.get("GITHUB_REF", "")
     api = f"repos/{os.environ['GITHUB_REPOSITORY']}/actions/caches?key={key}&per_page=20"
-    found = subprocess.run(["gh", "api", api, "--jq", ".actions_caches[] | select(.key == \"" + key + "\") | .ref"], capture_output=True, text=True)
+    found = subprocess.run(
+        ["gh", "api", api, "--jq", ".actions_caches[] | select(.key == \"" + key + "\") | .ref"], capture_output=True, text=True
+    )
     return found.returncode == 0 and any(r in (ref, "refs/heads/main") for r in found.stdout.split())
 
 

@@ -1,13 +1,12 @@
 name: Claude review
 
 # A review by Claude, only when someone puts the "review" label on a pull
-# request (the owner, 2026-11-06: "Ok to not having review"; take the label
-# off and on for another): inline comments and one summary. It never gates
-# a merge; main's ruleset requires CI. A label, not workflow_dispatch, keeps
-# the pull request's own event, which the action needs for inline comments.
-# Reviewing every push had been most of the automated traffic before GitHub
-# suspended the owner's account in October 2026. On a claude/ branch the
-# address job then puts right what it found, at most twice a branch.
+# request (take it off and on for another): inline comments and one summary.
+# It never gates a merge. A label, not workflow_dispatch, keeps the pull
+# request's own event, which the action needs for inline comments. Reviewing
+# every push was most of the traffic before GitHub suspended the owner's
+# account (October 2026). On a claude/ branch the address job then puts right
+# what it found, at most twice a branch.
 # Needs the Claude GitHub App and ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN.
 
 on:

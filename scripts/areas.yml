@@ -130,6 +130,7 @@ areas:
       - engine/**
       - scripts/ci/engine_layers.py
       - scripts/ci/engine_affected.py
+      - scripts/ci/engine_test.sh
       - scripts/ci/wasm_size.py
       - scripts/build/web_rules.py
       # the committed WebAssembly, held to what engine/ builds

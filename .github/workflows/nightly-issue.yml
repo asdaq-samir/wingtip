@@ -1,12 +1,9 @@
 name: Nightly issue
 
-# A red night opens or updates "Nightly CI failed", and a red run on main
-# after a merge (tier 2) "Main CI failed (after merge)": each labelled
-# ready and fixed before new work (docs/CI.md; decision 0034), each run of
-# CI, Native iOS and Native Android writing its section, one GitHub write
-# a run (scripts/ci/nightly_issue.py). Main's push also lists the browser
-# tests passed only on retry in "Flaky tests (nightly)"
-# (flaky_tests.py --after-merge). Here, not in each workflow, so that
+# A red night opens or updates "Nightly CI failed", a red run on main after a
+# merge "Main CI failed (after merge)": each labelled ready, one GitHub write
+# a run (scripts/ci/nightly_issue.py; docs/CI.md). Main's push also lists the
+# browser tests passed only on retry in "Flaky tests (nightly)". Here, so that
 # ci.yml on every pull request need not grant issues: write.
 
 on:

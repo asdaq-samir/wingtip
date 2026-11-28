@@ -70,15 +70,12 @@ jobs:
           for job in $(jobs -p); do wait "$job" || failed=1; done
           exit "$failed"
 
-  # Copies every image the production server runs
-  # (infra/docker-compose.prod.yml) from GHCR to ECR as `sha-<commit>` and
-  # `latest`: the very images CI tested, not a second build. An image this
-  # commit did not rebuild has no `sha-` tag, so ECR's own `latest`, which
-  # only this job writes, is tagged for the commit: never GHCR's, which a
-  # pull request's packages: write token could once overwrite (security
-  # review 2026-11-23, H2). OIDC, no stored AWS keys; skipped until
-  # AWS_ROLE_ARN/AWS_REGION are set (the stack's DeployRoleArn). The role
-  # trusts only the `production` environment, which only main may deploy to.
+  # Copies every image the production server runs (infra/docker-compose.prod.yml)
+  # from GHCR to ECR as `sha-<commit>` and `latest`: the images CI tested. An
+  # image this commit did not rebuild is tagged from ECR's own `latest`, never
+  # GHCR's, which a pull request's token could once overwrite (security review
+  # 2026-11-23, H2). OIDC; skipped until AWS_ROLE_ARN/AWS_REGION are set. The
+  # role trusts only the `production` environment, which only main may deploy to.
   push-ecr:
     # GitHub's runner, not LINUX_RUNNER (the Mac mini): AWS's machines
     # are x86, and so is everything this job touches.

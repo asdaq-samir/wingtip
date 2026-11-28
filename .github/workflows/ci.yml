@@ -1,10 +1,8 @@
 name: CI
 
-# Every action is pinned to a commit, its release tag in the comment: a
-# tag can be repointed by whoever can write to its repository, and these
-# jobs hold a registry token. Dependabot updates the pin and the comment
-# together. The runner image is named, not `ubuntu-latest`, so a move to
-# the next LTS is a change to this file, tested like any other.
+# Every action is pinned to a commit, its release tag in the comment (a tag
+# can be repointed, and these jobs hold a registry token); Dependabot updates
+# both. The runner image is named, so a move to the next LTS is a change here.
 
 on:
   push:
@@ -46,15 +44,20 @@ env:
   PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.0-noble
 
 jobs:
-  # The engine's unit tests. On a pull request, the crates it touches,
-  # every crate that uses them and the contract test
-  # (scripts/ci/engine_affected.py); on main's push and at night, every
-  # crate. The committed WebAssembly is what engine/ builds, where its
-  # inputs changed. The engine's lint and layout are the guards job's.
+  # The engine's unit tests: on a pull request the crates it touches, those
+  # that use them and the contract test (scripts/ci/engine_affected.py); on
+  # main and at night every crate. Its lint and layout are the guards job's.
   test-engine:
+    name: test-engine (${{ matrix.part }}/3)
     runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
     needs: [changes]
     if: needs.changes.outputs.test-engine == 'true' && !contains(needs.changes.outputs.reused, 'test-engine')
+    # A third of the tests a runner (scripts/ci/engine_test.sh); sccache's
+    # Actions cache holds every crate's build, so none is compiled twice.
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     steps:
       # Two deep: a pull request's checkout is its merge with main, whose
       # first parent is the main it lands on.
@@ -73,20 +76,17 @@ jobs:
             engine/target
           key: cargo-test-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('engine/Cargo.lock', 'engine/rust-toolchain.toml') }}-${{ hashFiles('engine/**/*.rs') }}
           restore-keys: cargo-test-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('engine/Cargo.lock', 'engine/rust-toolchain.toml') }}-
+      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba  # v0.0.11
       - if: steps.cargo.outputs.cache-matched-key == ''
         run: echo "::notice title=Cache miss::cargo-test"
       - name: The crates this change touches
         id: affected
         run: python3 scripts/ci/engine_affected.py ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '--all' }} --github
-      # Before the rest: a pre-push hook or check.sh older than
-      # engine_affected.py reads the first such line's crates.
-      - if: steps.affected.outputs.contract == 'true'
-        run: cargo test --profile ci --manifest-path engine/Cargo.toml -p wingtip-engine --test contract
       # The committed WebAssembly must be what engine/ builds, or the browser
-      # runs other rules than the planner and the phones. Before the tests,
-      # so a stale one is said without waiting for them.
+      # runs other rules than the planner and the phones. On the third
+      # partition, beside the tests, which fail on their own.
       - name: The engine's WebAssembly is the committed one
-        if: steps.affected.outputs.wasm == 'true'
+        if: matrix.part == 3 && steps.affected.outputs.wasm == 'true'
         run: |
           scripts/build/build-engine-wasm.sh
           git diff --exit-code --stat apps/web/src/lib/engine/wingtip-engine.wasm || {
@@ -95,10 +95,9 @@ jobs:
           }
       - env:
           PACKAGES: ${{ steps.affected.outputs.packages }}
-        run: |
-          # shellcheck disable=SC2086  # engine_affected.py's -p flags, one a word
-          cargo test --profile ci --manifest-path engine/Cargo.toml $PACKAGES
-      - if: github.event_name != 'pull_request' && steps.cargo.outputs.cache-hit != 'true'
+          CONTRACT: ${{ steps.affected.outputs.contract }}
+        run: scripts/ci/engine_test.sh ${{ matrix.part }}/3
+      - if: github.event_name != 'pull_request' && matrix.part == 1 && steps.cargo.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: |
@@ -206,16 +205,18 @@ jobs:
         with:
           mode: build
 
-  # The Python suites, one leg each where `changes` found its filter
-  # touched (test-planner, test-wingtip, test-jobs, test-ingest,
-  # test-weather in scripts/areas.yml), each on its own
-  # requirements (scripts/ci/python_suite.sh); ruff is the guards job's.
-  # None to run skips the job, which counts as passed.
+  # The Python suites, one leg each where `changes` found its filter touched
+  # (scripts/areas.yml), each on its own requirements
+  # (scripts/ci/python_suite.sh); ruff is the guards job's. None skips the job.
   test-python:
     name: test-${{ matrix.service }}
     runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    needs: [changes, engine-wheel]
-    if: needs.changes.outputs.python != '[]'
+    # Not after engine-wheel: `fetch` takes its wheel from the cache, or waits for it.
+    needs: [changes]
+    if: needs.changes.outputs.python != '[]' && needs.changes.outputs.docs-only != 'true'
+    permissions:
+      contents: read
+      actions: read
     strategy:
       fail-fast: false
       matrix:
@@ -224,6 +225,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
       # wingtip's and the planner's reference files (data/raw), a week at a time
       # (131 s fetched, 11 s warm, #452; no FAA outage fails a suite). The planner's
       # holds the charts and tiles too (185 of 215 s uncached, run 42302178567).
@@ -258,10 +260,24 @@ jobs:
       - if: matrix.service != 'xplane'
         uses: ./.github/actions/engine-wheel
         with:
-          mode: install
+          mode: fetch
+      # testmon's data, saved by main's run (scripts/ci/python_suite.sh).
+      - id: testmon
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .testmon
+          key: testmon-v1-${{ matrix.service }}-${{ hashFiles('engine/**', '.tool-versions', 'services/*/requirements*.txt') }}-${{ github.sha }}
+          restore-keys: testmon-v1-${{ matrix.service }}-${{ hashFiles('engine/**', '.tool-versions', 'services/*/requirements*.txt') }}-
       - env:
           SERVICE: ${{ matrix.service }}
+          TESTMON_BASE: ${{ github.event_name == 'pull_request' && steps.testmon.outputs.cache-matched-key != '' && 'HEAD^1' || '' }}
+          TESTMON_RECORD: ${{ github.event_name != 'pull_request' && '1' || '' }}
         run: scripts/ci/python_suite.sh "$SERVICE"
+      - if: github.event_name != 'pull_request' && matrix.service != 'xplane'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: .testmon
+          key: testmon-v1-${{ matrix.service }}-${{ hashFiles('engine/**', '.tool-versions', 'services/*/requirements*.txt') }}-${{ github.sha }}
 
   # The test flight's ruff and unit tests (scripts/ci/sim_suite.sh, in
   # Docker), when tools/sim-flight or what its tests read changed.
@@ -540,6 +556,7 @@ jobs:
                 - engine/**
                 - scripts/ci/engine_layers.py
                 - scripts/ci/engine_affected.py
+                - scripts/ci/engine_test.sh
                 - scripts/ci/wasm_size.py
                 - scripts/build/web_rules.py
                 - scripts/build/build-engine-wasm.sh
@@ -801,10 +818,8 @@ jobs:
           # shard whose planner cache came back with the file stopped here.
           [ -e data/raw/elevation_cache.csv ] || cp apps/web/e2e/fixtures/elevation_cache.csv data/raw/elevation_cache.csv
           # The map's overlay tiles: this planner builds no cycle pack
-          # (CYCLE_PACK=0), so no archive of its own, and the map's
-          # airspace, airports and navaids are the archive's alone. The
-          # suite's own, cut round Chicago (scripts/build/e2e-overlay-tiles.sh),
-          # copied over whatever the cache brought back.
+          # (CYCLE_PACK=0), so the suite's own, cut round Chicago
+          # (scripts/build/e2e-overlay-tiles.sh), is copied over the cache's.
           mkdir -p data/raw/packs/tiles
           rm -f data/raw/packs/tiles/*.pmtiles
           cp apps/web/e2e/fixtures/overlay-tiles/* data/raw/packs/tiles/
@@ -915,11 +930,9 @@ jobs:
         if: always() && matrix.shard == 1 && (github.event_name == 'schedule' || inputs.standards) && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
         continue-on-error: true
         run: scripts/ci/e2e_steps.sh lighthouse
-      # The speed trend's nightly lab run (e2e/speed-lab.spec.ts): the
-      # steps a pilot takes, timed at a phone's speed, three times each,
-      # and the first load's size, sent on by the standards job below with
-      # Lighthouse's figures and this commit (SpeedController). Never fails
-      # the run itself.
+      # The speed trend's nightly lab run (e2e/speed-lab.spec.ts): a pilot's
+      # steps timed at a phone's speed, sent on by the standards job below
+      # with Lighthouse's figures (SpeedController). Never fails the run.
       - name: Speed lab
         if: always() && matrix.shard == 1 && (github.event_name == 'schedule' || inputs.standards) && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
         continue-on-error: true
@@ -1192,6 +1205,15 @@ jobs:
         with:
           path: apps/web/node_modules
           key: e2e-node-modules-pw1.65.0-${{ hashFiles('apps/web/package-lock.json') }}
+      # ESLint's, Prettier's and tsc's caches (node_modules/.cache), by lock and branch.
+      - if: matrix.part == 'web' && needs.changes.outputs.test-web == 'true'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: apps/web/node_modules/.cache
+          key: web-checks-v1-${{ hashFiles('apps/web/package-lock.json') }}-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
+          restore-keys: |
+            web-checks-v1-${{ hashFiles('apps/web/package-lock.json') }}-${{ github.head_ref || github.ref_name }}-
+            web-checks-v1-${{ hashFiles('apps/web/package-lock.json') }}-main-
       # Clippy's and flight-critical's builds, as test-engine keeps its own.
       - if: matrix.part == 'engine' && (needs.changes.outputs.test-engine == 'true' || needs.changes.outputs.docs-only != 'true')
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -1316,14 +1338,10 @@ jobs:
       - name: health.sh on stand-ins (infra/server/health.sh)
         run: scripts/ci/health_sh_test.sh
 
-  # The phone apps, inside CI's run, beside the gate (decision 0066; #499
-  # merged with the Android app not compiling while its build ran beside
-  # CI), where `changes` finds the pull request touches what they build
-  # from; skipped, and so passing, otherwise. A pull request's set: Android
-  # compiled, unit-tested and linted; iOS built and its unit tests
-  # (WingtipTests) on the iPhone. CardSmokeTests on the iPhone and iPad is
-  # main's push's, in native-ios.yml's own run, and a wave's here; the rest
-  # each workflow's night (docs/CI.md, "The tiers").
+  # The phone apps, inside CI's run, beside the gate (decision 0066), where
+  # `changes` finds the pull request touches what they build from. A pull
+  # request's set: Android compiled, unit-tested and linted; iOS built and its
+  # unit tests on the iPhone; the rest is main's and the night's (docs/CI.md).
   android:
     name: Native Android
     needs: [changes]
@@ -1638,7 +1656,7 @@ jobs:
   # (ci_budget.py): last, never failing,.
   budget:
     name: CI budget
-    needs: [changes, guards, test-engine, test-web, test-gateway, engine-wheel, test-python, test-sim, specs, e2e, e2e-page, e2e-page-push, e2e-images, build-images, dependency-review, docs, infra, android, ios, api-compat, standards, flake-hunt-python, flake-hunt-web, flake-report, sources, night-integration, backup-restore, passed]
+    needs: [changes, guards, mark-green, test-engine, test-web, test-gateway, engine-wheel, test-python, test-sim, specs, e2e, e2e-page, e2e-page-push, e2e-images, build-images, dependency-review, docs, infra, android, ios, api-compat, standards, flake-hunt-python, flake-hunt-web, flake-report, sources, night-integration, backup-restore, passed]
     if: always()
     runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
     timeout-minutes: 3
