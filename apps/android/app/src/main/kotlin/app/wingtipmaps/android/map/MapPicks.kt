@@ -88,6 +88,12 @@ sealed interface MapPick {
     @Serializable
     data class Tfr(val notamId: String) : MapPick
 
+    /** A VOR asked for by a link (`navaid=OBK@42.2214,-87.9517`), its
+     *  ident and place: the map is taken there and its card filled from
+     *  the tiles once they are in (NavaidFind), as the web's link does. */
+    @Serializable
+    data class NavaidAt(val ident: String, val lat: Double, val lon: Double) : MapPick
+
     companion object {
         private fun text(v: Any?): String? = v?.toString()?.takeIf { it.isNotEmpty() }
         private fun number(v: Any?): Double? = when (v) {

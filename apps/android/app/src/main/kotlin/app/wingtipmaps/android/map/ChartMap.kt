@@ -137,7 +137,7 @@ fun ChartMap(
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val holder = LocalDensity.current.density.let { density -> remember { MapHolder(MapView(context).also(NexradLayer::follow).also(WeatherLoopLayer::follow).also(ForecastAreasLayer::follow).also(StationLayer::follow).also(RouteMarksLayer::follow).also(Map3dLayer::follow).also(HazardLayer::follow).also(app.wingtipmaps.android.map.flow.ModelWeatherLayer::follow), density) } }
+    val holder = LocalDensity.current.density.let { density -> remember { MapHolder(MapView(context).also(NexradLayer::follow).also(WeatherLoopLayer::follow).also(ForecastAreasLayer::follow).also(StationLayer::follow).also(RouteMarksLayer::follow).also(Map3dLayer::follow).also(HazardLayer::follow).also(app.wingtipmaps.android.map.flow.ModelWeatherLayer::follow).also(NavaidFind::follow), density) } }
     holder.onDragged = onDragged
     holder.onRevealed = onRevealed
     holder.onPick = onPick
@@ -175,7 +175,7 @@ fun ChartMap(
     LaunchedEffect(holder, follow) { snapshotFlow { mark() }.collect { holder.ownShip(it, follow) } }
     LaunchedEffect(holder, trail) { holder.trail(trail) }
     LaunchedEffect(holder, layers) { holder.layers(layers) }
-    LaunchedEffect(holder, terminal, layers.tac) { holder.terminal(if (layers.tac) terminal else null) }
+    LaunchedEffect(holder, terminal) { holder.terminal(terminal) }
     LaunchedEffect(holder, weather) { holder.weather(weather) }
     // Read in the effect, as own ship is: an answer restarts the carrying, not the composition.
     val heard by rememberUpdatedState(traffic)
@@ -295,10 +295,11 @@ private class MapHolder(val view: MapView, private val density: Float) {
                 if (lastLayers != builtLayers) layers(lastLayers, builtLayers)
                 paint(night) // the Dimmer and Contrast over the style's own night paint
                 OverlayState.set(style, lastLayers, lastWeather) // the switches and the fields' weather, as the map's state
+                ChartGround.draw(style, lastLayers, night)
                 terminal(style, lastTerminal)
                 CloseMap.draw(style, chartTileMax)
                 route(style, line, lastPoints)
-                trail(style, trailJson)
+                TrailLayer.draw(style, trailJson, ROUTE_EDGE, ROUTE)
                 GlideLayer.draw(style, lastGlide, GLIDE, ROUTE)
                 SelectedAirportLayer.draw(style, lastSelected)
                 plates.draw(style)
@@ -349,6 +350,7 @@ private class MapHolder(val view: MapView, private val density: Float) {
             map.getStyle { style ->
                 if (larger) relabel(style)
                 OverlayState.switches(style, layers)
+                ChartGround.draw(style, layers, night)
             }
         }
     }
@@ -362,7 +364,7 @@ private class MapHolder(val view: MapView, private val density: Float) {
 
     /** The downloaded regions drawn again over the chart as one finishes or goes, the rest of the style kept. */
     fun downloads() {
-        lastTemplate?.takeIf { styled }?.let { t -> redraw { app.wingtipmaps.android.offline.OfflineLayers.redraw(view.context, it, t, lastLayers.tac).also { offlineIds = null } } }
+        lastTemplate?.takeIf { styled }?.let { t -> redraw { app.wingtipmaps.android.offline.OfflineLayers.redraw(view.context, it, t, true).also { offlineIds = null } } }
     }
 
     /** The terminal area chart over the base while pinned, at every zoom
@@ -464,7 +466,7 @@ private class MapHolder(val view: MapView, private val density: Float) {
         val json = withContext(Dispatchers.Default) { lineJson(points.map { it.lat to it.lon }) }
         trailJson = json
         if (destroyed) return
-        view.getMapAsync { map -> map.getStyle { style -> trail(style, json) } }
+        view.getMapAsync { map -> map.getStyle { style -> TrailLayer.draw(style, json, ROUTE_EDGE, ROUTE) } }
     }
 
     fun emergency(line: EmergencyLine?) {
@@ -521,6 +523,7 @@ private class MapHolder(val view: MapView, private val density: Float) {
             .padding(0.0, 0.0, 0.0, bottomInset.toDouble())
             .build()
         puck = OwnShipPuck(map, view.context) { onDragged() }
+        map.addOnCameraMoveListener { map.style?.let { RouteTurns.turn(it, map.cameraPosition.bearing) } }
         map.addOnCameraMoveStartedListener { reason ->
             if (reason == MapLibreMap.OnCameraMoveStartedListener.REASON_API_GESTURE && puck?.tracking != true) onDragged()
         }
@@ -587,37 +590,14 @@ private class MapHolder(val view: MapView, private val density: Float) {
         if (style.getLayer(id) != null) style.addLayerBelow(layer, id) else style.addLayer(layer)
     }
 
-    /** The path flown, under the route: a thinner line in the route's
-     *  colour, so where the airplane went reads against where it meant
-     *  to go. */
-    private fun trail(style: Style, geoJson: String) {
-        val source = style.getSourceAs<GeoJsonSource>(TRAIL)
-        if (source != null) {
-            source.setGeoJson(geoJson)
-            return
-        }
-        style.addSource(GeoJsonSource(TRAIL, geoJson))
-        val layer = LineLayer(TRAIL, TRAIL).withProperties(
-            PropertyFactory.lineColor(WingtipColors.Chart.MAP_BLUE_HEX.toColorInt()),
-            PropertyFactory.lineWidth(2.5f),
-            PropertyFactory.lineOpacity(MapDim.opacity(0.6f)),
-            PropertyFactory.lineJoin(Property.LINE_JOIN_ROUND),
-            PropertyFactory.lineCap(Property.LINE_CAP_ROUND),
-        )
-        when {
-            style.getLayer(ROUTE_EDGE) != null -> style.addLayerBelow(layer, ROUTE_EDGE)
-            style.getLayer(ROUTE) != null -> style.addLayerBelow(layer, ROUTE)
-            else -> below(style, layer, MapStyle.ROUTE_SLOT)
-        }
-    }
-
-    private fun route(style: Style, line: List<List<Double>>, points: List<RoutePoint>) =
+    private fun route(style: Style, line: List<List<Double>>, points: List<RoutePoint>) {
         RouteLegLayer.course(style, ROUTE, RouteLegs.json(RouteLegs.cut(line, points)), night, sunlit, lastLeg)
+        RouteTurns.draw(style, line, points, density, above = ROUTE)
+    }
 
     private companion object {
         const val ROUTE = "route"
         const val ROUTE_EDGE = RouteLegLayer.EDGE
-        const val TRAIL = "trail"
         /** A finger's reach round a mark, and round a line, dp (the web's
          *  TAP.mark and TAP.line). */
         const val TAP_MARK = 22f

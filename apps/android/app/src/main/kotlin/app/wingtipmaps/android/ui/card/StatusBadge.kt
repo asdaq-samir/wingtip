@@ -27,6 +27,7 @@ enum class Status(val fill: Color, val word: Int, val tag: String) {
     Active(WingtipColors.Badge.StatusActive, R.string.notam_active, "status-active"),
     Later(WingtipColors.Badge.StatusLater, R.string.later, "status-later"),
     InAir(WingtipColors.Badge.Air, R.string.status_in_the_air, "status-inAir"),
+    Restricted(WingtipColors.Badge.StatusRestricted, R.string.status_restricted, "status-restricted"),
 }
 
 /** The app's one status badge: Material 3's own Badge filled in the

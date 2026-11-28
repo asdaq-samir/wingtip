@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The navaid card, as the web's NavaidCards say it. -->
+    <string name="status_restricted">Restricted</string>
+    <string name="navaid_card_looking">Finding %1$s on the chart…</string>
+    <string name="navaid_card_missing">%1$s isn\'t in this cycle\'s data at that place.</string>
+    <string name="navaid_card_copy">Copy %1$s</string>
+
+    <!-- The airport card's strip, as the web's PlaceFacts says it. -->
+    <string name="fact_airspace">Airspace</string>
+    <string name="fact_elev">Elev.</string>
+    <string name="fact_pattern">Pattern</string>
+    <string name="fact_dist">Dist.</string>
+    <string name="airspace_class_word">Class %1$s</string>
+    <string name="airspace_part_time">Part-time</string>
+    <string name="airport_towered">Towered</string>
+    <string name="airport_non_towered">Non-towered</string>
+
+    <!-- The Map card's chart and four layers, as the web's Map card says them (2026-11-14). -->
+    <string name="map_chart">Chart</string>
+    <string name="chart_none">None</string>
+    <string name="chart_sectional">Sectional</string>
+    <string name="layer_aeronautical">Aeronautical</string>
+    <string name="layer_weather">Weather</string>
+    <string name="layer_private_military">Private &amp; Military</string>
+    <string name="search_heard_now">Heard now</string>
+
+    <!-- The airplane cards' fact strip and flight sketch, as the web's AirplaneFacts says them. -->
+    <string name="airplane_fact_make">Make</string>
+    <string name="airplane_fact_model">Model</string>
+    <string name="airplane_fact_year">Year</string>
+    <string name="airplane_fact_seats">Seats</string>
+    <string name="airplane_fact_engines">Engines</string>
+    <string name="airplane_fact_weight">Weight</string>
+    <string name="airplane_fact_address">ICAO Address</string>
+    <string name="airplane_has_flown">Where it has flown</string>
+</resources>

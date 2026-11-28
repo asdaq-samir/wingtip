@@ -139,7 +139,7 @@ class MainActivity : ComponentActivity(), FileTaker {
         val data = intent?.data ?: return
         when (val link = Links.parse(data.toString())) {
             is Links.SignIn -> session.open(data)
-            is Links.Place, is Links.Open, is Links.Shared, is Links.Doc -> pending.value = link
+            is Links.Place, is Links.Navaid, is Links.Open, is Links.Shared, is Links.Doc -> pending.value = link
             null -> {}
         }
     }

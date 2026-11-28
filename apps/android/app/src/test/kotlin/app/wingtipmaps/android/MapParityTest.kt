@@ -81,9 +81,8 @@ class MapParityTest {
 
     @Test
     fun theSwitchesHideTheirLayersAndFilterTheFields() {
-        val off = style(MapLayers(airspace = false, navaids = false, privateFields = true, military = true))
+        val off = style(MapLayers(aeronautical = false, privateMilitary = true))
         for (id in MapStyle.AIRSPACE_LAYERS + MapStyle.NAVAID_LAYERS) assertEquals(id, "none", visibility(off, id))
-        assertNull(visibility(off, "vfr-waypoints"))
         val on = style()
         for (id in MapStyle.AIRSPACE_LAYERS + MapStyle.NAVAID_LAYERS) assertNull(id, visibility(on, id))
         // The fields by the map's state the switches set (OverlayState), the same filter whatever they say.

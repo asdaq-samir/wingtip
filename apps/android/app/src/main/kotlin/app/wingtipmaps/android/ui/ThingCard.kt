@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -22,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.core.graphics.toColorInt
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -31,6 +34,7 @@ import app.wingtipmaps.android.R
 import app.wingtipmaps.android.airplane.AirplaneActionRow
 import app.wingtipmaps.android.airplane.AirplaneRow
 import app.wingtipmaps.android.airplane.AirplaneRowState
+import app.wingtipmaps.android.airplane.TrackedFlightExtras
 import app.wingtipmaps.android.api.name
 import app.wingtipmaps.android.design.generated.CardAction
 import app.wingtipmaps.android.design.generated.CardKind
@@ -46,6 +50,8 @@ import app.wingtipmaps.android.live.SpecialUseRows
 import app.wingtipmaps.android.map.MapPick
 import app.wingtipmaps.android.map.MapStyle
 import app.wingtipmaps.android.records.WatchKind
+import app.wingtipmaps.android.ui.card.BadgedLine
+import app.wingtipmaps.android.ui.card.Status
 import app.wingtipmaps.android.ui.sheet.CardExit
 import app.wingtipmaps.android.ui.sheet.CardPage
 
@@ -69,6 +75,7 @@ fun ThingCard(pick: MapPick, plan: Plan, exit: CardExit, onRouted: () -> Unit) {
     val title = when (pick) {
         is MapPick.Airspace -> stringResource(R.string.airspace_class, pick.airspaceClass)
         is MapPick.Vor -> pick.ident
+        is MapPick.NavaidAt -> pick.ident
         is MapPick.Point -> pick.ident
         is MapPick.Plane -> pick.hex.uppercase()
         is MapPick.Here -> stringResource(R.string.whats_here)
@@ -86,9 +93,22 @@ fun ThingCard(pick: MapPick, plan: Plan, exit: CardExit, onRouted: () -> Unit) {
         run()
         if (action != CardAction.CALL && action != CardAction.ADDRESS && action != CardAction.COPY) onRouted()
     }
-    // A TFR's link at the bar's end, as every card's Share (its own card's head).
-    val share: @Composable RowScope.() -> Unit = { if (pick is MapPick.Tfr) TfrShare(pick.notamId) }
-    CardPage(title = title, exit = exit, actions = share) { padding ->
+    // A VOR's kind, frequency and name under its ident.
+    val subtitle = when (pick) {
+        is MapPick.Vor -> vorLine(pick)
+        is MapPick.NavaidAt -> foundVor(pick)?.let(::vorLine)
+        else -> null
+    }
+    // Share sends the card's own link, at the bar's end as every card's.
+    val context = LocalContext.current
+    val link = linkOf(pick)
+    val share: @Composable RowScope.() -> Unit = {
+        if (pick is MapPick.Tfr) TfrShare(pick.notamId)
+        if (link != null) {
+            IconButton(onClick = { shareLink(context, title, link) }) { Icon(WingtipIcons.share, contentDescription = stringResource(R.string.share)) }
+        }
+    }
+    CardPage(title = title, exit = exit, subtitle = subtitle, actions = share) { padding ->
         // Traffic is heard again by itself; no pull to refresh in a sheet.
         Box(Modifier.padding(padding)) {
             Column(
@@ -101,13 +121,15 @@ fun ThingCard(pick: MapPick, plan: Plan, exit: CardExit, onRouted: () -> Unit) {
                         PointActions(CardKind.POINT, pick, actions, act)
                         SpecialUseRows(pick.lat, pick.lon)
                     }
+                    // The actions under the name, then the content (the card rule's 13).
                     is MapPick.Vor -> {
+                        NavaidActions(pick, dialFrequency(pick.freq), actions, act)
                         VorCard(pick)
-                        PointActions(CardKind.NAVAID, pick, actions, act)
                     }
+                    is MapPick.NavaidAt -> NavaidAtBody(pick, actions, act)
                     is MapPick.Point -> {
+                        NavaidActions(pick, null, actions, act)
                         PointCard(pick)
-                        PointActions(CardKind.NAVAID, pick, actions, act)
                     }
                     is MapPick.Plane -> PlaneCard(pick.hex)
                     is MapPick.Tfr -> TfrCard(pick.notamId)
@@ -186,6 +208,12 @@ private fun PlaneCard(hex: String, flight: FlightModel = hiltViewModel()) {
     )
     ProblemLine(trafficProblem)
     ProblemLine(watchProblem)
+    // Heard now, so in the air: its badge leads its line, then its height and speed (rules.md 9).
+    BadgedLine(
+        Status.InAir,
+        listOfNotNull(plane.altitudeFt?.let(Format::reportedAltitude), plane.speedKt?.let(Format::speed)).joinToString(" · "),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
     // Its figures at a glance, as the planner hears them: altitude,
     // groundspeed and track, each its name over it (Figure), the way a
     // health app's top figures sit; a figure not heard is a dash.
@@ -195,6 +223,8 @@ private fun PlaneCard(hex: String, flight: FlightModel = hiltViewModel()) {
         Figure(stringResource(R.string.fact_track), plane.trackDeg?.let { "${Format.heading(it)} true" } ?: Format.NONE)
     }
     mark?.label?.takeIf { it.isNotEmpty() }?.let { Fact(stringResource(R.string.fact_height), it) }
+    // What it is and where it has flown, by its ICAO address (AirplaneLookup.heard).
+    TrackedFlightExtras(plane)
     // The tower's departure event, where TDES sent one.
     DepartureLine(plane.callsign ?: plane.registration)
     PlaneActions(plane, tracking, isTracked = tracked == hex.lowercase())
