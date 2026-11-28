@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""test_dupes.py's own cases: a pair of browser tests that walk the same
+path is found, and the same pair is let be once one of them says what it
+checks that the other does not (`// unique: ...`). The standard library
+only: `python3 scripts/ci/test_test_dupes.py`, or pytest."""
+
+from __future__ import annotations
+
+import sys
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_dupes  # noqa: E402
+
+WALK = """
+  await page.goto("/app/plan?dep=C81&dest=KDLH");
+  await page.getByTestId("route-box").click();
+  await page.getByRole("button", { name: "Add Stop" }).click();
+  await page.getByLabel("Stop").fill("KOSH");
+  await page.keyboard.press("Enter");
+  await page.getByTestId("navlog-open").click();
+"""
+
+
+def spec(second_note: str = "") -> str:
+    return (
+        'import { test, expect } from "@playwright/test";\n'
+        f'test("a stop typed lands on the route", async ({{ page }}) => {{{WALK}  await expect(page).toHaveURL(/KOSH/);\n}});\n\n'
+        f"{second_note}"
+        f'test("a stop typed shows in the nav log", async ({{ page }}) => {{{WALK}  await expect(page.getByText("KOSH")).toBeVisible();\n}});\n'
+    )
+
+
+class Journeys(unittest.TestCase):
+    def found(self, src: str) -> list[str]:
+        with mock.patch.object(test_dupes, "read", lambda _path: src):
+            return test_dupes.same_journeys(["apps/web/e2e/x.spec.ts"])
+
+    def test_the_same_walk_twice_is_found(self):
+        found = self.found(spec())
+        self.assertEqual(len(found), 1)
+        self.assertIn("the same 6 actions", found[0])
+
+    def test_a_walk_that_says_what_it_alone_checks_is_let_be(self):
+        note = "// unique: the nav log's row, which the URL does not show\n"
+        self.assertEqual(self.found(spec(note)), [])
+
+    def test_a_bare_unique_mark_is_no_reason(self):
+        self.assertEqual(len(self.found(spec("// unique: yes\n"))), 1)
+
+
+class Titles(unittest.TestCase):
+    def test_titles_the_same_but_for_case_tags_and_small_words_are_one(self):
+        self.assertEqual(test_dupes.words("The stop lands on the route @smoke"), test_dupes.words("stop lands on route"))
+        self.assertEqual(test_dupes.words("testAStopLandsOnTheRoute"), test_dupes.words("test_a_stop_lands_on_the_route"))
+        self.assertNotEqual(test_dupes.words("a stop lands"), test_dupes.words("a stop is removed"))
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,4 +1,4 @@
-import { test, expect, type Locator } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import {
   slow,
   settle,
@@ -119,26 +119,31 @@ test("plan page: a click or Enter selects a nav log checkpoint, with the briefin
  *  Waypoint cell. */
 const nameOf = (row: Locator) => row.getByRole("rowheader").or(row.getByTestId("navlog-row-waypoint"));
 
+/** The route's nav log open over FPL, its checkpoints in: each test below
+ *  opens its own. The runways the pilot's own (auto=-), so none is picked
+ *  into the wind: that pick plans the route again a moment after its log
+ *  first shows, and the log written anew moved the rows under the test --
+ *  the row clicked 52 px down (CI, 2026-10-28). Which rows stay put is the
+ *  claim here, not the wind's runway. */
+async function navLogWithCheckpoints(page: Page) {
+  await page.goto("/app/plan?dep=C81&dest=KDLH&pattern=C81:9,KDLH:27&auto=-");
+  await settle(page);
+  await openPanel(page);
+  await openNavLog(page);
+  const table = page.getByRole("table", { name: /Navigation log from/i });
+  await expect(table.locator('[role="row"][data-kind="checkpoint"]').first()).toBeVisible({ timeout: slow(60_000) });
+  return table;
+}
+
 test(
-  "plan page: a checkpoint picked on the map is brought to the middle of the nav log, and a row clicked in view stays put",
+  "plan page: a checkpoint picked on the map is brought to the middle of the nav log, and its card's close puts the selection away",
   { tag: "@smoke" },
   async ({ page }) => {
-    // The runways the pilot's own (auto=-), so none is picked into the wind:
-    // that pick plans the route again a moment after its log first shows,
-    // and the log written anew moved the rows under the test -- the row
-    // clicked 52 px down, and the row above the selected one another
-    // checkpoint (CI, 2026-10-28). Which rows stay put is the claim here,
-    // not the wind's runway.
-    await page.goto("/app/plan?dep=C81&dest=KDLH&pattern=C81:9,KDLH:27&auto=-");
-    await settle(page);
-    await openPanel(page);
     // The Nav Log open over FPL, lowered to half, the route's map above it:
     // a pick on the map selects its row while the pick's card is up, and
     // the card's close puts the selection away with its ring (rules.md §14,
     // the owner, 2026-11-18), where the pick outlived its card before.
-    await openNavLog(page);
-    const table = page.getByRole("table", { name: /Navigation log from/i });
-    await expect(table.locator('[role="row"][data-kind="checkpoint"]').first()).toBeVisible({ timeout: slow(60_000) });
+    const table = await navLogWithCheckpoints(page);
     await grabberTo(page, "half");
     const logCard = page.locator("[data-sheet-card]").filter({ has: navLogSheet(page) });
     const card = (await logCard.boundingBox())!;
@@ -170,65 +175,68 @@ test(
     // middle, where it used to come to rest at the bottom edge
     // (scrollIntoView "nearest"), the last line in sight.
     await expect.poll(middle, { timeout: slow(10000) }).toBeLessThan(0.25);
-    const rows = table.locator('[role="row"][tabindex="0"]');
-    const index = await selectedRow.evaluate((row) =>
-      // A phone's list is a role="table"; a desktop's log a native <table>.
-      Array.from(row.closest('table, [role="table"]')!.querySelectorAll('[role="row"][tabindex="0"]')).indexOf(row),
-    );
     // The card's close: the pick put away, its row's selection with it.
     await pickCard.getByTestId("sheet-card-close").click();
     await expect(selectedRow).toHaveCount(0);
-    // The log all the way up for the rest, come to rest first: still
-    // moving, it carried the row clicked with it (2026-11-13).
-    await grabberTo(page, "full");
-    await settled(logCard);
-
-    // The row above it, in view beside it, clicked: selected, and
-    // nothing moves. Clicked on its name, where a finger would.
-    const neighbour = rows.nth(index - 1);
-    // In view whole first, as the claim is about: centred to within a
-    // quarter of the middle, the row above can sit half under the top
-    // edge on a phone -- or under the table's sticky heading, below the
-    // tabs -- and a row half out of view is rightly brought in.
-    await neighbour.evaluate((row) => row.scrollIntoView({ block: "center" }));
-    // Where the row is in the log's window, which is the claim: not the
-    // scroller's offset, which the browser moves itself to keep what is
-    // on screen still (scroll anchoring) while the legs still streaming
-    // in give a row above a second line -- 22 px, on a CI phone. Nor the
-    // screen's: a row picked brings the map to its point above the card's
-    // half detent (rules.md §14.5), the card and its scroller lowered with
-    // the row in it.
-    const onScreen = async () => (await neighbour.boundingBox())!.y - (await scroller.boundingBox())!.y;
-    // Read once the scroll has come to rest, not after a time slept.
-    const before = await steady(onScreen, { gap: 200 });
-    // Its name before the click: `neighbour` is a place in the list, read
-    // again at each use.
-    const name = (await nameOf(neighbour).textContent()) ?? "";
-    await nameOf(neighbour).click();
-    // By its name.
-    await expect(nameOf(selectedRow.first())).toHaveText(name);
-    // Where it comes to rest: a move that came back would be seen as one.
-    expect(Math.abs((await steady(onScreen)) - before)).toBeLessThan(2);
-
-    // Another tab and back: the selection kept, its row brought into view.
-    await closeNavLog(page);
-    await openTab(page, "Weather");
-    await expect(sideDrawer(page).getByRole("heading", { name: "Adverse Conditions" })).toBeVisible();
-    await openNavLog(page);
-    await expect(selectedRow).toBeInViewport();
-    // The log all the way up, as a finger takes it, and the row brought to
-    // its middle, clear of the card's head over the scroller.
-    await grabberTo(page, "full");
-    await settled(logCard);
-    await neighbour.evaluate((row) => row.scrollIntoView({ block: "center" }));
-
-    // The selected row clicked again: deselected, and its note closed.
-    await expect(selectedRow).toHaveAttribute("data-expanded", "true");
-    await nameOf(neighbour).click();
-    await expect(selectedRow).toHaveCount(0);
-    await expect(table.locator('[role="row"][data-expanded="true"]')).toHaveCount(0);
   },
 );
+
+test("plan page: a nav log row clicked in view stays put, is kept over another tab, and clicked again is put away", async ({ page }) => {
+  const table = await navLogWithCheckpoints(page);
+  const logCard = page.locator("[data-sheet-card]").filter({ has: navLogSheet(page) });
+  const selectedRow = table.locator('[role="row"][data-selected]');
+  const scroller = navLogScroller(page);
+  // The log all the way up, come to rest first: still moving, it carried
+  // the row clicked with it (2026-11-13).
+  await grabberTo(page, "full");
+  await settled(logCard);
+
+  // A row half way down the log, in view, clicked: selected, and nothing
+  // moves. Clicked on its name, where a finger would.
+  const rows = table.locator('[role="row"][tabindex="0"]');
+  const neighbour = rows.nth(Math.floor((await rows.count()) / 2));
+  // In view whole first, as the claim is about: centred to within a
+  // quarter of the middle, the row above can sit half under the top
+  // edge on a phone -- or under the table's sticky heading, below the
+  // tabs -- and a row half out of view is rightly brought in.
+  await neighbour.evaluate((row) => row.scrollIntoView({ block: "center" }));
+  // Where the row is in the log's window, which is the claim: not the
+  // scroller's offset, which the browser moves itself to keep what is
+  // on screen still (scroll anchoring) while the legs still streaming
+  // in give a row above a second line -- 22 px, on a CI phone. Nor the
+  // screen's: a row picked brings the map to its point above the card's
+  // half detent (rules.md §14.5), the card and its scroller lowered with
+  // the row in it.
+  const onScreen = async () => (await neighbour.boundingBox())!.y - (await scroller.boundingBox())!.y;
+  // Read once the scroll has come to rest, not after a time slept.
+  const before = await steady(onScreen, { gap: 200 });
+  // Its name before the click: `neighbour` is a place in the list, read
+  // again at each use.
+  const name = (await nameOf(neighbour).textContent()) ?? "";
+  await nameOf(neighbour).click();
+  // By its name.
+  await expect(nameOf(selectedRow.first())).toHaveText(name);
+  // Where it comes to rest: a move that came back would be seen as one.
+  expect(Math.abs((await steady(onScreen)) - before)).toBeLessThan(2);
+
+  // Another tab and back: the selection kept, its row brought into view.
+  await closeNavLog(page);
+  await openTab(page, "Weather");
+  await expect(sideDrawer(page).getByRole("heading", { name: "Adverse Conditions" })).toBeVisible();
+  await openNavLog(page);
+  await expect(selectedRow).toBeInViewport();
+  // The log all the way up, as a finger takes it, and the row brought to
+  // its middle, clear of the card's head over the scroller.
+  await grabberTo(page, "full");
+  await settled(logCard);
+  await neighbour.evaluate((row) => row.scrollIntoView({ block: "center" }));
+
+  // The selected row clicked again: deselected, and its note closed.
+  await expect(selectedRow).toHaveAttribute("data-expanded", "true");
+  await nameOf(neighbour).click();
+  await expect(selectedRow).toHaveCount(0);
+  await expect(table.locator('[role="row"][data-expanded="true"]')).toHaveCount(0);
+});
 
 test("plan page: the briefing's nav log scrolls inside the drawer, not the page", async ({ page }) => {
   await page.goto("/app/plan?dep=C81&dest=KDLH");

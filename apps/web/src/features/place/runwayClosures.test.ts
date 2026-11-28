@@ -1,18 +1,11 @@
 import { describe, expect, it } from "vitest";
 import fixture from "../../lib/fixtures/runwayClosureMarks.json";
-import { callEngine, type EngineInput } from "../../lib/engine/engine";
 import { FT_PER_NM } from "../../lib/geo";
 import { closureMarksOf } from "./runwayClosures";
 
 const KEFT = "!EFT 11/003 EFT RWY 02/20 CLSD 2611111352-2611192359";
 
 describe("where a closed runway's crosses go (runway_closure_marks, AC 150/5340-1M 5.6 and 5.7, AIM 2-3-6)", () => {
-  it("is the engine's answer to the shared cases", () => {
-    for (const c of fixture.cases) {
-      expect(callEngine("runway_closure_marks", c.input as EngineInput<"runway_closure_marks">), c.about).toEqual(c.answer);
-    }
-  });
-
   it("puts KEFT's Xs at 02/20's ends in the box's points, none where the open 12/30 crosses it", () => {
     // KEFT's runways (the fixture's first case) at 0.05 points a foot, y down.
     const [closed, open] = fixture.cases[0]!.input.runways;

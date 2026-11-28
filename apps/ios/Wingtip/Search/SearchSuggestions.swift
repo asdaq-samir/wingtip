@@ -54,7 +54,7 @@ struct SearchSuggestions: View {
                         .foregroundStyle(.primary)
                         .disabled(refusal != nil)
                         .airportPreview(field.ident, closed: field.closed != nil) { pick(.plan) }
-                        // The UI tests' handle on a result (WingtipUITests/FlowTests).
+                        // The UI tests' handle on a result (WingtipUITests).
                         .accessibilityIdentifier("airport-result-\(field.ident)")
                 }
                 // A town or a street address: the fields nearest it, as

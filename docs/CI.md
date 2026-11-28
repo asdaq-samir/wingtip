@@ -98,6 +98,12 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
   `all-changed` runs the guards and every area the branch reaches; the
   pre-push hook runs the guards and the changed areas against the branch's
   base, leaving the browser specs and the phones to the pull request.
+- **Each journey walked once** (the owner, 2026-11-28): a browser test
+  is unique, targeted and under 60 s, setting up its own state; the
+  iPad's WebKit takes only the layout-sensitive journeys, and no test
+  runs an engine fixture's cases again where the Rust tests own them
+  (`test_dupes.py`). Three Playwright workers a shard on the four-core
+  runner, the fourth core left to the stack.
 - **Actions pinned** to a commit, its tag in a comment; permissions read
   only unless a job says otherwise; actionlint and zizmor hold both.
 
@@ -115,6 +121,7 @@ defect, held against `BASE`:
 | A card's head, section title and close drawn by the shared component | `shared_parts_guard.py` | `shared_parts_guard_allow.txt` |
 | No new copy-paste over 100 tokens | jscpd (`jscpd_check.py`) | `jscpd_baseline.json` |
 | The simplicity ratchet's counts never rise | `simplicity_ratchet.py` | `simplicity_baseline.json` |
+| No duplicated test or journey: one title a layer (browser, vitest, pytest, JUnit, XCTest, Android), no browser test walking another's actions (the same four or more, or 80% of the shorter's eight or more, in order) unless it says `// unique: <why>`, no engine fixture's cases run again outside each platform's one wiring test | `test_dupes.py` (`--list` prints every pair; its cases `test_test_dupes.py`) | `test_dupes_baseline.json` |
 | One version of each toolchain; the legal pages; the Python's layout; shellcheck; actionlint; zizmor | `toolchain.sh --check`, `legal_pages.py`, `format.sh`, `tool.sh` | none |
 | When an OpenAPI document changed: no break a released phone would meet | oasdiff `breaking` | `.github/api-breaks.txt` |
 | When `infra/` or `apps/site/` changed: cfn-lint and `health.sh`, the site built and checked | cfn-lint, `apps/site/check.py` | none |

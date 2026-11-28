@@ -4,13 +4,13 @@ import XCTest
 /// KATW to KOSH with the ILS to runway 36 picked, its whole plate drawn
 /// round KOSH; a tap on the page opens its card, Hide Plate takes the
 /// plate off the map and leaves the approach on the route. Against the
-/// planner, as FlowTests are; each step kept as a screenshot, and written
+/// planner, like the other tests that ask it; each step kept as a screenshot, and written
 /// to SHOTS_DIR where it is set.
 final class PlateMapTests: XCTestCase {
     private static let planner: TimeInterval = 120
 
     /// The procedures and the plate are the planner's, so with no planner
-    /// to ask this is skipped as FlowTests are (PlannerHost), not failed.
+    /// to ask this is skipped like the other tests that ask it (PlannerHost), not failed.
     override func setUp() async throws {
         try await super.setUp()
         continueAfterFailure = false

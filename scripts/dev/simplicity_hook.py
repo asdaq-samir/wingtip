@@ -23,6 +23,7 @@ quietly. The pre-push hook and CI's guards hold the same rules regardless.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -73,6 +74,9 @@ def main() -> int:
         checks.append(("no aviation rule outside the engine", [py, str(ci / "rules_boundary.py"), rel]))
     if (ci / "file_sizes.py").exists():
         checks.append(("file size", [py, str(ci / "file_sizes.py"), rel]))
+    # A test written: the whole tree's tests against the baseline, under a second.
+    if (ci / "test_dupes.py").exists() and re.search(r"(\.spec\.ts|\.test\.tsx?|/test_\w+\.py|Tests?\.(swift|kt|java))$", rel):
+        checks.append(("no duplicated test or journey", [py, str(ci / "test_dupes.py")]))
     web = root / "apps/web"
     if rel.startswith("apps/web/src/") and rel.endswith(".tsx") and shutil.which("npx") and (web / "node_modules").is_dir():
         checks.append(("stock components (ESLint)", ["npx", "--no-install", "eslint", "--max-warnings", "0", rel[len("apps/web/") :]]))

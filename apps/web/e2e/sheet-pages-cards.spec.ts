@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { clearTheRoute, grabberTo, settle, sideDrawer, sheetFoot, frontSheet, slow } from "./helpers";
+import { clearTheRoute, grabberTo, settle, sideDrawer, frontSheet, slow } from "./helpers";
 import { expectPage, expectSearchInUse, expectShown, openAirport, showPage } from "./sheetPages";
 
 /**
@@ -12,18 +12,6 @@ import { expectPage, expectSearchInUse, expectShown, openAirport, showPage } fro
 
 test.describe("cards over the pages", () => {
   test.use({ geolocation: { latitude: 42.3246, longitude: -88.0741 }, permissions: ["geolocation"] });
-
-  test("Fly Here from an airport's card lands on FPL, the page in sight and live", { tag: "@smoke" }, async ({ page }) => {
-    await page.goto("/app/plan");
-    await settle(page);
-    await grabberTo(page, "half");
-    await expectShown(page, 0);
-    await openAirport(page, "KOSH");
-    await sideDrawer(page).getByTestId("place-card").getByTestId("fly-here").click();
-    await expect(page).toHaveURL(/[?&]dest=KOSH/, { timeout: slow(15_000) });
-    await expectShown(page, 1);
-    await expect(sheetFoot(page).getByTestId("route-brief")).toBeVisible({ timeout: slow(30_000) });
-  });
 
   test("an airport's card opened on Search over a route and closed leaves Search in sight", async ({ page }) => {
     await page.goto("/app/plan?dep=C81&dest=KDLH");

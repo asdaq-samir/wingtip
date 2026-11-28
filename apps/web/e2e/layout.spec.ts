@@ -192,12 +192,6 @@ test.describe("/app/dev", () => {
     await expectDrawerClosed(page);
   });
 
-  test("sidebar opens from its own trigger, closes on Escape", { tag: "@smoke" }, async ({ page }) => {
-    await page.goto("/app/dev");
-    await settle(page);
-    await openSidebar(page);
-  });
-
   test("the old labeling address still lands here, route and all", async ({ page }) => {
     await page.goto("/app/label?dep=C81&dest=KDLH");
     await page.waitForURL("**/app/dev?dep=C81&dest=KDLH");

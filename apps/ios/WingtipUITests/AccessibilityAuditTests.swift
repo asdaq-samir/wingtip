@@ -7,7 +7,7 @@ import XCTest
 /// layout's sheet. A label missing from a control, text that
 /// does not grow with Dynamic Type, too little contrast or a hit area too
 /// small fails here, on the runner, before a pilot with VoiceOver or
-/// large text meets it. Launched as LaunchTests and FlowTests launch the
+/// large text meets it. Launched as LaunchTests launches the
 /// app (-screen, -fresh), and with no planner asked, so it runs offline.
 ///
 /// The exceptions are in `known`, each with why; anything else fails.

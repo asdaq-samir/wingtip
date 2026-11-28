@@ -79,6 +79,10 @@ Hard rules, checked as you write (the edit-time hook), at the push and in
 - **Feature boundaries**: a web feature only through its `index.ts`
   (dependency-cruiser); the Python services' `.importlinter` contracts.
 - **No copy-paste** over 100 tokens (jscpd).
+- **No duplicated test or journey**, on any platform: no two tests of a
+  layer with one title, no browser test walking another's path (or `//
+  unique: <what it alone checks>`), no engine fixture's cases run again
+  outside the one wiring test a platform keeps (`test_dupes.py`).
 - **New files ≤300 lines**, old ones ≤400 (`file_sizes.py`).
 - **The ratchet only goes down**: `scripts/ci/simplicity_ratchet.py`'s
   counts (`.shared`, root-screen lines, gateway HTTP clients …) never rise.

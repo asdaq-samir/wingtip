@@ -21,8 +21,8 @@ import { DEVELOPER_STATE } from "./e2e/emailSignIn";
  */
 // In CI (the e2e job) four cores carry the whole stack, the browsers
 // and a planner rendering map tiles for a cold cache at once: the
-// waits below are doubled there, a test gets one more go, and two
-// workers rather than a share of the cores.
+// waits below are doubled there, a test gets one more go, and three
+// workers rather than all four.
 const ci = !!process.env.CI;
 
 // The iOS audit (e2e/ios): each of its rules a measurement, on iOS's
@@ -102,8 +102,12 @@ export default defineConfig({
   forbidOnly: ci,
   // Three quarters of the machine's cores locally (six of eight ran the
   // suite in 4.0 minutes against 4.6 at the default half, with no more
-  // flakes); two in CI, where the four-core runner is the stack's too.
-  workers: ci ? 2 : "75%",
+  // flakes); three on CI's four-core runner. Every test already runs
+  // fully parallel and sets up its own route, airplane and mocks, so a
+  // third worker shares nothing a second did not; the fourth core is left
+  // to the stack (the planner's tiles and nav logs, Postgres, the
+  // gateway), whose answers the waits hang on.
+  workers: ci ? 3 : "75%",
   // A whole run that is not done in 28 minutes is a stack that is not
   // answering, and the report of what did and did not pass is worth more
   // than a limit cutting it off unsaid: two minutes under ci.yml's
@@ -184,7 +188,10 @@ export default defineConfig({
       name: "webkit-ipad",
       dependencies: ["setup"],
       testIgnore: ["**/ios/**", "**/sheet-webkit.spec.ts"],
-      grep: /@smoke|@flight-critical|ipad-[a-z-]+\.spec\.ts/,
+      // Only the layout-sensitive journeys (the sheet, the cards, the tabs, the map's
+      // framing, the plan's layout) in Safari's engine, and the ipad-* specs: a
+      // journey of data and taps behaves the same in Chromium's mobile run.
+      grep: /ipad-[a-z-]+\.spec\.ts|(layout|cards|tabs|map|places-card|flight-plan|sheet-[a-z-]+)\.spec\.ts.*(@smoke|@flight-critical)/,
       use: { ...devices["iPad Pro 11"], storageState: DEVELOPER_STATE },
     },
     ...iosAudit,

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import { FILING_OFFERED } from "./filing";
 import {
   closeCard,
@@ -201,10 +201,10 @@ test(
   },
 );
 
-test("under IFR the Weather tab says whether an alternate is needed, files one with a tap, and the fuel flies on to it", async ({
-  page,
-}) => {
-  test.slow();
+/** Under IFR, with the planner's alternate answer stubbed (the TAFs are the
+ *  day's; its fuel is not): the nav logs asked, by the alternate each
+ *  carried. Each alternate test below sets up its own. */
+async function ifrAlternateStubbed(page: Page) {
   await page.addInitScript(() => {
     const kept = JSON.parse(localStorage.getItem("wingtip.preferences") ?? '{"state":{},"version":0}');
     localStorage.setItem(
@@ -212,7 +212,6 @@ test("under IFR the Weather tab says whether an alternate is needed, files one w
       JSON.stringify({ ...kept, state: { ...kept.state, flightRules: "ifr", waypoints: false } }),
     );
   });
-  // The TAFs are the day's: the planner's answer is stubbed, its fuel is not.
   const madison = {
     ident: "KMSN",
     approach: true,
@@ -253,6 +252,11 @@ test("under IFR the Weather tab says whether an alternate is needed, files one w
       });
     },
   );
+  return navlogs;
+}
+
+test("under IFR the Weather tab says whether an alternate is needed and files one with a tap", async ({ page }) => {
+  const navlogs = await ifrAlternateStubbed(page);
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   await openPanel(page);
@@ -265,6 +269,14 @@ test("under IFR the Weather tab says whether an alternate is needed, files one w
   await expect(page).toHaveURL(/[?&]alternate=KMSN/);
   await expect(section.getByTestId("alternate-filed")).toContainText("Meets 600-2");
   await expect.poll(() => navlogs.at(-1), { timeout: slow(30000) }).toBe("KMSN");
+});
+
+test("under IFR an alternate filed has the fuel fly on to it, and the flight plan carry it", async ({ page }) => {
+  await ifrAlternateStubbed(page);
+  await page.goto("/app/plan?dep=C81&dest=KDLH&alternate=KMSN");
+  await settle(page);
+  await openPanel(page);
+  await openTab(page, "Weather");
   await openSection(page, "Fuel");
   await expect(page.getByTestId("fuel-detail")).toContainText("on to KMSN", { timeout: slow(90000) });
   // And the flight plan's alternate (item 16), where filing is offered.

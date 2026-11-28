@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DataCycle } from "./api/types";
-import { callEngine } from "./engine/engine";
 import { cycleWarning, dataWarning, dayWords, onThisDay, outOfDate } from "./dataCycles";
-import fixture from "./fixtures/dataCycles.json";
 
 const cycle = (over: Partial<DataCycle>): DataCycle => ({
   key: "charts",
@@ -58,15 +56,6 @@ describe("FAA data past its cycle, in words", () => {
     expect(dataWarning([cycle({ key: "sua", name: "Special-use airspace", kind: "airac", state: "expired" })])).toBe(
       "FAA data out of date: special-use airspace",
     );
-  });
-
-  it("the engine's rule is the shared fixture's, asked from the web", () => {
-    for (const c of fixture.cases) {
-      const got = callEngine("data_cycle", { kind: c.kind as "airac" | "chart" | "dof", effective: c.effective, on: c.on });
-      // The boundary cases, asked at a minute, expect the instants too.
-      const keys = Object.keys(c.expected) as (keyof typeof got)[];
-      expect(Object.fromEntries(keys.map((k) => [k, got[k]])), c.why).toEqual(c.expected);
-    }
   });
 
   it("a kept answer is judged again on this device's day: the chart of 29 Oct 2026 is out of date from 24 Dec", () => {
