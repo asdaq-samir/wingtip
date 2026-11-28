@@ -251,6 +251,10 @@ ESLint refuses a `waitForTimeout` anywhere else, and a route glob whose
 predicate instead). The shared session (`auth.setup.ts`) signs in by
 API, with no page to wait on.
 
+## The result cache (decision 0067)
+
+A pull request's test-web, test-engine, test-gateway and Python legs are skipped ("Reused green result") when their input hash (`scripts/ci/reuse.py`) matches a green one: `mark-green` saves a tiny cache entry for each suite that passed. A fix push reruns only what it touched.
+
 ## The tiers
 
 The owner, 2026-11-10: "3-minute gate: browser smoke, images and iPhone

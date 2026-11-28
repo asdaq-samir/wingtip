@@ -13,6 +13,8 @@ environment, writes the job's outputs to GITHUB_OUTPUT and prints them.
 import json
 import os
 
+import reuse
+
 from validation import mode
 
 event = os.environ["EVENT"]
@@ -68,6 +70,23 @@ outputs["ios-full"] = "true" if event == "wave" or "ios-app" in failed else "fal
 pr = event in ("pull_request", "rerun", "check")
 reaches = (due("test-web") or due("api")) and os.environ.get("CODE") != "false" and os.environ.get("FORK") != "true"
 outputs["e2e"] = "true" if not pr or reaches or "e2e" in failed else "false"
+# The result cache (reuse.py): a suite whose inputs hash as one that was green
+# before is not run; the rest are marked green by ci.yml's mark-green job.
+# Not on main's push, the night or a wave, which run everything.
+reused, marks = [], []
+if event in ("pull_request", "rerun", "check") and os.environ.get("REUSE") != "off":
+    keys = reuse.keys()
+    for job in ("test-web", "test-engine", "test-gateway", *(f"test-{leg}" for leg in legs if leg != "flight")):
+        if outputs.get(job) == "false":
+            continue
+        if reuse.green(keys[job]):
+            reused.append(job)
+            print(f"::notice title=Reused green result::{job}")
+        else:
+            marks.append({"job": job if job in outputs else "test-python", "key": keys[job]})
+outputs["reused"] = " ".join(reused)
+outputs["marks"] = json.dumps(marks)
+outputs["python"] = json.dumps([leg for leg in legs if f"test-{leg}" not in reused])
 with open(os.environ["GITHUB_OUTPUT"], "a") as out:
     for key, value in outputs.items():
         out.write(f"{key}={value}\n")

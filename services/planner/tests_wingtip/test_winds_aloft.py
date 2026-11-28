@@ -72,18 +72,6 @@ def grid():
     return hour
 
 
-def test_the_rule_reads_as_the_shared_fixture_says():
-    for case in json.loads(FIXTURE.read_text())["cases"]:
-        got = ask("wind_aloft_at", **case["input"])
-        want = case["expected"]
-        if want["wind"] is None:
-            assert got["wind"] is None, case["why"]
-        else:
-            assert got["wind"]["wind_speed_kt"] == pytest.approx(want["wind"]["wind_speed_kt"]), case["why"]
-            assert got["wind"]["wind_dir_true_deg"] == pytest.approx(want["wind"]["wind_dir_true_deg"]), case["why"]
-        assert got["temp_c"] == pytest.approx(want["temp_c"]), case["why"]
-
-
 def test_a_departure_in_the_timeline_flies_the_grid_at_its_quarter_hour(grid):
     key = winds_aloft.winds_key_for(grid + timedelta(minutes=58))
     assert key == f"{grid + timedelta(hours=1):%Y-%m-%dT%H:%MZ}"

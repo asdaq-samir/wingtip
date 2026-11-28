@@ -49,6 +49,7 @@ BUDGETS = [
     ("dependency-review", 1, 1),
     ("API compatibility", 1, 1),
     ("infra", 2, 2),
+    ("mark-green*", 1, 1),
     ("test-engine", 3, 5),
     ("test-web (*)", 3, 5),
     ("test-gateway", 3, 4),

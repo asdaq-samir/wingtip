@@ -54,7 +54,7 @@ jobs:
   test-engine:
     runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
     needs: [changes]
-    if: needs.changes.outputs.test-engine == 'true'
+    if: needs.changes.outputs.test-engine == 'true' && !contains(needs.changes.outputs.reused, 'test-engine')
     steps:
       # Two deep: a pull request's checkout is its merge with main, whose
       # first parent is the main it lands on.
@@ -115,7 +115,7 @@ jobs:
     name: test-web (${{ matrix.part }})
     runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
     needs: [changes]
-    if: needs.changes.outputs.test-web == 'true'
+    if: needs.changes.outputs.test-web == 'true' && !contains(needs.changes.outputs.reused, 'test-web')
     strategy:
       fail-fast: false
       matrix:
@@ -161,7 +161,7 @@ jobs:
   test-gateway:
     runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
     needs: [changes]
-    if: needs.changes.outputs.test-gateway == 'true'
+    if: needs.changes.outputs.test-gateway == 'true' && !contains(needs.changes.outputs.reused, 'test-gateway')
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -299,6 +299,8 @@ jobs:
       test-engine: ${{ steps.plan.outputs.test-engine }}
       test-gateway: ${{ steps.plan.outputs.test-gateway }}
       python: ${{ steps.plan.outputs.python }}
+      reused: ${{ steps.plan.outputs.reused }}
+      marks: ${{ steps.plan.outputs.marks }}
       docs: ${{ steps.plan.outputs.docs }}
       infra: ${{ steps.plan.outputs.infra }}
       android: ${{ steps.plan.outputs.android }}
@@ -638,7 +640,25 @@ jobs:
           FORK: ${{ github.event.pull_request.head.repo.fork }}
           CODE: ${{ steps.docsonly.outputs.code }}
           FAILED: ${{ steps.base.outputs.failed }}
+          GH_TOKEN: ${{ github.token }}
         run: python3 scripts/ci/plan.py
+
+  # The result cache (decision 0067, scripts/ci/reuse.py): a suite that passed is marked by its input hash.
+  mark-green:
+    needs: [changes, test-engine, test-web, test-gateway, test-python]
+    if: always() && needs.changes.outputs.marks != '[]'
+    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
+    strategy:
+      matrix:
+        include: ${{ fromJSON(needs.changes.outputs.marks) }}
+    steps:
+      - if: needs[matrix.job].result == 'success'
+        run: touch green
+      - if: needs[matrix.job].result == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: green
+          key: ${{ matrix.key }}
 
   # Which browser specs e2e runs (scripts/ci/browser_specs.py; decision 0048): on a pull request, every spec its change
   # reaches, beside the gate (decision 0066); on main's push the smoke set, at night everything. A wave's are dealt by the
@@ -1666,7 +1686,7 @@ jobs:
   passed:
     name: CI passed
     runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    needs: [changes, engine-wheel, guards, test-engine, test-web, test-python, test-sim, test-gateway, infra, api-compat, dependency-review]
+    needs: [changes, engine-wheel, guards, test-engine, test-web, test-python, test-sim, test-gateway, infra, api-compat, dependency-review, mark-green]
     if: always()
     steps:
       - name: Every job passed or was not needed

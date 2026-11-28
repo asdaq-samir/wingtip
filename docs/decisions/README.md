@@ -72,3 +72,4 @@ To change a decision, the owner says so in an issue (the `owner` label); then ad
 | 0064 | [Two stacks: CloudFront's us-east-1 pieces apart, the rest in any Region](0064-two-stacks-any-region.md) | 2026-11-27 | Accepted |
 | 0065 | [The engine's rules as the connector's tools](0065-engine-rules-as-connector-tools.md) | 2026-11-28 | Accepted |
 | 0066 | [The merge gate is the fast tier, under 3 minutes](0066-merge-gate-is-the-fast-tier.md) | 2026-11-28 | Accepted |
+| 0067 | [A suite that passed on the same inputs is not run again](0067-reuse-green-results.md) | 2026-11-28 | Accepted |

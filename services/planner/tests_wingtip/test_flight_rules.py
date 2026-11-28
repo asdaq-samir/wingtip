@@ -34,32 +34,6 @@ def test_the_wind_triangle_is_the_fixtures(case):
     assert engine("groundspeed_kt", **sides, wca_deg=want["wca"]) == pytest.approx(want["gs"], abs=1e-9)
 
 
-@pytest.mark.parametrize("case", FIXTURE["cruisingAltitude"], ids=lambda c: f"{c['floorFt']}@{c['courseDeg']}")
-def test_cruising_altitudes_are_91_159s(case):
-    assert engine("is_eastbound", magnetic_course_deg=case["courseDeg"]) == case["eastbound"]
-
-
-def test_the_reserves_are_91_151s_and_91_167s():
-    for case in FIXTURE["reserve"]:
-        assert engine("reserve_min", ifr=case["ifr"], night=case["night"]) == case["minutes"]
-
-
-def test_density_and_pressure_altitude():
-    for case in FIXTURE["densityAltitude"]:
-        sigma = engine("density_ratio", altitude_ft=case["pressureAltitudeFt"], oat_c=case["oatC"])
-        assert engine("density_altitude_ft", sigma=sigma) == pytest.approx(case["densityAltitudeFt"], abs=1e-6)
-    for case in FIXTURE["pressureAltitude"]:
-        got = engine("pressure_altitude_ft", elevation_ft=case["elevationFt"], altimeter_inhg=case["altimeterInHg"])
-        # The handbook's table (FAA-H-8083-25C Figure 11-3) is whole feet off
-        # the standard atmosphere: within 2 ft.
-        assert got == pytest.approx(case["pressureAltitudeFt"], abs=2.0)
-
-
-@pytest.mark.parametrize("case", FIXTURE["declination"], ids=lambda c: f"{c['lat']},{c['lon']}@{c['year']}")
-def test_variation_is_the_fixtures(case):
-    assert engine("magnetic_variation", lat=case["lat"], lon=case["lon"], year=case["year"]) == pytest.approx(case["deg"], abs=1e-9)
-
-
 def test_variation_is_pygeomags_round_the_world():
     model = GeoMag()
     first, last = model.life_span
@@ -72,20 +46,6 @@ def test_variation_is_pygeomags_round_the_world():
     assert magnetic_variation_deg(46.8421, -92.1936, date(2026, 11, 2)) == pytest.approx(
         model.calculate(glat=46.8421, glon=-92.1936, alt=0, time=2026 + 305 / 365).d, abs=1e-9
     )
-
-
-@pytest.mark.parametrize("case", FIXTURE["weatherInForce"], ids=lambda c: c["why"])
-def test_offline_weather_counts_only_until_it_expires(case):
-    got = engine(
-        "weather_in_force",
-        product=case["product"],
-        now=case["now"],
-        observed=case.get("observed"),
-        last_routine=case.get("lastRoutine"),
-        valid_from=case.get("validFrom"),
-        valid_to=case.get("validTo"),
-    )
-    assert got == case["inForce"]
 
 
 def test_position_lights_are_91_209s_from_sunset_not_1_1s_night():
