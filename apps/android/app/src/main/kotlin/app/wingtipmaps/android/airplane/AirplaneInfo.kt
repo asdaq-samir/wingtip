@@ -27,6 +27,8 @@ import app.wingtipmaps.android.design.generated.WingtipSpace
 import app.wingtipmaps.android.format.Format
 import app.wingtipmaps.android.ui.ProblemLine
 import app.wingtipmaps.android.ui.SectionTitle
+import app.wingtipmaps.android.ui.card.BadgedLine
+import app.wingtipmaps.android.ui.card.Status
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -235,6 +237,8 @@ private fun FlightRow(f: PastFlightSummary, hex: String?, name: String) {
             }
         },
         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-        content = { Text(route) },
+        // A flight still under way leads with the In the air badge, as the
+        // web's PastFlights row does (rules.md 9).
+        content = { BadgedLine(if (f.inAir) Status.InAir else null, route) },
     )
 }

@@ -50,6 +50,7 @@ import app.wingtipmaps.android.ui.FlownAirplaneRows
 import app.wingtipmaps.android.ui.PhotoCarousel
 import app.wingtipmaps.android.ui.SheetPage
 import app.wingtipmaps.android.ui.WingtipIcons
+import app.wingtipmaps.android.ui.card.BadgedLine
 import app.wingtipmaps.android.ui.sheet.CardExit
 import app.wingtipmaps.android.ui.sheet.CardPage
 
@@ -163,6 +164,8 @@ fun AirplaneCard(at: ProfileOpen.At, plan: Plan, exit: CardExit, onFlown: () -> 
                 }
                 val flyable = AirplaneRow.flyable(tail, stock, owned = own.record != null, flying = flying)
                 AirplaneButtons(tail, looked, flyable, flying, fly, { figures = true }, Modifier.fillMaxWidth().padding(horizontal = WingtipSpace.Lg, vertical = WingtipSpace.Xs))
+                // What it is in a strip under its buttons and over its pictures (the owner, 2026-11-26).
+                AirplaneFacts(AirplaneFactsSaid.of(record, looked.details?.model))
             }
             SecondaryTabRow(selectedTabIndex = section.coerceAtMost(tabs.lastIndex), containerColor = Color.Transparent) {
                 tabs.forEachIndexed { i, title ->
@@ -172,9 +175,10 @@ fun AirplaneCard(at: ProfileOpen.At, plan: Plan, exit: CardExit, onFlown: () -> 
             if (tail != null) {
                 // The one status line under the tabs: in the air, else where
                 // it last landed, else not heard (statusLine).
+                // Led by its In the air badge where it is flying (StatusLine, rules.md 9).
                 val status = statusLine(looked.inAir, looked.flights)
-                Text(
-                    status.words(), style = MaterialTheme.typography.bodyMedium,
+                BadgedLine(
+                    status.badge, if (status.badge != null) status.rest() else status.words(),
                     color = if (status.problem) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = WingtipSpace.Lg, vertical = WingtipSpace.Xs),
                 )
@@ -187,7 +191,11 @@ fun AirplaneCard(at: ProfileOpen.At, plan: Plan, exit: CardExit, onFlown: () -> 
             val page = tabs.getOrNull(section) ?: tabs.first()
             when (page) {
                 R.string.airplane_tab_flights -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { AirplaneFlights(looked, name) }
-                R.string.airplane_tab_info -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) { AirplaneInfo(looked, own = own.record != null, history = history) }
+                R.string.airplane_tab_info -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                    // Where it has flown, sketched where that says something (SketchSays).
+                    FlownSketch(looked, Modifier.padding(horizontal = WingtipSpace.Lg, vertical = WingtipSpace.Xs))
+                    AirplaneInfo(looked, own = own.record != null, history = history)
+                }
                 R.string.profile_figures -> AirplaneProfileScreen(airplane, at.focus) {
                     if (flownCard) FlownAirplaneRows(plan, onYourAirplanes = { onOpen(SheetPage.YourAirplanes) })
                 }

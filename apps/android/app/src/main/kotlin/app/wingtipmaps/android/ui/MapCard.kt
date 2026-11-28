@@ -19,6 +19,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material.icons.filled.TextIncrease
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.FilledIconToggleButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -73,6 +74,11 @@ object MapCardTags {
  */
 @Composable
 fun MapCard(exit: CardExit, open: (SheetPage) -> Unit) {
+    val context = LocalContext.current
+    val store = remember(context) { MapLayersStore.of(context) }
+    val layers by store.layers.collectAsStateWithLifecycle()
+    val weatherOn = layers.weather
+    val largerLabels = layers.largerLabels
     CardPage(
         title = stringResource(R.string.map_card),
         exit = exit,
@@ -90,6 +96,8 @@ fun MapCard(exit: CardExit, open: (SheetPage) -> Unit) {
             Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = WingtipSpace.Lg).padding(bottom = WingtipSpace.Xl),
             verticalArrangement = Arrangement.spacedBy(WingtipSpace.Md),
         ) {
+            // The chart first, None among its choices, then the four layers.
+            MapChartRows()
             SectionTitle(stringResource(R.string.map_layers))
             LayerTiles()
             // The ground and obstacles coloured against the altitude flown (map/HazardLayer).
@@ -97,8 +105,11 @@ fun MapCard(exit: CardExit, open: (SheetPage) -> Unit) {
             // The radar and satellite loop and its speed (map/WeatherLoop),
             // and the model weather's field (map/flow), offered only while
             // Settings' Extras has Model Weather on.
-            WeatherLoopRows()
-            if (rememberExtra(Extra.MODEL_WEATHER)) ModelWeatherRow()
+            // Under the Weather layer, which they are the pictures of: shown while it is on.
+            if (weatherOn) {
+                WeatherLoopRows()
+                if (rememberExtra(Extra.MODEL_WEATHER)) ModelWeatherRow()
+            }
             // Look: the Theme and the Appearance, moved here from Settings as
             // the web and the iPhone have them (the owner, 2026-11-14), and
             // the chart's Dimmer and Contrast under them (ChartLook).
@@ -108,6 +119,11 @@ fun MapCard(exit: CardExit, open: (SheetPage) -> Unit) {
                 AppearanceRow(index = 1, count = 2)
             }
             ChartLookRows()
+            // The map's words with the pilot's font scale, up to 1.2 times
+            // (MapLabels; the web's Larger Map Labels, the owner, 2026-11-21).
+            SettingsGroup {
+                SwitchSettingRow(stringResource(R.string.wording_larger_map_labels), largerLabels, index = 0, count = 1) { store.set(MapLayersStore.Switch.LARGER_LABELS, it) }
+            }
         }
     }
 }
@@ -133,16 +149,10 @@ private fun LayerTiles(flight: FlightModel = hiltViewModel()) {
     val plates = remember(context) { PlateCardModel.of(context) }
     val look by plates.look.collectAsStateWithLifecycle()
     val tiles = listOf(
-        Layer("airspace", stringResource(R.string.layer_airspace), Icons.Filled.Adjust, layers.airspace) { store.set(MapLayersStore.Switch.AIRSPACE, it) },
-        Layer("navaids", stringResource(R.string.layer_navaids), Icons.Filled.Hexagon, layers.navaids) { store.set(MapLayersStore.Switch.NAVAIDS, it) },
-        Layer("tac", stringResource(R.string.layer_tac), Icons.Filled.Map, layers.tac) { store.set(MapLayersStore.Switch.TAC, it) },
-        Layer("private", stringResource(R.string.layer_private), Icons.Filled.Lock, layers.privateFields) { store.set(MapLayersStore.Switch.PRIVATE_FIELDS, it) },
-        Layer("military", stringResource(R.string.layer_military), Icons.Filled.Shield, layers.military) { store.set(MapLayersStore.Switch.MILITARY, it) },
+        Layer("aeronautical", stringResource(R.string.layer_aeronautical), Icons.Filled.Adjust, layers.aeronautical) { store.set(MapLayersStore.Switch.AERONAUTICAL, it) },
+        Layer("weather", stringResource(R.string.layer_weather), Icons.Filled.WbSunny, layers.weather) { store.set(MapLayersStore.Switch.WEATHER, it) },
         Layer("traffic", stringResource(R.string.traffic), Icons.Filled.Flight, trafficOn) { traffic.setOn(it) },
-        Layer("plates", stringResource(R.string.layer_plates), Icons.Filled.Description, look.shown) { plates.setShown(it) },
-        // The map's words with the pilot's font scale, up to 1.2 times
-        // (MapLabels; the web's Larger Map Labels, the owner, 2026-11-21).
-        Layer("labels", stringResource(R.string.wording_larger_map_labels), Icons.Filled.TextIncrease, layers.largerLabels) { store.set(MapLayersStore.Switch.LARGER_LABELS, it) },
+        Layer("private-military", stringResource(R.string.layer_private_military), Icons.Filled.Shield, layers.privateMilitary) { store.set(MapLayersStore.Switch.PRIVATE_MILITARY, it) },
     )
     Column(verticalArrangement = Arrangement.spacedBy(WingtipSpace.Md)) {
         tiles.chunked(TILES_A_ROW).forEach { row ->
@@ -173,4 +183,4 @@ private fun LayerTile(layer: Layer, modifier: Modifier) {
     }
 }
 
-private const val TILES_A_ROW = 3
+private const val TILES_A_ROW = 2

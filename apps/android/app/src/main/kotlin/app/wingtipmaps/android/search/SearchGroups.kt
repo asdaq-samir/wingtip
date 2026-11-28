@@ -5,6 +5,7 @@ import app.wingtipmaps.android.airplane.OwnRecord
 import app.wingtipmaps.android.api.AirportSuggestion
 import app.wingtipmaps.android.api.generated.AircraftProfileSummary
 import app.wingtipmaps.android.api.generated.AircraftRegistration
+import app.wingtipmaps.android.api.generated.TrafficAircraft
 import app.wingtipmaps.android.navigation.generated.Screen
 import app.wingtipmaps.android.strip.FieldCommand
 import app.wingtipmaps.android.strip.FieldCommands
@@ -20,6 +21,10 @@ sealed interface AirplaneHit {
     data class Registered(val registration: AircraftRegistration, val inAir: InAir = InAir.Checking) : AirplaneHit
 
     data class Type(val profile: AircraftProfileSummary) : AirplaneHit
+
+    /** One the map hears now, found by its callsign, registration or ICAO
+     *  address (the web's useHeardHits, 2026-11-14). */
+    data class Heard(val plane: TrafficAircraft) : AirplaneHit
 }
 
 /** What the search's Do group offers: Direct To a field or fix, one of the
@@ -40,6 +45,9 @@ sealed interface SearchPick {
 
     /** An airplane's profile: by its N-number, or a type with none. */
     data class Airplane(val tail: String?, val type: String?, val name: String) : SearchPick
+
+    /** An airplane the map hears: its tracked flight's card, by its ICAO address. */
+    data class Traffic(val hex: String, val registration: String? = null) : SearchPick
 
     data class Do(val action: DoAction) : SearchPick
 
@@ -73,6 +81,30 @@ object SearchGroups {
     fun looksLikeTail(query: String): Boolean = TAIL.matches(compact(query))
 
     fun compact(query: String): String = query.trim().uppercase().filterNot { it == ' ' || it == '-' }
+
+    /**
+     * The airplanes the map hears whose callsign, registration or ICAO
+     * address begins with the line (spaces and a registration's dash
+     * aside), as the traffic's own search found them before it went for
+     * the one search (the web's useHeardHits): three letters at least, as
+     * two match scores of addresses; a whole name first; a few at most.
+     */
+    fun heard(query: String, planes: List<TrafficAircraft>): List<AirplaneHit.Heard> {
+        val wanted = query.filterNot { it.isWhitespace() }.uppercase()
+        if (wanted.length < HEARD_LEAST) return emptyList()
+        val bare = wanted.replace("-", "")
+        fun callsign(p: TrafficAircraft) = p.callsign.orEmpty().trim().uppercase()
+        fun registration(p: TrafficAircraft) = p.registration.orEmpty().replace("-", "").uppercase()
+        fun whole(p: TrafficAircraft) = callsign(p) == wanted || registration(p) == bare || p.hex.uppercase() == wanted
+        return planes
+            .filter { callsign(it).startsWith(wanted) || registration(it).startsWith(bare) || it.hex.uppercase().startsWith(wanted) }
+            .sortedByDescending(::whole)
+            .take(HEARD_MOST)
+            .map(AirplaneHit::Heard)
+    }
+
+    private const val HEARD_LEAST = 3
+    private const val HEARD_MOST = 4
 
     /** The pilot's own airplanes by N-number or type, then the planner's
      *  types by name or designator, a few of each. */

@@ -114,7 +114,9 @@ fun MapPane(plan: Plan, ownShip: OwnShipControl, covered: Dp, onPick: (MapPick) 
     val layers by remember { MapLayersStore.of(context) }.layers.collectAsStateWithLifecycle()
     val mapWeather: MapWeather = hiltViewModel()
     val categories by mapWeather.categories.collectAsStateWithLifecycle()
-    val airportWeather by remember { AirportWeatherStore.of(context) }.settings.collectAsStateWithLifecycle()
+    val storedWeather by remember { AirportWeatherStore.of(context) }.settings.collectAsStateWithLifecycle()
+    // The Weather layer off draws none of it (the Map card's switch).
+    val airportWeather = if (layers.weather) storedWeather else storedWeather.copy(mode = AirportWeatherMode.OFF)
     // Each mark greyed once its METAR is older than the engine's freshness
     // (WeatherAge), looked at again each minute.
     val heardAt by mapWeather.heardAtMs.collectAsStateWithLifecycle()
@@ -250,7 +252,7 @@ fun MapPane(plan: Plan, ownShip: OwnShipControl, covered: Dp, onPick: (MapPick) 
             follow = ownShip.following,
             onDragged = { ownShip.following = false },
             onRevealed = { revealed = true },
-            onPick = onPick,
+            onPick = { pick -> onPick(pick).also { ownShip.following = false } }, // A tap ends following, as the web's camera.tapped.
             onView = onView,
         )
         val problem = if (info == null) chartProblem else null
@@ -277,8 +279,10 @@ fun MapPane(plan: Plan, ownShip: OwnShipControl, covered: Dp, onPick: (MapPick) 
         ) {
             ReceiverChip()
             if (airportWeather.mode != AirportWeatherMode.OFF) WeatherAgeChip(stale, heardAt, nowMs)
-            WeatherLoopBar()
-            app.wingtipmaps.android.map.flow.ModelWeatherBar()
+            if (layers.weather) {
+                WeatherLoopBar()
+                app.wingtipmaps.android.map.flow.ModelWeatherBar()
+            }
             DryRunBar(rules = state.rules)
             app.wingtipmaps.android.airplane.PastFlightReplayBar()
         }

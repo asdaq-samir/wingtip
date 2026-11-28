@@ -33,7 +33,7 @@ internal object StyleTree {
         scale: Float,
     ): Built = withContext(Dispatchers.Default) {
         val root = MapStyle.styleJson(template, minZoom, maxZoom, overlays, night, layers)
-        val styled = MapDim.style(OfflineLayers.styled(context, template, MapLabels.adjust(root, scale, night), layers.tac))
+        val styled = MapDim.style(OfflineLayers.styled(context, template, MapLabels.adjust(root, scale, night), true))
         Built(root["layers"]?.jsonArray?.map { it.jsonObject }.orEmpty(), styled.toString())
     }
 }

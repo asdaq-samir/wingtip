@@ -6,6 +6,8 @@ import app.wingtipmaps.android.navigation.generated.Screen
 import app.wingtipmaps.android.share.SharedPlan
 import java.net.URI
 import java.net.URLDecoder
+import java.net.URLEncoder
+import java.util.Locale
 
 /**
  * The site's links the app opens in place of Chrome (App Links, the
@@ -32,6 +34,10 @@ object Links {
      *  web's address key; library/DocPlace), or a PDF the pilot just
      *  shared in, by its own name. */
     data class Doc(val place: String) : Link
+
+    /** A VOR's card to open, by its ident and place, as one ident names
+     *  navaids in more than one place (`OBK@42.2214,-87.9517`). */
+    data class Navaid(val ident: String, val lat: Double, val lon: Double) : Link
 
     /** A flight another pilot sent (`open=shared`), or any route link
      *  (`dep=&dest=`): its plan in the link, or a saved flight's share
@@ -81,7 +87,28 @@ object Links {
         SharedPlan.of(query)?.let { return Shared(it, null) }
         if (screen == Screen.SHARED) return null
         val place = ident(query["place"])
-        return if (place.isNotEmpty()) Place(place) else screen?.let { Open(it) }
+        if (place.isNotEmpty()) return Place(place)
+        query[LinkKey.NAVAID.key]?.let(::navaidAt)?.let { return it }
+        return screen?.let { Open(it) }
+    }
+
+    private val NAVAID_IDENT = Regex("^[A-Z0-9]{2,4}$")
+
+    /** "OBK@42.2214,-87.9517": the ident, then its place; else none. */
+    private fun navaidAt(text: String): Navaid? {
+        val ident = text.substringBefore("@").trim()
+        val at = text.substringAfter("@", "").split(",").mapNotNull { it.trim().toDoubleOrNull() }
+        if (!NAVAID_IDENT.matches(ident) || at.size != 2) return null
+        val (lat, lon) = at
+        if (lat !in -90.0..90.0 || lon !in -180.0..180.0) return null
+        return Navaid(ident, lat, lon)
+    }
+
+    /** A VOR's own link, its ident and its place to four places, at the
+     *  site's `origin` (the web's navaidLink). */
+    fun navaidLink(ident: String, lat: Double, lon: Double, origin: String = Config.gateway): String {
+        val at = String.format(Locale.US, "%s@%.4f,%.4f", ident, lat, lon)
+        return "$origin${Screen.LINK_PATH}?${LinkKey.NAVAID.key}=${URLEncoder.encode(at, "UTF-8")}"
     }
 
     private fun ident(text: String?): String = text.orEmpty().trim().uppercase()

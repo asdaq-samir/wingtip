@@ -95,4 +95,16 @@ class CopilotModelTest {
         model.look(CopilotMode.ON, false, fix, flight, emptyList(), null, nowMs = 0)
         assertNull(model.message.value)
     }
+
+    @Test
+    fun thePlannerIsAskedFromTheRoundedPlace() {
+        // The fix a few hundred metres off the tenth: the planner is asked
+        // from the tenth, and the rest of the route starts there too, so
+        // the question holds while the airplane is in it (the web's
+        // 13e8e1f22).
+        var asked: Triple<Double, Double, String?>? = null
+        val model = CopilotModel({ lat, lon, _, _, path -> asked = Triple(lat, lon, path); around }, Rules())
+        model.look(CopilotMode.ON, true, fix.copy(lat = 42.03, lon = -88.43), flight, emptyList(), null, nowMs = 0)
+        assertEquals(Triple(42.0, -88.4, "42.0,-88.4;43.1,-89.3"), asked)
+    }
 }

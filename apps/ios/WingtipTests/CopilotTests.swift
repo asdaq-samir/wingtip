@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import PlannerAPI
 import Testing
 @testable import Wingtip
 
@@ -58,5 +59,20 @@ struct CopilotTests {
         let rest = Copilot.restOfRoute(CLLocationCoordinate2D(latitude: 42.9012, longitude: -88.1033), line: line, leg: 0)
         #expect(rest == "42.900,-88.105;43.200,-88.200;43.985,-88.555")
         #expect(Copilot.Mode.allCases.map(\.label) == ["Off", "On", "Spoken"])
+    }
+
+    /// The question stays the same while the airplane is in the same tenth
+    /// of a degree: its path starts from the rounded place it gives, not
+    /// the fix (the web's 13e8e1f22), else it changed every 0.3 nm and was
+    /// replaced before any answer came.
+    @Test func theQuestionHoldsWithinATenthOfADegree() {
+        let flight = Copilot.Flight(dest: "KOSH", line: [[42.6, -88.0], [43.2, -88.2], [43.9844, -88.557]])
+        let first = Copilot.question(CLLocationCoordinate2D(latitude: 42.9012, longitude: -88.1033), flight: flight, leg: 0)
+        let later = Copilot.question(CLLocationCoordinate2D(latitude: 42.9349, longitude: -88.0710), flight: flight, leg: 0)
+        #expect(first == later)
+        #expect(first.lat == 42.9 && first.lon == -88.1)
+        #expect(first.path == "42.900,-88.100;43.200,-88.200;43.985,-88.555")
+        let elsewhere = Copilot.question(CLLocationCoordinate2D(latitude: 43.0012, longitude: -88.1033), flight: flight, leg: 0)
+        #expect(elsewhere != first)
     }
 }

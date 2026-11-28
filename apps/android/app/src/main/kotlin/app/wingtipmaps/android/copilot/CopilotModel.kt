@@ -65,12 +65,14 @@ class CopilotModel @Inject constructor(
         // route is measured: route_position over the whole line ran at
         // every fix, then the throttles threw most of it away. A leg passed
         // inside one tenth is asked about within the minute.
-        val question = listOf(Math.round(fix.lat * 10) / 10.0, Math.round(fix.lon * 10) / 10.0, flight.dest, flight.alternate).joinToString("|")
+        val atLat = Math.round(fix.lat * 10) / 10.0
+        val atLon = Math.round(fix.lon * 10) / 10.0
+        val question = listOf(atLat, atLon, flight.dest, flight.alternate).joinToString("|")
         val askDue = question != askedFor || nowMs - askedAtMs >= ASK_MS
         val lookDue = lookedAtMs?.let { nowMs - it >= LOOK_MS } != false
         if (!askDue && !lookDue) return
         val along = rules.along(fix.lat, fix.lon, flight.line)
-        if (askDue) ask(question, fix, flight, along, nowMs)
+        if (askDue) ask(question, atLat, atLon, flight, along, nowMs)
         if (!lookDue) return
         lookedAtMs = nowMs
         val got = around ?: return
@@ -93,13 +95,17 @@ class CopilotModel @Inject constructor(
         lookedAtMs = null
     }
 
-    private fun ask(question: String, fix: OwnShip.Fix, flight: CopilotFlight, along: Along?, nowMs: Long) {
+    /** The planner asked from the rounded place the question names, and
+     *  the rest of the route from that same place, as the web's useCopilot
+     *  asks since 13e8e1f22: from the fix itself the path changed every
+     *  0.3 nm, and the web's question was replaced before any answer came. */
+    private fun ask(question: String, atLat: Double, atLon: Double, flight: CopilotFlight, along: Along?, nowMs: Long) {
         askedFor = question
         askedAtMs = nowMs
         asking?.cancel()
         asking = viewModelScope.launch {
             try {
-                val got = source.around(fix.lat, fix.lon, flight.dest, flight.alternate, CopilotShapes.restOfRoute(fix.lat, fix.lon, flight.line, along?.leg ?: 0))
+                val got = source.around(atLat, atLon, flight.dest, flight.alternate, CopilotShapes.restOfRoute(atLat, atLon, flight.line, along?.leg ?: 0))
                 // Each field's category the first time it was seen, so a
                 // worse one later is said as a change.
                 firstSeen = firstSeen + got.fields.filter { it.ident !in firstSeen }.associate { it.ident to it.metar?.flightCategory }
