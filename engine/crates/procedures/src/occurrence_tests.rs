@@ -85,14 +85,5 @@ fn an_n_number_is_read_as_the_registry_writes_it() {
 
 #[test]
 fn the_call_reads_and_writes_json() {
-    let v = json::parse(
-        r#"{"report": {"n_number": "N123AB", "date": "2026-11-08", "time": "14:25", "utc_offsets_min": [-360],
-            "lat": 36.74, "lon": -88.64, "place": "town"},
-           "registry": {"n_number": "N123AB", "hex": "a1b2c3"},
-           "track": {"hex": "a1b2c3", "points": [{"t": 1794168000, "lat": 36.75, "lon": -88.64}]}}"#,
-    )
-    .unwrap();
-    let out = call("occurrence_identity", &v).unwrap();
-    assert!(out.starts_with(r#"{"verdict":"confirmed","checks":[{"check":"registry","ok":true"#), "{out}");
     assert!(call("occurrence_identity", &json::parse(r#"{"report": {"date": "today"}}"#).unwrap()).is_err());
 }

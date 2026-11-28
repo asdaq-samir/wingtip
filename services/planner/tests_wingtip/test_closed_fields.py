@@ -98,13 +98,8 @@ def table(tmp_path):
     return path
 
 
-def test_the_engine_rules_each_nasr_status():
-    # Only O is open; CI and CP are labelled; no NASR record is the host's.
-    assert engine("field_status", status="O") == {"open": True, "closed": None}
-    assert engine("field_status", status="CI") == {"open": False, "closed": "Closed indefinitely"}
-    assert engine("field_status", status="CP") == {"open": False, "closed": "Closed permanently"}
-    assert engine("field_status", status="")["open"] is False
-    assert engine("field_status", status=None) == {"open": True, "closed": None}
+def test_is_open_is_the_engines():
+    # Each NASR status is the engine's test (facade/tests/field_status.rs).
     assert field_status.is_open("O") and not field_status.is_open("CP")
 
 

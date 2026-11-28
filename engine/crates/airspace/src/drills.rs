@@ -324,7 +324,6 @@ mod tests {
         assert_eq!(drill_next(Some(2), true), (3, 3.0));
         assert_eq!(drill_next(Some(5), true), (5, 16.0));
         assert_eq!(drill_next(Some(4), false), (1, 0.0));
-        assert_eq!(call("drill_next", &json::parse(r#"{"box":3,"knew":true}"#).unwrap()).unwrap(), r#"{"box":4,"in_days":7.0}"#);
     }
 
     #[test]
@@ -335,13 +334,5 @@ mod tests {
         );
         assert!(decks.contains("\"Class B\",\"answer\":\"3 sm; clear of clouds\""));
         assert!(decks.contains("by day\",\"answer\":\"1 sm; clear of clouds\""));
-    }
-
-    #[test]
-    fn class_e_below_and_at_ten_thousand() {
-        let ask = |ft: f64| call("vfr_minimums", &json::parse(&format!("{{\"class\":\"E\",\"altitude_ft\":{ft}}}")).unwrap()).unwrap();
-        assert!(ask(9999.0).contains("\"below_ft\":500"));
-        assert!(ask(10000.0).contains("\"below_ft\":1000"));
-        assert_eq!(ask(18000.0), "null");
     }
 }

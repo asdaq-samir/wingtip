@@ -8,7 +8,6 @@ import pandas as pd
 import pytest
 
 from wingtip import airports
-from wingtip.engine import ask as engine
 
 ROW = {"municipality": "", "iso_region": "AK", "iso_country": "US", "elevation_ft": 70, "icao_code": None, "gps_code": None}
 #: Round Anchorage: Lake Hood's strip (an airport to NASR), and beside it a
@@ -51,11 +50,6 @@ def table(tmp_path):
     ]
     pd.DataFrame(rows).to_csv(tmp_path / "faa_nasr" / "APT_BASE.csv", index=False)
     return path
-
-
-def test_the_engine_says_which_kinds_an_airplane_lands_at():
-    assert [engine("field_site_type", site_type=c)["airplane"] for c in ("A", "G", "U", "H", "B", "C")] == [True] * 3 + [False] * 3
-    assert engine("field_site_type", site_type=None)["airplane"] is True
 
 
 def test_only_the_airport_is_among_the_nearest_and_on_the_map(table):

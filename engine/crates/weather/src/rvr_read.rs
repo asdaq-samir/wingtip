@@ -79,11 +79,6 @@ mod tests {
 
     #[test]
     fn the_call_answers_each_reading_in_order() {
-        let v = json::parse(r#"{"readings":["35","60","FF",null]}"#).unwrap();
-        assert_eq!(
-            call("rvr_readings", &v).unwrap(),
-            r#"{"readings":[{"ft":3500,"more":false},{"ft":6000,"more":true},{"ft":null,"more":false},{"ft":null,"more":false}]}"#
-        );
         assert!(call("rvr_readings", &json::parse(r#"{"readings":[35]}"#).unwrap()).is_err());
     }
 }

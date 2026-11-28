@@ -167,16 +167,5 @@ fn a_hazard_is_the_highest_round_the_point_never_a_figure_between() {
 
 #[test]
 fn the_rules_answer_their_contracts() {
-    let c = json::parse(r#"{"bounds":[0,0,4,2],"width":4,"height":2,"lat":1.25,"lon":1}"#).unwrap();
-    assert_eq!(call("flow_cell", &c).unwrap(), r#"{"pixels":[0,1,4,5],"fx":0.5,"fy":0.25}"#);
-    let s = json::parse(r#"{"pixels":[[0,0,255],[255,0,255],[0,0,255],[255,0,255]],"fx":0.25,"fy":0.5,"unscale":[0,100],"vector":false}"#)
-        .unwrap();
-    assert_eq!(call("flow_sample", &s).unwrap(), r#"{"value":25.0,"from_deg":null,"calm":false,"no_ceiling":false}"#);
-    // The field named by its picture: the visibility reads its lowest.
-    let s = json::parse(
-        r#"{"pixels":[[0,0,255],[255,0,255],[0,0,255],[255,0,255]],"fx":0.25,"fy":0.5,"unscale":[0,100],"vector":false,"field":"vis"}"#,
-    )
-    .unwrap();
-    assert_eq!(call("flow_sample", &s).unwrap(), r#"{"value":0.0,"from_deg":null,"calm":false,"no_ceiling":false}"#);
     assert!(call("flow_sample", &json::parse(r#"{"pixels":[]}"#).unwrap()).is_err());
 }

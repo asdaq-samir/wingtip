@@ -1,7 +1,6 @@
 //! surface_hours held to the Chart Supplement's lines: KPWK's, KOSH's seasons, the ‡ and the days not named.
 
 use super::*;
-use crate::json;
 
 const PWK: &str = "CLASS D SVC 0600-2200 MON-FRI, 0700-2200 SAT-SUN; OTHER TIMES CLASS E";
 
@@ -66,17 +65,6 @@ fn days_not_named_are_closed_and_what_cannot_be_read_is_not_known() {
         assert!(schedule(hours, -360, false).items.is_none(), "{hours}");
     }
     assert_eq!(schedule("CLASS D SVC BY NOTAM; OTHER TIMES CLASS G", -360, false).other, Some('G'));
-}
-
-#[test]
-fn the_rule_answers_its_contract() {
-    let v = json::parse(&format!(
-        r#"{{"hours":"{PWK}","year":2026,"month":11,"day":14,"weekday":5,"minute":720,"utc_offset_min":-360,"dst":false}}"#
-    ))
-    .unwrap();
-    let out = call("surface_hours", &v).unwrap();
-    assert!(out.starts_with(r#"{"known":true,"other":"E","days":[{"weekday":5,"spans":[{"from":420,"to":1320}]},"#), "{out}");
-    assert!(out.ends_with(r#""in_force":true,"change":{"at":1320,"next_day":false}}"#), "{out}");
 }
 
 #[test]

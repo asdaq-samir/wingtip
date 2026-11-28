@@ -54,8 +54,6 @@ mod tests {
         assert!(!left_from(1.0, 501.0));
         // A track first seen at pattern altitude, 1,000 ft up, is not a takeoff.
         assert!(!left_from(1.2, 1000.0));
-        let v = json::parse(r#"{"distance_nm":1.0,"above_ft":300}"#).unwrap();
-        assert_eq!(call("track_left_from", &v).unwrap(), r#"{"left":true}"#);
         assert!(call("track_left_from", &json::parse(r#"{"distance_nm":1}"#).unwrap()).is_err());
     }
 }

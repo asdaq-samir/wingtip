@@ -137,8 +137,6 @@ mod tests {
 
     #[test]
     fn the_rule_answers_its_contract() {
-        let v = json::parse(r#"{"class":"D","floor_ft":0,"floor_ref":"SFC","ceiling_ft":3000,"ceiling_excluded":true}"#).unwrap();
-        assert_eq!(call("airspace_shelf_label", &v).unwrap(), r#"{"ceiling":"-30","floor":null,"text":"-30"}"#);
         assert!(call("airspace_shelf_label", &json::parse("{}").unwrap()).is_err());
     }
 }

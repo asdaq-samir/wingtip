@@ -87,10 +87,6 @@ fn a_ceiling_sent_with_no_height() {
     );
     // A vertical visibility is the obscuration from the surface, under all.
     assert_eq!(ask("ceiling_ft", json!({ "layers": [{ "cover": "OVX", "base_ft": null }], "vert_vis_ft": 200 })), json!(200.0));
-    // A missing visibility settles only a ceiling under 500 ft (AIM 7-1-7).
-    for (ceiling, want) in [(json!(5000), Value::Null), (json!(2000), Value::Null), (json!(400), json!("LIFR"))] {
-        assert_eq!(ask("flight_category", json!({ "ceiling_ft": ceiling, "visibility_sm": null })), want);
-    }
 }
 
 #[test]

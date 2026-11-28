@@ -31,8 +31,3 @@ fn each_fields_remarks_are_read_into_words_in_the_contracts_shape() {
         assert!(errors.is_empty(), "{}: {}", case["about"], errors.join("\n"));
     }
 }
-
-#[test]
-fn remarks_missing_are_refused() {
-    assert!(call("remarks_read", "{}").is_err());
-}

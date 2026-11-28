@@ -197,6 +197,8 @@ mod aloft_tests {
         let cold = service_ceiling_on_the_day(13500.0, &plus(-10.0));
         assert!(11500.0 < warm && warm < 12000.0, "{warm}");
         assert!(14500.0 < cold && cold < 15000.0, "{cold}");
+        // Given in whole hundreds of feet.
+        assert_eq!((warm % 100.0, cold % 100.0), (0.0, 0.0));
         assert_eq!(service_ceiling_on_the_day(13500.0, &[]), 13500.0);
     }
 
