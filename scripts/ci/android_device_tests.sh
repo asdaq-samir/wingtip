@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The emulator's instrumented tests (native-android.yml, the night's and a
+# The emulator's instrumented tests (ci.yml, the night's and a
 # wave's "device" jobs), on the device DEVICE names. The phone (the
 # default): the engine held to the shared fixtures through the app's own
 # bridge (EngineTest) and every other test, then the release build, R8's,

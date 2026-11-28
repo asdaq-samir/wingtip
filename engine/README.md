@@ -601,7 +601,7 @@ Then the callers switch to the name and the old copy is deleted.
   `apps/ios/Frameworks/WingtipEngine/WingtipEngineFFI.xcframework` with
   the C header and module map, beside the generated
   `Generated/WingtipEngine.swift`, which project.yml builds as the `WingtipEngine`
-  module the app imports (native-ios.yml, on GitHub's macOS runner);
+  module the app imports (ci.yml, on GitHub's macOS runner);
   `bindings/ffi/build-android.sh` a shared library for each ABI and the
   Kotlin into `apps/android/app/engine/`, loaded through JNA.
 

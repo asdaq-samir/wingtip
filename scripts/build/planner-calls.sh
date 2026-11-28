@@ -4,7 +4,7 @@
 # scripts/build/planner_calls.py, which says what it writes. Run it after
 # the planner's document changes (python -m app.openapi), and commit what
 # it writes; --check only says whether the committed files are current
-# (the planner's suite runs the same, scripts/ci/python_suite.sh).
+# (the planner's suite runs the same, scripts/ci/python.sh).
 #
 #   scripts/build/planner-calls.sh [--check]
 #

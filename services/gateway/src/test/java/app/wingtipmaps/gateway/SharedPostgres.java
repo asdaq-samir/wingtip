@@ -14,7 +14,12 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 public final class SharedPostgres {
 
-    private static final PostgreSQLContainer SERVER = new PostgreSQLContainer("postgres:18");
+    // Each class's Spring context stays cached with its own pool (Hikari's
+    // ten connections) until the JVM ends, so the 21 classes on one server
+    // need more than Postgres's default 100 connections: main's run after
+    // #594 failed "FATAL: sorry, too many clients already" at the twelfth.
+    private static final PostgreSQLContainer SERVER =
+            new PostgreSQLContainer("postgres:18").withCommand("postgres", "-c", "max_connections=400");
     private static final AtomicInteger NEXT = new AtomicInteger();
 
     static {

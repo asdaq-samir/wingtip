@@ -1,0 +1,108 @@
+# Which area a changed path reaches: dorny/paths-filter's format, read by
+# ci.yml's `changes` job and by scripts/dev/check.sh all-changed (one table,
+# decision 0068). The engine reaches the web, the Python and the phones only
+# through what it builds into them: the committed WebAssembly (which changes
+# whenever a rule does), the contract and the bindings. A change to CI itself
+# (`ci`) runs every area.
+ci:
+  - .github/workflows/ci.yml
+  - .github/filters.yml
+  - .github/actions/**
+  - .tool-versions
+web:
+  - apps/web/**
+  - .prettierrc.yaml
+  - design/**
+  - engine/contract/**
+  - services/planner/openapi.json
+  - services/gateway/openapi.json
+  - scripts/build/**
+  - scripts/ci/web.sh
+e2e:
+  - apps/web/src/**
+  - apps/web/e2e/**
+  - apps/web/package-lock.json
+  - apps/web/playwright.config.ts
+  - services/gateway/src/main/**
+  - services/planner/app/**
+  - services/planner/wingtip/**
+  - services/weather/app/**
+  - services/*/Dockerfile
+  - services/Dockerfile.base
+  - docker-compose.yml
+  - infra/docker-compose.ci.yml
+  - scripts/ci/e2e.sh
+engine:
+  - engine/**
+  - apps/web/src/lib/fixtures/**
+  - scripts/ci/engine.sh
+gateway:
+  - services/gateway/**
+  - scripts/ci/gateway.sh
+planner:
+  - services/planner/**
+  - engine/bindings/py/**
+  - apps/web/src/lib/engine/wingtip-engine.wasm
+  - apps/web/src/lib/fixtures/**
+  - services/Dockerfile.base
+  - scripts/ci/python.sh
+wingtip:
+  - services/planner/wingtip/**
+  - services/planner/tests_wingtip/**
+  - services/planner/requirements*.txt
+  - engine/bindings/py/**
+  - apps/web/src/lib/engine/wingtip-engine.wasm
+  - apps/web/src/lib/fixtures/**
+  - services/*/Dockerfile
+  - scripts/ci/python.sh
+ingest:
+  - services/ingest/**
+  - services/planner/wingtip/**
+  - scripts/ci/python.sh
+weather:
+  - services/weather/**
+  - services/planner/wingtip/**
+  - scripts/ci/python.sh
+jobs:
+  - services/jobs/**
+  - services/planner/wingtip/**
+  - scripts/ci/python.sh
+xplane:
+  - tools/xplane-driver/**
+  - scripts/ci/python.sh
+sim:
+  - tools/sim-flight/**
+  - scripts/ci/sim_suite.sh
+ios:
+  - apps/ios/**
+  - apps/web/src/lib/engine/wingtip-engine.wasm
+  - apps/web/src/lib/fixtures/**
+  - apps/web/src/lib/acs.json
+  - engine/bindings/ffi/**
+  - design/**
+  - services/planner/tests_wingtip/fixtures/native/**
+  - scripts/build/api-models-apps.*
+  - scripts/build/engine-contract-apps.*
+  - scripts/ci/ios.sh
+  - scripts/ci/phones/**
+android:
+  - apps/android/**
+  - apps/web/src/lib/engine/wingtip-engine.wasm
+  - apps/web/src/lib/fixtures/**
+  - engine/bindings/ffi/**
+  - design/**
+  - .editorconfig
+  - scripts/build/api-models-apps.*
+  - scripts/build/engine-contract-apps.*
+  - scripts/ci/android.sh
+  - scripts/ci/phones/**
+site:
+  - apps/site/**
+infra:
+  - infra/**
+images:
+  - services/**
+  - engine/**
+  - apps/web/**
+  - docker-compose.yml
+  - .github/images.hcl

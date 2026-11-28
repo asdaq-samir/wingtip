@@ -19,7 +19,7 @@
 #
 #   scripts/build/ios-strings.sh [--check] [--derived-data <dir>] [--configuration <name>]
 #     --check            fail, naming the keys, where the catalog would change (CI,
-#                        native-ios.yml, after its build)
+#                        ci.yml, after its build)
 #     --derived-data     the build's DerivedData (xcodebuild -derivedDataPath); by
 #                        default Xcode's own folder for this checkout's project
 #     --configuration    Debug by default

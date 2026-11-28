@@ -59,7 +59,7 @@ Functional core, imperative shell, four layers, each with one job
 ## Simplicity rules
 
 Hard rules, checked as you write (the edit-time hook), at the push and in
-`guards` (docs/CI.md, "Simplicity rules"). Each names its one home:
+`guards` (docs/CI.md, "Guards"). Each names its one home:
 
 - **Unit factors** (0.3048, 1852, 6076 …) only in each language's units
   module: `wingtip/units.py`, the web's `lib/geo.ts`, `Format/Units.swift`,
@@ -96,24 +96,16 @@ integration branch"):
   `origin/claude/integration` when the wave's brief says so); the main
   checkout stays on `main`, and no session switches it or commits on it.
 - Each piece of work is a `claude/<topic>` branch, pushed once when the
-  code is done, with no pull request yet. Pushing a `claude/` branch
-  starts no CI, but `claude/check-*` (a branch's early check on GitHub),
-  `claude/validate-*` and `claude/validate-failed/*` (a wave's validation,
-  below; decision 0062) and `claude/native-*` (the phones' own): don't
-  name work so. Before that
-  push: a compile or type check of what changed, the generated files it
+  code is done, with no pull request yet (a push starts no CI). Before
+  that push: a compile or type check of what changed, the generated files it
   needs, and **the change's own tests, run narrowly** (decision 0042):
   `vitest <files>` or `--changed`, `pytest <paths>`, `cargo test -p
   <crate>`, `gradlew … --tests <class>`, `xcodebuild … -only-testing:<class>`.
   A few minutes, never a whole suite. No browser run while coding (the
-  owner, 2026-11-14): a spec is written with the code. **When a piece's
-  web code is done, the browser specs it reaches pass before its push**
-  (hard rule, decision 0048): `scripts/dev/branch-specs.sh` (the local
-  stack up) runs those reached since its last pass (the first, since the
-  base) on the branch's own page and records the pass; the pre-push hook
-  refuses a web push without one. A spec red only on CI is run on
-  `scripts/dev/ci-stack.sh up|run <spec>|down`, a copy of CI's stack. A
-  red spec is fixed, never skipped, loosened or moved to the night.
+  owner, 2026-11-14): a spec is written with the code. The browser specs a change
+  reaches run on its pull request and gate the merge (decision 0068); one
+  red there is run on `scripts/dev/ci-stack.sh up|run <spec>|down`, a copy
+  of CI's stack, and fixed, never skipped, loosened or moved to the night.
 - Work that builds on an unmerged branch merges that branch in; nothing
   waits for a merge.
 - **The order, a hard rule** (the owner, 2026-11-14: "make all the code
@@ -124,7 +116,7 @@ integration branch"):
   and the worktrees, branches and simulators tidied; then live; then the
   phones' ports; then the validation of the wave's own changes. No merge,
   go-live or validation while a branch is still coding.
-- **Small waves** (decision 0054): 3 to 5 branches a wave, merged into
+- **Small waves:** 3 to 5 branches a wave, merged into
   `claude/integration` and validated within the day; the next wave starts
   from it.
 - **Live for the owner first:** once a wave is merged into
@@ -138,25 +130,17 @@ integration branch"):
   as the proof of concept; the iPhone and Android follow only on the
   owner's word for that piece (the hook refuses phone edits and merges
   until its topic is in `~/.config/wingtip/phones-approved`).
-- **Enforced (decisions 0042, 0054):** `.claude/hooks/guard.py` lets a
+- **Enforced (decision 0042):** `.claude/hooks/guard.py` lets a
   narrow test run at any time and refuses a whole suite on the Mac,
   always: the Mac runs only narrow tests and quick checks.
-- **Then one validation pass, on GitHub** (decision 0054, the owner,
-  2026-11-21: "Do everything you can do"): the heavy validation (every
-  area in full, the whole browser suite, both phones) is the wave's tip
-  pushed to `claude/validate-<wave>` (`scripts/dev/validate-wave.sh
-  <wave>`), whose run (`validate-wave.yml`, ci.yml as the night runs it,
-  the browser suite over 16 shards) takes about 20 minutes on GitHub's
-  runners, free for a public repository (docs/CI.md, "Validating a
-  wave"). Once it is green, the wave's pull request to `main` and its CI
-  (about three minutes: "CI passed" waits only for the fast jobs; the
-  browser specs and phones run beside it, decision 0066). A failure is
-  reproduced with the narrow command its job's summary names, fixed in
-  one commit set, merged and pushed once to the same validate branch;
-  the pull request merges by itself once "CI passed" is green
-  (auto-merge-agents.yml). Nothing merges red. CI failures are fixed in
-  that pass, at most once more after it; an asked-for review is put right
-  in "Address review:" commits.
+- **Then the wave's pull request to `main`** (decision 0068): its CI runs
+  every area the wave reaches, the browser specs and both phones among
+  them, each only what changed, in about the slowest area's time; "CI
+  passed" waits for every area that ran. A failure is reproduced with its
+  job's script (docs/CI.md, "Reproducing a red job"), fixed in one commit
+  set and pushed once; the pull request merges by itself once "CI passed"
+  is green (auto-merge-agents.yml). Nothing merges red. An asked-for
+  review is put right in "Address review:" commits.
 - **Parallel work merges cleanly:**
   - Split work by area so two agents never own the same files; each brief
     names what the agent owns and leaves alone, and a change another
@@ -215,34 +199,26 @@ integration branch"):
 ## Checks
 
 While writing code, a compile or type check and the change's own tests,
-narrowly (decision 0042); the table is what CI runs, and a whole area runs
-on GitHub, in a wave's validation (decision 0054), never on the Mac: a CI
-failure is reproduced there with its narrow test.
-`scripts/dev/check.sh <area>` runs an area, `scripts/dev/check.sh
-all-changed` every area the branch and its uncommitted files touch. It
-runs in Docker (the phones on the host), each area in its own turn of
-`scripts/dev/one-at-a-time.sh`, warm from shared images and caches.
-Every worktree's builds share what is the same: the engine built once per
-engine hash, sccache, Xcode's compilation cache and Gradle's build cache
-(docs/LOCAL-DEV.md, "Shared build caches"; `WINGTIP_SHARED_CACHE=0` is off).
-`scripts/areas.yml` is the one table of areas, their paths and their
-checks, read by check.sh, the pre-push hook and CI. A change to
-`services/planner/wingtip` or `engine/` also checks ingest, weather and
-jobs, whose images build on `services/Dockerfile.base` (none starts
-without it).
+narrowly (decision 0042). Each area is one script, `scripts/ci/<area>.sh`,
+that its CI job and the Mac both run (decision 0068; docs/CI.md):
+`scripts/dev/check.sh <area>` runs it in Docker where the Mac lacks the
+tool, held against origin/main so only what the branch changed runs
+(`--full` for everything); `all-changed` runs the guards and every area the
+branch reaches. `.github/filters.yml` is the one table of which area a path
+reaches, read by CI's `changes` job, check.sh and the pre-push hook. Every
+worktree's builds share the engine store, sccache, Xcode's and Gradle's
+caches (docs/LOCAL-DEV.md, "Shared build caches").
 
-| Area | What it runs | On a pull request / after merge / at night (docs/CI.md) |
+| Area | Script | What it runs on a pull request (the night: everything) |
 |---|---|---|
-| `web` (`apps/web/`) | `npm run types && npx tsc --noEmit && npx eslint . --max-warnings 0 && npx knip && npm run layers && npx vitest run` | lint in `guards`, the tests the change reaches (`--changed`) and the build / every test, and the `@smoke` browser tests / every browser test |
-| `py` (`services/planner/wingtip`, `tests_wingtip/`) | `ruff check wingtip tests_wingtip && lint-imports && pytest tests_wingtip/`, with the engine's wheel | all |
-| `planner` (`services/planner/` app) | `ruff check app tests && lint-imports && pytest tests/` | all |
-| `ingest`, `weather`, `jobs` | each service's ruff and pytest | all |
-| `engine` | `scripts/ci/engine_layers.py`, `cargo machete`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --profile ci` over `scripts/ci/engine_affected.py --all` | lint in `guards`, the touched crates, those that use them and the contract test / every crate |
-| `java` (`services/gateway/`) | `mvn -B test` (Docker, for Testcontainers) | all |
-| `ios` (`apps/ios/`) | `xcodegen`, then `scripts/dev/xcodebuild.sh test` (xcodebuild with the shared caches) on the newest iPhone simulator (docs/NATIVE.md) | the build and unit tests on the iPhone / and `CardSmokeTests` on the iPhone and iPad / the full suites on the iPhone, iPad and iPhone Duo |
-| `android` (`apps/android/`) | `engine/bindings/ffi/build-android.sh`, then `./gradlew testDebugUnitTest lintDebug assembleDebug` (docs/NATIVE-ANDROID.md) | unit tests and lint / plus the instrumented tests on an emulator |
-| `site` (`apps/site/`) | `python3 apps/site/build.py && python3 apps/site/check.py` | all |
-| `arch` (any source file) | `scripts/ci/file_sizes.py --base origin/main` (no new file over 300 lines, no grown one over 400), `scripts/build/toolchain.sh --check`, `scripts/ci/brand_guard.py` (no raw style value outside `design/tokens.json`), `scripts/ci/dead_python.sh`; CI adds `scripts/ci/rules_boundary.py` (no aviation figure outside the engine), `semgrep_check.py` (one home per constant or helper), `jscpd_check.py` (no new copy-paste), `simplicity_ratchet.py` (no count above its baseline), and on a phone change `phone_lint.sh` (SwiftLint, detekt) | all |
+| `guards` | `guards.sh` | file sizes, Semgrep, the rules boundary, the brand and shared-parts guards, jscpd, the ratchet, the toolchain, shellcheck, actionlint, zizmor; oasdiff, cfn-lint, the site when changed |
+| `web` | `web.sh` | types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build and its first-load budget, the generated files touched |
+| `e2e` | `e2e.sh` | the stack and the browser specs the change reaches (`reached-specs.mjs`) |
+| `engine` | `engine.sh` | the layers, rustfmt, clippy `-D warnings`, cargo-machete, the wasm when a crate changed, nextest over `rdeps()` of the changed crates |
+| `planner`, `wingtip`, `ingest`, `weather`, `jobs`, `xplane`, `sim` | `python.sh <service>` | ruff, import-linter, pytest with testmon |
+| `gateway` | `gateway.sh` | Spotless and `mvn -ff test`, one shared Postgres |
+| `ios` | `ios.sh` | SwiftLint on what changed, build-for-testing, the unit tests, the card smoke and the UI test classes changed |
+| `android` | `android.sh` | detekt on what changed, the unit tests, lint, the debug build |
 
 - **Python outside check.sh** wants `pip install -r requirements-dev.txt`
   (the app) or `requirements-dev-wingtip.txt` (wingtip) in `services/planner`.
@@ -254,40 +230,24 @@ without it).
   after each Edit or Write in apps/, services/ or engine/, the
   simplicity rules on that file, a second or two; a break comes back to
   be fixed at once.
-- **Pre-push hook** (`scripts/dev/install-hooks.sh` once per clone): `tsc`,
-  ESLint, ruff, `cargo check`, `format.sh --check` and the simplicity
-  rules for what a push adds to the branch it builds on (main, or the
-  wave's branch). Where the Mac has no Node and Docker runs, Prettier
-  and ESLint run on the web files the push changes, in check.sh's image
-  (about 3 s; `PRE_PUSH_WEB_DOCKER=0` leaves them to CI for one push,
-  `=1` adds `tsc` and the layers). Don't skip it (decision 0044): what
-  it refuses, CI's `guards` refuse minutes later, and a red run's summary
-  gives the narrow command to run before the fix is pushed. `SKIP_HOOKS=1`
-  is for a hook that is itself broken, and the push's report says so; it
-  is no substitute for the table.
+- **Pre-push hook** (`scripts/dev/install-hooks.sh` once per clone): the
+  guards and each area the push changes, through check.sh, held against
+  the branch's base; the browser specs and the phones are left to the pull
+  request. Don't skip it (decision 0044): `SKIP_HOOKS=1` is for a hook that
+  is itself broken, and the push's report says so.
 - **An API that changes changes its document:** `python -m app.openapi`
   (the planner; then `scripts/build/planner-calls.sh` for the MCP connector's calls) or `WRITE_OPENAPI=1 mvn -B test` (the
   gateway), then `npm run types` and `scripts/build/api-models-apps.sh`;
   commit them all.
-- **Browser tests** (Playwright, `apps/web/e2e`) need the whole stack:
-  write or update the spec for a change a pilot sees, with the code, and
-  leave its run to the wave's validation on CI (the owner, 2026-11-14).
-  Main's push runs only `@smoke` (and `@flight-critical`) after the merge,
-  on the phone project and the iPhone's and iPad's WebKit, one test per journey that proves it end to end; the rest run at night. A new spec tags its one `@smoke` or is
-  listed in `scripts/ci/test_tiers_nightly.txt`.
-- **CI stays lean** (docs/CI.md, "Rules" and "The tiers"; decision 0034):
-  a pull request in about 3 minutes (tier 1: one `guards` job, the unit
-  tests a change reaches, the phones' builds when touched); the browser
-  smoke, the images and the iPhone's and iPad's UI smoke after merge on main's push
-  (tier 2, a failure one `ready` issue, no merge held); everything at
-  night (tier 3). Each check in one tier and run once, only what a
-  change touches, everything cached, newest versions, warnings fatal,
-  pushes batched, and never a timeout raised to get green. Also: no flaky
-  test kept on the PR, no live internet in PR tests, a red night fixed
-  first, CI calling the same scripts as the Mac, every failure named,
-  a rule tested once at the lowest level, least privilege, macOS for iOS
-  only, and small workflows. `guards` (`scripts/ci/guards.sh`) and `CI
-  budget` enforce what a script can check.
+- **Browser tests** (`apps/web/e2e`) need the whole stack: write or update
+  the spec for a change a pilot sees, with the code; its run is the pull
+  request's (the owner, 2026-11-14).
+- **CI stays lean** (decision 0068): one job per area, run only when its
+  paths change, each running only what the change touches with its tools'
+  own selection; caches keyed by content; nothing tested twice on the same
+  tree (main's push only builds the images); the night runs everything;
+  no flaky test kept, no live internet in a pull request's tests, no
+  timeout raised to get green, actions pinned, least privilege.
 - **On the owner's Mac, full throttle without swapping** (the owner,
   2026-11-12): every browser run, suite, image build, Xcode or Gradle
   build and measurement goes through `scripts/dev/one-at-a-time.sh

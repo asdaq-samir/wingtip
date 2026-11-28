@@ -1,1693 +1,299 @@
 name: CI
 
-# Every action is pinned to a commit, its release tag in the comment (a tag
-# can be repointed, and these jobs hold a registry token); Dependabot updates
-# both. The runner image is named, so a move to the next LTS is a change here.
+# One job per area (decision 0068, docs/CI.md). A pull request runs the areas
+# its paths reach (.github/filters.yml), each only what the change touches,
+# through the scripts/ci/<area>.sh the Mac runs too; "CI passed" waits for
+# every area that ran. Main's push tests nothing again: it builds the deploy
+# images whose inputs changed. The night, or "full" by hand, runs every test.
+# Actions are pinned to a commit, their tag in the comment.
 
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
-  # By hand, to run again what failed for no fault of the commit; with
-  # "standards", the night's iOS audit, WCAG 2.2 and Lighthouse too.
-  workflow_dispatch:
-    inputs:
-      standards:
-        description: Run the nightly standards checks too
-        type: boolean
-        default: false
-  # Every night on main, everything: the FAA's data, the weather services
-  # and the runner images change without a commit. Promotes nothing.
   schedule:
     - cron: "17 9 * * *"
-  # A wave's validation (validate-wave.yml, decision 0054; docs/CI.md).
-  workflow_call:
+  workflow_dispatch:
     inputs:
-      wave:
-        type: boolean
-        default: false
+      full: { description: Every test of every area, type: boolean, default: true }
 
-# A new push to a pull request replaces its running run. Not on main,
-# whose push runs are what Promote deploys, nor between the night's run and
-# a push's (the event is in the group).
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
-# Read access to the code only; the jobs that need more say so.
 permissions:
   contents: read
 
-# The image the browser suite runs in, at apps/web/package-lock.json's
-# @playwright/test; the e2e packages cache is keyed by it too.
 env:
+  FULL: ${{ github.event_name == 'schedule' || inputs.full == true }}
   PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.0-noble
+  WINGTIP_URL: ${{ vars.WINGTIP_URL || 'https://wingtipmaps.app/app/plan' }}
 
 jobs:
-  # The engine's unit tests: on a pull request the crates it touches, those
-  # that use them and the contract test (scripts/ci/engine_affected.py); on
-  # main and at night every crate. Its lint and layout are the guards job's.
-  test-engine:
-    name: test-engine (${{ matrix.part }}/3)
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    needs: [changes]
-    if: needs.changes.outputs.test-engine == 'true' && !contains(needs.changes.outputs.reused, 'test-engine')
-    # A third of the tests a runner (scripts/ci/engine_test.sh); sccache's
-    # Actions cache holds every crate's build, so none is compiled twice.
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [1, 2, 3]
+  # The areas to run, and what each is held against: on a pull request its
+  # merge's first parent (HEAD^1, the main it lands on), so a two-deep
+  # checkout is enough; at night nothing (everything runs).
+  changes:
+    runs-on: ubuntu-26.04
+    permissions: { contents: read, pull-requests: read }
+    outputs:
+      areas: ${{ steps.areas.outputs.areas }}
+      python: ${{ steps.areas.outputs.python }}
+      base: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
     steps:
-      # Two deep: a pull request's checkout is its merge with main, whose
-      # first parent is the main it lands on.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 2
-      # Cargo's downloads and the ci profile's build, saved by main and the
-      # night (docs/CI.md, rule 4), keyed by the lock and then the sources.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        id: cargo
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            engine/target
-          key: cargo-test-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('engine/Cargo.lock', 'engine/rust-toolchain.toml') }}-${{ hashFiles('engine/**/*.rs') }}
-          restore-keys: cargo-test-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('engine/Cargo.lock', 'engine/rust-toolchain.toml') }}-
-      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba  # v0.0.11
-      - if: steps.cargo.outputs.cache-matched-key == ''
-        run: echo "::notice title=Cache miss::cargo-test"
-      - name: The crates this change touches
-        id: affected
-        run: python3 scripts/ci/engine_affected.py ${{ github.event_name == 'pull_request' && '--base HEAD^1' || '--all' }} --github
-      # The committed WebAssembly must be what engine/ builds, or the browser
-      # runs other rules than the planner and the phones. On the third
-      # partition, beside the tests, which fail on their own.
-      - name: The engine's WebAssembly is the committed one
-        if: matrix.part == 3 && steps.affected.outputs.wasm == 'true'
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4.0.3
+        id: filter
+        with: { filters: .github/filters.yml }
+      - id: areas
+        env: { CHANGES: "${{ steps.filter.outputs.changes }}", EVENT: "${{ github.event_name }}" }
         run: |
-          scripts/build/build-engine-wasm.sh
-          git diff --exit-code --stat apps/web/src/lib/engine/wingtip-engine.wasm || {
-            echo "::error title=Engine wasm out of date::apps/web/src/lib/engine/wingtip-engine.wasm is not what engine/ builds: run scripts/build/build-engine-wasm.sh and commit the file."
-            exit 1
-          }
-      - env:
-          PACKAGES: ${{ steps.affected.outputs.packages }}
-          CONTRACT: ${{ steps.affected.outputs.contract }}
-        run: scripts/ci/engine_test.sh ${{ matrix.part }}/3
-      - if: github.event_name != 'pull_request' && matrix.part == 1 && steps.cargo.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            engine/target
-          key: ${{ steps.cargo.outputs.cache-primary-key }}
+          every='["web","e2e","engine","gateway","planner","wingtip","ingest","weather","jobs","xplane","sim","ios","android"]'
+          if [ "$FULL" = true ] || { [ "$EVENT" = pull_request ] && jq -e 'index("ci")' <<< "$CHANGES" > /dev/null; }; then
+            areas=$every
+          elif [ "$EVENT" = pull_request ]; then
+            areas=$CHANGES
+          else
+            areas=$(jq -c 'map(select(. == "images"))' <<< "$CHANGES")
+          fi
+          echo "areas=$areas" | tee -a "$GITHUB_OUTPUT"
+          echo "python=$(jq -c 'map(select(IN("planner","wingtip","ingest","weather","jobs","xplane","sim")))' <<< "$areas")" >> "$GITHUB_OUTPUT"
 
-  # The web front end, three legs on a runner each: `tests`, the unit tests
-  # a change reaches; `build`, the build and its first-load budget; and
-  # `generated`, the generated files (types, the phones' models, tokens,
-  # screens, icons). Its tsc, ESLint, Prettier and knip are the guards job's.
-  test-web:
-    name: test-web (${{ matrix.part }})
+  guards:
+    needs: changes
+    if: github.event_name != 'push'
     runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    needs: [changes]
-    if: needs.changes.outputs.test-web == 'true' && !contains(needs.changes.outputs.reused, 'test-web')
-    strategy:
-      fail-fast: false
-      matrix:
-        part: [tests, build, generated]
-    defaults:
-      run:
-        working-directory: apps/web
-    steps:
-      # Two deep, for Vitest's --changed (below).
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 2
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        with:
-          node-version-file: .tool-versions
-      - name: Restore the packages
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: apps/web/node_modules
-          key: e2e-node-modules-pw1.65.0-${{ hashFiles('apps/web/package-lock.json') }}
-      - run: '[ -d node_modules ] || npm ci'
-      # The API types, generated from services/planner/openapi.json --
-      # test-planner proves that file matches the running app.
-      - run: npm run types
-      # The iPhone's API generator (swift-openapi-generator), built once per
-      # version in .tool-versions by api-models-apps.sh.
-      - if: matrix.part == 'generated'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: ~/.cache/wingtip/swift-openapi-generator
-          key: swift-openapi-generator-${{ hashFiles('.tool-versions') }}
-      # On a pull request, the tests and generated files it touched (HEAD^1,
-      # the base it lands on); on main's push and at night, all of them.
-      - name: The unit tests, the build, or the generated files
-        working-directory: .
-        env:
-          PART: ${{ matrix.part }}
-        run: scripts/ci/web_suite.sh "$PART" ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
-
-  # The gateway's JUnit suite, Testcontainers' Postgres on the runner's
-  # Docker.
-  test-gateway:
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    needs: [changes]
-    if: needs.changes.outputs.test-gateway == 'true' && !contains(needs.changes.outputs.reused, 'test-gateway')
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/hub-mirror
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
-        id: java
-        with:
-          distribution: temurin
-          java-version-file: .tool-versions
-          cache: maven
-      - if: steps.java.outputs.cache-hit != 'true'
-        run: echo "::notice title=Cache miss::maven (gateway)"
-      # The Java as palantir-java-format writes it (Spotless, in the pom).
-      # Spotless's layout check and the tests, in one Maven start.
-      - name: mvn test (gateway)
-        working-directory: services/gateway
-        run: ./mvnw -B spotless:check test
-      # Each failing test as an annotation, which anyone can read (a log
-      # takes admin rights).
-      - name: Failing tests, as annotations
-        if: failure()
-        working-directory: services/gateway
-        run: python3 ../../scripts/ci/junit_annotations.py
-
-  # wingtip's Rust extension (engine/bindings/py), built once a run and
-  # handed to every job that imports it as the artifact engine-wheel
-  # (.github/actions/engine-wheel): from the cache when engine/ is
-  # unchanged, seconds; built only when it changed.
-  engine-wheel:
-    name: Engine wheel
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    needs: [changes]
-    # Every change but words alone: flight-critical imports it (test-python's
-    # `flight` leg, or the planner's own suite when that runs).
-    if: needs.changes.outputs.docs-only != 'true'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/engine-wheel
-        with:
-          mode: build
-
-  # The Python suites, one leg each where `changes` found its filter touched
-  # (scripts/areas.yml), each on its own requirements
-  # (scripts/ci/python_suite.sh); ruff is the guards job's. None skips the job.
-  test-python:
-    name: test-${{ matrix.service }}
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    # Not after engine-wheel: `fetch` takes its wheel from the cache, or waits for it.
-    needs: [changes]
-    if: needs.changes.outputs.python != '[]' && needs.changes.outputs.docs-only != 'true'
-    permissions:
-      contents: read
-      actions: read
-    strategy:
-      fail-fast: false
-      matrix:
-        service: ${{ fromJSON(needs.changes.outputs.python) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 2
-      # wingtip's and the planner's reference files (data/raw), a week at a time
-      # (131 s fetched, 11 s warm, #452; no FAA outage fails a suite). The planner's
-      # holds the charts and tiles too (185 of 215 s uncached, run 42302178567).
-      - name: The week, for the reference data's cache
-        id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-      - if: matrix.service == 'planner'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        id: raw-planner
-        with:
-          path: data/raw
-          key: tests-raw-planner-v2-${{ steps.week.outputs.week }}
-          restore-keys: tests-raw-planner-v2-
-      - if: matrix.service == 'wingtip'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        id: raw-root
-        with:
-          path: |
-            data/raw/*
-            !data/raw/charts.nosync
-            !data/raw/chart_tiles.nosync
-          key: tests-raw-root-v1-${{ steps.week.outputs.week }}
-          restore-keys: tests-raw-root-v1-
-      - if: (matrix.service == 'planner' && steps.raw-planner.outputs.cache-hit != 'true') || (matrix.service == 'wingtip' && steps.raw-root.outputs.cache-hit != 'true')
-        env:
-          SERVICE: ${{ matrix.service }}
-        run: echo "::notice title=Cache miss::tests-raw-$SERVICE (weekly key)"
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version-file: .tool-versions
-      # All but the X-Plane driver import wingtip's Rust extension.
-      - if: matrix.service != 'xplane'
-        uses: ./.github/actions/engine-wheel
-        with:
-          mode: fetch
-      # testmon's data, saved by main's run (scripts/ci/python_suite.sh).
-      - id: testmon
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: .testmon
-          key: testmon-v1-${{ matrix.service }}-${{ hashFiles('engine/**', '.tool-versions', 'services/*/requirements*.txt') }}-${{ github.sha }}
-          restore-keys: testmon-v1-${{ matrix.service }}-${{ hashFiles('engine/**', '.tool-versions', 'services/*/requirements*.txt') }}-
-      - env:
-          SERVICE: ${{ matrix.service }}
-          TESTMON_BASE: ${{ github.event_name == 'pull_request' && steps.testmon.outputs.cache-matched-key != '' && 'HEAD^1' || '' }}
-          TESTMON_RECORD: ${{ github.event_name != 'pull_request' && '1' || '' }}
-        run: scripts/ci/python_suite.sh "$SERVICE"
-      - if: github.event_name != 'pull_request' && matrix.service != 'xplane'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: .testmon
-          key: testmon-v1-${{ matrix.service }}-${{ hashFiles('engine/**', '.tool-versions', 'services/*/requirements*.txt') }}-${{ github.sha }}
-
-  # The test flight's ruff and unit tests (scripts/ci/sim_suite.sh, in
-  # Docker), when tools/sim-flight or what its tests read changed.
-  test-sim:
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    needs: [changes]
-    if: needs.changes.outputs.sim == 'true'
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - run: scripts/ci/sim_suite.sh
-
-  # What this run has to do, from what changed: the one job the others wait
-  # on, a checkout and a diff. On a pull request, what it changes; on main,
-  # everything since the last green commit (a failed run publishes nothing,
-  # so the next one builds what it did not); by hand or first, everything.
-  changes:
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    # pull-requests: read for paths-filter; actions and checks: read for the last green run, or a rerun's red one.
-    permissions:
-      contents: read
-      pull-requests: read
-      actions: read
-      checks: read
-    outputs:
-      images: ${{ steps.plan.outputs.images }}
-      test-web: ${{ steps.plan.outputs.test-web }}
-      test-engine: ${{ steps.plan.outputs.test-engine }}
-      test-gateway: ${{ steps.plan.outputs.test-gateway }}
-      python: ${{ steps.plan.outputs.python }}
-      reused: ${{ steps.plan.outputs.reused }}
-      marks: ${{ steps.plan.outputs.marks }}
-      docs: ${{ steps.plan.outputs.docs }}
-      infra: ${{ steps.plan.outputs.infra }}
-      android: ${{ steps.plan.outputs.android }}
-      ios: ${{ steps.plan.outputs.ios }}
-      api: ${{ steps.plan.outputs.api }}
-      arch: ${{ steps.plan.outputs.arch }}
-      site: ${{ steps.plan.outputs.site }}
-      sim: ${{ steps.plan.outputs.sim }}
-      deps: ${{ steps.plan.outputs.deps }}
-      docs-only: ${{ steps.docsonly.outputs.code == 'false' }}
-      e2e: ${{ steps.plan.outputs.e2e }}
-      ios-full: ${{ steps.plan.outputs.ios-full }}
-      # A wave's validation: the wave, a rerun or a check, and what a rerun takes again (scripts/ci/validation.py).
-      mode: ${{ steps.base.outputs.mode }}
-      base: ${{ steps.base.outputs.sha }}
-      rerun: ${{ steps.base.outputs.rerun }}
-    steps:
-      # The filter block below is generated from scripts/areas.yml (the
-      # guards job checks it is).
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      # Words only (docs, Markdown, skills, notebooks): no browser suite.
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4.0.3
-        id: docsonly
-        if: github.event_name == 'pull_request'
-        with:
-          # `every`: a file counts as code when it matches all of these, so
-          # `code` is false when every file changed is words.
-          predicate-quantifier: every
-          filters: |
-            code:
-              - '**'
-              - '!docs/**'
-              - '!ml/notebooks/**'
-              - '!.claude/**'
-              - '!**/*.md'
-              - '!LICENSE'
-      - name: The last green commit on main
-        id: base
-        if: github.event_name != 'pull_request'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-          EVENT: ${{ inputs.wave && 'wave' || github.event_name }}
-        run: scripts/ci/changes_since.sh last-green
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4.0.3
-        id: filter
-        with:
-          # Ignored on a pull request, which diffs against its base.
-          base: ${{ steps.base.outputs.sha }}
-          list-files: shell
-          filters: |
-              # BEGIN generated from scripts/areas.yml by scripts/areas.py: edit that file, then `python3 scripts/areas.py write`
-              global:
-                - .github/workflows/ci.yml
-                - .tool-versions
-                - rust-toolchain.toml
-                - .github/ci-images.hcl
-                - .dockerignore
-                - services/planner/pyproject.toml
-                - .ruff.toml
-                - services/planner/conftest.py
-                - services/planner/pytest_guards.py
-                - scripts/areas.yml
-                - scripts/areas.py
-                - scripts/ci/changes_since.sh
-                - scripts/dev/format.sh
-              deps:
-                - apps/web/package-lock.json
-                - engine/Cargo.lock
-                - services/*/requirements*.txt
-                - services/jobs/*/requirements.txt
-                - ml/requirements*.txt
-                - services/gateway/pom.xml
-                - apps/android/gradle/libs.versions.toml
-                - apps/ios/project.yml
-                - .github/workflows/*.yml
-                - .github/actions/**
-              ios-app:
-                - apps/ios/**
-                - scripts/build/ios-strings.sh
-                - scripts/ci/content-mtimes.py
-                - scripts/ci/ios_*
-                - .github/workflows/native-ios.yml
-              android-app:
-                - apps/android/**
-                - .editorconfig
-                - .github/workflows/native-android.yml
-              api:
-                - services/planner/openapi.json
-                - services/gateway/openapi.json
-                - .github/api-breaks.txt
-              infra:
-                - infra/cloudformation/**
-                - infra/server/**
-                - infra/docker-compose.prod.yml
-              docs:
-                - services/gateway/**
-                - services/planner/openapi.json
-                - scripts/build/api-reference.sh
-              base:
-                - services/Dockerfile.base
-                - services/planner/requirements-wingtip.txt
-                - engine/**
-              ml:
-                - ml/Dockerfile.ml
-                - services/Dockerfile.base
-                - ml/requirements-ml*.txt
-                - services/planner/wingtip/**
-                - engine/**
-              retrain:
-                - services/jobs/retrain/**
-                - services/Dockerfile.base
-                - services/planner/requirements-wingtip.txt
-                - services/planner/wingtip/**
-                - engine/**
-              charts:
-                - services/jobs/charts/**
-                - services/Dockerfile.base
-                - services/planner/requirements-wingtip*.txt
-                - services/planner/wingtip/**
-                - engine/**
-              planner:
-                - services/planner/**
-                - services/Dockerfile.base
-                - engine/**
-              ingest:
-                - services/ingest/**
-                - services/Dockerfile.base
-                - services/planner/wingtip/**
-                - services/planner/requirements-wingtip.txt
-                - engine/**
-              weather:
-                - services/weather/**
-                - services/Dockerfile.base
-                - services/planner/wingtip/**
-                - services/planner/requirements-wingtip.txt
-                - engine/**
-              gateway:
-                - apps/web/**
-                - services/gateway/**
-                - services/planner/openapi.json
-                - engine/contract/**
-              test-web:
-                - apps/web/**
-                - .prettierrc.yaml
-                - services/planner/openapi.json
-                - services/gateway/openapi.json
-                - engine/contract/**
-                - scripts/build/api-models-apps.*
-                - scripts/build/engine-contract-apps.*
-                - design/**
-                - apps/ios/Wingtip/Assets.xcassets/**
-                - docs/brand/**
-                - scripts/build/app-icons.sh
-                - scripts/build/app_icons.py
-                - scripts/build/brand-render.Dockerfile
-                - apps/ios/WingtipWatch/Assets.xcassets/**
-                - apps/android/app/src/main/res/mipmap-*/**
-                - apps/android/app/src/main/res/drawable-*/**
-                - apps/android/app/src/main/res/values*/brand_colors.xml
-                - apps/site/assets/**
-                - docs/store/*.png
-                - apps/ios/Wingtip/API/Generated/**
-                - apps/android/app/src/main/kotlin/app/wingtipmaps/android/api/generated/**
-                - apps/ios/Wingtip/Engine/Generated/**
-                - apps/android/app/src/main/kotlin/app/wingtipmaps/android/engine/generated/**
-                - engine/licences/**
-                - scripts/build/design-tokens.sh
-                - scripts/build/design_tokens*.py
-                - scripts/build/emit.py
-                - apps/ios/Wingtip/Design/Generated/Tokens.swift
-                - apps/android/app/src/main/kotlin/app/wingtipmaps/android/design/generated/Tokens.kt
-                - services/jobs/charts/map_zoom.py
-                - engine/crates/core/src/map_dim_figures.rs
-                - scripts/build/map-style.sh
-                - scripts/build/map_style*.py
-                - apps/android/app/src/main/kotlin/app/wingtipmaps/android/map/generated/OverlayStyle.kt
-                - scripts/build/screens.*
-                - apps/ios/Wingtip/Navigation/Generated/Screens.swift
-                - apps/android/app/src/main/kotlin/app/wingtipmaps/android/navigation/generated/Screens.kt
-                - apps/android/app/src/main/res/xml/shortcuts.xml
-                - apps/android/app/src/main/res/values/screens_strings.xml
-                - docs/navigation.md
-                - scripts/build/wording.*
-                - apps/ios/Wingtip/Design/Generated/Wording.swift
-                - apps/android/app/src/main/res/values/wording_strings.xml
-                - docs/design/rules.md
-                - scripts/build/card-actions.sh
-                - scripts/build/card_actions.py
-                - apps/ios/Wingtip/Design/Generated/CardActions.swift
-                - apps/android/app/src/main/kotlin/app/wingtipmaps/android/design/generated/CardActions.kt
-                - docs/design/icons.md
-                - scripts/build/engine?tools.*
-                - services/planner/app/generated/engine_rules.json
-                - apps/ios/Wingtip/OnDevice/PhoneRules.swift
-                - apps/android/app/src/main/kotlin/app/wingtipmaps/android/ai/functions/PhoneRules.kt
-              test-wingtip:
-                - services/planner/wingtip/**
-                - engine/**
-                - services/planner/tests_wingtip/**
-                - services/planner/requirements*.txt
-                - ml/requirements-*.txt
-                - services/jobs/*/requirements.txt
-                - services/planner/pyproject.toml
-                - services/planner/conftest.py
-                - services/planner/pytest_guards.py
-                - apps/web/src/lib/fixtures/**
-                - services/*/Dockerfile
-                - services/jobs/*/Dockerfile
-                - services/Dockerfile.base
-                - ml/Dockerfile.*
-                - docker-compose.yml
-                - infra/dev-services/**
-                - scripts/areas.yml
-                - scripts/areas.py
-                - scripts/dev/check.sh
-                - services/planner/.importlinter
-              test-planner:
-                - services/planner/**
-                - engine/**
-                - scripts/build/planner?calls.*
-              test-ingest:
-                - services/ingest/**
-                - services/planner/wingtip/**
-                - services/planner/requirements-wingtip.txt
-                - engine/**
-              test-weather:
-                - services/weather/**
-                - services/planner/wingtip/**
-                - services/planner/requirements-wingtip.txt
-                - services/planner/pytest_guards.py
-                - engine/**
-              test-jobs:
-                - services/jobs/**
-                - services/planner/wingtip/**
-                - services/planner/requirements-wingtip*.txt
-                - services/planner/pytest_guards.py
-                - engine/**
-              test-engine:
-                - engine/**
-                - scripts/ci/engine_layers.py
-                - scripts/ci/engine_affected.py
-                - scripts/ci/engine_test.sh
-                - scripts/ci/wasm_size.py
-                - scripts/build/web_rules.py
-                - scripts/build/build-engine-wasm.sh
-                - apps/web/src/lib/engine/wingtip-engine.wasm
-                - scripts/build/licences.sh
-                - apps/web/src/lib/fixtures/**
-                - services/planner/tests_wingtip/fixtures/native/**
-              test-gateway:
-                - services/gateway/**
-                - services/planner/openapi.json
-                - apps/web/src/lib/fixtures/aircraftForm.json
-              ios:
-                - apps/ios/**
-                - engine/**
-                - apps/web/src/lib/fixtures/**
-                - apps/web/src/lib/acs.json
-                - services/planner/tests_wingtip/fixtures/native/**
-                - scripts/build/api-models-apps.*
-                - scripts/build/engine-contract-apps.*
-                - design/**
-                - scripts/ci/content-mtimes.py
-                - scripts/build/ios-strings.sh
-                - scripts/ci/ios_*
-                - .github/workflows/native-ios.yml
-              android:
-                - apps/android/**
-                - .editorconfig
-                - engine/**
-                - apps/web/src/lib/fixtures/**
-                - scripts/build/api-models-apps.*
-                - scripts/build/engine-contract-apps.*
-                - design/**
-                - .github/workflows/native-android.yml
-              site:
-                - apps/site/**
-                - design/tokens.json
-                - apps/web/public/privacy.html
-                - apps/web/public/terms.html
-                - apps/web/public/support.html
-              sim:
-                - scripts/ci/sim_suite.sh
-                - tools/sim-flight/**
-                - scripts/dev/sim-flight.sh
-                - services/planner/wingtip/units.py
-                - apps/web/src/lib/fixtures/gdl90.json
-              test-xplane:
-                - tools/xplane-driver/**
-                - scripts/dev/xplane-trial.sh
-              arch:
-                - '**/*.ts'
-                - '**/*.tsx'
-                - '**/*.py'
-                - '**/*.rs'
-                - '**/*.swift'
-                - '**/*.kt'
-                - '**/*.java'
-                - scripts/ci/file_sizes_allow.txt
-                - scripts/ci/brand_guard_allow.txt
-                - design/tokens.json
-                - scripts/ci/shared_parts_guard_allow.txt
-                - apps/web/src/*.css
-                - apps/web/src/**/*.css
-                - scripts/ci/dead_python.sh
-                - .tool-versions
-                - rust-toolchain.toml
-                - engine/rust-toolchain.toml
-                - engine/**/Cargo.toml
-                - scripts/build/toolchain.*
-                - '**/*.sh'
-                - '**/*Dockerfile*'
-                - '**/*docker-compose*.yml'
-                - .github/workflows/*.yml
-                - .devcontainer/devcontainer.json
-                - apps/web/.nvmrc
-                - apps/web/package.json
-                - services/gateway/pom.xml
-                - apps/android/app/build.gradle.kts
-                - apps/android/gradle/**
-                - services/*/requirements-dev*.txt
-                - CLAUDE.md
-                - README.md
-                - docs/*.md
-                - .claude/skills/checks/SKILL.md
-                - '**/*.mjs'
-                - '**/*.cs'
-                - '**/*.kts'
-                - scripts/ci/**
-              # END generated
-      - name: What this run builds and tests
-        id: plan
-        env:
-          CHANGED: ${{ steps.filter.outputs.changes }}
-          ALL: ${{ steps.base.outputs.all }}
-          EVENT: ${{ inputs.wave && 'wave' || github.event_name }}
-          FORK: ${{ github.event.pull_request.head.repo.fork }}
-          CODE: ${{ steps.docsonly.outputs.code }}
-          FAILED: ${{ steps.base.outputs.failed }}
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/ci/plan.py
-
-  # The result cache (decision 0067, scripts/ci/reuse.py): a suite that passed is marked by its input hash.
-  mark-green:
-    needs: [changes, test-engine, test-web, test-gateway, test-python]
-    if: always() && needs.changes.outputs.marks != '[]'
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    strategy:
-      matrix:
-        include: ${{ fromJSON(needs.changes.outputs.marks) }}
-    steps:
-      - if: needs[matrix.job].result == 'success'
-        run: touch green
-      - if: needs[matrix.job].result == 'success'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: green
-          key: ${{ matrix.key }}
-
-  # Which browser specs e2e runs (scripts/ci/browser_specs.py; decision 0048): on a pull request, every spec its change
-  # reaches, beside the gate (decision 0066); on main's push the smoke set, at night everything. A wave's are dealt by the
-  # seconds of its last whole validation (actions: read, spec_seconds.py latest) where the night's are not cached.
-  specs:
-    name: Browser specs reached
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    needs: [changes]
-    if: needs.changes.outputs.e2e == 'true'
-    permissions:
-      actions: read
-      contents: read
-    outputs:
-      run: ${{ steps.plan.outputs.run }}
-      args: ${{ steps.plan.outputs.args }}
-      shards: ${{ steps.plan.outputs.shards }}
-      groups: ${{ steps.plan.outputs.groups }}
-    steps:
-      # Two deep: a pull request's checkout is its merge with main, whose
-      # first parent is the main it lands on.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 2
-      - if: github.event_name == 'pull_request' || contains(fromJSON('["rerun", "check"]'), needs.changes.outputs.mode)
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        with:
-          node-version-file: .tool-versions
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-      - if: github.event_name == 'pull_request' || contains(fromJSON('["rerun", "check"]'), needs.changes.outputs.mode)
-        working-directory: apps/web
-        run: npm ci --no-audit --no-fund
-      # Each spec's seconds, the night's merge of the last day's runs (flake-report), to deal them to the shards by time.
-      - if: github.event_name == 'pull_request' || inputs.wave
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: /tmp/spec-seconds
-          key: e2e-spec-seconds-${{ github.run_id }}
-          restore-keys: e2e-spec-seconds-
-      - id: plan
-        env:
-          EVENT: ${{ inputs.wave && 'wave' || github.event_name }}
-          SPEC_SECONDS: /tmp/spec-seconds/seconds.json
-          BASE: ${{ needs.changes.outputs.base }}
-          RERUN: ${{ needs.changes.outputs.rerun }}
-          E2E_SPECS: ${{ vars.E2E_SPECS }}
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: python3 scripts/ci/browser_specs.py
-
-  # The browser suite (apps/web/e2e) on the stack built from this commit (infra/docker-compose.ci.yml), the specs the
-  # `specs` job picks (above); each shard starts each service as soon as its image is pulled, not after e2e-images.
-  e2e:
-    name: e2e (${{ matrix.shard }}/${{ strategy.job-total }})
-    needs: [changes, specs]
-    if: needs.specs.outputs.run == 'true'
-    # GitHub's runner, not LINUX_RUNNER (the Mac mini, Apple silicon): these
-    # images go to AWS's x86 machines, and e2e tests the same images.
-    runs-on: ubuntu-26.04
-    # packages: read -- the images are private, as is the registry cache a pull request's shards build from.
-    permissions:
-      contents: read
-      packages: read
-      actions: read
-    timeout-minutes: 35
-    # Every project at night or by hand, the smoke set on main's push, and on a pull request the specs it
-    # reaches on the phone project (scripts/ci/browser_specs.py); job-wide, as the shard's annotation says them.
-    env:
-      PROJECTS: ${{ needs.specs.outputs.groups != '' && fromJSON(needs.specs.outputs.groups)[matrix.shard] || needs.specs.outputs.args }}
-      SHARD_ARG: ${{ needs.specs.outputs.groups == '' && format('--shard={0}/{1}', matrix.shard, strategy.job-total) || '' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        # Shards by event: scripts/ci/browser_specs.py.
-        shard: ${{ fromJSON(needs.specs.outputs.shards) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: ./.github/actions/hub-mirror
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      # Pulled and started in the background, each piece logged to /tmp/e2e-out/timeline. Postgres and
-      # Mailpit first (small; Mailpit makes the network). The browsers image is e2e-images' slim copy
-      # (WebKit kept), except at night, whose iOS audit and Lighthouse need the full one.
-      - name: The public images, in the background
-        env:
-          REGISTRY: ghcr.io/${{ github.repository }}
-          FULL_BROWSERS: ${{ (github.event_name == 'schedule' || inputs.standards) && '1' || '' }}
-        run: scripts/ci/e2e_public_images.sh
-      # The three images this commit runs, each e2e-images' for its key (.github/e2e-keys.sh), nearly
-      # always an earlier run's; a new key pulls the last `e2e` image first. The nav log is asked once warm.
-      - name: The stack, in the background
-        env:
-          REGISTRY: ghcr.io/${{ github.repository }}
-          REPOSITORY: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-          GH_TOKEN: ${{ github.token }}
-          BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
-        run: scripts/ci/e2e_stack.sh
-      # The planner's two caches first: data/raw's entries but the charts and weather (a .part
-      # in flight there is root's, and tar saved nothing; main's push 43729892948).
-      - name: Restore the planner's reference data
-        id: data
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: |
-            data/raw/*
-            !data/raw/charts.nosync
-            !data/raw/chart_tiles.nosync
-            !data/raw/weather
-          key: planner-data-v1-${{ hashFiles('data/processed/candidates_*.csv', 'services/planner/wingtip/faa_data.py', 'services/planner/wingtip/airports.py', 'services/planner/wingtip/elevation.py', 'services/planner/wingtip/chart_*.py') }}
-          restore-keys: planner-data-v1-
-      # The corridor's charts, tiles and detections (a minute of a shard's
-      # processors to read again), keyed by cycle and reader code.
-      - name: Restore the corridor's charts
-        id: charts
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: |
-            data/raw/charts.nosync
-            data/raw/chart_tiles.nosync
-          key: planner-charts-v4-pending
-          restore-keys: |
-            planner-charts-v4-
-            planner-charts-v3-
-      # Shard 1's misses, for the budget job; the charts' key is the
-      # cycle's, so a miss there is nothing restored at all.
-      - if: matrix.shard == 1 && (steps.data.outputs.cache-hit != 'true' || steps.charts.outputs.cache-matched-key == '')
-        run: echo "::notice title=Cache miss::e2e ${{ steps.data.outputs.cache-hit != 'true' && 'planner-data' || '' }} ${{ steps.charts.outputs.cache-matched-key == '' && 'planner-charts' || '' }}"
-
-      # The planner runs as its own user and writes under data/, so the tree
-      # is opened to it; the route's elevations are seeded (USGS answers a
-      # runner with 403, and without terrain there is no nav log).
-      - name: The planner's data, ready
-        run: |
-          mkdir -p data/raw
-          # Not `cp -n`: Ubuntu 26.04's cp fails a copy -n skips, and a
-          # shard whose planner cache came back with the file stopped here.
-          [ -e data/raw/elevation_cache.csv ] || cp apps/web/e2e/fixtures/elevation_cache.csv data/raw/elevation_cache.csv
-          # The map's overlay tiles: this planner builds no cycle pack
-          # (CYCLE_PACK=0), so the suite's own, cut round Chicago
-          # (scripts/build/e2e-overlay-tiles.sh), is copied over the cache's.
-          mkdir -p data/raw/packs/tiles
-          rm -f data/raw/packs/tiles/*.pmtiles
-          cp apps/web/e2e/fixtures/overlay-tiles/* data/raw/packs/tiles/
-          chmod -R a+rwX data
-          echo "$(($(date +%s) - T0)) the planner's data" >> /tmp/e2e-out/timeline
-          touch /tmp/e2e-out/data.ready
-
-      # The suite's packages: a restore of apps/web/node_modules, not an `npm ci`.
-      - name: Restore the suite's packages
-        id: packages
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: apps/web/node_modules
-          key: e2e-node-modules-pw1.65.0-${{ hashFiles('apps/web/package-lock.json') }}
-
-      - name: Wait for the stack, the page and a warm planner
-        run: scripts/ci/e2e_wait.sh
-      # The cycle served, the corridor reader's code and Keep for the Air's files: the charts cache's key,
-      # saved at the job's end with the tiles the suite cut (#584: 520 cut in a test's two minutes).
-      - name: The chart cycle
-        id: cycle
-        if: matrix.shard == 1
-        env:
-          READER: ${{ hashFiles('services/planner/wingtip/chartvision.py', 'services/planner/wingtip/chartpalette.py', 'services/planner/wingtip/chartmosaic.py', 'services/planner/wingtip/chartlines.py', 'services/planner/wingtip/chart_line_mask.py', 'services/planner/app/detection.py', 'apps/web/src/lib/map/route/keepRoute.ts', 'apps/web/src/lib/map/sources/tiles.ts') }}
-          RESTORED: ${{ steps.charts.outputs.cache-matched-key || 'no chart cache' }}
-        run: |
-          cycle=$(curl -sf http://localhost:8084/api/status | python3 -c 'import json, sys; print(json.load(sys.stdin)["charts"]["cycle"])')
-          echo "cycle=$cycle" >> "$GITHUB_OUTPUT"
-          echo "key=planner-charts-v4-$cycle-${READER:0:16}" >> "$GITHUB_OUTPUT"
-          echo "serving cycle $cycle; restored $RESTORED"
-      # What the planner has to work with, on the commit's checks.
-      - name: The planner's data, as annotations
-        if: matrix.shard == 1
-        run: python3 scripts/ci/e2e_planner_data.py
-
-      # The Playwright image, pulled since the job's first steps.
-      - name: Wait for the Playwright image
-        run: scripts/ci/e2e_wait.sh playwright
-
-      - name: The suite's packages, when they were not restored
-        if: steps.packages.outputs.cache-hit != 'true'
-        run: |
-          echo "::notice title=Cache miss::e2e-node-modules"
-          docker run --rm --network host -v "$PWD/apps/web:/w" -v /tmp/e2e-out:/out -w /w \
-            "$PLAYWRIGHT_IMAGE" \
-            sh -c "timeout 600 npm ci --no-audit --no-fund 2>&1 | tail -20 | tee /out/npm.log"
-      - name: Browser tests
-        id: tests
-        # CI=1 doubles playwright.config.ts's waits. At night, by hand and in a wave's validation (the owner,
-        # 2026-11-27: "Add it"), the whole iOS audit (WebKit, every device), on shards of its own.
-        env:
-          IOS_AUDIT: ${{ (inputs.wave || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && '1' || '' }}
-          SCREENSHOTS: /out/screens
-          # The JSON report, for the flaky tests below (those that passed
-          # on their retry): listed in the nightly issue, not failing the run.
-          PLAYWRIGHT_JSON_OUTPUT_NAME: /out/results.json
-        run: |
-          echo "$(($(date +%s) - T0)) the tests" >> /tmp/e2e-out/timeline
-          mkdir -p /tmp/e2e-out/screens
-          docker run --rm --network host -e CI=1 -e IOS_AUDIT -e SCREENSHOTS -e PLAYWRIGHT_JSON_OUTPUT_NAME \
-            -v "$PWD/apps/web:/w" -v /tmp/e2e-out:/out -w /w \
-            "$PLAYWRIGHT_IMAGE" \
-            bash -o pipefail -c "timeout 1800 npx playwright test $PROJECTS $SHARD_ARG --reporter=list,github,json 2>&1 | tee /out/playwright.log"
-      # A test that failed and then passed on its retry (playwright.config.ts
-      # retries) passes the run. Kept three days, for the nightly
-      # flake-report job to list in the "Flaky tests (nightly)" issue, a
-      # pull request's runs included.
-      - name: The flaky browser tests, for the nightly issue
-        if: always()
-        run: python3 scripts/ci/flaky_tests.py e2e /tmp/e2e-out/results.json /tmp/e2e-out/kept/flaky.txt
-      - name: Keep the flaky browser tests
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: e2e-flaky-${{ matrix.shard }}
-          path: /tmp/e2e-out/kept
-          if-no-files-found: ignore
-          retention-days: 3
-      - name: How the tests went, as an annotation
-        if: always()
-        env:
-          SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
-        run: python3 scripts/ci/e2e_summary.py
-      - name: The stack's logs, when the tests did not pass
-        if: always() && steps.tests.outcome != 'success'
-        run: scripts/ci/e2e_steps.sh logs
-      - name: Traces and screenshots, when the tests did not pass
-        if: always() && steps.tests.outcome != 'success'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: playwright-results-${{ matrix.shard }}
-          path: apps/web/test-results
-          if-no-files-found: ignore
-
-      # Made where the iOS audit runs: the nightly run, or one by hand.
-      - name: The iPhone screenshots
-        if: always() && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: iphone-screens-${{ matrix.shard }}
-          path: /tmp/e2e-out/screens
-          if-no-files-found: ignore
-          retention-days: 14
-
-      # Lighthouse on the planner page at its phone settings, read by the
-      # standards job. Nightly; never fails the run.
-      - name: Lighthouse
-        if: always() && matrix.shard == 1 && (github.event_name == 'schedule' || inputs.standards) && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
-        continue-on-error: true
-        run: scripts/ci/e2e_steps.sh lighthouse
-      # The speed trend's nightly lab run (e2e/speed-lab.spec.ts): a pilot's
-      # steps timed at a phone's speed, sent on by the standards job below
-      # with Lighthouse's figures (SpeedController). Never fails the run.
-      - name: Speed lab
-        if: always() && matrix.shard == 1 && (github.event_name == 'schedule' || inputs.standards) && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure')
-        continue-on-error: true
-        run: |
-          docker run --rm --network host -e CI=1 -e SPEED_LAB=1 -e SPEED_LAB_OUT=/out/speed-lab.json \
-            -v "$PWD/apps/web:/w" -v /tmp/e2e-out:/out -w /w "$PLAYWRIGHT_IMAGE" \
-            sh -c 'npx playwright test e2e/speed-lab.spec.ts --project=mobile --reporter=list; node scripts/first-load.mjs dist | sed -n "s/^first load bytes: //p" > /out/first-load-bytes'
-      - name: Keep Lighthouse's report
-        if: always() && matrix.shard == 1 && (github.event_name == 'schedule' || inputs.standards)
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: lighthouse
-          path: |
-            /tmp/e2e-out/lighthouse.json
-            /tmp/e2e-out/speed-lab.json
-            /tmp/e2e-out/first-load-bytes
-          if-no-files-found: ignore
-          retention-days: 30
-
-      - name: Keep the suite's packages
-        if: matrix.shard == 1 && steps.packages.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: apps/web/node_modules
-          key: ${{ steps.packages.outputs.cache-primary-key }}
-      # Saved whether or not the tests passed, so a run that failed on
-      # a test does not fetch a gigabyte again next time.
-      - name: Keep the planner's reference data
-        if: always() && matrix.shard == 1 && steps.data.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: |
-            data/raw/*
-            !data/raw/charts.nosync
-            !data/raw/chart_tiles.nosync
-            !data/raw/weather
-          key: ${{ steps.data.outputs.cache-primary-key }}
-      # The charts and tiles, once per FAA cycle and reader, this cycle's only,
-      # after the tests (the tiles are theirs) and with the corridor's
-      # detections read first.
-      - name: The corridor's detections, for the cache
-        if: always() && matrix.shard == 1 && steps.cycle.outputs.cycle != '' && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') && steps.charts.outputs.cache-matched-key != steps.cycle.outputs.key
-        run: scripts/ci/e2e_steps.sh detections
-      - name: This cycle's charts only
-        if: always() && matrix.shard == 1 && steps.cycle.outputs.cycle != '' && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') && steps.charts.outputs.cache-matched-key != steps.cycle.outputs.key
-        env:
-          CYCLE: ${{ steps.cycle.outputs.cycle }}
-        run: scripts/ci/e2e_steps.sh this-cycle
-      - name: Keep the corridor's charts
-        if: always() && matrix.shard == 1 && steps.cycle.outputs.cycle != '' && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') && steps.charts.outputs.cache-matched-key != steps.cycle.outputs.key
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: |
-            data/raw/charts.nosync
-            data/raw/chart_tiles.nosync
-          key: ${{ steps.cycle.outputs.key }}
-
-  # The browser suite's images (.github/ci-images.hcl: gateway, planner, weather), the page and the slim Playwright
-  # copy, each built once per key (.github/e2e-keys.sh), pushed as `e2e-<key>` and `e2e`, never `latest`; most commits
-  # change no key. No job holding packages: write runs the branch's npm code (security review 2026-11-23, H2): BuildKit
-  # builds the images in its own sandbox; the page is built read-only by e2e-page and pushed by e2e-page-push.
-  e2e-page:
-    name: page (e2e)
-    runs-on: ubuntu-26.04
-    needs: [changes]
-    if: needs.changes.outputs.e2e == 'true'
-    permissions: { contents: read, packages: read }
-    outputs:
-      page: ${{ steps.keys.outputs.page }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: The keys nothing has been built for yet
-        id: keys
-        env:
-          REGISTRY: ghcr.io/${{ github.repository }}
-        run: scripts/ci/e2e_missing_keys.sh
-      - name: Restore the suite's packages, for the page
-        if: steps.keys.outputs.page != ''
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: apps/web/node_modules
-          key: e2e-node-modules-pw1.65.0-${{ hashFiles('apps/web/package-lock.json') }}
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: { python-version-file: .tool-versions }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        if: steps.keys.outputs.page != ''
-        with:
-          node-version-file: .tool-versions
-      - name: The page, built
-        if: steps.keys.outputs.page != ''
-        working-directory: apps/web
-        run: |
-          [ -d node_modules ] || npm ci --no-audit --no-fund
-          npm run types
-          npx vite build --outDir dist --emptyOutDir
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: steps.keys.outputs.page != ''
-        with: { name: e2e-page, path: apps/web/dist, retention-days: 1 }
+        with: { node-version-file: .tool-versions }
+      - if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294  # v5.0.0
+        with: { fail-on-severity: high }
+      - run: pip install -q uv && scripts/ci/guards.sh
+        env: { BASE: "${{ needs.changes.outputs.base || 'HEAD^1' }}" }
 
-  # Its files into an image and pushed: nothing of the branch runs here.
-  e2e-page-push:
-    name: build (e2e page)
-    runs-on: ubuntu-26.04
-    needs: [e2e-page]
-    if: needs.e2e-page.outputs.page != ''
-    permissions: { contents: read, packages: write }
-    steps:
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with: { name: e2e-page, path: dist }
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: The page, pushed
-        env:
-          PAGE: ${{ needs.e2e-page.outputs.page }}
-        run: |
-          printf 'FROM scratch\nCOPY . /page/\n' | docker build -q -t "$PAGE" -f - dist
-          docker push -q "$PAGE"
-
-  e2e-images:
-    name: build (e2e)
-    # GitHub's runner, not LINUX_RUNNER (the Mac mini, Apple silicon): these
-    # images go to AWS's x86 machines, and e2e tests the same images.
-    runs-on: ubuntu-26.04
-    needs: [changes]
-    if: needs.changes.outputs.e2e == 'true'
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: The keys nothing has been built for yet
-        id: keys
-        env:
-          REGISTRY: ghcr.io/${{ github.repository }}
-        run: scripts/ci/e2e_missing_keys.sh
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
-        if: steps.keys.outputs.missing != '' || steps.keys.outputs.playwright != ''
-        # Docker Hub through Google's mirror first (Hub's pull limit failed
-        # every image build from 2026-10-09 20:47).
-        with:
-          buildkitd-config-inline: |
-            [registry."docker.io"]
-              mirrors = ["mirror.gcr.io"]
-      - name: Those images, built and pushed
-        if: steps.keys.outputs.missing != ''
-        env:
-          REGISTRY: ghcr.io/${{ github.repository }}
-          MISSING: ${{ steps.keys.outputs.missing }}
-          BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
-        # Pushed by their own `output` (ci-images.hcl), with zstd layers:
-        # `--push` would set one of its own, gzip.
-        run: |
-          read -ra targets <<< "$MISSING"
-          docker buildx bake -f .github/ci-images.hcl "${targets[@]}"
-      # After the images, which the shards may be waiting for; nothing
-      # waits for this -- until it is there the shards pull the image
-      # itself.
-      - name: The Playwright image's slim copy, made and pushed
-        if: steps.keys.outputs.playwright != ''
-        env:
-          PLAYWRIGHT_TAG: ${{ steps.keys.outputs.playwright }}
-          BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
-        run: docker buildx bake -f .github/ci-images.hcl playwright
-
-  # Every image whose inputs changed (.github/images.hcl), after merge: on main
-  # pushed as `:sha-<commit>`, which Promote names `latest`; at night built
-  # only. Its layer cache is the registry's `:buildcache`, written from main.
-  build-images:
-    name: build (images)
-    # GitHub's runner, not LINUX_RUNNER (the Mac mini, Apple silicon): these
-    # images go to AWS's x86 machines, and e2e tests the same images.
-    runs-on: ubuntu-26.04
-    needs: [changes]
-    if: github.event_name != 'pull_request' && needs.changes.outputs.images != '[]'
-    permissions:
-      contents: read
-      packages: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
-        # Docker Hub through Google's mirror first (Hub's pull limit failed
-        # every image build from 2026-10-09 20:47).
-        with:
-          buildkitd-config-inline: |
-            [registry."docker.io"]
-              mirrors = ["mirror.gcr.io"]
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - name: The images whose inputs changed
-        env:
-          REGISTRY: ghcr.io/${{ github.repository }}
-          SHA: ${{ github.sha }}
-          # Written from main only: a night's build reads it.
-          PUSH: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-          IMAGES: ${{ needs.changes.outputs.images }}
-        run: |
-          read -ra targets <<< "$(jq -r '[.[].service] | join(" ")' <<< "$IMAGES")"
-          echo "building ${targets[*]}"
-          docker buildx bake -f .github/images.hcl "${targets[@]}"
-
-  # New dependencies against GitHub's advisory database, on a pull request
-  # that changes a manifest or lock (`changes`' deps filter).
-  dependency-review:
-    needs: [changes]
-    # Needs Advanced Security on a private repository.
-    if: github.event_name == 'pull_request' && !github.event.repository.private && needs.changes.outputs.deps == 'true'
+  web:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.areas), 'web')
     runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    permissions:
-      contents: read
-      pull-requests: write
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with: { node-version-file: .tool-versions }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
-          persist-credentials: false
-      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294  # v5.0.0
-        with:
-          fail-on-severity: high
-          comment-summary-in-pr: on-failure
+          path: "apps/web/node_modules\n~/.cache/wingtip/swift-openapi-generator"
+          key: web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}
+      - run: scripts/ci/web.sh
+        env: { BASE: "${{ needs.changes.outputs.base }}" }
 
-  # The quick checks, three legs (`repo`, `web`, `engine`), each leg's checks
-  # all at once (scripts/ci/guards.sh lists them), and the engine's
-  # flight-critical FAA examples (the owner, 2026-11-09) where test-engine
-  # does not build them; the planner's are test-python's.
-  guards:
-    name: Guards (${{ matrix.part }})
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    needs: [changes]
-    timeout-minutes: 15
+  e2e:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.areas), 'e2e')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 35
+    permissions: { contents: read, packages: read }
     strategy:
       fail-fast: false
       matrix:
-        part: [repo, web, engine]
+        shard: [1/4, 2/4, 3/4, 4/4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version-file: .tool-versions
-      # uv for the planner's requirements, and its uvx for the pinned ruff
-      # and vulture.
-      - run: pip install -q uv
-      - if: matrix.part == 'web' && needs.changes.outputs.test-web == 'true'
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        with:
-          node-version-file: .tool-versions
-      # The e2e job's node_modules, keyed by the lock: guards.sh installs only on a miss.
-      - if: matrix.part == 'web' && needs.changes.outputs.test-web == 'true'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: apps/web/node_modules
-          key: e2e-node-modules-pw1.65.0-${{ hashFiles('apps/web/package-lock.json') }}
-      # ESLint's, Prettier's and tsc's caches (node_modules/.cache), by lock and branch.
-      - if: matrix.part == 'web' && needs.changes.outputs.test-web == 'true'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: apps/web/node_modules/.cache
-          key: web-checks-v1-${{ hashFiles('apps/web/package-lock.json') }}-${{ github.head_ref || github.ref_name }}-${{ github.sha }}
-          restore-keys: |
-            web-checks-v1-${{ hashFiles('apps/web/package-lock.json') }}-${{ github.head_ref || github.ref_name }}-
-            web-checks-v1-${{ hashFiles('apps/web/package-lock.json') }}-main-
-      # Clippy's and flight-critical's builds, as test-engine keeps its own.
-      - if: matrix.part == 'engine' && (needs.changes.outputs.test-engine == 'true' || needs.changes.outputs.docs-only != 'true')
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        id: cargo
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/cargo-machete
-            engine/target
-          key: cargo-guards-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('engine/Cargo.lock', 'engine/rust-toolchain.toml') }}-${{ hashFiles('engine/**/*.rs') }}
-          restore-keys: cargo-guards-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('engine/Cargo.lock', 'engine/rust-toolchain.toml') }}-
-      - if: matrix.part == 'engine' && (needs.changes.outputs.test-engine == 'true' || needs.changes.outputs.docs-only != 'true') && steps.cargo.outputs.cache-matched-key == ''
-        run: echo "::notice title=Cache miss::cargo-guards"
-      - name: The guards
-        env:
-          PART: ${{ matrix.part }}
-          INSTALL: "true"
-          BASE_REF: ${{ github.base_ref || 'main' }}
-          ARCH: ${{ needs.changes.outputs.arch }}
-          SITE: ${{ needs.changes.outputs.site }}
-          WEB: ${{ needs.changes.outputs.test-web }}
-          ENGINE: ${{ needs.changes.outputs.test-engine }}
-          IOS: ${{ needs.changes.outputs.ios }}
-          ANDROID: ${{ needs.changes.outputs.android }}
-          API: ${{ needs.changes.outputs.api }}
-          FLIGHT: ${{ needs.changes.outputs.docs-only != 'true' }}
-        run: scripts/ci/guards.sh
-      - if: github.event_name != 'pull_request' && steps.cargo.outputs.cache-primary-key != '' && steps.cargo.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            ~/.cargo/bin/cargo-machete
-            engine/target
-          key: ${{ steps.cargo.outputs.cache-primary-key }}
-
-  # At night: the gateway's Javadoc, the API reference and wingtip's API
-  # docs (pdoc imports every module, so one that no longer imports fails
-  # here).
-  docs:
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    needs: [changes, engine-wheel]
-    if: needs.changes.outputs.docs == 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version-file: .tool-versions
-      - run: pip install -q uv && uv pip install --system -r services/planner/requirements-dev-wingtip.txt pdoc
-      - uses: ./.github/actions/engine-wheel
-        with:
-          mode: install
-      - name: pdoc (services/planner/wingtip)
-        run: PYTHONPATH=services/planner python -m pdoc services/planner/wingtip -o "$RUNNER_TEMP"/pdoc-wingtip --no-show-source
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: pdoc-wingtip
-          path: ${{ runner.temp }}/pdoc-wingtip
-          retention-days: 30
-
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
-        with:
-          distribution: temurin
-          java-version-file: .tool-versions
-          # As test-gateway does. Javadoc resolves the same dependency
-          # tree, and without this it downloads all of it every run.
-          cache: maven
-      - name: Javadoc (gateway)
-        working-directory: services/gateway
-        run: ./mvnw -q javadoc:javadoc
-
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: documentation
-          retention-days: 30
-          path: services/gateway/target/reports/apidocs
-
-      # The API reference: each service's committed openapi.json, rendered
-      # by Redoc (scripts/build/api-reference.sh). An artifact, not a
-      # committed page: GitHub shows .html as source, and the page's bytes
-      # change with Redoc's bundle.
-      - name: API reference (planner, gateway)
-        run: scripts/build/api-reference.sh "$RUNNER_TEMP"/api-reference
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: api-reference
-          retention-days: 30
-          path: ${{ runner.temp }}/api-reference
-
-  # The production files: cfn-lint, compose config, caddy validate. Nothing
-  # else runs them before a deploy; their shell scripts are the guards
-  # job's, with every other one (scripts/ci/shellcheck.sh).
-  infra:
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    needs: [changes]
-    if: needs.changes.outputs.infra == 'true'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
+        with: { persist-credentials: false, fetch-depth: 2 }
       - uses: ./.github/actions/hub-mirror
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version-file: .tool-versions
-      - run: pip install cfn-lint==1.60.0
-      - run: cfn-lint infra/cloudformation/*.yaml
-      - name: docker compose config (infra/docker-compose.prod.yml)
-        run: |
-          printf '%s\n' IMAGE_REGISTRY=registry.example/wingtip PUBLIC_HOST=app.example.com \
-            ORIGIN_HOST=origin.app.example.com ORIGIN_SECRET=x POSTGRES_PASSWORD=x APP_DB_PASSWORD=x FOLLOW_SHARE_KEY=x \
-            MAIL_HOST=smtp.example.com MAIL_FROM=no-reply@example.com > "$RUNNER_TEMP"/prod.env
-          docker compose --env-file "$RUNNER_TEMP"/prod.env -f infra/docker-compose.prod.yml config --quiet
-      - name: caddy validate (infra/server/Caddyfile)
-        run: |
-          docker run --rm -e ORIGIN_HOST=origin.app.example.com -e PUBLIC_HOST=app.example.com -e ORIGIN_SECRET=x \
-            -v "$PWD/infra/server/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0 \
-            caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-      - name: health.sh on stand-ins (infra/server/health.sh)
-        run: scripts/ci/health_sh_test.sh
-
-  # The phone apps, inside CI's run, beside the gate (decision 0066), where
-  # `changes` finds the pull request touches what they build from. A pull
-  # request's set: Android compiled, unit-tested and linted; iOS built and its
-  # unit tests on the iPhone; the rest is main's and the night's (docs/CI.md).
-  android:
-    name: Native Android
-    needs: [changes]
-    if: needs.changes.outputs.android == 'true'
-    uses: ./.github/workflows/native-android.yml
-
-  ios:
-    name: Native iOS
-    needs: [changes]
-    if: needs.changes.outputs.ios == 'true'
-    uses: ./.github/workflows/native-ios.yml
-    permissions:
-      actions: read
-      contents: read
-    with:
-      unit_only: ${{ needs.changes.outputs.ios-full != 'true' }}
-
-  # Nothing a phone already calls may break: a released app calls these
-  # servers for months. oasdiff compares each OpenAPI document with main's
-  # and fails on a breaking change; a meant one goes in
-  # .github/api-breaks.txt (docs/CI.md). Pull requests that change one.
-  api-compat:
-    name: API compatibility
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    needs: [changes]
-    if: github.event_name == 'pull_request' && needs.changes.outputs.api == 'true'
-    env:
-      OASDIFF_IMAGE: tufin/oasdiff:v1.39.0@sha256:004bef22058ace818b61f0eb2f05efb89fc6a3882f68bf4db0b6a86f40723fe0
-    steps:
-      # Two commits deep: a pull request's checkout is its merge with
-      # main, and the merge's first parent is the main it was made on --
-      # so the comparison is with exactly the main this would land on.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: 2
-      - uses: ./.github/actions/hub-mirror
-      - name: oasdiff breaking, each document against main's
-        run: |
-          docker pull -q "$OASDIFF_IMAGE"
-          status=0
-          for doc in services/planner/openapi.json services/gateway/openapi.json; do
-            mkdir -p "/tmp/base/$(dirname "$doc")"
-            if ! git show "HEAD^1:$doc" > "/tmp/base/$doc" 2>/dev/null; then
-              echo "$doc is new: nothing on main to break"
-              continue
-            fi
-            echo "::group::$doc"
-            docker run --rm -v /tmp/base:/base:ro -v "$PWD:/head:ro" "$OASDIFF_IMAGE" \
-              breaking "/base/$doc" "/head/$doc" --fail-on ERR --format githubactions \
-              --err-ignore /head/.github/api-breaks.txt || status=1
-            echo "::endgroup::"
-          done
-          if [ "$status" != 0 ]; then
-            echo "::error title=API break::A change above breaks the phones already in pilots' hands. Make it additive (a new field or endpoint beside the old), or, if no released app calls it, add oasdiff's line for it to .github/api-breaks.txt (docs/CI.md)."
-          fi
-          exit $status
-
-  # Lighthouse against Core Web Vitals and a score of 90 (web.dev/vitals),
-  # nightly: each miss an issue labelled "standards", never a held merge.
-  standards:
-    name: Standards
-    needs: [e2e]
-    if: always() && (github.event_name == 'schedule' || inputs.standards)
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    permissions:
-      contents: read
-      issues: write
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        continue-on-error: true
-        with:
-          name: lighthouse
-          path: lighthouse
-      - name: Against the thresholds
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: python3 scripts/ci/standards_thresholds.py
-
-      # The night's figures to the deployment's speed trend (SpeedController),
-      # where SPEED_URL and SPEED_LAB_TOKEN are set. One request.
-      - name: Speed trend
-        if: vars.SPEED_URL != ''
-        continue-on-error: true
-        env:
-          SPEED_URL: ${{ vars.SPEED_URL }}
-          SPEED_LAB_TOKEN: ${{ secrets.SPEED_LAB_TOKEN }}
-          COMMIT: ${{ github.sha }}
-        run: |
-          python3 - <<'EOF'
-          import json, os, urllib.request
-          if not os.environ.get("SPEED_LAB_TOKEN"):
-              print("::warning title=Speed trend::SPEED_URL is set but the SPEED_LAB_TOKEN secret is not.")
-              raise SystemExit(0)
-          metrics = {}
-          try:
-              lh = json.load(open("lighthouse/lighthouse.json"))
-              value = lambda a: lh["audits"][a]["numericValue"]
-              metrics.update(lcp=value("largest-contentful-paint"), fcp=value("first-contentful-paint"),
-                             tbt=value("total-blocking-time"), cls=value("cumulative-layout-shift"))
-              if lh["categories"]["performance"].get("score") is not None:
-                  metrics["performance"] = lh["categories"]["performance"]["score"] * 100
-          except (OSError, ValueError, KeyError):
-              pass
-          try:
-              metrics.update(json.load(open("lighthouse/speed-lab.json")))
-          except (OSError, ValueError):
-              pass
-          try:
-              metrics["first_load_kb"] = int(open("lighthouse/first-load-bytes").read().strip()) / 1000
-          except (OSError, ValueError):
-              pass
-          if not metrics:
-              print("::warning title=Speed trend::Nothing measured tonight to send.")
-              raise SystemExit(0)
-          body = json.dumps({"page": "plan", "device": "phone", "commit": os.environ["COMMIT"][:12],
-                             "metrics": {k: round(max(0, v), 3) for k, v in metrics.items()}}).encode()
-          request = urllib.request.Request(os.environ["SPEED_URL"].rstrip("/") + "/api/speed/lab", data=body, method="POST",
-                                           headers={"Content-Type": "application/json", "X-Speed-Token": os.environ["SPEED_LAB_TOKEN"]})
-          with urllib.request.urlopen(request, timeout=30) as answer:
-              print(f"Sent {len(metrics)} figures: {answer.status}")
-          open(os.environ["GITHUB_STEP_SUMMARY"], "a").write(
-              "### Tonight's speed lab\n\n" + "\n".join(f"- {k}: {round(v, 3)}" for k, v in sorted(metrics.items())) + "\n")
-          EOF
-
-  # The nightly flake hunt (docs/CI.md, "Flaky tests"): the unit suites
-  # five times in random order; a test that passed and failed is flaky.
-  flake-hunt-python:
-    name: Flake hunt (${{ matrix.suite }})
-    needs: [engine-wheel]
-    if: github.event_name == 'schedule'
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    timeout-minutes: 45
-    strategy:
-      fail-fast: false
-      matrix:
-        suite: [wingtip, planner]
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      # The reference data the test jobs keep, restored with the same paths
-      # they save (a cache's paths are part of its key), never saved here.
-      - name: The week, for the reference data's cache
-        id: week
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with: { node-version-file: .tool-versions }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/web/node_modules, key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
+      # The planner's FAA data, a week at a time (no FAA outage fails a run).
+      - id: week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-      - if: matrix.suite == 'wingtip'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: |
-            data/raw/*
-            !data/raw/charts.nosync
-            !data/raw/chart_tiles.nosync
-          key: tests-raw-root-v1-${{ steps.week.outputs.week }}
-          restore-keys: tests-raw-root-v1-
-      - if: matrix.suite == 'planner'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: data/raw
-          key: tests-raw-planner-v2-${{ steps.week.outputs.week }}
-          restore-keys: tests-raw-planner-v2-
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with:
-          python-version-file: .tool-versions
-      - run: pip install uv
-      - run: uv pip install --system -r services/planner/${{ matrix.suite == 'wingtip' && 'requirements-dev-wingtip.txt' || 'requirements-dev.txt' }}
-      - uses: ./.github/actions/engine-wheel
-        with:
-          mode: install
-      # Each run's seed is at the top of its output ("Using --randomly-seed=N").
-      - name: Five runs in random order
-        working-directory: services/planner
-        run: |
-          mkdir -p "/tmp/flake/${{ matrix.suite }}"
-          for n in 1 2 3 4 5; do
-            pytest ${{ matrix.suite == 'wingtip' && 'tests_wingtip' || 'tests' }}/ -q -p randomly --junitxml="/tmp/flake/${{ matrix.suite }}/run-$n.xml" || true
-          done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: always()
-        with:
-          name: flake-runs-${{ matrix.suite }}
-          path: /tmp/flake
-          retention-days: 7
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: data/raw, key: "e2e-raw-v1-${{ steps.week.outputs.week }}", restore-keys: e2e-raw-v1- }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - run: scripts/ci/e2e.sh
+        env:
+          BASE: ${{ needs.changes.outputs.base }}
+          REGISTRY: ghcr.io/${{ github.repository }}
+          SHARD: ${{ matrix.shard }}
+          IOS_AUDIT: ${{ env.FULL == 'true' && '1' || '' }}
+      - if: failure()
+        run: docker compose -f docker-compose.yml -f infra/docker-compose.ci.yml logs --tail 200
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: "playwright-${{ strategy.job-index }}", path: apps/web/test-results, if-no-files-found: ignore, retention-days: 7 }
 
-  flake-hunt-web:
-    name: Flake hunt (web)
-    if: github.event_name == 'schedule'
+  engine:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.areas), 'engine')
     runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
     timeout-minutes: 30
-    defaults:
-      run:
-        working-directory: apps/web
+    env: { RUSTC_WRAPPER: sccache, SCCACHE_GHA_ENABLED: "true", CARGO_INCREMENTAL: "0" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - run: rustup component add clippy rustfmt  # the pinned toolchain (rust-toolchain.toml) is minimal
+        working-directory: engine
+      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba  # v0.0.11
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
-          persist-credentials: false
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        with:
-          node-version-file: .tool-versions
-          cache: npm
-          cache-dependency-path: apps/web/package-lock.json
-      - run: npm ci
-      - run: npm run types
-      # vite.config.ts shuffles; each run's seed is at the top of its output.
-      - name: Five runs in random order
-        run: |
-          mkdir -p /tmp/flake/web
-          for n in 1 2 3 4 5; do
-            npx vitest run --reporter=default --reporter=json --outputFile.json="/tmp/flake/web/run-$n.json" || true
-          done
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        if: always()
-        with:
-          name: flake-runs-web
-          path: /tmp/flake
-          retention-days: 7
+          path: "~/.cargo/registry\n~/.cargo/git\n~/.cargo/bin"
+          key: cargo-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('engine/Cargo.lock', 'engine/rust-toolchain.toml') }}
+      - run: scripts/ci/engine.sh
+        env: { BASE: "${{ needs.changes.outputs.base }}" }
 
-  # The flaky tests, the night's and the last day's e2e retries, into one
-  # standing issue: one GitHub write at most (scripts/ci/flaky_tests.py).
-  flake-report:
-    name: Flake report
-    needs: [flake-hunt-python, flake-hunt-web, e2e]
-    if: always() && github.event_name == 'schedule'
+  python:
+    needs: changes
+    if: needs.changes.outputs.python != '[]'
     runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    permissions:
-      contents: read
-      issues: write
-      actions: read
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix: { service: "${{ fromJSON(needs.changes.outputs.python) }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        continue-on-error: true
-        with:
-          pattern: flake-runs-*
-          path: /tmp/flake
-          merge-multiple: true
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        continue-on-error: true
-        with:
-          pattern: e2e-flaky-*
-          path: /tmp/flake/e2e/tonight
-      # Reads only: each run of the last day, its flaky lists and spec seconds if it kept any.
-      - name: The last day's other runs' flaky browser tests
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          THIS_RUN: ${{ github.run_id }}
-        run: python3 scripts/ci/flaky_tests.py fetch /tmp/flake/e2e
-      - name: Into the issue
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: python3 scripts/ci/flaky_tests.py report /tmp/flake
-      - id: seconds
-        run: python3 scripts/ci/spec_seconds.py merge /tmp/flake/e2e /tmp/spec-seconds/seconds.json
-      - if: steps.seconds.outputs.timed == 'true'
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with: { python-version-file: .tool-versions }
+      - if: matrix.service != 'xplane' && matrix.service != 'sim'
+        uses: ./.github/actions/engine-wheel
+      - id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - if: matrix.service == 'planner' || matrix.service == 'wingtip'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: data/raw, key: "raw-${{ matrix.service }}-v3-${{ steps.week.outputs.week }}", restore-keys: "raw-${{ matrix.service }}-v3-" }
+      # testmon's data, recorded by the night's full run.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: .testmon, key: "testmon-v2-${{ matrix.service }}-${{ github.run_id }}", restore-keys: "testmon-v2-${{ matrix.service }}-" }
+      - if: matrix.service == 'jobs'
+        run: sudo apt-get install -y -qq --no-install-recommends tippecanoe > /dev/null
+      - run: scripts/ci/python.sh "$SERVICE"
+        env: { SERVICE: "${{ matrix.service }}", BASE: "${{ needs.changes.outputs.base }}", INSTALL: "1" }
+      - if: env.FULL == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: /tmp/spec-seconds
-          key: e2e-spec-seconds-${{ github.run_id }}
+        with: { path: .testmon, key: "testmon-v2-${{ matrix.service }}-${{ github.run_id }}" }
 
-  # The live sources the stack reads (NOAA, AWC, FAA, USGS, adsb.lol),
-  # asked once a night whether they still answer: a pull request's tests
-  # are not to reach them, so a source that moved is found here.
-  sources:
-    name: Sources still answer
-    if: github.event_name == 'schedule'
+  gateway:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.areas), 'gateway')
     runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    timeout-minutes: 3
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: scripts/ci
-      - run: python3 scripts/ci/sources_answer.py
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/hub-mirror
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
+        with: { distribution: temurin, java-version-file: .tool-versions, cache: maven }
+      - run: scripts/ci/gateway.sh
 
-  # The night on the open claude/integration too, one issue each (scripts/ci/night_integration.sh).
-  night-integration:
-    name: Night on integration
-    if: github.event_name == 'schedule'
+  ios:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.areas), 'ios')
+    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.MAC_RUNNER || 'xcode-27' }}
+    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.full == true) && 100 || 30 }}
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ${{ fromJSON((github.event_name == 'schedule' || inputs.full == true) && '["iPhone","iPad"]' || '["iPhone"]') }}
+    env:
+      DERIVED: ${{ github.workspace }}/../derived
+      DEVICE: ${{ matrix.device }}
+      WINGTIP_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'app.wingtipmaps.ios' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: apps/ios/Frameworks/WingtipEngine
+          key: engine-ios-sim-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
+      # DerivedData, gigabytes: saved by the night, read by a pull request.
+      - id: derived
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ${{ env.DERIVED }}
+          key: ios-derived-v2-${{ matrix.device }}-${{ hashFiles('.tool-versions', 'apps/ios/project.yml') }}-${{ github.sha }}
+          restore-keys: ios-derived-v2-${{ matrix.device }}-${{ hashFiles('.tool-versions', 'apps/ios/project.yml') }}-
+      - run: command -v xcodegen > /dev/null || brew install xcodegen
+      - run: scripts/ci/ios.sh
+        env: { BASE: "${{ needs.changes.outputs.base }}" }
+      - if: always() && env.FULL == 'true' && steps.derived.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs", key: "${{ steps.derived.outputs.cache-primary-key }}" }
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: "ios-${{ matrix.device }}", path: "${{ runner.temp }}/Wingtip.xcresult", if-no-files-found: ignore, retention-days: 7 }
+
+  android:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.areas), 'android')
     runs-on: ubuntu-26.04
-    timeout-minutes: 2
-    permissions: { contents: read, actions: write }
+    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.full == true) && 60 || 30 }}
+    env: { WINGTIP_ENGINE_ABIS: x86_64, WINGTIP_HOST: wingtipmaps.app }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, sparse-checkout: scripts/ci }
-      - env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}" }
-        run: scripts/ci/night_integration.sh
-
-  # A dump of the stack's database restored whole, as the owner's nightly
-  # backup is (scripts/ci/backup_restore.sh): never tried before.
-  backup-restore:
-    name: Backup restores
-    if: github.event_name == 'schedule'
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    timeout-minutes: 3
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
+        with: { distribution: temurin, java-version-file: .tool-versions }
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6  # v6.4.0
+        with: { cache-provider: basic, add-job-summary: on-failure }
+      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
-          persist-credentials: false
-      - run: scripts/ci/backup_restore.sh
+          path: apps/android/app/engine
+          key: engine-android-x86_64-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
+      - run: scripts/ci/android.sh
+        env: { BASE: "${{ needs.changes.outputs.base }}" }
+      # The night's instrumented tests, on an emulator.
+      - if: env.FULL == 'true'
+        run: scripts/ci/kvm.sh
+      - if: env.FULL == 'true'
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
+        with: { api-level: 35, arch: x86_64, working-directory: apps/android, script: ../../scripts/ci/android_device_tests.sh }
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: android-reports, path: apps/android/app/build/reports, if-no-files-found: ignore, retention-days: 7 }
 
-  # A red run's failures with the command for each (failure_summary.py), then
-  # its minutes against docs/CI.md's budget and the caches that missed
-  # (ci_budget.py): last, never failing,.
-  budget:
-    name: CI budget
-    needs: [changes, guards, mark-green, test-engine, test-web, test-gateway, engine-wheel, test-python, test-sim, specs, e2e, e2e-page, e2e-page-push, e2e-images, build-images, dependency-review, docs, infra, android, ios, api-compat, standards, flake-hunt-python, flake-hunt-web, flake-report, sources, night-integration, backup-restore, passed]
-    if: always()
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    timeout-minutes: 3
-    continue-on-error: true
-    # The run's jobs and their annotations, read with the run's own token.
-    permissions:
-      contents: read
-      actions: read
-      checks: read
+  # Main's push: the deploy images whose inputs changed, as the commit's tag
+  # and as :latest (once promote.yml's job).
+  images:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.areas), 'images')
+    runs-on: ubuntu-26.04
+    permissions: { contents: read, packages: write }
+    env: { REGISTRY: "ghcr.io/${{ github.repository }}", SHA: "${{ github.sha }}", PUSH: "true" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with:
-          persist-credentials: false
-          sparse-checkout: scripts/ci
-      - name: A red run's failures, then minutes and cache misses against the budget
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/ci/failure_summary.py && python3 scripts/ci/ci_budget.py
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+        with: { buildkitd-config-inline: "[registry.\"docker.io\"]\n  mirrors = [\"mirror.gcr.io\"]" }
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - run: |
+          docker buildx bake -f .github/images.hcl
+          for t in $(docker buildx bake -f .github/images.hcl --print 2> /dev/null | jq -r '.group.default.targets[]'); do
+            docker buildx imagetools create -t "$REGISTRY/$t:latest" "$REGISTRY/$t:sha-$SHA"
+          done
 
-  # The one check main requires (its ruleset), which auto-merge waits on: the fast jobs only (decision 0066, under
-  # three minutes). The browser specs and the phones' builds run beside it and do not gate the merge; a red one is
-  # the after-merge issue. test_tiers.py holds the list.
+  # The one check main's ruleset requires: every area that ran passed, the
+  # phones and the browser specs among them; one not reached is skipped and
+  # does not count. Nothing is cancelled when one is red.
   passed:
     name: CI passed
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    needs: [changes, engine-wheel, guards, test-engine, test-web, test-python, test-sim, test-gateway, infra, api-compat, dependency-review, mark-green]
+    needs: [changes, guards, web, e2e, engine, python, gateway, ios, android]
     if: always()
+    runs-on: ubuntu-26.04
     steps:
-      - name: Every job passed or was not needed
-        env:
-          RESULTS: ${{ toJSON(needs) }}
+      - env: { RESULTS: "${{ toJSON(needs) }}" }
         run: |
-          echo "$RESULTS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
-          ! echo "$RESULTS" | jq -e 'any(.[]; .result == "failure" or .result == "cancelled")' > /dev/null
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
+          ! jq -e 'any(.[]; .result == "failure" or .result == "cancelled")' <<< "$RESULTS" > /dev/null

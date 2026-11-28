@@ -31,7 +31,8 @@ def test_a_cards_days_are_asked_two_pairs_at_once_at_the_most_the_newest_first(s
     found, unread = opensky.flights("a74f08", [TODAY - dt.timedelta(days=n) for n in range(1, 15)], TODAY)
     assert (found, unread) == ([], 0) and len(sky) == 7
     assert flying["most"] <= opensky.WORKERS == 2
-    assert sky[0] == max(sky)
+    # Submitted newest first; which of the first two workers calls first is the scheduler's.
+    assert sorted(sky[:2]) == sorted(sky)[-2:]
 
 
 def test_a_429_holds_opensky_for_its_wait_asks_nothing_more_and_keeps_what_was_answered(sky, monkeypatch):  # noqa: F811

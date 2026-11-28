@@ -10,7 +10,7 @@
 # (`<image>:buildcache`, every stage's layers, written from main only)
 # and where main pushes the image under this commit's tag,
 # `<image>:sha-<SHA>`, never `latest`: the Promote workflow
-# (workflows/promote.yml) gives it that name once CI has passed. PUSH is "true" on main; anywhere else the
+# (ci.yml's images job) gives it that name once built. PUSH is "true" on main; anywhere else the
 # images are built and not pushed, the build being the check that each
 # Dockerfile still builds.
 variable "REGISTRY" {
@@ -49,7 +49,7 @@ function "image" {
 # wingtip names it as its `wingtip-base` context, `target:base`, so one
 # bake builds it once for all of them; main also pushes it as an image of
 # its own (`base:sha-<SHA>`, promoted to `base:latest`), which the ECR
-# push builds the planner on (workflows/promote.yml).
+# push builds the planner on (a deploy job, at launch; decision 0068).
 target "base" {
   context    = "."
   dockerfile = "services/Dockerfile.base"

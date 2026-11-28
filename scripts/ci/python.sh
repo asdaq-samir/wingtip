@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# One Python service's area: ruff, its import contracts and pytest. On a
+# pull request pytest-testmon picks the tests the change reaches, from the
+# data the night records (.testmon/, cached); a change testmon cannot see
+# (anything but Python under the service) runs them all, as BASE empty does.
+#   BASE=origin/main scripts/ci/python.sh planner
+#   INSTALL=1 ...   installs the service's requirements first (CI)
+#   --where SERVICE  prints its directory and requirements (check.sh's image)
+# shellcheck source=scripts/ci/lib.sh
+. "$(dirname "$0")/lib.sh"
+where=
+[ "${1:-}" != --where ] || { where=1 && shift; }
+leg=${1:?a service: planner, wingtip, ingest, weather, jobs, xplane or sim}
+case "$leg" in
+  planner) dir=services/planner req=requirements-dev.txt code="app tests" tests=tests ;;
+  wingtip) dir=services/planner req=requirements-dev-wingtip.txt code="wingtip tests_wingtip" tests=tests_wingtip ;;
+  jobs) dir=services/jobs req=requirements-dev-jobs.txt code=charts tests=charts/tests ;;
+  ingest) dir=services/ingest req=requirements-dev.txt code="ingest tests" tests=tests ;;
+  weather) dir=services/weather req=requirements-dev.txt code="app tests" tests=tests ;;
+  xplane) dir=tools/xplane-driver req="" code=. tests=tests ;;
+  sim) exec scripts/ci/sim_suite.sh ;;
+  *) echo "python.sh: no service '$leg'" >&2 && exit 64 ;;
+esac
+[ -z "$where" ] || { echo "$dir $req" && exit 0; }
+
+if [ -n "${INSTALL:-}" ]; then
+  command -v uv > /dev/null || run pip install -q uv
+  if [ -n "$req" ]; then
+    run uv pip install --system -q -r "$dir/$req"
+  else
+    run uv pip install --system -q "$(grep -E '^pytest==' services/planner/requirements-dev.txt | sed 's/ .*//')"
+  fi
+fi
+ruff=ruff
+[ "$(ruff --version 2> /dev/null)" = "ruff $(scripts/build/toolchain.sh get ruff)" ] || ruff="uvx -q ruff@$(scripts/build/toolchain.sh get ruff)"
+# shellcheck disable=SC2086  # the code and tests are word lists
+run_in "$dir" $ruff check $code
+case "$leg" in
+  planner) run_in "$dir" lint-imports && run_in "$dir" python ../../scripts/build/planner_calls.py --check ;;
+  ingest | weather | jobs) run_in "$dir" env PYTHONPATH=../planner lint-imports ;;
+esac
+
+select=()
+if [ -n "$req" ]; then
+  export TESTMON_DATAFILE=$PWD/.testmon/$leg
+  mkdir -p .testmon
+  select=(-n auto --dist loadfile --testmon-noselect)
+  if [ -n "$BASE" ] && [ -f "$TESTMON_DATAFILE" ] && ! changed | grep -E "^$dir/" | grep -qvE '\.py$'; then
+    select=(-n auto --dist loadfile --testmon)
+  fi
+fi
+# testmon with nothing to select exits 5: no test reached, a pass.
+# shellcheck disable=SC2086
+run_in "$dir" pytest $tests -q ${select[@]+"${select[@]}"} || [ $? = 5 ]

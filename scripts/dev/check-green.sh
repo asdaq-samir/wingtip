@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # check-green.sh [branch]: exit 0 only if the merge gate (CI passed) on this
-# branch's tip passed (what pr.sh waits for and the guard asks before a PR is opened).
+# branch's tip passed (what the guard asks before a PR is opened).
 set -euo pipefail
 branch=${1:-$(git branch --show-current)}
 sha=$(git rev-parse "$branch")

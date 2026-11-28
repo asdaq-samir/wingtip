@@ -79,6 +79,7 @@ targets=(
 rustup target add aarch64-linux-android armv7-linux-androideabi x86_64-linux-android
 lib=libwingtip_ffi.so
 rm -rf "$out"
+first=
 for entry in "${targets[@]}"; do
   read -r target abi triple <<< "$entry"
   if [ -n "${WINGTIP_ENGINE_ABIS:-}" ] && ! grep -qw -- "$abi" <<< "$WINGTIP_ENGINE_ABIS"; then continue; fi
@@ -90,14 +91,16 @@ for entry in "${targets[@]}"; do
   export "CC_$under=$clang"
   export "AR_$under=$bin/llvm-ar"
   cargo rustc --release --manifest-path "$engine/Cargo.toml" -p wingtip-ffi --lib --crate-type cdylib --target "$target"
+  first=${first:-$abi}
   mkdir -p "$out/jniLibs/$abi"
   cp "$engine/target/$target/release/$lib" "$out/jniLibs/$abi/$lib"
 done
-# The Kotlin read from the phone's library itself (library mode), with no
+# The Kotlin read from the first built ABI's library (any one holds the same
+# exports; ABIs may name only x86_64), itself (library mode), with no
 # formatter run over it, so the same library always writes the same Kotlin;
 # in a generated folder, which ktlint and detekt pass over.
 (cd "$engine" && cargo run -p wingtip-ffi-bindgen -- generate --no-format \
-  --library "$out/jniLibs/arm64-v8a/$lib" --language kotlin --out-dir "$out/generated")
+  --library "$out/jniLibs/$first/$lib" --language kotlin --out-dir "$out/generated")
 engine_stamp "$out"
 engine_store_publish "$kind" "$out"
 echo "built $out"

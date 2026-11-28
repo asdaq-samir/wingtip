@@ -4,7 +4,7 @@ import XCTest
 /// testing drives one, on the runner beside LaunchTests: a route planned
 /// on the plan and its nav log shown, a field's card opened from the one
 /// search and the plan flown there with Fly Here, and the Brief opened. Each asks the planner the build is
-/// pointed at (WINGTIP_HOST, native-ios.yml), so the waits are long and
+/// pointed at (WINGTIP_HOST, ci.yml), so the waits are long and
 /// the asserts ask only that the screen came, not what it said -- the
 /// planner's own tests hold its figures. Launched with -fresh, so a
 /// route the simulator kept from the last run does not fill the fields.

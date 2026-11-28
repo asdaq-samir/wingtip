@@ -6,7 +6,7 @@ import XCTest
 /// in sight, and its close putting it away back to the plan's search, at
 /// the default text size. CardRuleTests and CardScrollTests hold every
 /// card, every way in and both text sizes, and run every night
-/// (native-ios.yml), as they took the job past its forty minutes on three
+/// (ci.yml), as they took the job past its forty minutes on three
 /// simulators.
 final class CardSmokeTests: XCTestCase {
     @MainActor

@@ -12,7 +12,7 @@ order, and what to watch. The launch itself stays
 
 | | iPhone (TestFlight) | Android (Play internal testing) |
 |---|---|---|
-| When | Every push to `main` that changes the app, or Run workflow on Native iOS (`native-ios.yml`, `testflight`) | Every push to `main` that changes the app (`native-android.yml`; the night builds the bundle but sends none) |
+| When | Every push to `main` that changes the app, or Run workflow on Native iOS (`ci.yml`, `testflight`) | Every push to `main` that changes the app (`ci.yml`; the night builds the bundle but sends none) |
 | Build | Archived, signed and uploaded (`scripts/ci/ios_testflight.sh`), build number the run's | Signed release bundle (`scripts/ci/android_build.sh`), version code the run's number (`ANDROID_VERSION_CODE`, new: Play refuses a code it has had) |
 | To the testers | `scripts/ci/testflight_beta.py`: waits for Apple's processing (20 minutes at most), sets What to Test, adds the build to the group **Pilots**, and asks for Beta App Review | `scripts/ci/play_internal.py`: uploads the bundle and R8's mapping, puts it on the **internal** track with the notes, and commits |
 | Notes | [beta/what-to-test.txt](beta/what-to-test.txt) (4,000 characters at most) | [beta/release-notes.txt](beta/release-notes.txt) (500 at most) |
