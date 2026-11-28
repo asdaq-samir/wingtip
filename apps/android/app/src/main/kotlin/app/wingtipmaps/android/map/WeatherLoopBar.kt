@@ -179,3 +179,11 @@ fun WeatherLoopRows() {
         }
     }
 }
+
+/** The weather bars, only while the Map card's Weather layer is on. */
+@Composable
+fun WeatherBars(on: Boolean) {
+    if (!on) return
+    WeatherLoopBar()
+    app.wingtipmaps.android.map.flow.ModelWeatherBar()
+}

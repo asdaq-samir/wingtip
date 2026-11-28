@@ -234,7 +234,8 @@ test("the card's sketch is left out where it says nothing: no end known and a fe
     (url) => url.pathname.startsWith("/api/planner/traffic/flight/"),
     (route) => route.fulfill({ json: { ...DETAIL, hex: "a128b9", registration: "N174HA", departed: null, trail: long } }),
   );
-  await page.reload();
+  // Opened again by its address, not reloaded: a reload starts clean (shell/freshLoad).
+  await page.goto("/app/plan?flight=a128b9");
   await settle(page);
   await expect(page.getByTestId("airplane-profile").getByTestId("trail-sketch")).toBeVisible({ timeout: slow(15_000) });
 });

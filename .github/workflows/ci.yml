@@ -493,8 +493,7 @@ jobs:
                 - apps/ios/Wingtip/Design/Generated/CardActions.swift
                 - apps/android/app/src/main/kotlin/app/wingtipmaps/android/design/generated/CardActions.kt
                 - docs/design/icons.md
-                - scripts/build/engine-tools.sh
-                - scripts/build/engine_tools.py
+                - scripts/build/engine?tools.*
                 - services/planner/app/generated/engine_rules.json
               test-wingtip:
                 - services/planner/wingtip/**
@@ -520,10 +519,7 @@ jobs:
               test-planner:
                 - services/planner/**
                 - engine/**
-                - scripts/build/planner_calls.py
-                - scripts/build/planner-calls.sh
-                - scripts/build/engine_tools.py
-                - scripts/build/engine-tools.sh
+                - scripts/build/planner?calls.*
               test-ingest:
                 - services/ingest/**
                 - services/planner/wingtip/**

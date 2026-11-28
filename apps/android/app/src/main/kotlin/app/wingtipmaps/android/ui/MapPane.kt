@@ -65,7 +65,7 @@ import app.wingtipmaps.android.map.StationLayer
 import app.wingtipmaps.android.map.StationMarks
 import app.wingtipmaps.android.map.WeatherAge
 import app.wingtipmaps.android.map.WeatherAgeChip
-import app.wingtipmaps.android.map.WeatherLoopBar
+import app.wingtipmaps.android.map.WeatherBars
 import app.wingtipmaps.android.plates.rememberPlatesShown
 import app.wingtipmaps.android.receiver.Receiver
 import app.wingtipmaps.android.receiver.ReceiverChip
@@ -115,8 +115,7 @@ fun MapPane(plan: Plan, ownShip: OwnShipControl, covered: Dp, onPick: (MapPick) 
     val mapWeather: MapWeather = hiltViewModel()
     val categories by mapWeather.categories.collectAsStateWithLifecycle()
     val storedWeather by remember { AirportWeatherStore.of(context) }.settings.collectAsStateWithLifecycle()
-    // The Weather layer off draws none of it (the Map card's switch).
-    val airportWeather = if (layers.weather) storedWeather else storedWeather.copy(mode = AirportWeatherMode.OFF)
+    val airportWeather = mapWeather.shown(storedWeather, layers.weather)
     // Each mark greyed once its METAR is older than the engine's freshness
     // (WeatherAge), looked at again each minute.
     val heardAt by mapWeather.heardAtMs.collectAsStateWithLifecycle()
@@ -279,10 +278,7 @@ fun MapPane(plan: Plan, ownShip: OwnShipControl, covered: Dp, onPick: (MapPick) 
         ) {
             ReceiverChip()
             if (airportWeather.mode != AirportWeatherMode.OFF) WeatherAgeChip(stale, heardAt, nowMs)
-            if (layers.weather) {
-                WeatherLoopBar()
-                app.wingtipmaps.android.map.flow.ModelWeatherBar()
-            }
+            WeatherBars(layers.weather)
             DryRunBar(rules = state.rules)
             app.wingtipmaps.android.airplane.PastFlightReplayBar()
         }

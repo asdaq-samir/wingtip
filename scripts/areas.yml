@@ -94,12 +94,7 @@ areas:
       - engine/**
       # The MCP connector's calls, generated from the planner's document
       # (--check in the planner's suite).
-      - scripts/build/planner_calls.py
-      - scripts/build/planner-calls.sh
-      # The engine rules its rule tools answer, generated from the contract
-      # (the generators table's engine-tools).
-      - scripts/build/engine_tools.py
-      - scripts/build/engine-tools.sh
+      - scripts/build/planner?calls.*
   ingest:
     ci: test-ingest
     check: the ingest service's ruff and pytest, in Docker
@@ -465,8 +460,7 @@ generators:
     script: scripts/build/engine-tools.sh
     sources:
       - engine/contract/engine.schema.json
-      - scripts/build/engine-tools.sh
-      - scripts/build/engine_tools.py
+      - scripts/build/engine?tools.*
       - scripts/build/emit.py
     outputs:
       - services/planner/app/generated/engine_rules.json
