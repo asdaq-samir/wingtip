@@ -20,7 +20,7 @@ jobs:
       !github.event.pull_request.draft &&
       startsWith(github.event.pull_request.head.ref, 'claude/') &&
       github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
+    runs-on: ubuntu-26.04
     steps:
       - name: Merge once CI passes
         env:

@@ -3,8 +3,11 @@
 # on what changed, the engine's XCFramework (kept by CI's cache), the
 # project, one build-for-testing into DERIVED (cached), the string catalog
 # and the licences, then the tests on the newest simulator of DEVICE
-# (iPhone or iPad). On a pull request: the unit tests, the card smoke and
-# the UI test classes the change touched; BASE empty: every test.
+# (iPhone or iPad), booted in the background while the app builds. On a
+# pull request, the tests the change reaches (test_reach.py): the unit
+# tests, and a UI test class only when it or a screen file whose
+# accessibility identifiers it asks for changed; Swift's format only when
+# Swift changed. BASE empty: every test, as the night runs them.
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 DEVICE=${DEVICE:-iPhone}
@@ -15,7 +18,9 @@ if [ -z "${DRY_RUN:-}" ]; then
 fi
 host=$(python3 -c "from urllib.parse import urlparse; print(urlparse('${WINGTIP_URL:-https://wingtipmaps.app/app/plan}').hostname)")
 
-run scripts/dev/format.sh --check swift
+sim=$(xcrun simctl list devices available -j 2> /dev/null | python3 scripts/dev/newest_simulator.py "$DEVICE" || true)
+[ -n "$sim" ] || [ -n "${DRY_RUN:-}" ] || { echo "ios.sh: no $DEVICE simulator" >&2 && exit 1; }
+{ [ -n "$BASE" ] && ! touches '\.swift$'; } || run scripts/dev/format.sh --check swift
 run scripts/ci/phone_lint.sh ios ${BASE:+--base "$BASE"}
 [ -d apps/ios/Frameworks/WingtipEngine ] || run env WINGTIP_ENGINE_SLICES=simulator engine/bindings/ffi/build-xcframework.sh
 run xcodegen generate --spec apps/ios/project.yml --project apps/ios --quiet
@@ -25,19 +30,17 @@ run python3 scripts/ci/content-mtimes.py apps/ios apps/web/src/lib/fixtures apps
 
 only=()
 if [ -n "$BASE" ]; then
-  only=(-only-testing:WingtipTests -only-testing:WingtipUITests/CardSmokeTests)
-  for class in $(changed | sed -nE 's#^apps/ios/WingtipUITests/([A-Za-z0-9]+Tests)\.swift$#\1#p'); do
-    only+=("-only-testing:WingtipUITests/$class")
-  done
+  for target in $(changed | python3 scripts/ci/test_reach.py ios); do only+=("-only-testing:$target"); done
 fi
-sim=$(xcrun simctl list devices available -j 2> /dev/null | python3 scripts/dev/newest_simulator.py "$DEVICE" || true)
-[ -n "$sim" ] || [ -n "${DRY_RUN:-}" ] || { echo "ios.sh: no $DEVICE simulator" >&2 && exit 1; }
 opts=(-project apps/ios/Wingtip.xcodeproj -scheme Wingtip -configuration Debug -derivedDataPath "$DERIVED"
   -destination "platform=iOS Simulator,id=$sim" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
   PROVISIONING_PROFILE_SPECIFIER= COMPILER_INDEX_STORE_ENABLE=NO WINGTIP_HOST="$host"
   WINGTIP_BUNDLE_ID="${WINGTIP_BUNDLE_ID:-app.wingtipmaps.ios}")
+[ -n "${DRY_RUN:-}" ] || xcrun simctl bootstatus "$sim" -b > /dev/null 2>&1 &
+boot=$!
 run xcodebuild -quiet "${opts[@]}" build-for-testing
 run scripts/build/ios-strings.sh --check --derived-data "$DERIVED"
 run scripts/build/licences.sh ios --check "$DERIVED/SourcePackages"
 rm -rf "$OUT/Wingtip.xcresult"
+wait "$boot" || true
 run xcodebuild -quiet "${opts[@]}" -resultBundlePath "$OUT/Wingtip.xcresult" ${only[@]+"${only[@]}"} test-without-building

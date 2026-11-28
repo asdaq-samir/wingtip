@@ -126,6 +126,16 @@ def test_the_held_status_is_asked_again_at_the_next_change(on_disk, monkeypatch)
     assert {e["key"]: e for e in data_cycles.held()}["cifp"]["state"] == "expired"
 
 
+def test_nothing_on_disk_yet_is_not_held(monkeypatch):
+    monkeypatch.setattr(data_cycles, "_HELD", {"until": 0.0, "entries": None})
+    answers = iter([[], [{"kind": "airac", "key": "nasr"}]])
+    monkeypatch.setattr(data_cycles, "status", lambda: next(answers))
+    monkeypatch.setattr(data_cycles, "cycle", lambda kind: {"next_at": "2099-01-01T09:01:00Z"})
+    assert data_cycles.held() == []
+    # The files in: asked again at once, not ten minutes on.
+    assert [e["key"] for e in data_cycles.held()] == ["nasr"]
+
+
 def test_a_staged_next_cifp_is_never_the_one_in_use(on_disk, monkeypatch):
     """The 26 Nov 2026 CIFP fetched ahead beside the 29 Oct one is not read,
     nor named by the status, before its 0901Z."""

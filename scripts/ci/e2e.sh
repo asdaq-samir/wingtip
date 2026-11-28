@@ -1,51 +1,120 @@
 #!/usr/bin/env bash
-# The browser specs (apps/web/e2e): the three images this commit runs, built
-# by bake on main's registry cache (.github/ci-images.hcl), the page, the
-# stack up and the planner warm, then the specs the change reaches. Those
-# are apps/web/scripts/reached-specs.mjs's, which follows a changed source
-# file through the import graph to the specs that draw it, where
-# Playwright's own --only-changed follows only the specs' imports; BASE
-# empty, every spec. SHARD (i/n) splits the night's run; IOS_AUDIT=1 adds
-# every iPhone and iPad size. Needs PLAYWRIGHT_IMAGE and REGISTRY.
+# The browser specs (apps/web/e2e): the specs the change reaches, the three
+# images this commit runs, the page, the stack up and the planner warm,
+# then the specs. The specs are apps/web/scripts/reached-specs.mjs's, which
+# follows a changed source file through the import graph to the specs that
+# draw it, and the @smoke set when the suite's own machinery changed; BASE
+# empty, every spec. PLAN=1 only works them out, for ci.yml's e2e-plan:
+# `specs=`, `shards=` (one for each three tests Playwright lists, about 20
+# s of a runner, at most 16; Playwright's --shard splits by test) and
+# `page=`, the page's key. SPECS, SHARD (i/n) and PAGE are then used as
+# given. WARM_ONLY=1 starts the planner alone on data/raw and stops it once
+# warm: main's e2e-images does, so the FAA files and what the warm-up
+# keeps beside them are in CI's cache before a shard needs them. Each image is pulled by its key
+# (.github/e2e-keys.sh), which main's push builds (e2e_images.sh), and
+# built here only when no commit has pushed that key; the page is built
+# once per key. The pulls, the page and the stack start side by side, and
+# the gateway's class-data archive is kept in data/raw (CI's cache) so the
+# next start reads it. IOS_AUDIT=1 adds every iPhone and iPad size. Needs
+# PLAYWRIGHT_IMAGE; REGISTRY to pull.
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 PW=${PLAYWRIGHT_IMAGE:?the image ci.yml names}
 compose() { docker compose -f docker-compose.yml -f infra/docker-compose.ci.yml "$@"; }
+web_packages() { [ -d apps/web/node_modules ] || (cd apps/web && npm ci --no-audit --no-fund >&2); }
 
-specs=
-# The selection runs depcruise, so the web's packages come first (a cache miss installs).
-if [ -z "${DRY_RUN:-}" ] && [ ! -d apps/web/node_modules ]; then (cd apps/web && npm ci --no-audit --no-fund); fi
-if [ -n "$BASE" ]; then
-  if command -v node > /dev/null; then
-    specs=$(changed | (cd apps/web && node scripts/reached-specs.mjs))
-  else
-    specs="(the specs reached-specs.mjs finds)"
+specs=${SPECS:-}
+if [ -z "$specs" ] && [ -n "$BASE" ]; then
+  web_packages # the selection runs depcruise
+  specs=$(changed | (cd apps/web && node scripts/reached-specs.mjs))
+  if touches '^(scripts/ci/e2e|\.github/(ci-images\.hcl|e2e-keys\.sh|workflows/ci\.yml)|infra/docker-compose\.ci\.yml|docker-compose\.yml)'; then
+    specs="$specs $(cd apps/web && grep -rlE "[\"']@smoke[\"']" --include='*.spec.ts' e2e | sort)"
   fi
-  [ -n "$specs" ] || { echo "e2e: the change reaches no spec" && exit 0; }
+  specs=$(tr ' ' '\n' <<< "$specs" | sort -u | xargs)
 fi
+keys=$(bash .github/e2e-keys.sh)
+PAGE=${PAGE:-$(awk '$1 == "page" { print $2 }' <<< "$keys")}
+if [ -n "${PLAN:-}" ]; then
+  n=0
+  if [ -z "$BASE" ] || [ -n "$specs" ]; then
+    web_packages
+    # shellcheck disable=SC2086  # the specs are a word list
+    tests=$(cd apps/web && CI=1 npx playwright test --list $specs | sed -nE 's/^Total: ([0-9]+) tests?.*/\1/p')
+    n=$(((${tests:-48} + 2) / 3))
+    [ "$n" -le 16 ] || n=16
+  fi
+  echo "specs=$specs"
+  echo "shards=$(jq -nc --argjson n "$n" '[range(1; $n + 1) | "\(.)/\($n)"]')"
+  echo "page=$PAGE"
+  exit 0
+fi
+[ -n "$specs" ] || [ -z "$BASE" ] || [ -n "${WARM_ONLY:-}" ] || { echo "e2e: the change reaches no spec" && exit 0; }
 
-if [ -z "${DRY_RUN:-}" ]; then
-  mkdir -p data/raw/packs/tiles apps/web/dist
-  [ -e data/raw/elevation_cache.csv ] || cp apps/web/e2e/fixtures/elevation_cache.csv data/raw/
-  rm -f data/raw/packs/tiles/*.pmtiles
-  cp apps/web/e2e/fixtures/overlay-tiles/* data/raw/packs/tiles/
-  chmod -R a+rwX data
+mkdir -p data/raw/packs/tiles data/raw/gateway-cds apps/web/dist
+[ -e data/raw/elevation_cache.csv ] || cp apps/web/e2e/fixtures/elevation_cache.csv data/raw/
+rm -f data/raw/packs/tiles/*.pmtiles
+cp apps/web/e2e/fixtures/overlay-tiles/* data/raw/packs/tiles/
+chmod -R a+rwX data
+
+# Started at once, waited for below: the browsers' image, each service's
+# image by its key (a miss is built), and the page.
+start=$SECONDS
+pids=()
+if [ -z "${WARM_ONLY:-}" ]; then
+  docker pull -q "$PW" > /dev/null &
+  pids+=($!)
 fi
-[ -d apps/web/node_modules ] || run_in apps/web npm ci --no-audit --no-fund
-run docker buildx bake -f .github/ci-images.hcl ci --load
-run_in apps/web npx vite build
-run compose up -d --no-build --wait db mailpit gateway planner weather
-if [ -z "${DRY_RUN:-}" ]; then
-  for _ in $(seq 240); do
-    if curl -sf -o /dev/null http://localhost:8080/app/plan; then break; fi
-    sleep 1
-  done
+pulls=()
+while read -r name key; do
+  [ "$name" != page ] || continue
+  # shellcheck disable=SC2015  # a failed pull is a miss, built below
+  { [ -n "${REGISTRY:-}" ] && docker pull -q "$REGISTRY/$name:e2e-$key" > /dev/null 2>&1 &&
+    docker tag "$REGISTRY/$name:e2e-$key" "wingtip-$name:ci"; } &
+  pulls+=("$!:$name")
+done <<< "$keys"
+# The page, unless dist already holds this key's (CI's cache, or the last run here).
+if [ -z "${WARM_ONLY:-}" ] && [ "$(cat apps/web/dist/.page-key 2> /dev/null)" != "$PAGE" ]; then
+  web_packages
+  { run_in apps/web npx vite build && echo "$PAGE" > apps/web/dist/.page-key; } &
+  pids+=($!)
+fi
+missing=()
+for p in "${pulls[@]}"; do wait "${p%%:*}" || missing+=("${p#*:}"); done
+echo "e2e: images pulled in $((SECONDS - start)) s${missing[*]:+, building ${missing[*]}}"
+[ ${#missing[@]} = 0 ] || run docker buildx bake -f .github/ci-images.hcl "${missing[@]}" --load
+warmed() {
   for _ in $(seq 900); do
     if curl -sf http://localhost:8084/ | grep -q '"warm":true'; then break; fi
     sleep 1
   done
   curl -sf http://localhost:8084/ | grep -q '"warm":true' || { echo "::error::the planner never reported itself warm" && compose logs --tail 80 planner && exit 1; }
+  # And the chart scorer: a route's first checkpoints read each hop's chart
+  # and load the model, cold over a minute (de4acaf37: checkpoints.spec's
+  # rows short at 30 s, its next test 1.7 min), so the specs' own route
+  # is scored here, once, before any test asks.
+  local t=$SECONDS
+  curl -sf --max-time 600 -o /dev/null 'http://localhost:8084/api/checkpoints?dep=C81&dest=KDLH' ||
+    echo "::warning::the first checkpoints (C81 to KDLH) were not scored"
+  echo "e2e: planner warm at $((SECONDS - start)) s, its scorer $((SECONDS - t)) s of it"
+  compose logs planner 2> /dev/null | grep -E 'warm-up failed|Traceback' | sed 's/^/::warning::/' || true
+}
+if [ -n "${WARM_ONLY:-}" ]; then
+  run compose up -d --no-build --wait db planner weather
+  warmed
+  run compose down
+  exit 0
 fi
+# Stopped at the end, on CI, so the JVM writes its class-data archive.
+[ -z "${GITHUB_ACTIONS:-}" ] || trap 'compose stop -t 20 gateway > /dev/null 2>&1 || true' EXIT
+run compose up -d --no-build --wait db mailpit gateway planner weather
+echo "e2e: stack healthy at $((SECONDS - start)) s"
+for p in "${pids[@]}"; do wait "$p"; done
+for _ in $(seq 240); do
+  if curl -sf -o /dev/null http://localhost:8080/app/plan; then break; fi
+  sleep 1
+done
+warmed
+echo "e2e: gateway $(compose logs gateway 2> /dev/null | grep -om1 'Started [A-Za-z]* in [0-9.]* seconds' || true)"
 # shellcheck disable=SC2086  # the specs are a word list
 run docker run --rm --network host -e CI=1 -e IOS_AUDIT -v "$PWD/apps/web:/w" -w /w "$PW" \
-  npx playwright test $specs ${SHARD:+--shard="$SHARD" --pass-with-no-tests} --reporter=list,github
+  npx playwright test $specs ${SHARD:+--shard="$SHARD"} --reporter=list,github
