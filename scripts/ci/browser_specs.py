@@ -163,7 +163,9 @@ def plan(event: str) -> dict[str, str]:
     pinned = os.environ.get("E2E_SPECS", "").split()
     if pinned and event in ("pull_request", "check"):
         print(f"{event}: pinned to {len(pinned)} spec(s) by E2E_SPECS", file=sys.stderr)
-        return timed(["--project=mobile " + " ".join(pinned)])
+        # One spec a shard (round-robin past MAX_SHARDS), so the failures run first, together: a still-red one ends the run at once.
+        n = min(MAX_SHARDS, len(pinned))
+        return timed(["--project=mobile " + " ".join(pinned[i::n]) for i in range(n)])
     if event == "wave":
         event = mode()
         # The night's figures where the cache had them, else the last whole validation's (spec_seconds.py latest).

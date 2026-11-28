@@ -993,8 +993,6 @@ only what failed: `scripts/dev/rerun-failed.sh <pr|sha>` asks GitHub for
 `rerun-failed-jobs` and prints the failed spec ids; `--pin` sets the repo
 variable `E2E_SPECS`, which `browser_specs.py` runs alone on the next check or
 pull request run (`--unpin` clears it). A pull request opens only through
-`scripts/dev/pr.sh <branch>`: it pushes `claude/check-<topic>`, waits, and opens
-the PR only when green (on red it prints the failures and the command to
-reproduce each); `.claude/hooks/guard.py` refuses `gh pr create` or a `curl` to
+`scripts/dev/pr.sh <branch>`: a small change (30 browser specs or fewer, no phone) opens at once; a big one is first pushed to `claude/check-<topic>` and opens only when green (on red it prints the failures, pins `E2E_SPECS` to them and reruns the failed jobs, so the fix push runs just those, one spec a shard, failures first; green unpins); `.claude/hooks/guard.py` refuses `gh pr create` or a `curl` to
 `/pulls` unless `scripts/dev/check-green.sh` passes. A spec a change touches
 first runs `--repeat-each 5` at `--cpus 4` on `scripts/dev/ci-stack.sh`.
