@@ -83,6 +83,11 @@ sealed interface MapPick {
     @Serializable
     data class Plate(val ident: String, val procedure: String) : MapPick
 
+    /** A temporary flight restriction's area, by its NOTAM number: its card
+     *  (TfrCard), from the planner's list as it opens. */
+    @Serializable
+    data class Tfr(val notamId: String) : MapPick
+
     companion object {
         private fun text(v: Any?): String? = v?.toString()?.takeIf { it.isNotEmpty() }
         private fun number(v: Any?): Double? = when (v) {

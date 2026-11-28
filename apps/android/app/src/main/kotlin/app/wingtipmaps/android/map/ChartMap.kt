@@ -536,9 +536,9 @@ private class MapHolder(val view: MapView, private val density: Float) {
      * What a tap at `at` picked, in the web's order of who wins a tap
      * (layers/common TAP's ranks): an airplane, then a field, then a VOR,
      * a fix or a waypoint, each within a finger's reach (22 dp, the web's
-     * TAP.mark); then an airspace ring within 10 dp (TAP.line). A layer a
-     * switch hides is not drawn, so it is not picked. False where nothing
-     * was, so the tap goes on to the map.
+     * TAP.mark); then an airspace ring within 10 dp (TAP.line); last a TFR's
+     * area under the finger (TAP.rank.area). A layer a switch hides is not
+     * drawn, so it is not picked. False where nothing was, so the tap goes on.
      */
     private fun pick(map: MapLibreMap, at: LatLng): Boolean {
         val style = map.style ?: return false
@@ -564,7 +564,7 @@ private class MapHolder(val view: MapView, private val density: Float) {
             f.getNumberProperty(RouteLegs.LEG)?.toInt()?.let { MapPick.RouteLeg(it) }
         } ?: plates.at(at.latitude, at.longitude) ?: near(TAP_LINE, *MapStyle.AIRSPACE_LINES.toTypedArray())?.let { f ->
             MapPick.airspace(properties(f), at.latitude, at.longitude)
-        }
+        } ?: near(1f, *TfrLayer.FILLS)?.getStringProperty("id")?.let { MapPick.Tfr(it) }
         if (picked != null) onPick(picked)
         return picked != null
     }

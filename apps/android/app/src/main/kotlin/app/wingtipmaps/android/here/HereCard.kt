@@ -128,7 +128,7 @@ private fun Tfrs(tfrs: List<TfrHere>, unavailable: Boolean) {
         tfrs.isEmpty() -> Text(stringResource(R.string.tfrs_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     tfrs.forEach { tfr ->
-        val page = "https://tfr.faa.gov/tfr3/?page=detail_${tfr.notamId.replace('/', '_')}"
+        val page = app.wingtipmaps.android.ui.TfrWords.page(tfr.notamId)
         Row(
             icon = { Icon(Icons.Outlined.Block, contentDescription = null, tint = if (tfr.activeNow) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant) },
             title = "TFR ${tfr.notamId}" + (tfr.kind?.let { " · $it" } ?: ""),

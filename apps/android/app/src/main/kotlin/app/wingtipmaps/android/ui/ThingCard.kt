@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -75,6 +76,8 @@ fun ThingCard(pick: MapPick, plan: Plan, exit: CardExit, onRouted: () -> Unit) {
         is MapPick.Airport -> pick.ident
         is MapPick.RouteLeg -> stringResource(R.string.route_leg)
         is MapPick.Plate -> pick.ident
+        // Its NOTAM number the name, its kind the line under it (rules.md 13).
+        is MapPick.Tfr -> pick.notamId
     }
     val actions = rememberRouteActions(plan)
     // An action that changes the route closes the card onto the FPL page,
@@ -83,7 +86,9 @@ fun ThingCard(pick: MapPick, plan: Plan, exit: CardExit, onRouted: () -> Unit) {
         run()
         if (action != CardAction.CALL && action != CardAction.ADDRESS && action != CardAction.COPY) onRouted()
     }
-    CardPage(title = title, exit = exit) { padding ->
+    // A TFR's link at the bar's end, as every card's Share (its own card's head).
+    val share: @Composable RowScope.() -> Unit = { if (pick is MapPick.Tfr) TfrShare(pick.notamId) }
+    CardPage(title = title, exit = exit, actions = share) { padding ->
         // Traffic is heard again by itself; no pull to refresh in a sheet.
         Box(Modifier.padding(padding)) {
             Column(
@@ -105,6 +110,7 @@ fun ThingCard(pick: MapPick, plan: Plan, exit: CardExit, onRouted: () -> Unit) {
                         PointActions(CardKind.NAVAID, pick, actions, act)
                     }
                     is MapPick.Plane -> PlaneCard(pick.hex)
+                    is MapPick.Tfr -> TfrCard(pick.notamId)
                     is MapPick.Here -> {
                         PointActions(CardKind.POINT, pick, actions, act)
                         HereCard(pick.lat, pick.lon)
