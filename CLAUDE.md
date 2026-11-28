@@ -176,6 +176,13 @@ integration branch"):
   stay on the strongest. Owner decisions are gathered onto one page with a
   recommendation each, not asked mid-wave. Briefs are short and point at
   files.
+- **Smarter validation (the owner, 2026-11-28, docs/CI.md):** a red run is
+  never cancelled (the phones finish); a fix reruns only what failed
+  (`scripts/dev/rerun-failed.sh <pr|sha>`, `--pin` for the failed specs
+  alone); a pull request opens only through `scripts/dev/pr.sh <branch>`
+  (its `claude/check-<topic>` green first; the guard refuses any other
+  creation); a spec a change touches runs `--repeat-each 5` at `--cpus 4`
+  on `scripts/dev/ci-stack.sh` before the push.
 - Never push to `main`. Never force-push. Merge to bring a branch up to
   date; never rebase a pushed one.
 - Claude's review is on demand (the "review" label), not a gate. The

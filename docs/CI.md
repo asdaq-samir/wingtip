@@ -84,14 +84,10 @@ script can check, and the rest are for whoever writes a test or a job.
    Merge the wave's branches into `claude/integration` locally, then push
    its tip once; in the validation pass, push once per set of fixes, after all
    of the set's own checks have passed, and not again until its run ends.
-   A red run ends when its Linux jobs do (decision
-   [0044](decisions/0044-red-runs-end-early.md)): `halt` waits for every
-   tier-1 job but the phones' builds and cancels the run if one failed,
-   so each has said what it found and nothing runs on to a verdict
-   already known. And the pre-push hook holds a push against the branch
+   A red run is not cancelled (it was, by `halt`, until 2026-11-28: the phones' builds died twice): one run reports every failure. And the pre-push hook holds a push against the branch
    it builds on (main, or the wave's), so it refuses only what that push
    added and is not skipped. Its default is `scripts/dev/preflight.sh`
-   ("Pass first time", below). *Guard:* `test_tiers.py` (`halt`).
+   ("Pass first time", below).
 7. **Never raise a timeout to get green.** A job that runs long is made
    faster (a cache, a smaller set, a split) or moved to the night; its
    budget moves only with the reason in the commit.
@@ -675,7 +671,6 @@ change needs; a job it skips counts as passing.
 | `standards` | Lighthouse and the speed lab against their thresholds, at night |
 | `flake-hunt-python`, `flake-hunt-web`, `flake-report` | The nightly flake hunt (below) |
 | `passed` | "CI passed", the one check a merge waits on |
-| `halt` | "Stop on red": on a pull request, once every tier-1 job but the phones' builds has ended and one of them failed, the run is cancelled, so "CI passed" fails at once (decision 0044) |
 | `sources` | At night: the live sources the stack reads still answer (`scripts/ci/sources_answer.py`) |
 | `backup-restore` | At night: a dump made by `scripts/dev/backup-db.sh` restored whole into an empty Postgres, its rows and grants counted (`scripts/ci/backup_restore.sh`) |
 | `budget` | Last, never failing, and on a cancelled run too (`if: always()`): on a red run, each failed job's first error and the narrow command for it on the Mac (`scripts/ci/failure_summary.py`, rule 12); then this run's minutes against the budget, its cache misses and the cache store's size (a warning past 9 of GitHub's 10 GB), in the run's summary (`scripts/ci/ci_budget.py`) |
@@ -989,3 +984,17 @@ To fix one: take the seed from the run that failed, repeat the order, and
 look at what the test before it left behind (a module global, a mock, fake
 timers, a component still mounted, a file). Fix the test, not the code,
 unless the code is wrong.
+
+## Smarter validation
+
+(The owner, 2026-11-28: "enforce smarter CI validation".) A red run is never
+cancelled, so the phones finish and one run names every failure. A fix reruns
+only what failed: `scripts/dev/rerun-failed.sh <pr|sha>` asks GitHub for
+`rerun-failed-jobs` and prints the failed spec ids; `--pin` sets the repo
+variable `E2E_SPECS`, which `browser_specs.py` runs alone on the next check or
+pull request run (`--unpin` clears it). A pull request opens only through
+`scripts/dev/pr.sh <branch>`: it pushes `claude/check-<topic>`, waits, and opens
+the PR only when green (on red it prints the failures and the command to
+reproduce each); `.claude/hooks/guard.py` refuses `gh pr create` or a `curl` to
+`/pulls` unless `scripts/dev/check-green.sh` passes. A spec a change touches
+first runs `--repeat-each 5` at `--cpus 4` on `scripts/dev/ci-stack.sh`.

@@ -71,7 +71,6 @@ AREAS = [
     ("Guards*", []),
     ("CI passed", []),
     ("CI budget", []),
-    ("Stop on red", []),
 ]
 LOST = re.compile(r"^\s*\d+ (did not run|interrupted)\b", re.M)
 # A shard's arguments reach a shell: only these words, as browser_specs.py writes them.

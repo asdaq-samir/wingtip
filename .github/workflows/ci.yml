@@ -685,6 +685,7 @@ jobs:
           SPEC_SECONDS: /tmp/spec-seconds/seconds.json
           BASE: ${{ needs.changes.outputs.base }}
           RERUN: ${{ needs.changes.outputs.rerun }}
+          E2E_SPECS: ${{ vars.E2E_SPECS }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: python3 scripts/ci/browser_specs.py
@@ -1636,10 +1637,10 @@ jobs:
 
   # A red run's failures with the command for each (failure_summary.py), then
   # its minutes against docs/CI.md's budget and the caches that missed
-  # (ci_budget.py): last, never failing, and on a run `halt` cancelled too.
+  # (ci_budget.py): last, never failing,.
   budget:
     name: CI budget
-    needs: [changes, guards, test-engine, test-web, test-gateway, engine-wheel, test-python, test-sim, specs, e2e, e2e-page, e2e-page-push, e2e-images, build-images, dependency-review, docs, infra, android, ios, api-compat, standards, flake-hunt-python, flake-hunt-web, flake-report, sources, night-integration, backup-restore, halt, passed]
+    needs: [changes, guards, test-engine, test-web, test-gateway, engine-wheel, test-python, test-sim, specs, e2e, e2e-page, e2e-page-push, e2e-images, build-images, dependency-review, docs, infra, android, ios, api-compat, standards, flake-hunt-python, flake-hunt-web, flake-report, sources, night-integration, backup-restore, passed]
     if: always()
     runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
     timeout-minutes: 3
@@ -1658,27 +1659,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/ci/failure_summary.py && python3 scripts/ci/ci_budget.py
-
-  # A red run ends when its Linux jobs do (decision 0044): each has said
-  # what it found within about four minutes, and only the phones' builds
-  # outlast them, to a verdict already known. Once any of these has failed
-  # the run is cancelled, so "CI passed" fails at once. Pull requests only.
-  halt:
-    name: Stop on red
-    runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    needs: [changes, engine-wheel, guards, test-engine, test-web, test-python, test-sim, test-gateway, infra, api-compat, dependency-review, specs, e2e-page, e2e-page-push, e2e-images, e2e]
-    if: ${{ failure() && github.event_name == 'pull_request' }}
-    timeout-minutes: 2
-    # actions: write, to cancel this run and nothing else.
-    permissions:
-      actions: write
-    steps:
-      - name: The phones' builds stopped, the verdict being known
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RUN_ID: ${{ github.run_id }}
-        run: gh run cancel "$RUN_ID"
 
   # The one check main requires (its ruleset), which auto-merge waits on: every
   # job a pull request runs passed or skipped as not needed, tier 1 and the

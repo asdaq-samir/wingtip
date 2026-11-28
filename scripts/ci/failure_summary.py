@@ -5,8 +5,7 @@ its fix is pushed). In the wave of 12-15 November a red run was read by
 opening each red job's log: one API break was pushed against CI ten times
 and one Vitest assertion several, nothing saying which test to run first.
 
-ci.yml's `budget` job runs it, after every job and on a run `halt`
-cancelled too; a run with no failed job gets nothing. It reads the run's
+ci.yml's `budget` job runs it, after every job; a run with no failed job gets nothing. It reads the run's
 jobs and the failed ones' annotations through the GitHub API with the
 run's own token (actions: read, checks: read), as ci_budget.py does, and
 writes a block for each failed job to the step summary: its first
@@ -33,7 +32,7 @@ from typing import NamedTuple
 from ci_budget import api, bare, every
 
 # The jobs about the run itself, which fail or stop because another did.
-META = {"CI passed", "CI budget", "Stop on red"}
+META = {"CI passed", "CI budget"}
 # The runner's own words for a step that failed or was stopped: no error.
 GENERIC = re.compile(r"Process completed with exit code \d+|The operation was cancell?ed")
 UNKNOWN = "No narrow command known: add a row to scripts/ci/failure_summary.py."

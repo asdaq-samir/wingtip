@@ -72,7 +72,6 @@ BUDGETS = [
     # Each device's leg: the iPhone's "test", main's push's "test (iPad)".
     ("Native iOS / test*", 6, 70),
     ("CI passed", 1, 1),
-    ("Stop on red", 1, 1),
     # The browser specs a pull request reaches (decision 0048), and on
     # main's push the smoke set: a shard holds at most three specs on a
     # pull request, on main a third of the smoke set.

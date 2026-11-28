@@ -64,7 +64,7 @@ MAX_RETRIES = 1
 AFTER_MERGE = {"build-images"}
 BROWSER = ("specs", "e2e-page", "e2e-page-push", "e2e-images", "e2e")
 # ci.yml's jobs about the run rather than in a tier.
-META = {"passed", "budget", "halt"}
+META = {"passed", "budget"}
 # The script ci.yml's test-web runs the tests and the build through.
 WEB_SUITE = "scripts/ci/web_suite.sh"
 # The apps a pull request must still build when it touches their inputs
@@ -268,17 +268,6 @@ def tiers() -> list[str]:
             f"ci.yml: no tier-1 job builds the web app (`npx vite build`, itself or through {WEB_SUITE}); "
             "a pull request must build it (#499)"
         )
-    halt = jobs.get("halt")
-    if halt is None or "gh run cancel" not in "\n".join(halt.body) or "failure()" not in halt.keys.get("if", ""):
-        errors.append("ci.yml: no `halt` job that cancels a red run (`if: failure()`, `gh run cancel`; decision 0044)")
-    else:
-        errors += [
-            f"ci.yml: halt waits for {i}, a phone's build: a red run would then end no sooner (decision 0044)"
-            for i in sorted(needs(halt))
-            if jobs[i].keys.get("uses", "").startswith("./.github/workflows/")
-        ]
-        linux = {i for i in tier1 if "uses" not in jobs[i].keys}
-        errors += [f"ci.yml: halt does not wait for {i}, so its failure would not end the run" for i in sorted(linux - needs(halt))]
     return errors + budgets([jobs[i] for i in sorted(tier1)])
 
 

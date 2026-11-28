@@ -159,6 +159,11 @@ def say(event: str, rerun: dict, picked: int, specs: list[str], everything: bool
 
 
 def plan(event: str) -> dict[str, str]:
+    # A fix checked against only the specs that failed (scripts/dev/rerun-failed.sh --pin sets the variable).
+    pinned = os.environ.get("E2E_SPECS", "").split()
+    if pinned and event in ("pull_request", "check"):
+        print(f"{event}: pinned to {len(pinned)} spec(s) by E2E_SPECS", file=sys.stderr)
+        return timed(["--project=mobile " + " ".join(pinned)])
     if event == "wave":
         event = mode()
         # The night's figures where the cache had them, else the last whole validation's (spec_seconds.py latest).
