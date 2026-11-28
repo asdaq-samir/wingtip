@@ -24,8 +24,9 @@ iPad's (webkit-ipad, which runs only that set; the iPad is the primary
 device, decision 0058), over SMOKE_SHARDS. On a pull request (tier 1,
 which the iPad does not grow; decision 0034), every spec its change reaches (apps/web/scripts/reached-specs.mjs: the specs whose
 screens a changed file draws or feeds), on the phone project, one shard
-for every SPECS_A_SHARD of them and ten at most; "CI passed" waits for
-them, so a wave's change cannot merge with the browser tests it broke.
+for every SPECS_A_SHARD of them and sixteen at most, beside the gate: "CI passed"
+does not wait for them (decision 0066), and a red one after merge is the
+"Main CI failed (after merge)" issue.
 
 Reads EVENT and, on a pull request, the changed files from `git diff
 HEAD^1` (the checkout is the merge, whose first parent is the base);
@@ -54,10 +55,10 @@ from pathlib import Path
 from spec_seconds import deal, latest, load
 from validation import WAVE_ARGS, mode
 
-SPECS_A_SHARD = 3
+SPECS_A_SHARD = 2
 # A known red with no retry: at worst six of CI's two-minute timeouts over two workers, six minutes.
 REDS_A_SHARD = 6
-MAX_SHARDS = 10
+MAX_SHARDS = 16
 # The night's iOS audit (playwright.config.ts's iosDevices, with IOS_AUDIT=1):
 # each project runs only e2e/ios, so they are dealt by project, WebKit alone.
 AUDIT_PROJECTS = [

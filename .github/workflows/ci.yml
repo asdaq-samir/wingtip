@@ -641,7 +641,7 @@ jobs:
         run: python3 scripts/ci/plan.py
 
   # Which browser specs e2e runs (scripts/ci/browser_specs.py; decision 0048): on a pull request, every spec its change
-  # reaches, which "CI passed" waits for; on main's push the smoke set, at night everything. A wave's are dealt by the
+  # reaches, beside the gate (decision 0066); on main's push the smoke set, at night everything. A wave's are dealt by the
   # seconds of its last whole validation (actions: read, spec_seconds.py latest) where the night's are not cached.
   specs:
     name: Browser specs reached
@@ -715,7 +715,7 @@ jobs:
       matrix:
         # The smoke set over three shards on main's push (5-9 min a shard of two
         # on 2026-11-10, before webkit-ipad); everything over ten at night; on a
-        # pull request, the specs it reaches, three a shard (browser_specs.py).
+        # pull request, the specs it reaches, two a shard, sixteen shards at most (browser_specs.py).
         shard: ${{ fromJSON(needs.specs.outputs.shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -1318,7 +1318,7 @@ jobs:
       - name: health.sh on stand-ins (infra/server/health.sh)
         run: scripts/ci/health_sh_test.sh
 
-  # The phone apps, inside CI's run so "CI passed" waits for them (#499
+  # The phone apps, inside CI's run, beside the gate (decision 0066; #499
   # merged with the Android app not compiling while its build ran beside
   # CI), where `changes` finds the pull request touches what they build
   # from; skipped, and so passing, otherwise. A pull request's set: Android
@@ -1660,13 +1660,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python3 scripts/ci/failure_summary.py && python3 scripts/ci/ci_budget.py
 
-  # The one check main requires (its ruleset), which auto-merge waits on: every
-  # job a pull request runs passed or skipped as not needed, tier 1 and the
-  # browser specs a change reaches (decision 0048). test_tiers.py holds the list.
+  # The one check main requires (its ruleset), which auto-merge waits on: the fast jobs only (decision 0066, under
+  # three minutes). The browser specs and the phones' builds run beside it and do not gate the merge; a red one is
+  # the after-merge issue. test_tiers.py holds the list.
   passed:
     name: CI passed
     runs-on: ${{ github.event.pull_request.head.repo.fork != true && vars.LINUX_RUNNER || 'ubuntu-26.04' }}
-    needs: [changes, engine-wheel, guards, test-engine, test-web, test-python, test-sim, test-gateway, infra, api-compat, dependency-review, specs, e2e-page, e2e-page-push, e2e-images, e2e, android, ios]
+    needs: [changes, engine-wheel, guards, test-engine, test-web, test-python, test-sim, test-gateway, infra, api-compat, dependency-review]
     if: always()
     steps:
       - name: Every job passed or was not needed

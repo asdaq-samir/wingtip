@@ -4,7 +4,8 @@ The policy, which this script holds the repository to:
 
 - **Three tiers** (the owner, 2026-11-10: "3-minute gate: browser smoke,
   images and iPhone UI smoke run after merge"). Tier 1 is what a pull
-  request runs, and "CI passed" waits for every tier-1 job and no other;
+  request runs, and "CI passed" waits for every fast tier-1 job and no other (the
+  browser specs and the phones run beside it, decision 0066);
   tier 2 runs after merge, on main's push (a job whose `if:` says
   `github.event_name != 'pull_request'`): the browser suite's smoke, the
   images, and in native-ios.yml's own run the iPhone's UI smoke; tier 3 is
@@ -63,6 +64,10 @@ MAX_RETRIES = 1
 # are never a pull request's.
 AFTER_MERGE = {"build-images"}
 BROWSER = ("specs", "e2e-page", "e2e-page-push", "e2e-images", "e2e")
+# Run on a pull request beside the gate, which does not wait for them (decision 0066, the owner, 2026-11-28:
+# "make the CI lightning fast"): the browser specs and the phones' builds. A red one after merge is the
+# after-merge issue's.
+BESIDE = set(BROWSER) | {"android", "ios"}
 # ci.yml's jobs about the run rather than in a tier.
 META = {"passed", "budget"}
 # The script ci.yml's test-web runs the tests and the build through.
@@ -231,7 +236,8 @@ def tiers() -> list[str]:
     if "passed" not in jobs:
         return ["ci.yml: no `passed` job (\"CI passed\", the one check a merge waits on)"]
     gate = needs(jobs["passed"])
-    tier1 = {i for i, j in jobs.items() if i not in META and j.tier == 1}
+    run = {i for i, j in jobs.items() if i not in META and j.tier == 1}
+    tier1 = run - BESIDE
     errors = [
         f"ci.yml: {i} runs on a pull request but \"CI passed\" does not wait for it: add it to passed's needs, "
         "or run it after merge (`if: github.event_name != 'pull_request'`)"
@@ -239,9 +245,9 @@ def tiers() -> list[str]:
     ]
     errors += [f"ci.yml: \"CI passed\" waits for {i}, which is not a tier-1 job" for i in sorted(gate - tier1)]
     errors += [
-        f"ci.yml: {i} must be a tier-1 job that \"CI passed\" waits for (decision 0048)"
-        for i in BROWSER
-        if i not in jobs or i not in gate or jobs[i].tier != 1
+        f"ci.yml: {i} must run on a pull request beside the gate, not in \"CI passed\"'s needs (decision 0066)"
+        for i in sorted(BESIDE)
+        if i not in jobs or i in gate or jobs[i].tier != 1
     ]
     e2e = "\n".join(jobs["e2e"].body) if "e2e" in jobs else ""
     # PROJECTS: a pull request's shard its own specs (groups, dealt by time), else the set (args) over --shard.
@@ -253,22 +259,22 @@ def tiers() -> list[str]:
         for i in sorted(AFTER_MERGE)
         if i not in jobs or jobs[i].tier != 2
     ]
-    for i in sorted(tier1):
+    for i in sorted(run):
         for need in sorted(needs(jobs[i]) & set(jobs)):
             if jobs[need].tier != 1:
                 errors.append(f"ci.yml: {i} is tier 1 and needs {need}, which a pull request does not run")
     for workflow, word in PHONES.items():
-        callers = [jobs[i] for i in sorted(tier1) if jobs[i].keys.get("uses", "").endswith(workflow)]
+        callers = [jobs[i] for i in sorted(run) if jobs[i].keys.get("uses", "").endswith(workflow)]
         if not callers:
             errors.append(f"ci.yml: no tier-1 job calls {workflow}; a pull request that touches the app must build it (#499)")
         elif word and not any(word in "\n".join(j.body) for j in callers):
             errors.append(f"ci.yml: the job that calls {workflow} passes `{word}` (the UI smoke is after merge)")
-    if not any(builds_web(r.text) for i in tier1 for r in jobs[i].runs):
+    if not any(builds_web(r.text) for i in run for r in jobs[i].runs):
         errors.append(
             f"ci.yml: no tier-1 job builds the web app (`npx vite build`, itself or through {WEB_SUITE}); "
             "a pull request must build it (#499)"
         )
-    return errors + budgets([jobs[i] for i in sorted(tier1)])
+    return errors + budgets([jobs[i] for i in sorted(run)])
 
 
 def builds_web(run: str) -> bool:

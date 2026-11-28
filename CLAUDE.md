@@ -149,8 +149,8 @@ integration branch"):
   the browser suite over 16 shards) takes about 20 minutes on GitHub's
   runners, free for a public repository (docs/CI.md, "Validating a
   wave"). Once it is green, the wave's pull request to `main` and its CI
-  (tier 1, about three minutes), whose "CI passed" waits for every
-  browser spec the wave reaches (decision 0048). A failure is
+  (about three minutes: "CI passed" waits only for the fast jobs; the
+  browser specs and phones run beside it, decision 0066). A failure is
   reproduced with the narrow command its job's summary names, fixed in
   one commit set, merged and pushed once to the same validate branch;
   the pull request merges by itself once "CI passed" is green

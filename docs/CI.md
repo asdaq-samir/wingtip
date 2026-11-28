@@ -29,7 +29,8 @@ script can check, and the rest are for whoever writes a test or a job.
 2. **Every check in exactly one tier**: the pull request (tier 1, which
    main's push runs again, every test rather than the affected ones),
    after merge on main (tier 2), or the night (tier 3). "CI passed" waits
-   for every tier-1 job and no other; the browser suite and the image
+   for every fast tier-1 job and no other (decision 0066: the browser specs
+   and the phones run beside it, never gating); the browser suite and the image
    builds are tier 2 and stay there; no tier-1 job needs a later one. A
    browser journey (a spec file, or a top-level `describe` in one) has one
    `@smoke` test; every spec has a `@smoke` or `@flight-critical` test or
@@ -261,7 +262,7 @@ alone, and the slower proofs run on main's push once it has merged, where
 a failure is one issue, not a held merge. `scripts/ci/test_tiers.py` holds
 `ci.yml` to this shape.
 
-**Tier 1, the pull request's gate** (what "CI passed" waits for; main's
+**Tier 1, the pull request's gate** (what "CI passed" waits for, but for `android`, `ios` and the browser jobs, which run beside it: decision 0066; main's
 push runs it again, every test rather than the affected ones). Each job
 only where the change touched what it reads (`changes`; a skipped job
 counts as passing). Expected times are each job's own, from its start;
@@ -277,9 +278,9 @@ they are what the budgets allow, to be lowered once runs show them:
 | `test-python` | One leg per suite the change touches: `test-planner`, `test-wingtip`, `test-jobs`, `test-ingest`, `test-weather` (`scripts/ci/python_suite.sh`); and `test-flight`, the planner's flight-critical test alone, on every change but words that does not run the planner's suite | 1-3 min each |
 | `test-gateway` | The Java's layout and `mvn test`, when the gateway changed | 2-3 min |
 | `api-compat`, `dependency-review`, `infra` | An API document's breaking changes; a manifest's or lock's new advisories; the production files | under 1 min |
-| `android` | `native-android.yml`: the engine (cached), compiled, `testDebugUnitTest lintDebug` with Gradle's caches | 4-5 min |
-| `ios` | `native-ios.yml` with `unit_only`: XcodeGen, the build, the string catalog held to what the Swift says, then the unit tests (`WingtipTests`) on the newest iPhone simulator (`scripts/ci/ios_test.sh`), DerivedData restored from main | 4-6 min |
-| `specs`, `e2e-page`, `e2e-page-push`, `e2e-images`, `e2e` | On a change to the web app or an API document: the browser specs it reaches (rule 18), against the stack built from the commit, on the phone project, three a shard, dealt to the shards by their time | 6-15 min |
+| `android` (beside the gate) | `native-android.yml`: the engine (cached), compiled, `testDebugUnitTest lintDebug` with Gradle's caches | 4-5 min |
+| `ios` (beside the gate) | `native-ios.yml` with `unit_only`: XcodeGen, the build, the string catalog held to what the Swift says, then the unit tests (`WingtipTests`) on the newest iPhone simulator (`scripts/ci/ios_test.sh`), DerivedData restored from main | 4-6 min |
+| `specs`, `e2e-page`, `e2e-page-push`, `e2e-images`, `e2e` (beside the gate; two specs a shard, sixteen shards at most) | On a change to the web app or an API document: the browser specs it reaches (rule 18), against the stack built from the commit, on the phone project, three a shard, dealt to the shards by their time | 6-15 min |
 
 A pull request that leaves the web app alone is about 3 minutes in all: `changes`, then the wheel from
 its cache, then `guards` beside the tests. One that changes the engine
@@ -462,8 +463,9 @@ workflows).
 main's ruleset requires one check, **CI passed** (the `passed` job in
 `ci.yml`), and `auto-merge-agents.yml` merges a pull request on it. It
 fails if any job it waits on failed or was cancelled; a skipped one
-counts as passing. It waits on every tier-1 job above, the browser specs
-a web change reaches among them (decision 0048), and nothing after merge:
+counts as passing. It waits on the fast tier-1 jobs above, not the browser specs or the
+phones' builds (decision 0066, superseding 0048 here: they run beside it,
+and one red after merge is the "Main CI failed (after merge)" issue), and nothing after merge:
 the smoke set and the image builds report on main's push, and a failure
 there is fixed forward (the owner, 2026-11-07, then 2026-11-10).
 
