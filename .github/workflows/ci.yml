@@ -40,9 +40,10 @@ jobs:
       areas: ${{ steps.areas.outputs.areas }}
       python: ${{ steps.areas.outputs.python }}
       base: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+      shards: ${{ steps.shards.outputs.shards }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false }
+        with: { persist-credentials: false, fetch-depth: 2 }
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4.0.3
         id: filter
         with: { filters: .github/filters.yml }
@@ -59,6 +60,26 @@ jobs:
           fi
           echo "areas=$areas" | tee -a "$GITHUB_OUTPUT"
           echo "python=$(jq -c 'map(select(IN("planner","wingtip","ingest","weather","jobs","xplane","sim")))' <<< "$areas")" >> "$GITHUB_OUTPUT"
+      # The browser specs' shards (decision 0068): one per 40 specs reached,
+      # at most 16, none for none; a night's run (no base) has 160 to split.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with: { node-version-file: .tool-versions }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/web/node_modules, key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
+      - id: shards
+        env: { AREAS: "${{ steps.areas.outputs.areas }}", BASE: "${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}" }
+        run: |
+          n=0
+          if jq -e 'index("e2e")' <<< "$AREAS" > /dev/null; then
+            n=4
+            if [ -n "$BASE" ]; then
+              (cd apps/web && npm ci --no-audit --no-fund > /dev/null)
+              n=$(git diff --name-only "$BASE"...HEAD | (cd apps/web && node scripts/reached-specs.mjs) | wc -w)
+              echo "specs reached: $n"
+              n=$(( (n + 39) / 40 ))
+            fi
+          fi
+          echo "shards=$(jq -c --argjson n "$(( n > 16 ? 16 : n ))" '[range(1; $n + 1) | "\(.)/\($n)"]' <<< null)" | tee -a "$GITHUB_OUTPUT"
 
   guards:
     needs: changes
@@ -97,14 +118,14 @@ jobs:
 
   e2e:
     needs: changes
-    if: contains(fromJSON(needs.changes.outputs.areas), 'e2e')
+    if: needs.changes.outputs.shards != '[]'
     runs-on: ubuntu-26.04
     timeout-minutes: 35
     permissions: { contents: read, packages: read }
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON((github.event_name == 'schedule' || inputs.full == true) && '["1/4","2/4","3/4","4/4"]' || '["1/1"]') }}
+        shard: ${{ fromJSON(needs.changes.outputs.shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
