@@ -3,7 +3,9 @@
 # and the feature layers, the engine rules the web may hold, the unit tests
 # the change reaches (Vitest's own --changed), the build within its
 # first-load budget, and the generated files the change touched. Browser
-# specs are scripts/ci/e2e.sh's.
+# specs are scripts/ci/e2e.sh's. The build runs beside the checks, and
+# tsc, ESLint and Prettier read their caches in node_modules/.cache (CI's
+# cache keeps them between runs).
 #   BASE=origin/main scripts/ci/web.sh     a pull request's
 #   scripts/ci/web.sh                       everything, as the night
 # shellcheck source=scripts/ci/lib.sh
@@ -11,6 +13,8 @@
 W=apps/web
 [ -d $W/node_modules ] || run_in $W npm ci --no-audit --no-fund
 run_in $W npm run -s types
+run_in $W env WINGTIP_PRECOMPRESS=0 npx vite build --logLevel warn &
+build=$!
 run_in $W npx tsc --noEmit
 run_in $W npx eslint . --max-warnings 0 --cache --cache-strategy content --cache-location node_modules/.cache/eslint/
 run_in $W npm run -s format:check
@@ -22,6 +26,6 @@ if [ -n "$BASE" ]; then
 else
   run_in $W npx vitest run
 fi
-run_in $W env WINGTIP_PRECOMPRESS=0 npx vite build
+wait "$build"
 run_in $W node scripts/first-load.mjs dist --budget 1100000
 run scripts/ci/web_generated.sh "$BASE"

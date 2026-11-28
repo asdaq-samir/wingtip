@@ -25,7 +25,7 @@ permissions:
 jobs:
   testflight:
     if: vars.APP_STORE_KEY_ID != ''
-    runs-on: ${{ vars.MAC_RUNNER || 'xcode-27' }}
+    runs-on: xcode-27
     timeout-minutes: 45
     env:
       TEAM: ${{ vars.APPLE_TEAM_ID }}

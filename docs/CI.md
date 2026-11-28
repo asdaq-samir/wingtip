@@ -3,15 +3,17 @@
 One workflow, `.github/workflows/ci.yml`, one job per area (decision 0068).
 Each job runs one script, `scripts/ci/<area>.sh`, which the Mac runs too
 (`scripts/dev/check.sh <area>`), so a red job is reproduced with the same
-command it ran.
+command it ran. Every job runs on GitHub's own runners (the owner,
+2026-11-28): no self-hosted runner, nothing tested again after merge, and
+the night is this workflow with `FULL`.
 
 ## When it runs
 
 | Event | What runs |
 |---|---|
 | Pull request | `guards`, and each area its paths reach (`.github/filters.yml`), each running only what the change touches |
-| Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`) |
-| The night (09:17 UTC), or by hand with `full` | every area in full: every test, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over four shards |
+| Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`), and `e2e-images` the browser suite's three by key |
+| The night (09:17 UTC), or by hand with `full` | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
 
 `release.yml` sends the phones' builds to TestFlight and Play's internal
 track from main once a phone's inputs changed, each once its store's keys
@@ -24,13 +26,14 @@ passed"; `claude-review.yml` reviews on its label; `codeql.yml` runs weekly.
 |---|---|---|
 | `changes` | dorny/paths-filter over `.github/filters.yml` | the areas to run; a change to CI itself reaches all |
 | `guards` | `guards.sh` | the repository's rules, below |
-| `web` | `web.sh` | the API types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build within its first-load budget, the generated files touched |
-| `e2e` | `e2e.sh` | the three images (bake, on main's registry cache), the stack, the browser specs `apps/web/scripts/reached-specs.mjs` finds the change reaches |
+| `web` | `web.sh` | the API types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build (beside the checks) within its first-load budget, the generated files touched; tsc's, ESLint's and Prettier's caches kept between runs |
+| `e2e-plan` | `PLAN=1 e2e.sh` | the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches, once, and a shard for each six (at most 16); none, no shard |
+| `e2e (<i/n>)` | `e2e.sh` | the three images pulled by key (`.github/e2e-keys.sh`; built only on a key no commit pushed), the page (cached by key), the stack, all side by side, then its share of the specs |
 | `engine` | `engine.sh` | the layers, rustfmt, clippy, cargo-machete, the WebAssembly and its size when a crate changed, nextest over `rdeps()` of the changed crates |
 | `python (<service>)` | `python.sh <service>` | ruff, import-linter, pytest with testmon (the night records its data) |
 | `gateway` | `gateway.sh` | Spotless and the JUnit suite, `-ff`, one shared Postgres |
-| `ios (<device>)` | `ios.sh` | SwiftLint on what changed, one build-for-testing (DerivedData cached), the strings and licences, the unit tests, the card smoke and the UI test classes changed |
-| `android` | `android.sh` | detekt on what changed, Gradle's unit tests (only the classes changed when only tests changed), lint and the debug build |
+| `ios (<device>)` | `ios.sh` | SwiftFormat when Swift changed, SwiftLint on what changed, the simulator booted meanwhile, one build-for-testing (DerivedData and Xcode's compilation cache, from the night), the strings and licences, then the tests reached: the test classes changed, the unit tests unless only tests changed, the card smoke when the app's code or project changed |
+| `android` | `android.sh` | ktlint when Kotlin changed, detekt on what changed, Gradle (build and configuration caches, the app's build folder from the night) with the unit tests (only the classes changed when only tests changed), lint when a resource, manifest or the build changed, the debug build when the build changed; one ABI (x86_64) |
 | `CI passed` | | every area that ran passed; one not reached is skipped and does not count |
 
 The engine reaches the web, the Python and the phones only through what it
@@ -43,6 +46,22 @@ pull request merge's first parent, `HEAD^1`, so a two-deep checkout is
 enough); empty, it runs everything. `DRY_RUN=1 CHANGED=<file of paths>`
 prints what it would run for a diff.
 
+## How long a pull request takes
+
+Measured on PR #595's run (bb7e40d78, a change to the whole tree, cold
+caches), in the scripts: `ios.sh` 844 s (build-for-testing 357 s with no
+DerivedData, the tests 446 s, the format 12 s); `android.sh` 493 s (Gradle's
+configuration 33 s, ksp and Kotlin 115 s, lint about 240 s, dex and the
+APK 60 s, the unit tests 20 s); `e2e.sh` about 1,450 s a shard (the images
+built 146 s, the page 44 s, the stack and the planner's warm-up 165 s, the
+browsers' image 29 s, one after the other, then 151 tests on two workers,
+1,085 s); `web.sh` 59 s (the build 23 s, the icons' check 21 s).
+
+A one-area change now skips what it does not reach and builds on the
+night's outputs. Each job's floor is GitHub's: a runner and the checkout,
+10 to 20 s on Linux and 20 to 40 s on macOS, and an iOS simulator's boot,
+30 to 60 s, which now overlaps the build.
+
 ## Rules
 
 - **Nothing merges red.** "CI passed" is the one check main's ruleset
@@ -51,10 +70,13 @@ prints what it would run for a diff.
 - **Fail fast** in every script (`set -e`, Maven `-ff`); no retry hides a
   failure but Playwright's one retry on CI, and no timeout is raised to
   get green.
-- **Caches are `actions/cache`**, keyed by the lockfile, the toolchain and
-  the sources: node_modules, Cargo and sccache, Gradle, DerivedData (saved
-  by the night), the engine's wheel, XCFramework and Android libraries,
-  the planner's FAA data (weekly) and testmon's data.
+- **Never build what did not change.** Caches are `actions/cache`, keyed
+  by the lockfile, the toolchain and the sources: node_modules and the web
+  tools' caches, Cargo and sccache, Gradle and the Android build folder,
+  DerivedData (both saved by the night), the engine's wheel, XCFramework
+  and Android libraries (by the engine's source hash), the browser page,
+  the planner's FAA data (weekly) and testmon's data. The browser suite's
+  images are GHCR's, `<name>:e2e-<key>`, pushed by main's `e2e-images`.
 - **Local equals CI.** `scripts/dev/check.sh <area>` runs the same script
   (in Docker where the Mac lacks the tool), held against origin/main;
   `all-changed` runs the guards and every area the branch reaches; the

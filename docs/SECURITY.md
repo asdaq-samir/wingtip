@@ -39,11 +39,11 @@ the apps' own work; the gateway half of M1 is here.
   is in the bundle the browser loads, so the app has no exposure at run
   time. When a fixed deepmerge is released, `npm update` takes it
   ([versions.md](versions.md)).
-- **CI runners.** While the repository is public, no self-hosted runner
-  (`vars.LINUX_RUNNER`, `vars.MAC_RUNNER`): a fork's pull request would run
-  on the Mac mini. Every `runs-on` naming one now puts a fork on GitHub's
-  runner regardless (`workflow_rules.py` holds it). Keep "Require approval
-  for all outside collaborators" on regardless.
+- **CI runners.** GitHub's own runners only (the owner, 2026-11-28): no
+  self-hosted runner, and no `runs-on` names `vars.LINUX_RUNNER` or
+  `vars.MAC_RUNNER` any more, so a fork's pull request can never reach the
+  Mac mini (`workflow_rules.py` still refuses one without a fork guard).
+  Keep "Require approval for all outside collaborators" on regardless.
 
 ## What only the owner can do
 
