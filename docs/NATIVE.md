@@ -825,7 +825,7 @@ Tests: `OfflineFieldsTests`, `FlightExtrasTests` (Direct To put back),
   Store export re-signs with the distribution profile, whose value,
   production, the app then carries. To confirm: `codesign -d
   --entitlements - --xml Payload/Wingtip.app` in the exported `.ipa` shows
-  `production` (`native-ios.yml` checks it wherever the export leaves an
+  `production` (`ci.yml` checks it wherever the export leaves an
   `.ipa`), or App Store Connect's build metadata lists the entitlement.
 
 ## Signing in from a link: whose account it is
@@ -954,13 +954,13 @@ What the answers decide (record them under N6 in docs/SECURITY.md):
 The Mac mini has Xcode (`.tool-versions`' `xcode`, 27.2 and the iOS 27.2
 SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
 (CLAUDE.md's table). CI builds it on the Mac mini's runner or GitHub's
-`xcode-27` image (docs/CI.md), through `.github/workflows/native-ios.yml`:
+`xcode-27` image (docs/CI.md), through `.github/workflows/ci.yml`:
 
 - a pull request that touches `apps/ios/`, the engine, the web files the
   app bundles (`apps/web/src/lib/fixtures`, `apps/web/src/lib/acs.json`)
   or the workflow: XcodeGen, the build, then the unit tests
   (`WingtipTests`, the `WingtipUnit` scheme) on the newest iPhone
-  simulator (`scripts/ci/ios_test.sh`), a few minutes;
+  simulator (`scripts/ci/ios.sh`), a few minutes;
   DerivedData is restored from main's last build, its inputs stamped by
   content (`scripts/ci/content-mtimes.py`) so only what changed compiles;
 - `main`'s push: those and `CardSmokeTests` (an airport card opened from
@@ -969,7 +969,7 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   being the device most pilots fly with (decision 0058);
 - a wave's validation (`validate-wave.yml`): the iPhone's set as on
   `main`, and the iPad's whole suite in four legs on four runners
-  (`IPAD_LEG_1` to `IPAD_LEG_3` in `scripts/ci/ios_test.sh` and the
+  (`IPAD_LEG_1` to `IPAD_LEG_3` in `scripts/ci/ios.sh` and the
   rest), where the night's one leg takes 34 to 48 minutes;
 - on every run with more than the iPhone's leg (main's push, a wave, the
   night), the app and its tests are built once, by a leg of their own,
@@ -985,7 +985,7 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   resources (`ENABLE_ONLY_ACTIVE_RESOURCES=NO`), so one build serves the
   iPhone, the iPad and iPhone Duo; each leg had built the engine, the
   project and the app itself, some 13 minutes before its first test;
-- every night (`native-ios.yml`, `full`): the whole suite (the launch,
+- every night (`ci.yml`, `full`): the whole suite (the launch,
   flow and accessibility tests, the store shots and the card rule's full
   suites, `CardRuleTests` and `CardScrollTests`) on the iPhone, the iPad
   (a Pro where there is one, for the iPad's own layout) and the iPhone

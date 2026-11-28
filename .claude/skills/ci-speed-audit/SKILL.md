@@ -1,33 +1,30 @@
 ---
 name: ci-speed-audit
-description: Audit and cut the CI's wall time: fewer, unique, targeted tests; build only what changed; reuse warm caches from run to run; fast merge gate. Use when CI is slow, before adding a job or test, after a red run that dragged, or when asked to make CI faster, smarter or leaner.
+description: Audit and cut the CI's wall time within its one design (decision 0068): one job per area, run only when its paths change, each running only what changed with its tools' own selection, caches keyed by content. Use when CI is slow, before adding a job or test, after a red run that dragged, or when asked to make CI faster, smarter or leaner.
 ---
 
 # CI speed audit
 
-The owner's rules (2026-11-28): "lightning fast", "only build what was changed and keep it warm", "tests unique, targeted, and share resources … seconds, not minutes", "avoid dragging". Speed-ups need no ask; never raise a timeout or budget, never loosen what is checked, keep the workflows under their line budget (logic in scripts/ci).
+The owner's rules (2026-11-28): "Simplify CI, de-duplicate it, de-bloat it, make it unique and targeted"; standard tools over bespoke scripts. Speed-ups need no ask; never raise a timeout, never loosen what is checked, never add a custom selection, reuse or tier layer: each one added before broke (decision 0068, "Why").
 
 ## 1. Measure (public API, no token)
-- The last runs' jobs and steps: `curl -s "https://api.github.com/repos/asdaq-samir/wingtip/actions/runs?per_page=20"`, then `/runs/<id>/jobs`. Tabulate seconds per job and per step; mark setup, cache restore, build, wait, test.
-- What blocks "CI passed" (decision 0066: the fast tier only) and its wall time. The goal is seconds, not minutes (the owner, 2026-11-28).
+- `curl -s "https://api.github.com/repos/asdaq-samir/wingtip/actions/runs?per_page=20"`, then `/runs/<id>/jobs`: seconds per job and per step, marked setup, cache restore, build, test.
+- A pull request takes as long as its slowest area; name it.
 
-## 2. Build only what changed
-- Every build step (engine wheel, wasm, page, images, xcframework, Android engine, Gradle) hashes its inputs first (scripts/areas.yml paths), restores on a hit and builds nothing, builds only on a miss and saves for the next runs.
-- Each artifact built once per run and handed to the jobs that need it.
+## 2. The design to hold (docs/CI.md)
+- One `ci.yml`, one job per area, one `scripts/ci/<area>.sh` each, which the Mac runs too (`scripts/dev/check.sh`). Workflows stay near 600 lines in all; logic lives in the area scripts.
+- `.github/filters.yml` is the one paths table (dorny/paths-filter in CI, scripts/areas.py on the Mac). The engine reaches its callers only through the wasm, the contract and the bindings.
+- Selection is the tool's own: Vitest `--changed`, reached-specs.mjs, pytest-testmon, nextest `rdeps()`, Maven `-ff`, xcodebuild `-only-testing`, Gradle `--tests`. Fix a gap in the tool's input (a filter path, a spec's test id), not with a new script.
+- Main's push tests nothing again; the night runs everything.
 
-## 3. Run only what changed
-- Result cache (scripts/ci/reuse.py, decision 0067): a suite whose input hash was green before is skipped.
-- Unit tests: only the files a change reaches (vitest --changed, pytest paths, cargo -p affected).
-- Browser specs: only those reached (scripts/ci/browser_specs.py); after a red run only the failed ones (scripts/dev/rerun-failed.sh, E2E_SPECS), failed ones first.
+## 3. Where time goes, in order
+- **Setup:** an `actions/cache` keyed by lockfile, toolchain and sources for what a job installs or builds (node_modules, Cargo and sccache, Gradle, DerivedData, the engine's wheel, XCFramework and Android libraries). A miss on every run means a key with too much in it.
+- **Build:** one build a job; an artifact two areas need is built from a cache keyed by its inputs, not handed between jobs.
+- **Tests:** one test a rule, at the lowest level (the engine's fixtures); a browser spec asserting a unit fact moves to Vitest; the app loaded once a spec file, not once a test.
 
-## 4. Unique tests
-- A rule is tested once, at the lowest level (the engine's fixtures); callers keep one wiring test.
-- One spec per journey; a spec asserting a unit fact moves to vitest. Name the test that still covers anything removed.
+## 4. Check before pushing a change to CI
+- `scripts/build/tool.sh actionlint`, `scripts/build/tool.sh zizmor --offline .github/workflows`, shellcheck on the scripts changed.
+- `DRY_RUN=1 CHANGED=<paths file> BASE=HEAD^ scripts/ci/<area>.sh` prints what an area would run for a diff.
 
-## 5. Shared, warm resources
-- One setup per job: one signed-in storageState, one seeded planner and stack per shard, shared stubs and fixtures.
-- Caches keyed by content hash carry images, planner data, node_modules, Playwright browsers and engine builds from PR to PR.
-- A stack kept warm between PRs needs a long-lived runner; the repo is public, so a self-hosted runner is the owner's call, never added unasked.
-
-## 6. Report
-Per job: seconds before and after (measured, or marked estimated), tests removed or merged, what is now reused. Keep it short.
+## 5. Report
+Per job: seconds before and after (measured, or marked estimated), what no longer runs and the test that still covers it. Keep it short.

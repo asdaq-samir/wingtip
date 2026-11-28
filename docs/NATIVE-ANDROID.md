@@ -530,7 +530,7 @@ its confirmation sheet ("Sign in as a•••@icloud.com?"):
 ## Building
 
 The owner's Mac has no Java, Gradle, Android SDK or cargo, so everything
-happens in `.github/workflows/native-android.yml` on GitHub's Linux
+happens in `.github/workflows/ci.yml` on GitHub's Linux
 runner:
 
 - a pull request that touches `apps/android/`, the engine, the shared

@@ -130,7 +130,7 @@ written here.
 | Java | 25 (LTS) | 27 (non-LTS, September 2026) | The gateway and Android stay on one Java, the LTS the owner named on 2026-11-09 ("Java 25 everywhere"), which AGP's D8 and Spring Boot 4.1 both take | The next LTS, or the owner's word |
 | APScheduler (`wingtip.schedule`) | 3.11.3 | 4.0.0a6 | 4.0's alphas rewrite the API (data stores, async first) and have had no release since 2025-04-27, while 3.11.3, its maintained line, came on 2026-06-28 | 4.0 has a release newer than the 3.x line's |
 | maven-compiler-plugin | 3.16.0 | 4.0.0-beta-5 | 4.0's beta deprecates `annotationProcessorPaths` (a warning on every build), and its replacement, a dependency of type `classpath-processor`, put Lombok on javac's processor path alone, not its class path, so the gateway did not compile (`target/javac.args`, 2026-11-14, on Maven 4.0.0-rc-7); Lombok as a `jar` and a `processor` dependency both is read as one | A compiler 4.0 release that puts a `classpath-processor` on both paths |
-| CI's Android emulator | API 35 x86_64 | API 37 | The instrumented tests' emulator image (`native-android.yml`); the app itself compiles against 37.2 | No reason is recorded: try API 37 at the next pass that touches the job |
+| CI's Android emulator | API 35 x86_64 | API 37 | The instrumented tests' emulator image (`ci.yml`); the app itself compiles against 37.2 | No reason is recorded: try API 37 at the next pass that touches the job |
 
 ## Planned upgrades
 
