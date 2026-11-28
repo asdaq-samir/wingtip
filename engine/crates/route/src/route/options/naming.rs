@@ -11,6 +11,7 @@ use crate::route::points::frd_ident;
 use wingtip_core::grid::Point;
 use wingtip_core::sort::StableSort;
 use wingtip_core::wmm;
+use wingtip_flight::navaid_kinds::RADIAL_KINDS;
 
 /// How far from a turn a fix is looked for to turn at instead, nm, and
 /// how many minutes it may add: the planner's own figures, a fix a pilot
@@ -20,9 +21,6 @@ pub const SNAP_MIN: f64 = 3.0;
 /// How far a dropped point is named from a fix, nm: further, from the
 /// nearest of any kind (wingtip.fixes.NEAR_NM).
 pub const NEAR_NM: f64 = 40.0;
-/// The navaids whose courses are radials, turned to true by the station's
-/// own variation, as its radials are set (AIM 1-1-3).
-pub const RADIAL_KINDS: [&str; 4] = ["VORTAC", "VOR/DME", "VOR", "TACAN"];
 
 /// The World Magnetic Model's decimal year of a Unix time.
 pub fn decimal_year(t_s: f64) -> f64 {

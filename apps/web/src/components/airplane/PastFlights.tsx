@@ -7,7 +7,7 @@ import { FirstFew } from "../FirstFew";
 import { skeletonRows } from "../skeletonRows";
 import type { PastFlightSummary } from "../../lib/api/types";
 import { TEXT } from "../../lib/text";
-import { dayOf, lasted, legOf, placeOf, when, whenSaid } from "./pastFlightFormat";
+import { dayOf, lastHeardWords, lasted, legOf, placeOf, triesAgain, when, whenSaid } from "./pastFlightFormat";
 import { pastFlightsQuery } from "../../lib/airplane/pastFlightsQuery";
 import PastFlightsDay from "./PastFlightsDay";
 import StatusBadge from "../StatusBadge";
@@ -61,6 +61,12 @@ export default function PastFlights({
   // flights, not a fault that takes the card down.
   const flights = pages.flatMap((page) => page.flights ?? []);
   const unread = pages.reduce((n, page) => n + (page.unread_days ?? 0), 0);
+  // Where it was last heard, from a recording with no end known, newer
+  // than its newest flight: a line, not a flight with a replay
+  // (wingtip.traffic's heard_only); and when OpenSky is asked again for
+  // the days it held back, where it is holding off.
+  const heard = from ? null : (pages[0]?.last_heard ?? null);
+  const retryAt = pages.at(-1)?.retry_at ?? null;
   // None found yet, and older days left: on back by itself, a fortnight
   // at a time, until one is found or the archive ends -- "the last 10
   // flights you were able to find", where an airplane quiet for a
@@ -90,7 +96,17 @@ export default function PastFlights({
           isError && !data && (
             <ListRow key="error" title={<span className={cn("text-destructive", TEXT.detail)}>{WORDING.pastFlightsNotFetched}</span>} />
           ),
-          data && !flights.length && !hasNextPage && !unread && (
+          heard && (
+            <ListRow
+              key="heard"
+              title={
+                <span className={cn("text-muted-foreground", TEXT.detail)} data-testid="past-flights-last-heard">
+                  {lastHeardWords(heard)}
+                </span>
+              }
+            />
+          ),
+          data && !flights.length && !heard && !hasNextPage && !unread && (
             // The owner's words, where it read "None heard in adsb.lol's archive".
             <ListRow
               key="none"
@@ -120,8 +136,8 @@ export default function PastFlights({
                     held back are counted instead (a 429 to part of a card's
                     days, 2026-11-27). */}
                   {unread >= 7 && !flights.some((flight) => flight.source)
-                    ? "Flight history can't be read now, so only flights followed in this app are listed."
-                    : `${unread === 1 ? "One day" : `${unread} days`} could not be read just now, so their flights are missing; asking again.`}
+                    ? `Flight history can't be read now, so only flights followed in this app are listed.${retryAt ? ` ${triesAgain(retryAt)}.` : ""}`
+                    : `${unread === 1 ? "One day" : `${unread} days`} could not be read just now, so their flights are missing; ${retryAt ? `${triesAgain(retryAt).toLowerCase()}.` : "asking again."}`}
                 </span>
               }
             />

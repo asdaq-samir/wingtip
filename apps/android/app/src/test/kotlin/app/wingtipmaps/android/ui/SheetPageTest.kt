@@ -2,6 +2,7 @@ package app.wingtipmaps.android.ui
 
 import app.wingtipmaps.android.airplane.ProfileOpen
 import app.wingtipmaps.android.map.MapPick
+import app.wingtipmaps.android.ui.sheet.SwipeDown
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -95,5 +96,18 @@ class SheetPageTest {
     @Test
     fun emergencyAloneOpensAtFullHeight() {
         assertEquals(listOf(SheetPage.Emergency), every.filter { it.opensFull })
+    }
+
+    /** The card rule's 10 (the owner, 2026-11-14 and 2026-11-26): every
+     *  card, Emergency too, comes from full to half on a swipe down and
+     *  closes from half; the search and the plan never hide. */
+    @Test
+    fun aSwipeDownBringsACardToHalfThenClosesIt() {
+        for (page in every.filter { it.covers }) {
+            assertEquals(page.toString(), SwipeDown.Lower, page.swipeDown(fromFull = true))
+            assertEquals(page.toString(), SwipeDown.Close, page.swipeDown(fromFull = false))
+        }
+        assertEquals(SwipeDown.Hold, SheetPage.Home.swipeDown(fromFull = true))
+        assertEquals(SwipeDown.Hold, SheetPage.Plan.swipeDown(fromFull = false))
     }
 }

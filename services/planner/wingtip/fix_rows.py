@@ -35,10 +35,13 @@ ENROUTE_LOW_CHART = "ENROUTE LOW"
 #: for every reader; the maps' filter is design/map-style.json's vorKinds):
 #: VOR_KINDS, the navaids the sectional draws as a VOR (FAA Aeronautical
 #: Chart User's Guide, Radio Aids to Navigation); NAVAID_KINDS, those a
-#: route may fly over, in the order one is kept over another of an ident.
+#: route may fly over, in the order one is kept over another of an ident;
+#: RADIAL_KINDS, those whose bearings are radials, set to the station's own
+#: variation (AIM 1-1-3): the VORs and the military's TACANs.
 _KINDS = engine("navaid_kinds")
 VOR_KINDS = tuple(_KINDS["vor"])
 NAVAID_KINDS = tuple(_KINDS["navaid"])
+RADIAL_KINDS = tuple(_KINDS["radial"])
 
 
 def _read(path: Path) -> dict[str, dict]:

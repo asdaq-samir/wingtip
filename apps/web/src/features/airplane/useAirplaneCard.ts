@@ -52,7 +52,7 @@ export function useAirplaneCard(tail: string, known: string | null = null) {
     hex,
     /** Under its name: "Piper PA-28, 1971", the registry's in a few words; null where it has none. */
     line,
-    status: statusLine(inAir, flights, now),
+    status: statusLine(inAir, flights, now, past.data?.pages[0]?.last_heard ?? null),
     /** In the air by the live find: its report, for the card to track it (AirplaneCard). */
     flyingPlane: inAir.state === "flying" ? inAir.plane : null,
     /** The flights found so far, the Flights tab's hint. */

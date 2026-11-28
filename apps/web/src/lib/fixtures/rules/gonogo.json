@@ -235,6 +235,57 @@
       "source": "14 CFR 91.137-91.145: a TFR binds from its effective to its expiry time; the rule widens that by its own margin, 30 minutes either side, so a flight near its edges is told of it (the safer side); one with no times is in force."
     },
     {
+      "name": "A TFR of 16:00 to 18:00Z, now 15:59Z with no margin: before",
+      "rule": "gonogo_tfr_when",
+      "input": {
+        "at_us": 1759766340000000,
+        "effective_us": 1759766400000000,
+        "expires_us": 1759773600000000,
+        "margin_min": 0
+      },
+      "expect": [
+        {
+          "path": "",
+          "equals": "before"
+        }
+      ],
+      "source": "14 CFR 91.137-91.145: a TFR binds from its effective to its expiry time; with margin_min 0, whether it is active now, as a TFR's card and the map say it, its own times and no margin."
+    },
+    {
+      "name": "A TFR of 16:00 to 18:00Z, now 18:00Z with no margin: in force",
+      "rule": "gonogo_tfr_when",
+      "input": {
+        "at_us": 1759773600000000,
+        "effective_us": 1759766400000000,
+        "expires_us": 1759773600000000,
+        "margin_min": 0
+      },
+      "expect": [
+        {
+          "path": "",
+          "equals": "in-force"
+        }
+      ],
+      "source": "14 CFR 91.137-91.145: a TFR binds from its effective to its expiry time; with margin_min 0, whether it is active now, as a TFR's card and the map say it, its own times and no margin."
+    },
+    {
+      "name": "A TFR of 16:00 to 18:00Z, now 18:01Z with no margin: after",
+      "rule": "gonogo_tfr_when",
+      "input": {
+        "at_us": 1759773660000000,
+        "effective_us": 1759766400000000,
+        "expires_us": 1759773600000000,
+        "margin_min": 0
+      },
+      "expect": [
+        {
+          "path": "",
+          "equals": "after"
+        }
+      ],
+      "source": "14 CFR 91.137-91.145: a TFR binds from its effective to its expiry time; with margin_min 0, whether it is active now, as a TFR's card and the map say it, its own times and no margin."
+    },
+    {
       "name": "\"CONTINUOUS\" on a Tuesday at 1420Z: active",
       "rule": "gonogo_sua_when",
       "input": {

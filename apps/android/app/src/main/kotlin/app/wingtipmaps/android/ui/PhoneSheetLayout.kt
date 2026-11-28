@@ -95,8 +95,8 @@ internal fun PhoneSheetLayout(
             Box(Modifier.onSizeChanged { searchRowPx = it.height }) { searchRow() }
         }
     }
-    // Swiped away under a card that closes on a swipe (SheetPage.swipeCloses,
-    // which alone lets the sheet hide): the cards closed and the sheet back
+    // Swiped away under a card at half (SwipeDown.Close, which alone lets
+    // the sheet hide): the cards closed and the sheet back
     // at its peek with the search.
     LaunchedEffect(sheet, nav) {
         snapshotFlow { sheet.hidden }.collect { gone ->

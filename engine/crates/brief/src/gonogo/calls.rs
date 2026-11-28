@@ -191,7 +191,8 @@ pub fn call(name: &str, v: &Value) -> R<String> {
         "gonogo_tfr_when" => (|| {
             let us = |key: &str| -> R<Option<i64>> { Ok(i.opt_num(v, key)?.map(|t| t as i64)) };
             let at = i.num(v, "at_us")? as i64;
-            Ok(format!("\"{}\"", pass_times::tfr_when(at, us("effective_us")?, us("expires_us")?)))
+            let margin = i.opt_num(v, "margin_min")?.map_or(pass_times::PASS_MARGIN_MIN, |m| m as i64);
+            Ok(format!("\"{}\"", pass_times::tfr_when(at, us("effective_us")?, us("expires_us")?, margin)))
         })(),
         "gonogo_hazard_window" => (|| {
             let margin_min = i.opt_num(v, "margin_min")?.unwrap_or(pass_times::PASS_MARGIN_MIN as f64);

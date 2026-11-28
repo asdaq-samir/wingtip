@@ -64,6 +64,18 @@ fun statusLine(inAir: InAir, flights: List<PastFlightSummary>?, nowMs: Long = Ap
     return inAirStatus(inAir)
 }
 
+/** The status's badge where it leads with one (the web's StatusLine):
+ *  In the air; the rest are words alone. */
+val Status.badge: app.wingtipmaps.android.ui.card.Status?
+    get() = if (this is Status.Flying) app.wingtipmaps.android.ui.card.Status.InAir else null
+
+/** The words after the badge, where there is one: the altitude and speed. */
+@Composable
+fun Status.rest(): String = when (this) {
+    is Status.Flying -> listOfNotNull(altitude, speedKt?.let { stringResource(R.string.speed_kt, it) }).joinToString(" · ")
+    else -> words()
+}
+
 /** The status in words, the strings' own. */
 @Composable
 fun Status.words(): String = when (this) {

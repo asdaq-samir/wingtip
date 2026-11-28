@@ -65,7 +65,7 @@ import app.wingtipmaps.android.map.StationLayer
 import app.wingtipmaps.android.map.StationMarks
 import app.wingtipmaps.android.map.WeatherAge
 import app.wingtipmaps.android.map.WeatherAgeChip
-import app.wingtipmaps.android.map.WeatherLoopBar
+import app.wingtipmaps.android.map.WeatherBars
 import app.wingtipmaps.android.plates.rememberPlatesShown
 import app.wingtipmaps.android.receiver.Receiver
 import app.wingtipmaps.android.receiver.ReceiverChip
@@ -114,7 +114,8 @@ fun MapPane(plan: Plan, ownShip: OwnShipControl, covered: Dp, onPick: (MapPick) 
     val layers by remember { MapLayersStore.of(context) }.layers.collectAsStateWithLifecycle()
     val mapWeather: MapWeather = hiltViewModel()
     val categories by mapWeather.categories.collectAsStateWithLifecycle()
-    val airportWeather by remember { AirportWeatherStore.of(context) }.settings.collectAsStateWithLifecycle()
+    val storedWeather by remember { AirportWeatherStore.of(context) }.settings.collectAsStateWithLifecycle()
+    val airportWeather = mapWeather.shown(storedWeather, layers.weather)
     // Each mark greyed once its METAR is older than the engine's freshness
     // (WeatherAge), looked at again each minute.
     val heardAt by mapWeather.heardAtMs.collectAsStateWithLifecycle()
@@ -250,7 +251,7 @@ fun MapPane(plan: Plan, ownShip: OwnShipControl, covered: Dp, onPick: (MapPick) 
             follow = ownShip.following,
             onDragged = { ownShip.following = false },
             onRevealed = { revealed = true },
-            onPick = onPick,
+            onPick = { pick -> onPick(pick).also { ownShip.following = false } }, // A tap ends following, as the web's camera.tapped.
             onView = onView,
         )
         val problem = if (info == null) chartProblem else null
@@ -277,8 +278,7 @@ fun MapPane(plan: Plan, ownShip: OwnShipControl, covered: Dp, onPick: (MapPick) 
         ) {
             ReceiverChip()
             if (airportWeather.mode != AirportWeatherMode.OFF) WeatherAgeChip(stale, heardAt, nowMs)
-            WeatherLoopBar()
-            app.wingtipmaps.android.map.flow.ModelWeatherBar()
+            WeatherBars(layers.weather)
             DryRunBar(rules = state.rules)
             app.wingtipmaps.android.airplane.PastFlightReplayBar()
         }

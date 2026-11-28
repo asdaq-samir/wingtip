@@ -94,8 +94,7 @@ areas:
       - engine/**
       # The MCP connector's calls, generated from the planner's document
       # (--check in the planner's suite).
-      - scripts/build/planner_calls.py
-      - scripts/build/planner-calls.sh
+      - scripts/build/planner?calls.*
   ingest:
     ci: test-ingest
     check: the ingest service's ruff and pytest, in Docker
@@ -456,3 +455,12 @@ generators:
       - apps/ios/Wingtip/Design/Generated/CardActions.swift
       - apps/android/app/src/main/kotlin/app/wingtipmaps/android/design/generated/CardActions.kt
       - docs/design/icons.md
+  engine-tools:
+    title: The engine rules a pilot's own AI may ask
+    script: scripts/build/engine-tools.sh
+    sources:
+      - engine/contract/engine.schema.json
+      - scripts/build/engine?tools.*
+      - scripts/build/emit.py
+    outputs:
+      - services/planner/app/generated/engine_rules.json

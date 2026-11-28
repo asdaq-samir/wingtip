@@ -1233,27 +1233,23 @@ a Material `Badge` at the top of the map, beside the receiver's, says
   - https://m3.material.io/styles/color/dynamic/choosing-a-source
     **[excerpt]**
 
-### 3.14 The first flight (no welcome)
+### 3.14 The first flight's welcome
 
-- **No welcome** (the owner, 2026-11-11, "We don't need the welcome"):
-  a new pilot lands on the map. Each permission is asked where it is
-  needed, by the system's own dialog: location at the position button
-  or the first flight's Plan It, notifications when a watch is set or
-  traffic is near, the microphone at the microphone. No planning-aid
-  dialog to accept first, as the web dropped its own (94b03b223, the
-  owner: "no aviation app does that"): the planning aid's words are in
-  About and on the in-flight bar.
-- **The first flight's card** (`firstflight/FirstFlightCard`, the web's
-  FirstFlight): Material's `ElevatedCard` riding the sheet's top under
-  the map's buttons, the first time with no route and no card up: "Your
-  First Flight", its line, a Destination field, Plan It and "Step 1 of 3
-  · Route · Nav Log · Brief", ✕ (Not Now) in its title row. The field is
-  a read-only `OutlinedTextField` that opens the one search to pick the
-  airport (card rule 5; `SearchControl.pickAirport`). Plan It plans from
-  own ship's fix or the phone's position read once (the nearest field),
-  else the home airport, else asks From. Planned, it is gone for good and
-  the nav log opens; Setup's Show First Flight Again brings it back
-  (`FirstFlightMemory`).
+- **The welcome** (`firstflight/WelcomeSheet`, the web's WelcomeSheet,
+  the owner's option A of 2026-11-13): the first time the app opens with
+  no route on this phone, Material's stock `ModalBottomSheet` at the
+  window's height: "Welcome to Wingtip Maps", the three rows (Search,
+  FPL, FAA charts) and Theme and Appearance held together and centred in
+  the room above its buttons, the rows one column under the title no
+  wider than a panel (`WingtipSize.Panel`, the web's `max-w-sm`),
+  scrolled where the room is short (the owner, 2026-11-14: "Can the
+  welcome be more centered?"). Its foot (`WelcomeFoot`) is Android's
+  permission priming: Turn On Location, which asks the system's own
+  question, and Later; allowed already, Let's Go Flying alone. Going on
+  marks it seen and puts the one search up asking where to
+  (`FirstFlightMemory`, `FirstFlightModel`), which plans from own ship's
+  nearest field, else Home, else asks where from. Every other permission
+  is asked where it is needed, by the system's own dialog.
 
 ### 3.15 Widgets, Live Updates and shortcuts
 
@@ -1939,7 +1935,15 @@ route's name, ✕, no ←), so the title, ← and ✕ never scroll away. The
 airport card's tabs pin under it (a `stickyHeader`). Every card opens
 at half -- the sheet's peek is half the window while a card is open
 (`halfWindow`) -- and grows to full when pulled up, the sheet's nested
-scroll taking the drag before the card's list. No pull to refresh in a
+scroll taking the drag before the card's list. The map under a card
+keeps the web's camera rules (`lib/map/gl/camera.ts`; `map/MapCamera`):
+the sheet's room is taken as the map's padding with the chart kept
+still, so a card coming or going moves nothing on the screen and a
+tracked airplane stays where it is; a mark tapped is never flown to, the
+map eased once with its zoom kept only where the card hides it
+(`MapCamera.sight`), and a tap ends own ship's following; a field off
+the screen (from the search or a link) is eased to at a region's zoom.
+No pull to refresh in a
 sheet: the airport card, the map's cards and the Brief fetch by
 themselves. The checklists tab scrolls; each page of Settings is its own
 back stack entry, with its own scroll and title state. A form with an edit not saved asks before a

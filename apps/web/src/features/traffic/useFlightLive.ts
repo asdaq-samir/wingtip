@@ -5,7 +5,7 @@ import { useTracking } from "../../lib/map/position/tracking";
 import { alertsLine } from "../../lib/aircraftAlerts";
 import { airportQuery } from "../../lib/queryClient";
 import { flightQuery, routeQuery } from "../../lib/queryClientTraffic";
-import { shortWhen, when } from "../../components/airplane/pastFlightFormat";
+import { lastHeardWords, shortWhen, when } from "../../components/airplane/pastFlightFormat";
 import { pastFlightQuery, pastFlightsQuery } from "../../lib/airplane/pastFlightsQuery";
 import { aircraftKind } from "../../lib/aircraftKind";
 import { useShownStore, useShown } from "../../lib/shown";
@@ -116,10 +116,12 @@ export function useFlightLive(hex: string | null) {
   const notHad = pastFailed || lastFailed || (!newest && (past?.pages[0]?.unread_days ?? 0) > 0);
   const sketchNote = notHad ? "Its flights could not be fetched." : past ? "No flights heard" : "Fetching its flights…";
   // Its ends: where its trace says it took off, else its flight number's
-  // route's first, and the route's last where it is flying the route; not
-  // heard, its last flight's ends.
+  // route's first and last, both only where it is flying the route
+  // (ASA323's database route is Reno to Seattle, where N237AK flew it over
+  // Tennessee, 2026-11-28, and its card said it left Reno); not heard, its
+  // last flight's ends.
   const fromIdent = plane
-    ? (detail?.departed?.ident ?? route?.airports[0]?.ident ?? null)
+    ? (detail?.departed?.ident ?? flying?.airports[0]?.ident ?? null)
     : (last?.origin?.ident ?? detail?.departed?.ident ?? null);
   const toIdent = plane
     ? flying && flying.airports.length > 1
@@ -142,15 +144,20 @@ export function useFlightLive(hex: string | null) {
   // flight landed, else when it was last heard, today's trace first (the
   // list is minutes behind the trace).
   const endOfToday = !plane ? (today?.at(-1) ?? null) : null;
+  // Heard since its last flight, with no end known (the planner's
+  // last_heard, newer than its newest flight): when, how high and where.
+  const heard = past?.pages[0]?.last_heard ?? null;
   const chip = plane
     ? null
-    : last
-      ? last.landed && last.destination
-        ? `On the ground · landed ${last.destination.ident} ${shortWhen(when(last.on))}`
-        : `Last heard ${shortWhen(when(last.on))}`
-      : endOfToday
-        ? `Last heard ${shortWhen(when(endOfToday.t))}`
-        : null;
+    : heard
+      ? lastHeardWords(heard)
+      : last
+        ? last.landed && last.destination
+          ? `On the ground · landed ${last.destination.ident} ${shortWhen(when(last.on))}`
+          : `Last heard ${shortWhen(when(last.on))}`
+        : endOfToday
+          ? `Last heard ${shortWhen(when(endOfToday.t))}`
+          : null;
   const alerts = usePreferences((s) => s.aircraftAlerts);
   const waiting = alertsLine(useMemo(() => alerts.filter((a) => a.hex === hex), [alerts, hex]));
   return {
@@ -174,7 +181,7 @@ export function useFlightLive(hex: string | null) {
     waiting,
     fromField: fromField ?? null,
     toField: toField ?? null,
-    fromEnd: fromIdent ? { ident: fromIdent, place: townOf(fromField) ?? (plane ? (route?.airports[0]?.location ?? null) : null) } : null,
+    fromEnd: fromIdent ? { ident: fromIdent, place: townOf(fromField) ?? (plane ? (flying?.airports[0]?.location ?? null) : null) } : null,
     toEnd: toIdent ? { ident: toIdent, place: townOf(toField) ?? (plane ? (flying?.airports.at(-1)?.location ?? null) : null) } : null,
     /** When it took off, Unix seconds, while it flies: how long it has
      *  flown counts from it alone, as today's first point is only when it

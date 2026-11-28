@@ -31,6 +31,8 @@
 //!   (special_vfr_airports);
 //! - fuel_weight: a gallon of avgas or Jet A in pounds, the FAA's
 //!   standard weights;
+//! - navaid_kinds: the navaid kinds by NAV_TYPE, the VORs, those a route
+//!   flies over and those whose courses are radials;
 //! - based: where an airplane is usually based, from its past flights;
 //! - jurisdiction: whose rules a point is under, the United States' or
 //!   another country's (14 CFR 91.1, 91.703; decision 0053), from Natural
@@ -57,6 +59,7 @@ pub mod jurisdiction_call;
 #[cfg(test)]
 mod jurisdiction_tests;
 pub mod limits;
+pub mod navaid_kinds;
 pub mod performance;
 pub mod route_read;
 pub mod special_vfr;

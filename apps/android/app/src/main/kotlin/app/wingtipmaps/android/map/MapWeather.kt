@@ -42,6 +42,9 @@ class MapWeather @Inject constructor() : ViewModel() {
     private val _heardAtMs = MutableStateFlow<Map<String, Long>>(emptyMap())
     val heardAtMs: StateFlow<Map<String, Long>> = _heardAtMs.asStateFlow()
 
+    /** The Weather layer off draws none of it (the Map card's switch). */
+    fun shown(stored: AirportWeather, on: Boolean) = if (on) stored else stored.copy(mode = AirportWeatherMode.OFF)
+
     private var asked: Box? = null
     private var askedAtMs = 0L
     private var asking: Job? = null

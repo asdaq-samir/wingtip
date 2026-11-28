@@ -1,4 +1,5 @@
-import type { PastFlightSummary } from "../../lib/api/types";
+import type { LastHeard, PastFlightSummary } from "../../lib/api/types";
+import { lastHeardWords } from "../../components/airplane/pastFlightFormat";
 import { inAirWords, type InAir, type StatusWords } from "../../lib/airplane/lookup";
 import { ago } from "../../lib/format/time";
 
@@ -10,8 +11,16 @@ import { ago } from "../../lib/format/time";
  * (wingtip.traffic ARCHIVE_DAYS). `flights` is its flights newest first,
  * undefined while they are still being looked for.
  */
-export function statusLine(inAir: InAir, flights: PastFlightSummary[] | undefined, now = Date.now()): StatusWords {
+export function statusLine(
+  inAir: InAir,
+  flights: PastFlightSummary[] | undefined,
+  now = Date.now(),
+  /** Where it was last heard since its newest flight, with no end known
+   *  (the planner's last_heard): said before that flight. */
+  heard: LastHeard | null = null,
+): StatusWords {
   if (inAir.state !== "ground") return inAirWords(inAir);
+  if (heard) return { text: lastHeardWords(heard, new Date(now)), problem: false };
   const latest = flights?.find((f) => !f.in_air);
   if (latest) {
     const since = ago(now - latest.on * 1000);

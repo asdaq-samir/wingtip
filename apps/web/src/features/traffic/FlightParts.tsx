@@ -6,6 +6,7 @@ import { CardPictures, type CardSlide } from "../../components/CardPictures";
 import { PhotoSlide } from "../../components/PictureSlides";
 import { FlightNow, LiveSketch } from "./FlightSummary";
 import { planePhotoQuery } from "./planePhoto";
+import { sketchSays } from "./sketchSays";
 import type { FlightLive } from "./useFlightLive";
 
 // The flight's box at the head of the Flights tab, the cards' own corners.
@@ -99,6 +100,7 @@ export function FlightPictures({
   const geo = useGeo();
   const { data: picture } = useQuery({ ...planePhotoQuery(trafficPhoto ?? ""), enabled: !!trafficPhoto });
   const { name, trail } = flown;
+  const says = sketchSays(geo, trail, flown.from, flown.to);
   const slides: (CardSlide | null)[] = [
     photo,
     trafficPhoto && picture
@@ -120,11 +122,11 @@ export function FlightPictures({
           ),
         }
       : null,
-    // Where it has flown, sketched only where there is a way flown to draw,
+    // Where it has flown, sketched only where it says something (`says`),
     // two reports at the least: a bare line on white an hour after it
     // landed, or two fields' dots with nothing between, filled a card-wide
     // box (the owner's screenshots, 2026-11-26).
-    trail.length > 1
+    says
       ? {
           key: "trail",
           label: `Where ${name} has flown`,

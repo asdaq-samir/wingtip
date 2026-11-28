@@ -229,7 +229,7 @@ object MapStyle {
     /** The ids of the layers each switch turns off and the ones a tap is looked for in: design/map-style.json's groups
      *  (OverlayStyle.GROUPS), the web's AIRSPACE_TILE_LAYERS and the rest. */
     val AIRSPACE_LAYERS: List<String> = OverlayStyle.GROUPS.getValue("airspace")
-    val NAVAID_LAYERS: List<String> = OverlayStyle.GROUPS.getValue("navaids")
+    val NAVAID_LAYERS: List<String> = OverlayStyle.GROUPS.getValue("navaids") + OverlayStyle.GROUPS.getValue("waypoints")
     val AIRSPACE_LINES = listOf("airspace-D", "airspace-C", "airspace-B")
     /** The tile airports' layers, bottom to top: every field, a Class C's, then a Class B's (kept), each tier's towered over its others. */
     val AIRPORT_LAYERS: List<String> = OverlayStyle.GROUPS.getValue("airports")
@@ -242,8 +242,7 @@ object MapStyle {
      *  applyOverlayFilters): the airspace's and the navaids' layers each
      *  follow their switch; every other is always drawn. */
     fun visible(id: String, layers: MapLayers): Boolean = when (id) {
-        in AIRSPACE_LAYERS -> layers.airspace
-        in NAVAID_LAYERS -> layers.navaids
+        in AIRSPACE_LAYERS, in NAVAID_LAYERS -> layers.aeronautical
         else -> true
     }
 

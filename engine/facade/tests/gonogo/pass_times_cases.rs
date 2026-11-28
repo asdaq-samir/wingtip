@@ -25,13 +25,13 @@ fn the_departure_plus_the_legs_times_the_leg_it_is_in_pro_rata() {
 #[test]
 fn a_tfrs_window_against_the_pass_half_an_hour_either_side() {
     let (from, to) = (Some(utc(2026, 10, 6, 16, 0)), Some(utc(2026, 10, 6, 18, 0)));
-    assert_eq!(pass_times::tfr_when(utc(2026, 10, 6, 15, 0), from, to), "before");
-    assert_eq!(pass_times::tfr_when(utc(2026, 10, 6, 15, 45), from, to), "in-force");
-    assert_eq!(pass_times::tfr_when(utc(2026, 10, 6, 19, 0), from, to), "after");
-    assert_eq!(pass_times::tfr_when(utc(2026, 10, 6, 19, 0), None, None), "in-force");
+    assert_eq!(pass_times::tfr_when(utc(2026, 10, 6, 15, 0), from, to, 30), "before");
+    assert_eq!(pass_times::tfr_when(utc(2026, 10, 6, 15, 45), from, to, 30), "in-force");
+    assert_eq!(pass_times::tfr_when(utc(2026, 10, 6, 19, 0), from, to, 30), "after");
+    assert_eq!(pass_times::tfr_when(utc(2026, 10, 6, 19, 0), None, None, 30), "in-force");
     // The margin's edges are inside.
-    assert_eq!(pass_times::tfr_when(utc(2026, 10, 6, 15, 30), from, to), "in-force");
-    assert_eq!(pass_times::tfr_when(utc(2026, 10, 6, 18, 30), from, to), "in-force");
+    assert_eq!(pass_times::tfr_when(utc(2026, 10, 6, 15, 30), from, to, 30), "in-force");
+    assert_eq!(pass_times::tfr_when(utc(2026, 10, 6, 18, 30), from, to, 30), "in-force");
 }
 
 /// Tuesday 6 October 2026, 14:20Z.

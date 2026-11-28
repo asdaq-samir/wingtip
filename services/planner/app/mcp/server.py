@@ -24,7 +24,18 @@ from starlette.routing import Route
 from ..settings import get_settings
 from mcp.server.apps import Apps
 
-from . import airport_tools, day_tools, edit_tools, flight_tools, pilot_tools, route_tools, saved_tools, view_resource, weather_tools
+from . import (
+    airport_tools,
+    day_tools,
+    edit_tools,
+    flight_tools,
+    pilot_tools,
+    route_tools,
+    rule_tools,
+    saved_tools,
+    view_resource,
+    weather_tools,
+)
 from .auth import GatewayTokens
 from .calls import PLANNER, READ, SCOPES
 
@@ -38,6 +49,11 @@ INSTRUCTIONS = (
     "show_flight opens the flight in Wingtip's live view; each edit tool (add_stop, set_cruise_altitude, "
     "change_approach and the rest) takes the flight the last answer gave and answers it changed, which the "
     "view draws; a change the pilot makes in the view is told as the flight's new state. "
+    # The engine's rules as tools (decision 0065): a model may estimate,
+    # rank or report, never decide a rule.
+    "engine_rules lists the rules Wingtip works its figures out by, each with its 14 CFR or AIM source, and "
+    "engine_rule works one out: ask it for a regulatory figure rather than working the rule out yourself, and "
+    "report its answer as given. "
     # The answers quote text third parties wrote: NOTAMs, METAR and TAF
     # remarks, a field's remarks, registry names. The model reads them
     # beside the pilot's words, so it is told they are data (the deep
@@ -68,7 +84,7 @@ def build(*, resource: str, issuer: str, jwks_url: str, verifier=None) -> MCPSer
         auth=AuthSettings(issuer_url=issuer, resource_server_url=resource, required_scopes=[READ], validate_token_resource=False),
         extensions=[apps],
     )
-    for group in (airport_tools, weather_tools, flight_tools, route_tools, day_tools, pilot_tools, saved_tools):
+    for group in (airport_tools, weather_tools, flight_tools, route_tools, day_tools, pilot_tools, saved_tools, rule_tools):
         group.register(server)
     return server
 

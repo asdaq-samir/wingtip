@@ -125,6 +125,10 @@ internal class TfrLayer {
         const val SOURCE = "tfrs"
         private const val FILL = "tfrs-fill"
         private const val FILL_LATER = "tfrs-fill-later"
+
+        /** The washes a tap inside a TFR finds it by (ChartMap's pick, the
+         *  web's TfrGl useGlTap): in force and to come. */
+        val FILLS = arrayOf(FILL, FILL_LATER)
         private const val LINE = "tfrs-line"
         private const val LINE_LATER = "tfrs-line-later"
         private const val LABEL = "tfrs-label"
@@ -153,9 +157,15 @@ internal class TfrLayer {
             }
         }.toString()
 
-        private fun askWhen(nowUs: Double, fromUs: Double?, toUs: Double?) = Engine.gonogoTfrWhen(nowUs, fromUs, toUs)
+        // With no margin: the TFR's own times, as the web's card and map say
+        // it; the Go / No-Go's half hour either side of a pass time had the
+        // card say Active half an hour before it started.
+        private fun askWhen(nowUs: Double, fromUs: Double?, toUs: Double?) = Engine.gonogoTfrWhen(nowUs, fromUs, toUs, marginMin = 0.0)
 
-        private fun inForce(tfr: Tfr, nowMs: Long, ask: (Double, Double?, Double?) -> Result<String>): Boolean {
+        /** In force at `nowMs` by the engine's gonogo_tfr_when between its own
+         *  times, the map's solid edge and the card's Active alike; in force
+         *  where it cannot say. */
+        fun inForce(tfr: Tfr, nowMs: Long, ask: (Double, Double?, Double?) -> Result<String> = ::askWhen): Boolean {
             fun us(iso: String?) = FieldNotams.instantOf(iso)?.toEpochMilli()?.times(1000.0)
             return ask(nowMs * 1000.0, us(tfr.effective), us(tfr.expires)).getOrNull()?.let { it == "in-force" } ?: true
         }

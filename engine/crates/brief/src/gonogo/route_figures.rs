@@ -89,7 +89,7 @@ fn tfr_in_force(t: &Value, legs: &[(f64, Option<f64>)], depart_us: Option<f64>) 
         return true;
     };
     let us = |key| t.get(key).and_then(Value::as_str).and_then(wingtip_core::time::parse_iso).map(|s| s * 1_000_000);
-    super::pass_times::tfr_when(at_us as i64, us("effective"), us("expires")) == "in-force"
+    super::pass_times::tfr_when(at_us as i64, us("effective"), us("expires"), super::pass_times::PASS_MARGIN_MIN) == "in-force"
 }
 
 /// The NOTAM ids of the TFRs the route crosses in force, and how many the

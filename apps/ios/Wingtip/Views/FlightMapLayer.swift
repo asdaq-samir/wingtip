@@ -2,8 +2,9 @@ import MapKit
 import UIKit
 
 /// What the map draws of the airplanes tracked and the flights flown, and
-/// the tap it answers for them: an airplane's mark, opening its card. (A
-/// long press is the airspace card's, MapExtras.)
+/// the taps it answers for them: an airplane's mark, opening its card, and
+/// a TFR's area, opening its (TfrTap). (A long press is the airspace
+/// card's, MapExtras.)
 struct FlightLayer {
     var trackedHex: String?
     var tracked: TrafficAircraft?
@@ -20,6 +21,8 @@ struct FlightLayer {
     var onTraffic: ((TrafficAircraft) -> Void)?
     /// The pilot dragged the map off the airplane followed.
     var onDragged: (() -> Void)?
+    /// A TFR's area tapped: its NOTAM number, for its card.
+    var onTfr: ((String) -> Void)?
 }
 
 /// A run of a flown path in one colour, its height's.
@@ -103,6 +106,7 @@ final class FlightMapLayer: NSObject {
 
     func update(_ map: MKMapView, _ next: FlightLayer) {
         layer = next
+        tfrs.tap.onTfr = next.onTfr
         // The ring on the airplane tracked, where its report puts it.
         if let plane = next.tracked, plane.hex.lowercased() == next.trackedHex {
             let at = CLLocationCoordinate2D(latitude: plane.lat, longitude: plane.lon)
@@ -222,6 +226,9 @@ final class FlightMapLayer: NSObject {
         guard annotation is TrackedRing else { return nil }
         return map.dequeueReusableAnnotationView(withIdentifier: TrackedRingView.reuse, for: annotation)
     }
+
+    /// What has a tap before a TFR's area under it (TfrTap.yields).
+    func tfrsYield(to other: @escaping (CGPoint, MKMapView) -> Bool) { tfrs.tap.yields = other }
 
     /// An airplane's mark tapped: its card. True where it was one.
     func selected(_ view: MKAnnotationView, on map: MKMapView) -> Bool {

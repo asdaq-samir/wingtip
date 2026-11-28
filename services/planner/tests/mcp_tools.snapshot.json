@@ -995,6 +995,109 @@
       "idempotentHint": true,
       "openWorldHint": false,
       "readOnlyHint": true,
+      "title": "Engine rule"
+    },
+    "description": "Works out one of Wingtip's rules (engine_rules lists them) on the input given, as Wingtip's apps do, and answers the rule's own figures with their source. Use it rather than working a rule out: the answer is the rule, to report to the pilot as it is.",
+    "inputSchema": {
+      "properties": {
+        "input": {
+          "additionalProperties": true,
+          "description": "The rule's input, as its schema in engine_rules says.",
+          "title": "Input",
+          "type": "object"
+        },
+        "name": {
+          "description": "A rule's name, as engine_rules lists it: vfr_minimums.",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "input"
+      ],
+      "title": "engine_ruleArguments",
+      "type": "object"
+    },
+    "name": "engine_rule",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "engine_ruleDictOutput",
+      "type": "object"
+    },
+    "title": "Engine rule"
+  },
+  {
+    "_meta": {
+      "securitySchemes": [
+        {
+          "scopes": [
+            "wingtip:read"
+          ],
+          "type": "oauth2"
+        }
+      ]
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
+      "title": "Engine rules"
+    },
+    "description": "Lists Wingtip's own aviation rules a figure can be worked out by: VFR weather minimums (14 CFR 91.155), cruising altitudes (91.159, 91.179), fuel reserves (91.151, 91.167), the IFR alternate (91.169), oxygen (91.211), airspace entry, holds, wind, pressure and density altitude, glide, sun times and more, each with the source of its figures. With names, each named rule's input schema too, for engine_rule.",
+    "inputSchema": {
+      "properties": {
+        "names": {
+          "anyOf": [
+            {
+              "items": {
+                "description": "A rule's name, as engine_rules lists it: vfr_minimums.",
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              "maxItems": 10,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Rules to give in full, with their input schemas; none lists every rule.",
+          "title": "Names"
+        }
+      },
+      "title": "engine_rulesArguments",
+      "type": "object"
+    },
+    "name": "engine_rules",
+    "outputSchema": {
+      "additionalProperties": true,
+      "title": "engine_rulesDictOutput",
+      "type": "object"
+    },
+    "title": "Engine rules"
+  },
+  {
+    "_meta": {
+      "securitySchemes": [
+        {
+          "scopes": [
+            "wingtip:read"
+          ],
+          "type": "oauth2"
+        }
+      ]
+    },
+    "annotations": {
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false,
+      "readOnlyHint": true,
       "title": "Flight briefing"
     },
     "description": "The Go / No-Go briefing for a planned flight, as Wingtip's Brief gives it: the line over the findings and each finding -- weather at the fields and along the route, TFRs and special-use airspace, the altitude, fuel, runways, weight and balance -- in words, and the risk assessment's score, level and factors, with the airplane's inspections, VOR check and open squawks. Weight and balance is the pilot's own load: give stations_lb (and fuel_gal), else it is said not worked.",

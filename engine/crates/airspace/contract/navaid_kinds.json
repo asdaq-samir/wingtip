@@ -1,6 +1,6 @@
 {
   "x-call": "wingtip_airspace::navaid_kinds::call",
-  "description": "The navaid kinds by NASR's NAV_BASE NAV_TYPE, one copy for every reader: `vor`, the navaids the sectional draws as a VOR (the VOR's hexagon, the VOR/DME's in its box and the VORTAC's; FAA Aeronautical Chart User's Guide, VFR Terms and Symbols, Radio Aids to Navigation), and `navaid`, every kind a route may fly over, in the order one is kept over another of the same ident (not the VOR test facilities, VOT, the fan markers or a marine beacon, which no route flies to).",
+  "description": "The navaid kinds by NASR's NAV_BASE NAV_TYPE, one copy for every reader: `vor`, the navaids the sectional draws as a VOR (the VOR's hexagon, the VOR/DME's in its box and the VORTAC's; FAA Aeronautical Chart User's Guide, VFR Terms and Symbols, Radio Aids to Navigation), `navaid`, every kind a route may fly over, in the order one is kept over another of the same ident (not the VOR test facilities, VOT, the fan markers or a marine beacon, which no route flies to), and `radial`, those whose courses are radials, turned to true by the station's own variation (AIM 1-1-3; the TACAN, AIM 1-1-5).",
   "type": "object",
   "properties": {
     "input": {
@@ -14,16 +14,21 @@
       "properties": {
         "vor": {
           "type": "array",
-          "items": { "type": "string" },
+          "items": { "type": "string", "enum": ["VORTAC", "VOR/DME", "VOR"] },
           "description": "The VORs, VORTAC first."
         },
         "navaid": {
           "type": "array",
           "items": { "type": "string" },
           "description": "Every kind a route flies over, the likelier to fly to first."
+        },
+        "radial": {
+          "type": "array",
+          "items": { "type": "string" },
+          "description": "The VORs and the TACANs, whose courses are radials."
         }
       },
-      "required": ["vor", "navaid"]
+      "required": ["vor", "navaid", "radial"]
     }
   },
   "required": ["input", "answer"],

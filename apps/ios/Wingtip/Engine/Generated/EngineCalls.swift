@@ -990,9 +990,9 @@ nonisolated extension Engine {
         try Self.rule("gonogo_sua_when", EngineContract.GonogoSuaWhenInput(timesOfUse: timesOfUse, utc: utc, local: local))
     }
 
-    /// A TFR's window against the pass time, widened by a margin.
-    static func gonogoTfrWhen(atUs: Double, effectiveUs: Double? = nil, expiresUs: Double? = nil) throws -> String {
-        try Self.rule("gonogo_tfr_when", EngineContract.GonogoTfrWhenInput(atUs: atUs, effectiveUs: effectiveUs, expiresUs: expiresUs))
+    /// A TFR's window against a time: "before", "after" or "in-force", widened by `margin_min` either way (30, PASS_MARGIN_MIN, where missing: a pass time is an estimate; 0 for whether it is active now, its own times).
+    static func gonogoTfrWhen(atUs: Double, effectiveUs: Double? = nil, expiresUs: Double? = nil, marginMin: Double? = nil) throws -> String {
+        try Self.rule("gonogo_tfr_when", EngineContract.GonogoTfrWhenInput(atUs: atUs, effectiveUs: effectiveUs, expiresUs: expiresUs, marginMin: marginMin))
     }
 
     /// The sentences where the weather is under the pilot's own minimums, at each field landed at and the destination's forecast.
@@ -1290,7 +1290,7 @@ nonisolated extension Engine {
         try Self.rule("navaid_hours", EngineContract.NavaidHoursInput(hours: hours))
     }
 
-    /// The navaid kinds by NASR's NAV_BASE NAV_TYPE, one copy for every reader: `vor`, the navaids the sectional draws as a VOR (the VOR's hexagon, the VOR/DME's in its box and the VORTAC's; FAA Aeronautical Chart User's Guide, VFR Terms and Symbols, Radio Aids to Navigation), and `navaid`, every kind a route may fly over, in the order one is kept over another of the same ident (not the VOR test facilities, VOT, the fan markers or a marine beacon, which no route flies to).
+    /// The navaid kinds by NASR's NAV_BASE NAV_TYPE, one copy for every reader: `vor`, the navaids the sectional draws as a VOR (the VOR's hexagon, the VOR/DME's in its box and the VORTAC's; FAA Aeronautical Chart User's Guide, VFR Terms and Symbols, Radio Aids to Navigation), `navaid`, every kind a route may fly over, in the order one is kept over another of the same ident (not the VOR test facilities, VOT, the fan markers or a marine beacon, which no route flies to), and `radial`, those whose courses are radials, turned to true by the station's own variation (AIM 1-1-3; the TACAN, AIM 1-1-5).
     static func navaidKinds() throws -> EngineContract.NavaidKindsAnswer {
         try Self.rule("navaid_kinds", EngineContract.NavaidKindsInput())
     }

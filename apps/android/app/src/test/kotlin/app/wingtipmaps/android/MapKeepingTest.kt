@@ -38,25 +38,25 @@ class MapKeepingTest {
         val store = PreferenceDataStoreFactory.create(scope = io) { File(dir, "settings.preferences_pb") }
         val first = MapLayersStore(store, this)
         first.loaded.join()
-        assertEquals(MapLayers(airspace = true, navaids = true, tac = false, privateFields = false, military = false), first.layers.value)
-        first.set(MapLayersStore.Switch.TAC, true).join()
-        first.set(MapLayersStore.Switch.AIRSPACE, false).join()
+        assertEquals(MapLayers(aeronautical = true, weather = true, privateMilitary = false, chart = true), first.layers.value)
+        first.set(MapLayersStore.Switch.CHART, false).join()
+        first.set(MapLayersStore.Switch.AERONAUTICAL, false).join()
 
         val next = MapLayersStore(store, this)
         next.loaded.join()
-        assertTrue(next.layers.value.tac)
-        assertFalse(next.layers.value.airspace)
-        assertTrue(next.layers.value.navaids)
+        assertFalse(next.layers.value.chart)
+        assertFalse(next.layers.value.aeronautical)
+        assertTrue(next.layers.value.weather)
     }
 
     @Test
     fun aSwitchSetBeforeTheReadLandsWins() = runBlocking {
         val store = PreferenceDataStoreFactory.create(scope = io) { File(dir, "settings.preferences_pb") }
-        MapLayersStore(store, this).set(MapLayersStore.Switch.MILITARY, true).join()
+        MapLayersStore(store, this).set(MapLayersStore.Switch.PRIVATE_MILITARY, true).join()
         val switches = MapLayersStore(store, this)
-        switches.set(MapLayersStore.Switch.MILITARY, false).join()
+        switches.set(MapLayersStore.Switch.PRIVATE_MILITARY, false).join()
         switches.loaded.join()
-        assertFalse(switches.layers.value.military)
+        assertFalse(switches.layers.value.privateMilitary)
     }
 
     @Test
@@ -106,8 +106,8 @@ class MapKeepingTest {
     fun anEmergencyDrawsPrivateAndMilitaryFieldsAndLeavesTheSwitches() {
         // 14 CFR 91.3(b): any field may be landed at, so the chart shows them
         // all while the assistant is open, and the pilot's switches after.
-        val kept = MapLayers(airspace = false, tac = true)
-        assertEquals(kept.copy(privateFields = true, military = true), kept.duringEmergency(true))
+        val kept = MapLayers(aeronautical = false, chart = false)
+        assertEquals(kept.copy(privateMilitary = true), kept.duringEmergency(true))
         assertEquals(kept, kept.duringEmergency(false))
     }
 

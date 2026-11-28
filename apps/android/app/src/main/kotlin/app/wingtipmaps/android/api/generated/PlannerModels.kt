@@ -7180,10 +7180,17 @@ data class PastFlights (
     val flights: List<PastFlightSummary>,
     val hex: String,
 
+    @SerialName("last_heard")
+    val lastHeard: LastHeard? = null,
+
     @SerialName("next_until")
     val nextUntil: String? = null,
 
     val registration: String? = null,
+
+    @SerialName("retry_at")
+    val retryAt: Double? = null,
+
     val type: String? = null,
 
     @SerialName("unread_days")
@@ -7211,6 +7218,36 @@ data class PastFlightSummary (
     val on: Double,
     val origin: PastFlightField? = null,
     val source: String? = null
+)
+
+/**
+ * Where an airplane was last heard, from a recording with no end known
+ * (wingtip.traffic.legs.heard_only): when (s since 1970), where, its
+ * height (ft; None on the ground) and the field nearest it.
+ */
+@Serializable
+data class LastHeard (
+    @SerialName("alt_ft")
+    val altFt: Double? = null,
+
+    val lat: Double,
+    val lon: Double,
+    val near: LastHeardNear? = null,
+    val t: Double
+)
+
+/**
+ * The landing field nearest where an airplane was last heard, and how far.
+ */
+@Serializable
+data class LastHeardNear (
+    val city: String? = null,
+
+    @SerialName("distance_nm")
+    val distanceNm: Double,
+
+    val ident: String,
+    val name: String? = null
 )
 
 @Serializable

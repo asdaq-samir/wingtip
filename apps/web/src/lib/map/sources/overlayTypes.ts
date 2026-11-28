@@ -1,3 +1,5 @@
+import type { EngineAnswer } from "../../engine/engine";
+
 /**
  * What a card reads of a tapped feature of the cycle's overlay tiles
  * (lib/map/sources/overlayTiles; glTileFeatures' volumeOfTile and vorOfTile build
@@ -31,11 +33,12 @@ export interface AirspaceVolume {
   hours_remark: string | null;
 }
 
-/** A VOR, VOR/DME or VORTAC (NASR's NAV_BASE). */
+/** A VOR, VOR/DME or VORTAC (NASR's NAV_BASE): its kind one of the
+ *  engine's VORs (navaid_kinds' `vor`, typed by its contract). */
 export interface VorPin {
   ident: string;
   name: string | null;
-  kind: "VORTAC" | "VOR/DME" | "VOR";
+  kind: EngineAnswer<"navaid_kinds">["vor"][number];
   freq: string | null;
   lat: number;
   lon: number;

@@ -24,8 +24,17 @@
 # planner's and weather's code is the checkout's, mounted. This checkout's
 # data/raw is seeded once by APFS clones (no copy on disk) of
 # CI_STACK_SEED_DATA's FAA files and charts (the main checkout's), so the
-# planner warms in minutes rather than downloading a gigabyte.
+# planner warms in minutes rather than downloading a gigabyte; never the
+# FAA registry (data/raw/faa_registry), which CI has none of, so a spec
+# that leans on a real registration fails here as it does there.
 #
+# `run` gives the browsers the page where CI's do, http://localhost:8080:
+# their container shares the gateway's network (`--network container:`),
+# so the page is on a secure origin (localhost) and geolocation and adding
+# a document work, where http://gateway:8080 is not one and they did not;
+# the inbox is still reached by its service name. It also shares the host's
+# IPC (`--ipc=host`, as Playwright's Docker guide asks): with Docker's 64 MB
+# /dev/shm, Chromium's tabs crashed ("Target crashed").
 # `run --cpus N` holds the browsers' container to N CPUs (Docker's quota),
 # for a test that only fails on CI's four-core runner, which carries the
 # stack too. Arguments after it go to `playwright test` (spec files, -g,
@@ -133,10 +142,18 @@ seed_data() {
         # cycle packs: the suite's planner renders its own, reads none and
         # builds none (CYCLE_PACK=0).
         chart_tiles.nosync | live | packs | *.lock) continue ;;
+        # CI's planner has no registry (infra/docker-compose.ci.yml).
+        faa_registry) continue ;;
       esac
       [ -e "$raw/$(basename "$entry")" ] || cp -cR "$entry" "$raw/" 2>/dev/null || cp -R "$entry" "$raw/"
     done
     : > "$raw/.wave-seeded"
+  fi
+  # A registry seeded before it was left out is moved aside, never off the
+  # seed itself (the main checkout's, where this is run there).
+  if [ -e "$raw/faa_registry" ] && [ "$(cd "$raw" && pwd -P)" != "$(cd "$seed" 2>/dev/null && pwd -P)" ]; then
+    say "moving data/raw/faa_registry aside to data/raw/.faa_registry.ci-stack (CI has no registry)"
+    rm -rf "$raw/.faa_registry.ci-stack" && mv "$raw/faa_registry" "$raw/.faa_registry.ci-stack"
   fi
   [ -e "$raw/elevation_cache.csv" ] || cp "$here/apps/web/e2e/fixtures/elevation_cache.csv" "$raw/elevation_cache.csv"
   mkdir -p "$raw/packs/tiles"
@@ -183,21 +200,24 @@ up() {
 }
 
 run() {
-  local cpus=() image vol project_arg=(--project=mobile) a
+  local cpus=() image vol project_arg=(--project=mobile) a gateway
   if [ "${1:-}" = --cpus ]; then cpus=(--cpus "${2:?--cpus N}"); shift 2; fi
   for a in "$@"; do case $a in --project*) project_arg=() ;; esac; done
   ports || { say "$project is not up (ci-stack.sh up)" >&2; return 2; }
   curl -sf -o /dev/null "http://localhost:$gateway_port/app/" || { say "not up on :$gateway_port (ci-stack.sh up)" >&2; return 2; }
+  gateway=$(stack ps -q gateway)
   image=$(sed -nE 's/^ *PLAYWRIGHT_IMAGE: *([^ ]+).*/\1/p' "$here/.github/workflows/ci.yml" | head -1)
   # The suite's packages, as installed in the Playwright image, kept in a
   # volume per lock (docker-tidy.sh keeps wingtip-npm*).
   vol=wingtip-npm-e2e-$({ cat "$here/apps/web/package-lock.json"; echo "$image"; } | shasum -a 256 | cut -c1-12)
-  # On the stack's own network, reaching the gateway and the inbox by their
-  # service names: Docker Desktop's host network is its VM's, not the
-  # Mac's, so a browsers' container there could not reach the ports the
-  # stack published on the Mac's loopback (r4-specs, 2026-11-23).
-  "$turn" "ci-stack e2e ($(basename "$here"))" docker run --rm --network "${project}_default" "${cpus[@]+"${cpus[@]}"}" -e CI=1 \
-    -e BASE_URL="http://gateway:8080" -e MAILPIT_URL="http://mailpit:8025" \
+  # In the gateway's own network, so the page is http://localhost:8080 as
+  # on CI's runner, a secure origin, and the inbox by its service name
+  # (the gateway's resolver is the stack's): Docker Desktop's host network
+  # is its VM's, not the Mac's, so a browsers' container there could not
+  # reach the ports the stack published on the Mac's loopback (r4-specs,
+  # 2026-11-23). The host's IPC, so Chromium has the shared memory it needs.
+  "$turn" "ci-stack e2e ($(basename "$here"))" docker run --rm --network "container:$gateway" --ipc=host "${cpus[@]+"${cpus[@]}"}" -e CI=1 \
+    -e BASE_URL="http://localhost:8080" -e MAILPIT_URL="http://mailpit:8025" \
     -v "$here/apps/web:/w" -v "$vol:/w/node_modules" -w /w "$image" sh -c '
       [ -f node_modules/.package-lock.json ] || npm ci --no-audit --no-fund --loglevel=error
       npx playwright test --retries=0 --reporter=list "$@"' sh "${project_arg[@]+"${project_arg[@]}"}" "$@"
@@ -221,5 +241,5 @@ case $cmd in
   port) ports && echo "gateway $gateway_port mailpit $mailpit_port planner $planner_port" ;;
   logs) stack logs --no-color --timestamps planner gateway weather ;;
   down) down ;;
-  *) sed -n '2,43p' "$0" | sed 's/^# \{0,1\}//'; [ "$cmd" = -h ] || [ "$cmd" = --help ] ;;
+  *) sed -n '2,54p' "$0" | sed 's/^# \{0,1\}//'; [ "$cmd" = -h ] || [ "$cmd" = --help ] ;;
 esac

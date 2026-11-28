@@ -37,7 +37,7 @@ final class Copilot {
 
     private(set) var message: Message?
     private(set) var around: APICopilotAround?
-    @ObservationIgnored private var askedKey: String?
+    @ObservationIgnored private var askedFor: Operations.CopilotAround.Input.Query?
     @ObservationIgnored private var askedAt = Date.distantPast
     @ObservationIgnored private var firstSeen: [String: String?] = [:]
     @ObservationIgnored private var startedAt: Date?
@@ -85,6 +85,18 @@ final class Copilot {
         return rest.map { "\(round($0[0])),\(round($0[1]))" }.joined(separator: ";")
     }
 
+    /// The question to /api/copilot/around: where the airplane is, to a
+    /// tenth of a degree, and the rest of the route from that same rounded
+    /// place, as the web's useCopilot asks it since 13e8e1f22. From the fix
+    /// itself the path changed every 0.3 nm, so the question was replaced
+    /// before any answer came and the copilot never spoke in a dry run.
+    static func question(_ at: CLLocationCoordinate2D, flight: Flight, leg: Int) -> Operations.CopilotAround.Input.Query {
+        let tenth = { (n: Double) in (n * 10).rounded() / 10 }
+        let rounded = CLLocationCoordinate2D(latitude: tenth(at.latitude), longitude: tenth(at.longitude))
+        return .init(lat: rounded.latitude, lon: rounded.longitude, dest: flight.dest,
+                     path: restOfRoute(rounded, line: flight.line, leg: leg))
+    }
+
     /// One look: the reports asked where the airplane has gone somewhere
     /// new or a minute has passed, then the engine's message now.
     func look(fix: OwnShip.Fix?, flying: Bool, plan: Plan, ahead: [AheadAlert], minimums: PersonalMinimums, now: Date = Date()) async {
@@ -94,15 +106,10 @@ final class Copilot {
         }
         if startedAt == nil { startedAt = fix.at }
         let position = try? Engine.routePosition(at: .init(lat: fix.coordinate.latitude, lon: fix.coordinate.longitude), line: flight.line)
-        let path = Self.restOfRoute(fix.coordinate, line: flight.line, leg: Int(position?.leg ?? 0))
-        let at = { (n: Double) in Format.number((n * 10).rounded() / 10, decimals: 1) }
-        let query: [String: String?] = ["lat": at(fix.coordinate.latitude), "lon": at(fix.coordinate.longitude), "dest": flight.dest, "path": path]
-        let key = query.map { "\($0.key)=\($0.value ?? "")" }.sorted().joined(separator: "&")
-        if key != askedKey || now.timeIntervalSince(askedAt) >= Self.askEveryS {
-            askedKey = key
+        let asked = Self.question(fix.coordinate, flight: flight, leg: Int(position?.leg ?? 0))
+        if asked != askedFor || now.timeIntervalSince(askedAt) >= Self.askEveryS {
+            askedFor = asked
             askedAt = now
-            let tenth = { (n: Double) in (n * 10).rounded() / 10 }
-            let asked = Operations.CopilotAround.Input.Query(lat: tenth(fix.coordinate.latitude), lon: tenth(fix.coordinate.longitude), dest: flight.dest, path: path)
             if let fresh = try? await Planner.call(.inFlight, { try await $0.copilotAround(query: asked).ok.body.json }) {
                 around = fresh
                 for field in fresh.fields where firstSeen[field.ident] == nil { firstSeen[field.ident] = .some(field.metar?.flightCategory) }
@@ -170,7 +177,7 @@ final class Copilot {
     private func reset() {
         if message != nil { message = nil }
         if around != nil { around = nil }
-        askedKey = nil
+        askedFor = nil
         firstSeen = [:]
         startedAt = nil
         said = []

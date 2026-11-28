@@ -3,6 +3,7 @@ import {
   airportMarks,
   chartZoom,
   drawn,
+  mapLayersOn,
   mapStill,
   openPanel,
   settle,
@@ -107,11 +108,20 @@ test(
     await settle(page);
     await expect(page.locator("[data-map-controls]")).toBeVisible();
     await expect(page.locator("[data-map-controls]").getByRole("button", { name: /zoom|fit route|show selected/i })).toHaveCount(0);
-    await mapStill(page);
-    const before = await mapZoom(page);
+    // The pilot's zoom is the route's fit, read once the map has made it:
+    // the map is the page's at MapLibre's load (GlMapShell), which waits
+    // for every chart tile in view, and only then are its layers put on
+    // and the route fitted. Read before that, it was the country view the
+    // map opens at, 4, and the fit coming during the tap's wait for its
+    // mark took the map to 7.8 (main's run on 51b97e4c6, webkit-ipad, the
+    // planner drawing the chart's tiles as they were asked for).
+    await mapLayersOn(page);
     // A checkpoint drawn at this zoom: those without room for their dots
     // wait for the map to come in, and those a higher mark covers are
     // left out until then (MapLibre's collision).
+    await expect.poll(markWith(page, "route-marks", /^\d+$/), { timeout: slow(30000) }).not.toBeNull();
+    await mapStill(page);
+    const before = await mapZoom(page);
     await tapMark(page, "route-marks", /^\d+$/);
     const card = page.locator("[data-sheet-card]").filter({ visible: true }).last();
     await expect(card).toContainText("nm along", { timeout: slow(10000) });

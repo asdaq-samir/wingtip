@@ -68,7 +68,9 @@ struct RootMap: View {
                 tracking.track(plane.hex, plane: plane)
                 nav.open(.traffic(plane.hex.lowercased()))
             },
-            onDragged: { tracking.follow = false })
+            onDragged: { tracking.follow = false },
+            // A TFR's area tapped: its card, as the web's map opens it.
+            onTfr: { id in nav.open(.tfr(id)) })
     }
 
     var body: some View {

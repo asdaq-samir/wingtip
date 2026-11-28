@@ -8,6 +8,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.wingtipmaps.android.Links
 import app.wingtipmaps.android.Plan
+import app.wingtipmaps.android.map.MapPick
+import app.wingtipmaps.android.map.NavaidFind
 import app.wingtipmaps.android.navigation.CardRequests
 import app.wingtipmaps.android.navigation.ScreenRequests
 import app.wingtipmaps.android.route.RouteLegModel
@@ -62,6 +64,11 @@ internal fun RootRequests(
         when (val opened = link) {
             null -> return@LaunchedEffect
             is Links.Place -> pages.show(SheetPage.Airport(opened.ident))
+            // A VOR's card, found on the chart once the map is there (NavaidFind).
+            is Links.Navaid -> MapPick.NavaidAt(opened.ident, opened.lat, opened.lon).let { at ->
+                NavaidFind.find(at)
+                pages.show(SheetPage.Thing(at))
+            }
             is Links.Doc -> pages.show(SheetPage.Reader(opened.place))
             is Links.Open -> ScreenRequests.ask(opened.screen)
             // A shared flight or any route link, previewed first: the

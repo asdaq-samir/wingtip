@@ -280,6 +280,46 @@ test("an N-number in the air says so, with its height and speed, and Track opens
   await expect(page.getByTestId("airplane-profile")).toHaveCount(1);
 });
 
+test("an airliner the map's traffic does not carry, opened by its address, can be tracked from the live find: the map asks where it is, and its call sign its route", async ({
+  page,
+}) => {
+  // N237AK at FL373 over Tennessee, heard by ADS-B Exchange and not in the
+  // map's traffic: "In the air" with a Track that did nothing (the owner's
+  // iPhone, 2026-11-28).
+  const answer = await stubbed(page);
+  const asked: URL[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.pathname.endsWith("/api/planner/traffic") || url.pathname.endsWith("/api/planner/traffic/route")) asked.push(url);
+  });
+  await page.goto("/app/plan?flight=a89c1e");
+  await settle(page);
+  const card = page.getByTestId("airplane-profile");
+  await expect(card).toContainText("N654FL", { timeout: slow(15_000) });
+  const far = { hex: "a89c1e", callsign: "ASA323", registration: "N654FL", type: "B739", lat: 35.87, lon: -88.04, altitude_ft: 37350 };
+  answer({
+    aircraft: [{ ...far, pressure_altitude: false, speed_kt: 480, track_deg: 126, seen_s: 0.1 }],
+    checked: true,
+    source: "ADS-B Exchange",
+    license: "ADS-B Exchange terms",
+  });
+  const trackButton = card.getByTestId("airplane-track");
+  await expect(trackButton).toBeEnabled({ timeout: slow(10_000) });
+  // Opened by its address, followed: the map's poll asked where it is, and its route by its call sign.
+  await expect(trackButton).toHaveAttribute("aria-pressed", "true");
+  await expect
+    .poll(() => asked.some((u) => u.pathname.endsWith("/traffic") && Math.abs(Number(u.searchParams.get("lat")) - far.lat) < 0.1), {
+      timeout: slow(15_000),
+    })
+    .toBe(true);
+  await expect.poll(() => asked.some((u) => u.searchParams.get("callsign") === "ASA323"), { timeout: slow(10_000) }).toBe(true);
+  // Let go and taken up again, as any tracked airplane.
+  await trackButton.click();
+  await expect(trackButton).toHaveAttribute("aria-pressed", "false");
+  await trackButton.click();
+  await expect(trackButton).toHaveAttribute("aria-pressed", "true");
+});
+
 test("the FPL's airplane field suggests as it is typed: the pilot's own, the type-the-rest row, the registry's, and a pick flies it", async ({
   page,
 }) => {

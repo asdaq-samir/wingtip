@@ -6571,6 +6571,8 @@ object EngineContract {
         val effectiveUs: Double? = null,
         @SerialName("expires_us")
         val expiresUs: Double? = null,
+        @SerialName("margin_min")
+        val marginMin: Double? = null,
     )
 
     @Serializable
@@ -8965,6 +8967,10 @@ object EngineContract {
          * Every kind a route flies over, the likelier to fly to first.
          */
         val navaid: List<String>,
+        /**
+         * The VORs and the TACANs, whose courses are radials.
+         */
+        val radial: List<String>,
     )
 
     @Serializable

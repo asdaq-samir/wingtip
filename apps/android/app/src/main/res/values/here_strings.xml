@@ -10,5 +10,9 @@
     <string name="tfrs_none">None here now or to come</string>
     <string name="tfr_in_force">In force now</string>
     <string name="tfr_to_come">To come</string>
+    <!-- A TFR's card (ui/TfrCard), from a tap on its area. -->
+    <string name="tfr_title">TFR %1$s</string>
+    <string name="tfr_notam_page">The NOTAM on tfr.faa.gov</string>
+    <string name="tfr_gone">Not on tfr.faa.gov\'s list now: ended or cancelled.</string>
     <string name="band_speed">%1$d kt at most (91.117)</string>
 </resources>

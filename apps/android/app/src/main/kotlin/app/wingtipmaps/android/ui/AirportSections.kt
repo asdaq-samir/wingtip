@@ -68,6 +68,8 @@ class AirportCardView(
     /** The frequencies' indices in the order a pilot dials them, the
      *  engine's frequencies_in_order (ATIS, AWOS and ASOS first). */
     val frequencyOrder: List<Int>? = null,
+    /** Info's fact strip's own figures (AirportFactStrip). */
+    val facts: AirportFacts? = null,
 )
 
 /**
@@ -90,6 +92,8 @@ fun LazyListScope.airportSection(section: AirportSection, place: AirportPlace, s
     val pad = Modifier.padding(horizontal = WingtipSpace.Lg)
     when (section) {
         AirportSection.INFO -> {
+            // The facts first, on this page alone (the owner, 2026-11-14: "Switching tabs should not show those").
+            item(key = "facts") { AirportFactStrip(place, view.facts) }
             item(key = "pictures") {
                 val pictures = cardPictures(place, state)
                 PhotoCarousel(pictures, Modifier.padding(vertical = WingtipSpace.Sm))
@@ -123,6 +127,7 @@ fun LazyListScope.airportSection(section: AirportSection, place: AirportPlace, s
         }
         AirportSection.WEATHER -> item(key = "weather") {
             Column(pad) {
+                AirportWeatherLine(place.metar)
                 KeptAgeLine(KeptForAir.AIRPORTS, state.keptAtMs)
                 val metar = place.metar
                 if (metar?.raw != null) {

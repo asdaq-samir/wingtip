@@ -111,10 +111,11 @@ private fun MapPick.Vor.station() = app.wingtipmaps.android.engine.Station(ident
  *  station tuned is the one meant, AIM 1-1-3); its DME channel, service
  *  volume, elevation, declination and hours; and its remarks, as the
  *  Chart Supplement lists them, under Restrictions where it is in service
- *  with them. */
+ *  with them. Its ident, kind, frequency and name are its bar's (ThingCard),
+ *  no mark before them (the web's 8439547dc). */
 @Composable
 internal fun VorCard(vor: MapPick.Vor, flight: FlightModel = hiltViewModel()) {
-    Head(ink(MapStyle.BLUE), vor.kind, listOfNotNull(vor.name?.let(MapRules::placeName), vor.freq).joinToString(" · "))
+    VorStatus(vor)
     VorRadial(vor, flight)
     val morseAsked = remember(vor.ident) { MapRules.morse(vor.ident) }
     morseAsked.exceptionOrNull()?.let { ProblemLine("The identifier's Morse failed: ${it.message}") }

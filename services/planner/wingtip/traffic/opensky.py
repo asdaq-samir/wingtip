@@ -25,7 +25,7 @@ from ..units import M_TO_FT
 from . import store
 from .legs import FIELD_APPROACH_NM, _field_at
 from .common import _number, _wall
-from .opensky_api import FLIGHTS_TIMEOUT_S, TIMEOUT_S, TRACK_TIMEOUT_S, _get, _Unread, on
+from .opensky_api import FLIGHTS_TIMEOUT_S, TIMEOUT_S, TRACK_TIMEOUT_S, _get, _Unread, again_at as again_at, on
 
 log = logging.getLogger(__name__)
 

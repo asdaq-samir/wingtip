@@ -183,12 +183,16 @@ final class PlateLayer: NSObject, UIGestureRecognizerDelegate {
 }
 
 extension ChartMap.Coordinator {
-    /// The course's taps (RouteLegLayer), and the plates told of them: a
-    /// tap on the course opens its leg, not the plate under it.
+    /// The course's taps (RouteLegLayer), and the plates and the TFRs told
+    /// of them: a tap on the course opens its leg, not the plate or the
+    /// TFR under it, and one on a plate's page the plate, not the TFR.
     @MainActor
     func attachLegs(_ map: MKMapView) {
         legLayer.attach(map)
-        let legs = legLayer
-        extras.plates.tapIsCourse = { [weak legs] at, map in legs?.hits(at, on: map) == true }
+        let legs = legLayer, plates = extras.plates
+        plates.tapIsCourse = { [weak legs] at, map in legs?.hits(at, on: map) == true }
+        flight?.tfrsYield { [weak legs, weak plates] at, map in
+            legs?.hits(at, on: map) == true || plates?.plate(at: MKMapPoint(map.convert(at, toCoordinateFrom: map))) != nil
+        }
     }
 }

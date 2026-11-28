@@ -3,7 +3,7 @@ import { useAddress } from "../../lib/address";
 import { closeAirplaneProfile } from "../../lib/airplane/profileStore";
 import { useTailLookup } from "../../lib/airplane/lookup";
 import { profileOfRegistered } from "../../lib/aircraftChoice";
-import { track, useTracking } from "../../lib/map/position/tracking";
+import { reported, track, useTracking } from "../../lib/map/position/tracking";
 import { usePreferences } from "../../lib/preferences";
 import { NO_CONNECTION } from "../../lib/problems";
 import { shareOrCopy } from "../../lib/share";
@@ -50,13 +50,27 @@ export function useAirplaneCardModel({
   // go or a tap elsewhere on the map is not undone.
   const tracked = useRef(false);
   const flyingPlane = card.flyingPlane;
+  const trackedHex = useTracking((s) => s.hex);
   useEffect(() => {
-    if (openHex || !flyingPlane || tracked.current) return;
+    if (!flyingPlane) return;
+    // Tracked already (opened by its address: traffic, a link, a search's
+    // hit) and not in the map's traffic -- an airliner out of its range --
+    // the live find's report is its latest (an older one is let go,
+    // `reported`): Track can then bring it into view and follow it, the
+    // map's poll asked where it is (TrafficGl; the planner watches an open
+    // card's airplane its trace has lost), and its call sign asks its
+    // route. N237AK at FL373 had "In the air" and a Track that did nothing
+    // (the owner's iPhone, 2026-11-28).
+    if (trackedHex === flyingPlane.hex) {
+      reported({ plane: flyingPlane, at: Date.now() - (flyingPlane.seen_s ?? 0) * 1000 });
+      return;
+    }
+    if (openHex || tracked.current) return;
     tracked.current = true;
     track(flyingPlane.hex, flyingPlane);
     useTracking.setState({ follow: false });
     void setAddress({ flight: flyingPlane.hex, past: null });
-  }, [openHex, flyingPlane, setAddress]);
+  }, [openHex, flyingPlane, setAddress, trackedHex]);
   const airborne = !!live.plane || !!flyingPlane;
   const following = useTracking((s) => s.follow) && !!live.plane;
   // Fly This only for an airplane the planner can fly: one whose make and
@@ -111,7 +125,7 @@ export function useAirplaneCardModel({
   const actions = {
     airborne,
     following,
-    /** Heard now: Track can keep it in sight. */
+    /** A position known now, the map's traffic's or the live find's: Track can keep it in sight. */
     trackable: !!live.plane,
     /** Its flight's ends, for Alerts' takes-off and lands. */
     from: live.fromField,

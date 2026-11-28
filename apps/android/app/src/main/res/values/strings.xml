@@ -68,10 +68,6 @@
     <string name="section_charts">Charts</string>
     <string name="weather_line_ceiling">Ceiling %1$s</string>
     <string name="fact_weather">Weather</string>
-    <string name="fact_wind">Wind</string>
-    <string name="fact_longest_runway">Longest Runway</string>
-    <string name="fact_distance">Distance</string>
-    <string name="fact_no_report">No report</string>
     <string name="wind_calm">Calm</string>
     <string name="fly_here_in">Fly Here · %1$s</string>
     <string name="fact_from">From %1$s</string>
@@ -224,12 +220,6 @@
     <string name="loop_old">Old: %1$s</string>
     <string name="loop_fetching">Fetching %1$s…</string>
     <string name="loop_unavailable">%1$s is not available right now.</string>
-    <string name="layer_airspace">Airspace</string>
-    <string name="layer_navaids">VORs and Fixes</string>
-    <string name="layer_tac">Terminal Area Charts</string>
-    <string name="layer_private">Private Fields</string>
-    <string name="layer_military">Military Fields</string>
-    <string name="layer_plates">Approach Plates</string>
     <string name="airport_weather_off">Off</string>
     <string name="airport_weather_wind">With Wind</string>
     <string name="airport_weather_station">Station Model</string>

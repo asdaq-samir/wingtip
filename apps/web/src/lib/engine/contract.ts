@@ -2611,7 +2611,7 @@ export interface EngineContract {
     answer: GonogoSuaWhenAnswer;
   };
   /**
-   * A TFR's window against the pass time, widened by a margin.
+   * A TFR's window against a time: "before", "after" or "in-force", widened by `margin_min` either way (30, PASS_MARGIN_MIN, where missing: a pass time is an estimate; 0 for whether it is active now, its own times).
    */
   gonogo_tfr_when: {
     input: GonogoTfrWhenInput;
@@ -3031,7 +3031,7 @@ export interface EngineContract {
     answer: NavaidHoursAnswer;
   };
   /**
-   * The navaid kinds by NASR's NAV_BASE NAV_TYPE, one copy for every reader: `vor`, the navaids the sectional draws as a VOR (the VOR's hexagon, the VOR/DME's in its box and the VORTAC's; FAA Aeronautical Chart User's Guide, VFR Terms and Symbols, Radio Aids to Navigation), and `navaid`, every kind a route may fly over, in the order one is kept over another of the same ident (not the VOR test facilities, VOT, the fan markers or a marine beacon, which no route flies to).
+   * The navaid kinds by NASR's NAV_BASE NAV_TYPE, one copy for every reader: `vor`, the navaids the sectional draws as a VOR (the VOR's hexagon, the VOR/DME's in its box and the VORTAC's; FAA Aeronautical Chart User's Guide, VFR Terms and Symbols, Radio Aids to Navigation), `navaid`, every kind a route may fly over, in the order one is kept over another of the same ident (not the VOR test facilities, VOT, the fan markers or a marine beacon, which no route flies to), and `radial`, those whose courses are radials, turned to true by the station's own variation (AIM 1-1-3; the TACAN, AIM 1-1-5).
    */
   navaid_kinds: {
     input: NavaidKindsInput;
@@ -9319,6 +9319,7 @@ export interface GonogoTfrWhenInput {
   at_us: number;
   effective_us?: number | null;
   expires_us?: number | null;
+  margin_min?: number | null;
 }
 export interface GonogoUnderMinimumsInput {
   /**
@@ -10982,11 +10983,15 @@ export interface NavaidKinds {
   /**
    * The VORs, VORTAC first.
    */
-  vor: string[];
+  vor: ("VORTAC" | "VOR/DME" | "VOR")[];
   /**
    * Every kind a route flies over, the likelier to fly to first.
    */
   navaid: string[];
+  /**
+   * The VORs and the TACANs, whose courses are radials.
+   */
+  radial: string[];
 }
 export interface NavLogAlternateLegInput {
   dest: {

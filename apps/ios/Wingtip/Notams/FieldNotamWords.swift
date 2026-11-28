@@ -58,12 +58,13 @@ enum FieldNotamWords {
 
     /// A TFR from tfr.faa.gov's list read by the engine (tfr_read), for
     /// its card (TfrCard): its altitudes and where, and the rule it is
-    /// under; nil where the engine cannot read it. TODO(services): the
-    /// planner's list (Tfr) sends no floor_varies or ceiling_varies yet,
-    /// only a field's TfrFacts do; pass them here once it does.
+    /// under, a floor or ceiling that differs by area said so (the
+    /// planner's floor_varies and ceiling_varies); nil where the engine
+    /// cannot read it.
     static func readTfr(_ tfr: APITfr) -> EngineContract.TfrReadAnswer? {
-        try? Engine.tfrRead(kind: tfr.kind, rule: tfr.rule, floorFt: tfr.floorFt, floorRef: tfr.floorRef,
-                            ceilingFt: tfr.ceilingFt, ceilingRef: tfr.ceilingRef)
+        try? Engine.tfrRead(kind: tfr.kind, rule: tfr.rule, title: tfr.title, floorFt: tfr.floorFt, floorRef: tfr.floorRef,
+                            ceilingFt: tfr.ceilingFt, ceilingRef: tfr.ceilingRef,
+                            floorVaries: tfr.floorVaries, ceilingVaries: tfr.ceilingVaries)
     }
 
     /// What each NOTAM in force addresses on the card, as the planner sends

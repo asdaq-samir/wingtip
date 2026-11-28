@@ -6348,11 +6348,13 @@ nonisolated enum EngineContract {
         var atUs: Double
         var effectiveUs: Double?
         var expiresUs: Double?
+        var marginMin: Double?
 
         enum CodingKeys: String, CodingKey {
             case atUs = "at_us"
             case effectiveUs = "effective_us"
             case expiresUs = "expires_us"
+            case marginMin = "margin_min"
         }
     }
 
@@ -8629,6 +8631,8 @@ nonisolated enum EngineContract {
         var vor: [String]
         /// Every kind a route flies over, the likelier to fly to first.
         var navaid: [String]
+        /// The VORs and the TACANs, whose courses are radials.
+        var radial: [String]
     }
 
     nonisolated struct NavaidKindsInput: Codable, Equatable, Sendable {

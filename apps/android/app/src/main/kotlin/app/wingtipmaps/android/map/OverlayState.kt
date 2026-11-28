@@ -21,8 +21,8 @@ internal object OverlayState {
         for (id in MapStyle.AIRSPACE_LAYERS + MapStyle.NAVAID_LAYERS) {
             style.getLayer(id)?.setProperties(PropertyFactory.visibility(if (MapStyle.visible(id, layers)) Property.VISIBLE else Property.NONE))
         }
-        style.setGlobalStateProperty(OverlayStyle.State.SHOW_MILITARY, JsonPrimitive(layers.military))
-        style.setGlobalStateProperty(OverlayStyle.State.SHOW_PRIVATE, JsonPrimitive(layers.privateFields))
+        style.setGlobalStateProperty(OverlayStyle.State.SHOW_MILITARY, JsonPrimitive(layers.privateMilitary))
+        style.setGlobalStateProperty(OverlayStyle.State.SHOW_PRIVATE, JsonPrimitive(layers.privateMilitary))
     }
 
     /** Each reporting field's weather pip by its ident (AirportWeatherMarks'

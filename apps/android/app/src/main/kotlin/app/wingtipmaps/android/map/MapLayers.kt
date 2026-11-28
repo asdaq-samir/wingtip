@@ -18,22 +18,26 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /**
- * What the map draws over the chart, the web's map settings
- * (apps/web/src/lib/preferences.ts, components/MapSettings.tsx "On the
- * Map") with the web's defaults: the Class B, C and D and the VORs and
- * fixes on until turned off (the owner's pick of the map's looks,
- * 2026-10-29); the terminal area chart pinned over the sectional off; the
- * private fields off (the owner, 2026-10-27: one is landed at only with
- * its owner's leave, NASR APT_BASE facility use PR); the armed services'
- * own fields off (a civil airplane lands there only with the service's
- * permission). A joint-use field is drawn either way.
+ * What the map draws, the web's four layers and its chart (the owner,
+ * 2026-11-14: "I want to keep it simple though. can we just have four
+ * layers aeronautical, weather, traffic, private/military in the map
+ * settings?", and "chart should also have none option"): Aeronautical
+ * (the Class B, C and D and special-use airspace, and the VORs, fixes and
+ * VFR waypoints) and Weather (the fields' weather marks and the weather
+ * picked) on until turned off; the private and the armed services' fields
+ * off (one is landed at only with its owner's leave, NASR APT_BASE facility
+ * use PR; a civil airplane lands at a military field only with the
+ * service's permission; a joint-use field is drawn either way). Traffic
+ * is TrafficSwitch's. The chart is drawn unless None; the terminal area
+ * chart is always drawn where it exists, with no switch (the owner,
+ * 2026-11-14: "TAC switch is not needed, just have it on by default").
  */
 data class MapLayers(
-    val airspace: Boolean = true,
-    val navaids: Boolean = true,
-    val tac: Boolean = false,
-    val privateFields: Boolean = false,
-    val military: Boolean = false,
+    val aeronautical: Boolean = true,
+    val weather: Boolean = true,
+    val privateMilitary: Boolean = false,
+    /** The FAA chart drawn; false is the Map card's Chart None (ChartGround). */
+    val chart: Boolean = true,
     /** The map's words grown with the pilot's font scale, up to 1.2 times
      *  (MapLabels; the Map card's Larger Map Labels, off at first). */
     val largerLabels: Boolean = false,
@@ -46,7 +50,7 @@ data class MapLayers(
      * themselves are not touched, so they are as the pilot left them once
      * it closes.
      */
-    fun duringEmergency(open: Boolean): MapLayers = if (open) copy(privateFields = true, military = true) else this
+    fun duringEmergency(open: Boolean): MapLayers = if (open) copy(privateMilitary = true) else this
 }
 
 /**
@@ -58,11 +62,10 @@ data class MapLayers(
 class MapLayersStore(private val store: DataStore<Preferences>, private val scope: CoroutineScope) {
     /** One of the switches, by its key in the file. */
     enum class Switch(val key: Preferences.Key<Boolean>) {
-        AIRSPACE(booleanPreferencesKey("map_airspace")),
-        NAVAIDS(booleanPreferencesKey("map_navaids")),
-        TAC(booleanPreferencesKey("map_tac")),
-        PRIVATE_FIELDS(booleanPreferencesKey("map_private_fields")),
-        MILITARY(booleanPreferencesKey("map_military")),
+        AERONAUTICAL(booleanPreferencesKey("map_aeronautical")),
+        WEATHER(booleanPreferencesKey("map_weather")),
+        PRIVATE_MILITARY(booleanPreferencesKey("map_private_military")),
+        CHART(booleanPreferencesKey("map_chart")),
         LARGER_LABELS(booleanPreferencesKey("map_larger_labels")),
     }
 
@@ -92,11 +95,10 @@ class MapLayersStore(private val store: DataStore<Preferences>, private val scop
 
     companion object {
         fun turned(layers: MapLayers, switch: Switch, on: Boolean): MapLayers = when (switch) {
-            Switch.AIRSPACE -> layers.copy(airspace = on)
-            Switch.NAVAIDS -> layers.copy(navaids = on)
-            Switch.TAC -> layers.copy(tac = on)
-            Switch.PRIVATE_FIELDS -> layers.copy(privateFields = on)
-            Switch.MILITARY -> layers.copy(military = on)
+            Switch.AERONAUTICAL -> layers.copy(aeronautical = on)
+            Switch.WEATHER -> layers.copy(weather = on)
+            Switch.PRIVATE_MILITARY -> layers.copy(privateMilitary = on)
+            Switch.CHART -> layers.copy(chart = on)
             Switch.LARGER_LABELS -> layers.copy(largerLabels = on)
         }
 
