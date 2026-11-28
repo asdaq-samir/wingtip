@@ -220,7 +220,10 @@ def plan(event: str) -> dict[str, str]:
         return {"run": "false", "args": "", "shards": shards(1), "groups": ""}
     n = min(MAX_SHARDS, math.ceil(len(specs) / SPECS_A_SHARD))
     # Index 0 unused, so the job's matrix.shard (from 1) is the index.
-    groups = [""] + ["--project=mobile " + " ".join(g) for g in deal(specs, n, load(os.environ.get("SPEC_SECONDS"), "mobile"))]
+    # Each shard runs first the specs the change itself edits, the likeliest to fail, then the rest.
+    edited = {f.removeprefix("apps/web/") for f in changed_since("HEAD^1").split()}
+    dealt = deal(specs, n, load(os.environ.get("SPEC_SECONDS"), "mobile"))
+    groups = [""] + ["--project=mobile " + " ".join(sorted(g, key=lambda s: (s not in edited, s))) for g in dealt]
     return {"run": "true", "args": "--project=mobile " + " ".join(specs), "shards": shards(n), "groups": json.dumps(groups)}
 
 

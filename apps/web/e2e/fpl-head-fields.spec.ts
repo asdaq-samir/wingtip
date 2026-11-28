@@ -39,30 +39,24 @@ for (const size of ["half", "full"] as const)
     expect(await scroller.evaluate((el) => getComputedStyle(el).overscrollBehaviorY)).toBe("contain");
   });
 
-test("the cruise altitude can be emptied as it is typed, and left empty goes back to the figure flown", async ({ page }) => {
+test("the plan's two fields behave as fields: the cruise altitude can be emptied and left empty goes back to the figure flown, the N-number is one width with five places", async ({ page }) => {
   await page.goto("/app/plan?dep=C81&dest=KMSN");
   await settle(page);
   await grabberTo(page, "half");
-  const field = page.getByTestId("altitude-input");
-  await expect(field).not.toHaveValue("", { timeout: slow(60_000) });
-  const flown = await field.inputValue();
-  await field.click();
+  const altitude = page.getByTestId("altitude-input");
+  await expect(altitude).not.toHaveValue("", { timeout: slow(60_000) });
+  const flown = await altitude.inputValue();
+  await altitude.click();
   for (let i = 0; i < 4; i++) await page.keyboard.press("Backspace");
-  await expect(field).toHaveValue("");
+  await expect(altitude).toHaveValue("");
   await watchFor(page, 400);
-  await expect(field, "still empty while it is typed in").toHaveValue("");
+  await expect(altitude, "still empty while it is typed in").toHaveValue("");
   await page.keyboard.type("08");
-  await expect(field).toHaveValue("08");
+  await expect(altitude).toHaveValue("08");
   for (let i = 0; i < 2; i++) await page.keyboard.press("Backspace");
-  await expect(field).toHaveValue("");
-  await field.blur();
-  await expect(field).toHaveValue(flown);
-});
-
-test("the N-number is one width with five places after N-, whatever is typed", async ({ page }) => {
-  await page.goto("/app/plan?dep=C81&dest=KMSN");
-  await settle(page);
-  await grabberTo(page, "half");
+  await expect(altitude).toHaveValue("");
+  await altitude.blur();
+  await expect(altitude).toHaveValue(flown);
   const field = page.getByTestId("aircraft-input");
   await expect(field).toBeVisible({ timeout: slow(60_000) });
   await field.click();

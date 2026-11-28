@@ -733,9 +733,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # The smoke set over three shards on main's push (5-9 min a shard of two
-        # on 2026-11-10, before webkit-ipad); everything over ten at night; on a
-        # pull request, the specs it reaches, two a shard, sixteen shards at most (browser_specs.py).
+        # Shards by event: scripts/ci/browser_specs.py.
         shard: ${{ fromJSON(needs.specs.outputs.shards) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -747,23 +745,16 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      # Pulled and started in the background, each piece logging when it was
-      # done to /tmp/e2e-out/timeline (the shard's annotation lists it). Postgres
-      # and Mailpit first, being small; Mailpit's start makes the network the
-      # others need. The Playwright image is the slim copy e2e-images makes (no
-      # full Chrome, no Firefox; WebKit kept for the webkit-phone and webkit-ipad
-      # smoke on main's push), except at night, whose iOS audit and Lighthouse need
-      # the image itself.
+      # Pulled and started in the background, each piece logged to /tmp/e2e-out/timeline. Postgres and
+      # Mailpit first (small; Mailpit makes the network). The browsers image is e2e-images' slim copy
+      # (WebKit kept), except at night, whose iOS audit and Lighthouse need the full one.
       - name: The public images, in the background
         env:
           REGISTRY: ghcr.io/${{ github.repository }}
           FULL_BROWSERS: ${{ (github.event_name == 'schedule' || inputs.standards) && '1' || '' }}
         run: scripts/ci/e2e_public_images.sh
-      # The three images this commit runs, each the one e2e-images built for its
-      # key (.github/e2e-keys.sh), nearly always by an earlier commit's run. A
-      # new key: pull the last `e2e` image (most of its layers) and then the new
-      # one the moment it is pushed. Once the planner is warm, the corridor's
-      # nav log is asked for, so no test waits on it.
+      # The three images this commit runs, each e2e-images' for its key (.github/e2e-keys.sh), nearly
+      # always an earlier run's; a new key pulls the last `e2e` image first. The nav log is asked once warm.
       - name: The stack, in the background
         env:
           REGISTRY: ghcr.io/${{ github.repository }}
@@ -772,12 +763,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           BUILDX_NO_DEFAULT_ATTESTATIONS: "1"
         run: scripts/ci/e2e_stack.sh
-      # The planner's two caches first, since it starts once they are in.
-      # data/raw's entries, not data/raw itself, so the charts are not archived
-      # twice; the same list is in the step that saves it. Not the weather,
-      # fetched afresh at every start: a download in flight there is a .part
-      # only root can read, and tar then saved nothing at all (main's push
-      # 43729892948, whose next run had no FAA data when nfdc refused it).
+      # The planner's two caches first: data/raw's entries but the charts and weather (a .part
+      # in flight there is root's, and tar saved nothing; main's push 43729892948).
       - name: Restore the planner's reference data
         id: data
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -828,8 +815,7 @@ jobs:
           echo "$(($(date +%s) - T0)) the planner's data" >> /tmp/e2e-out/timeline
           touch /tmp/e2e-out/data.ready
 
-      # The suite's packages, as installed in the Playwright image: a
-      # restore of apps/web/node_modules rather than an `npm ci` each run.
+      # The suite's packages: a restore of apps/web/node_modules, not an `npm ci`.
       - name: Restore the suite's packages
         id: packages
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -837,16 +823,11 @@ jobs:
           path: apps/web/node_modules
           key: e2e-node-modules-pw1.65.0-${{ hashFiles('apps/web/package-lock.json') }}
 
-      # Every piece started, then healthy, then the page served and the
-      # planner's own word that it is warm (healthy is not ready).
+      # Every piece healthy, the page served, the planner warm.
       - name: Wait for the stack, the page and a warm planner
         run: scripts/ci/e2e_wait.sh
-      # The cycle the planner is serving, the corridor reader's code, and
-      # the files that say which tiles Keep for the Air asks for: what the
-      # charts cache is keyed by, at the end of the job. The tiles the suite
-      # has cut are in it, so a keep's 1,400 are there to send; saved once a
-      # key, it went eighteen days without them, each cut on every run at
-      # about a second a tile (#584: 520 of them in a test's two minutes).
+      # The cycle served, the corridor reader's code and Keep for the Air's files: the charts cache's key,
+      # saved at the job's end with the tiles the suite cut (#584: 520 cut in a test's two minutes).
       - name: The chart cycle
         id: cycle
         if: matrix.shard == 1

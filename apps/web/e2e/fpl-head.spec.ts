@@ -10,7 +10,7 @@ import { expectPage, showPage, toggle } from "./sheetPages";
  * up, the ✕ greyed with no route. The pages' toggle: sheet-page-toggle.spec.
  */
 
-test("on FPL one tap on the ✕ asks to clear the route in a centred alert, the page staying up; its Search button goes back", async ({
+test("on FPL its Search button goes back with the route kept, and one tap on the ✕ asks to clear the route in a centred alert, the page staying up", async ({
   page,
 }) => {
   await page.goto("/app/plan?dep=C81&dest=KDLH");
@@ -19,6 +19,17 @@ test("on FPL one tap on the ✕ asks to clear the route in a centred alert, the 
   await settled(sideDrawer(page));
   // A route opens the sheet on FPL's page.
   await expectPage(page, 1);
+  // Its Search button goes to Search's resting page with the route kept, the
+  // FPL button there coming back; at rest, no typing started.
+  await sideDrawer(page).getByTestId("fpl-search").click();
+  await expectPage(page, 0);
+  await expect(toggle(page)).toBeVisible();
+  await expect(page.getByTestId("one-search-cancel")).toHaveCount(0);
+  await expect(page).toHaveURL(/dep=C81/);
+  await expect(page).toHaveURL(/dest=KDLH/);
+  await toggle(page).click();
+  await expectPage(page, 1);
+  await expect(page).toHaveURL(/dest=KDLH/);
   const clear = sideDrawer(page).getByTestId("fpl-clear");
   await expect(clear).toBeEnabled();
   // The stock alert in the middle of the screen at every width, no card, no
@@ -40,22 +51,4 @@ test("on FPL one tap on the ✕ asks to clear the route in a centred alert, the 
   // FPL's Search button goes back to Search, the route (here none) kept.
   await showPage(page, 0);
   await expectPage(page, 0);
-});
-
-test("on FPL its Search button goes to Search's resting page with the route kept, its FPL button back", async ({ page }) => {
-  await page.goto("/app/plan?dep=C81&dest=KDLH");
-  await settle(page);
-  await grabberTo(page, "half");
-  await settled(sideDrawer(page));
-  await expectPage(page, 1);
-  await sideDrawer(page).getByTestId("fpl-search").click();
-  await expectPage(page, 0);
-  // At rest: the FPL button, no typing started, the route in the address.
-  await expect(toggle(page)).toBeVisible();
-  await expect(page.getByTestId("one-search-cancel")).toHaveCount(0);
-  await expect(page).toHaveURL(/dep=C81/);
-  await expect(page).toHaveURL(/dest=KDLH/);
-  await toggle(page).click();
-  await expectPage(page, 1);
-  await expect(page).toHaveURL(/dest=KDLH/);
 });
