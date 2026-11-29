@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { settle, sideDrawer, sheetFoot, frontSheet, grabberTo } from "./helpers";
-import { watchFor } from "./pacing";
+import { steady } from "./pacing";
 
 /**
  * A phone's sheet going from the pill to half way and back keeps what it
@@ -16,12 +16,16 @@ import { watchFor } from "./pacing";
 type Frame = { height: number; bar: { top: number } | null; figures: { top: number; bottom: number } | null };
 
 /** Each frame of the sheet's move after `move`: its height, and where its
- *  tabs' row and the route's figures are from its top. */
-async function frames(page: Page, move: () => Promise<void>): Promise<Frame[]> {
+ *  tabs' row and the route's figures are from its top. Recorded from
+ *  before the move until the sheet is at rest at `to`, however long the
+ *  move takes to start: a fixed 1.2 s window, under a loaded runner's
+ *  slow key press, could close before the sheet moved, its first and last
+ *  frames one height. */
+async function frames(page: Page, move: () => Promise<void>, to: string): Promise<Frame[]> {
   await page.evaluate(() => {
-    const w = window as unknown as { __frames: Frame[] };
+    const w = window as unknown as { __frames: Frame[]; __stop: boolean };
     w.__frames = [];
-    const t0 = performance.now();
+    w.__stop = false;
     const tick = () => {
       // The sheet as it shows on the screen: on a phone it is laid out as
       // tall as the larger end and moved by a translate (MapPanel), what
@@ -36,13 +40,19 @@ async function frames(page: Page, move: () => Promise<void>): Promise<Frame[]> {
         return r && r.height > 0 ? { top: r.top - panel.top, bottom: r.bottom - panel.top } : null;
       };
       w.__frames.push({ height: panel.height, bar: at("[role=search]"), figures: at("[data-testid=flight-line]") });
-      if (performance.now() - t0 < 1200) requestAnimationFrame(tick);
+      if (!w.__stop) requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   });
   await move();
-  await watchFor(page, 1400);
-  return page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
+  await expect(frontSheet(page)).toHaveAttribute("data-panel", to);
+  // At rest: its height the same over two reads.
+  await steady(() => page.evaluate(() => document.querySelector("[data-slot=map-panel]")!.getBoundingClientRect().top));
+  return page.evaluate(() => {
+    const w = window as unknown as { __frames: Frame[]; __stop: boolean };
+    w.__stop = true;
+    return w.__frames;
+  });
 }
 
 async function step(page: Page, key: "ArrowUp" | "ArrowDown") {
@@ -56,7 +66,7 @@ test("on a phone the tabs move with the sheet from the pill to half way and back
   await settle(page);
   await expect(frontSheet(page)).toHaveAttribute("data-panel", "peek");
   for (const key of ["ArrowUp", "ArrowDown"] as const) {
-    const seen = await frames(page, () => step(page, key));
+    const seen = await frames(page, () => step(page, key), key === "ArrowUp" ? "half" : "peek");
     const first = seen[0]!,
       last = seen[seen.length - 1]!;
     expect(first.bar).not.toBeNull();
@@ -85,7 +95,7 @@ test("on a phone a route's figures stay in sight at the sheet's foot from half a
   await grabberTo(page, "half");
   await expect(sheetFoot(page).getByTestId("flight-line")).toBeVisible();
   for (const key of ["ArrowUp", "ArrowDown"] as const) {
-    const seen = await frames(page, () => step(page, key));
+    const seen = await frames(page, () => step(page, key), key === "ArrowUp" ? "full" : "half");
     for (const f of seen) {
       expect(f.figures, `the figures in a sheet ${f.height} tall`).not.toBeNull();
       expect(f.figures!.top, `the figures in a sheet ${f.height} tall`).toBeGreaterThanOrEqual(-1);

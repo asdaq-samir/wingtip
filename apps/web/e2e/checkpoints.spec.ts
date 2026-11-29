@@ -66,6 +66,9 @@ test(
     // climb's leg is worked out, a moment after the rest on a busy runner
     // (ba33f99ce's run read the list without it).
     await expect.poll(async () => (await readMarks()).some(([kind]) => kind === "toc"), { timeout: slow(15_000) }).toBe(true);
+    // And its numbered checkpoints, which come with the chart's read after
+    // the legs (a loaded runner read the list with none yet).
+    await expect.poll(async () => (await readMarks()).some(([kind]) => kind === "checkpoint"), { timeout: slow(15_000) }).toBe(true);
     const marks = await readMarks();
     expect(marks[0]![0]).toBe("airport");
     expect(marks.at(-1)![0]).toBe("airport");
@@ -145,6 +148,9 @@ async function navLogWithCheckpoints(page: Page) {
   await openNavLog(page);
   const table = page.getByRole("table", { name: /Navigation log from/i });
   await expect(table.locator('[role="row"][data-kind="checkpoint"]').first()).toBeVisible({ timeout: slow(60_000) });
+  // And the legs, whose tops of climb and descent come in as rows of their
+  // own and move the rows under them.
+  await expect(page.getByTestId("navlog-ete")).toBeAttached({ timeout: slow(120000) });
   return table;
 }
 
@@ -165,10 +171,24 @@ test(
     // desktop's side panel, which runs the window's height -- as its
     // badges give way to each other and a phone's view leaves some out
     // until closer in (MapLibre's collision).
-    const late = async () =>
-      (await drawnMarks(page, "route-marks")).find(
+    // And one whose row is out of the log's sight: a row in sight already
+    // is left where it is (revealRow), so which badge the map happened to
+    // show decided whether there was a move to see (CI, 3b93f8d5a: 0.27).
+    const scroller = navLogScroller(page);
+    const rowOutOfSight = (n: string) =>
+      scroller.evaluate((box, n) => {
+        const view = box.getBoundingClientRect();
+        const mark = [...box.querySelectorAll('[role="row"] [data-mark="checkpoint"]')].find((e) => e.textContent?.trim() === n);
+        const row = mark?.closest('[role="row"]')?.getBoundingClientRect();
+        return !row || row.top < view.top || row.bottom > view.bottom;
+      }, n);
+    const late = async () => {
+      const marks = (await drawnMarks(page, "route-marks")).filter(
         (m) => m.kind === "checkpoint" && Number(m.text) >= 8 && (m.y < card.y - 16 || m.x > card.x + card.width + 16),
-      ) ?? null;
+      );
+      for (const m of marks) if (await rowOutOfSight(m.text ?? "")) return m;
+      return null;
+    };
     await mapStill(page);
     await expect.poll(late, { timeout: slow(30_000) }).not.toBeNull();
     const mark = (await late())!;
@@ -178,7 +198,6 @@ test(
     await expect(pickCard).toContainText(`Checkpoint ${mark.text}`);
     const selectedRow = table.locator('[role="row"][data-selected]');
     await expect(selectedRow).toHaveCount(1);
-    const scroller = navLogScroller(page);
     const middle = async () => {
       const row = (await selectedRow.boundingBox())!;
       const view = (await scroller.boundingBox())!;
