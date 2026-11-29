@@ -173,7 +173,10 @@ node '
 
 cp "$here/$swift_api/openapi-generator-config.yaml" "$work/out/$swift_api/"
 # The aliases public, for the app: they are WingtipKit's, a module of its own.
-python3 "$here/scripts/build/swift_public.py" "$work/out/$swift_dir"/*.swift
+# In a container, as the generators were: on Linux their files are root's, which
+# the runner's own user may not rewrite (PR #602's web job).
+"$docker" run --rm -v "$here:/w:ro" -v "$work:/x" -w /w "python:$("$toolchain" get python)-slim" \
+  sh -c 'python3 scripts/build/swift_public.py /x/out/'"$swift_dir"'/*.swift'
 status=0
 for dir in "$swift_api" "$swift_dir" "$kotlin_dir"; do
   if [ "$check" = 1 ]; then
