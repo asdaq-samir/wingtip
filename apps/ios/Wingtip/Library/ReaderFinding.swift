@@ -1,5 +1,6 @@
 import Foundation
 import PDFKit
+import WingtipKit
 
 /// How the reader finds its way, apart from PDFKit and the screens so it
 /// is tested on its own, as the web's pdfPlaces and textSearch are: the

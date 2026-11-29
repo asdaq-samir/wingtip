@@ -4,10 +4,10 @@
 # with the C header and module map uniffi-bindgen writes (the module
 # WingtipEngineFFI), and the Swift it writes over them
 # (Generated/WingtipEngine.swift, the app's `import WingtipEngine`, a
-# static framework target of apps/ios/project.yml). Generated from the library each time, never
+# target of the app's package, apps/ios/WingtipKit). Generated from the library each time, never
 # edited: the Rust's #[uniffi::export] functions are the one source.
 # Run on a Mac with Xcode and rustup (GitHub's macOS runner, ci.yml);
-# writes apps/ios/Frameworks/WingtipEngine/, which is not committed, with
+# writes apps/ios/WingtipKit/Engine/apple/, which is not committed, with
 # engine.hash, the engine it was built from.
 #
 # WINGTIP_ENGINE_SLICES=simulator builds the simulator's slice alone, for
@@ -17,7 +17,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 engine=$(cd "$here/../.." && pwd)
-out="$engine/../apps/ios/Frameworks/WingtipEngine"
+out="$engine/../apps/ios/WingtipKit/Engine/apple"
 # rustup's cargo, where a shell that has not read ~/.cargo/env (an agent's,
 # a launchd job's) has no Rust on its PATH.
 command -v cargo >/dev/null || PATH=$PATH:$HOME/.cargo/bin
@@ -34,7 +34,12 @@ if [ "${WINGTIP_ENGINE_SLICES:-}" = simulator ]; then
   kind=ios-engine-simulator
   case "$(uname -m)" in arm64) targets=(aarch64-apple-ios-sim) ;; *) targets=(x86_64-apple-ios) ;; esac
 fi
-if engine_store_restore "$kind" "$out"; then engine_stamp "$out"; exit 0; fi
+# The Swift over the framework, WingtipKit's WingtipEngine target.
+swift_out() {
+  mkdir -p "$engine/../apps/ios/WingtipKit/Sources/WingtipEngine"
+  cp "$out/Generated/WingtipEngine.swift" "$engine/../apps/ios/WingtipKit/Sources/WingtipEngine/WingtipEngine.swift"
+}
+if engine_store_restore "$kind" "$out"; then engine_stamp "$out"; swift_out; exit 0; fi
 rustup target add "${targets[@]}"
 for target in "${targets[@]}"; do
   cargo rustc --release --manifest-path "$engine/Cargo.toml" -p wingtip-ffi --lib --crate-type staticlib --target "$target"
@@ -64,9 +69,11 @@ else
     -library "$sim/$lib" -headers "$gen/include" \
     -output "$out/WingtipEngineFFI.xcframework"
 fi
-# In a Generated folder, which the Swift formatter and linters pass over.
+# Kept beside the framework, which the store and CI's cache keep whole,
+# and copied into WingtipKit as its WingtipEngine target (not committed).
 mkdir -p "$out/Generated"
 cp "$gen/WingtipEngine.swift" "$out/Generated/WingtipEngine.swift"
 engine_stamp "$out"
 engine_store_publish "$kind" "$out"
+swift_out
 echo "built $out"

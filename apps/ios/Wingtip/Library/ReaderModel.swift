@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// The reader's view model (ReaderView), the web's useReader: which
 /// document, where its pages come from, where it opens, its bookmarks, the

@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The figures strip's fuel, the engine's `strip_fuel` for the three apps:
 /// the fuel required, less what a flight under way has burnt, and where

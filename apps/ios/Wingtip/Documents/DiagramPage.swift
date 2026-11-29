@@ -1,5 +1,6 @@
 import PDFKit
 import UIKit
+import WingtipKit
 
 /// A diagram's first page as PDFKit reads it, drawn as the vector page it
 /// is (DiagramOwnShipView), with its graticule from its labels (nil where

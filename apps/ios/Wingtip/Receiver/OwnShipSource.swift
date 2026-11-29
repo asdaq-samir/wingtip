@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import WingtipKit
 
 /// Whose position own ship is: the device's (Core Location) or the
 /// cockpit receiver's GPS, as the engine's `receiver_position` weighs them.

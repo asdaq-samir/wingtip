@@ -1,5 +1,6 @@
 #if canImport(ActivityKit)
 import Foundation
+import WingtipKit
 
 /// What the Live Activity shows, put together from the app's in-flight
 /// models and nothing else: the engine's `in_flight` answer for the last

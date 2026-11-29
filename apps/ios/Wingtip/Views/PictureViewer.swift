@@ -2,6 +2,7 @@ import Nuke
 import NukeUI
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// The planner's pictures, through Nuke's pipeline: decoded off the main
 /// thread, kept in its memory cache for the session (a card opened again,

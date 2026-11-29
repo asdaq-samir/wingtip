@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import Synchronization
 import UIKit
+import WingtipKit
 
 /// How far each file of a download has come, for the Downloads list:
 /// bytes written and expected by "cycle/region/archive".

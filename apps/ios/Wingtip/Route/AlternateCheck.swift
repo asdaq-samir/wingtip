@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// Under IFR, the alternate, as the web's useAlternate asks it: the
 /// planner's GET /api/alternate for the destination at the nav log's ETA,

@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import WingtipKit
 
 /// A point of the route as Siri takes one -- "fly direct to that
 /// waypoint", "what's this checkpoint" -- the route's fields and fixes by
@@ -143,8 +144,4 @@ struct OpenFlightIntent: OpenIntent, CommandIntent {
     func perform() async throws -> some IntentResult {
         return .result()
     }
-}
-
-nonisolated extension Array {
-    subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
 }

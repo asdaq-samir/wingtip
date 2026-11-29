@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import ImageIO
+import WingtipKit
 
 /// One frame's picture of a field (the weather service's app.flow_grid):
 /// a latitude-longitude grid, north row first, the value in the red

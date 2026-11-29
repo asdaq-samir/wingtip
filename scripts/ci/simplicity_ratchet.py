@@ -50,7 +50,7 @@ WAVE_BRANCH = re.compile(r"^claude/(integration|validate-.+|wave[\w.-]*)$")
 BASELINE = ROOT / "scripts/ci/simplicity_baseline.json"
 # Tests, fixtures and what a generator writes, as the audit leaves them out.
 SKIP = re.compile(
-    r"(\.test\.|\.spec\.|/e2e/|/tests?/|tests_wingtip/|Tests?/|androidTest/|/fixtures/|/[Gg]enerated/|apps/ios/WingtipAPI/|\.d\.ts$"
+    r"(\.test\.|\.spec\.|/e2e/|/tests?/|tests_wingtip/|Tests?/|androidTest/|/fixtures/|/[Gg]enerated/|apps/ios/WingtipKit/API/|\.d\.ts$"
     r"|lib/engine/contract\.ts$|planner_client\.py$|planner_models\.py$)"
 )
 
@@ -193,7 +193,7 @@ METRICS = {
         lambda: sum(
             len(ENGINE_UNIT.findall(rust_code(text(p))))
             for p in files("apps/ios", ".swift") + files("apps/android", ".kt")
-            if not p.endswith(("apps/ios/Wingtip/Format/Units.swift", "android/format/Units.kt"))
+            if not p.endswith(("apps/ios/WingtipKit/Sources/WingtipKit/Format/Units.swift", "android/format/Units.kt"))
         ),
         "a unit factor written on a phone: convert with Foundation's Measurement or take it from Units.swift / format/Units.kt",
     ),

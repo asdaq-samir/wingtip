@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// An approach picked on FPL's line, opened from its head row's menu
 /// (TimelineProcedureRows, ApproachMenuItems): its brief or its dry run,

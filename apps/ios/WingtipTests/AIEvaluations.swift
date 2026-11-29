@@ -3,6 +3,7 @@ import Foundation
 import FoundationModels
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The on-device AI scored on the shared aviation fixtures with Apple's
 /// Evaluations framework (Xcode 27, WWDC26 "Meet the Evaluations

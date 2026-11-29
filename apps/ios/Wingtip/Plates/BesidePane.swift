@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// How much of the map's room the chart beside it takes: a menu of three,
 /// not a drag (discrete settings are menus, CLAUDE.md), as Split View's own

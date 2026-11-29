@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The in-flight copilot's one message (Copilot), over the map under
 /// what is ahead: its line, a tap opening the why and where each figure

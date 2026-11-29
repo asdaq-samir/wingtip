@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The iPad cockpit's own (the market-gap report's items 4, 5, 8 and 9;
 /// the owner, 2026-11-21: "Primary app users are on iPad"): the chart

@@ -15,8 +15,8 @@
 # types, one module each, which the app links (apps/ios/project.yml) and
 # calls through its runtime and URLSession transport (API/Planner.swift):
 #
-#   apps/ios/WingtipAPI/{PlannerAPI,GatewayAPI}/*.swift
-#   apps/ios/Wingtip/API/Generated/{Planner,Gateway}API.swift
+#   apps/ios/WingtipKit/API/{PlannerAPI,GatewayAPI}/*.swift
+#   apps/ios/WingtipKit/Sources/WingtipKit/API/Generated/{Planner,Gateway}API.swift
 #       each schema's name in the app: APICourse, GWPilotDto, ASSource
 #
 # Android: quicktype writes the models -- @Serializable data classes, no
@@ -74,8 +74,8 @@ generator=$("$toolchain" get swift-openapi-generator)
 # openapi-generator-cli 7.27.0, the newest on Maven Central (2026-11-12).
 openapi_generator=openapitools/openapi-generator-cli:v7.27.0
 
-swift_api=apps/ios/WingtipAPI
-swift_dir=apps/ios/Wingtip/API/Generated
+swift_api=apps/ios/WingtipKit/API
+swift_dir=apps/ios/WingtipKit/Sources/WingtipKit/API/Generated
 kotlin_dir=apps/android/app/src/main/kotlin/app/wingtipmaps/android/api/generated
 # Written into a scratch folder, then moved over the committed files (or,
 # with --check, compared with them).
@@ -172,6 +172,8 @@ node '
 '
 
 cp "$here/$swift_api/openapi-generator-config.yaml" "$work/out/$swift_api/"
+# The aliases public, for the app: they are WingtipKit's, a module of its own.
+python3 "$here/scripts/build/swift_public.py" "$work/out/$swift_dir"/*.swift
 status=0
 for dir in "$swift_api" "$swift_dir" "$kotlin_dir"; do
   if [ "$check" = 1 ]; then

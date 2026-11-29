@@ -1,5 +1,6 @@
 import MapKit
 import SwiftUI
+import WingtipKit
 
 /// Downloads → Pick on the Map: the sectional sheets' coverage drawn on
 /// the map, a sheet picked by a tap (the smallest under the finger, as

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The model weather's menus in the Map card, beside the radar loop's: Off
 /// or the field drawn, and, where it has levels, which (the web's

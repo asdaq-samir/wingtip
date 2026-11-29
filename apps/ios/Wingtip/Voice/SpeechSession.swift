@@ -2,6 +2,7 @@ import AVFoundation
 import Foundation
 import Speech
 import Synchronization
+import WingtipKit
 
 /// The microphone heard by Apple's SpeechAnalyzer (iOS 26), on the iPhone
 /// only: its transcribers run on the device's own model, never a server,

@@ -176,7 +176,7 @@ checkout stays on `main`; links the main checkout's `.env`, certificates
 and `data/`; follows the Mac's address if DHCP moved it (a new
 certificate and `PHONE_BASE_URL`); rebuilds what changed; and prints the
 address when every service is healthy. Where the live tree holds a
-phone's engine built before (`apps/ios/Frameworks/WingtipEngine`,
+phone's engine built before (`apps/ios/WingtipKit/Engine/apple`,
 `apps/android/app/engine`) from an older engine than the branch's, it
 builds it again (`build-xcframework.sh`, `build-android.sh`, in a turn;
 from the shared store in a second or two when another worktree built

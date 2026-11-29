@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// Weather: the report first, its age first of all, each figure with its
 /// glyph and the report as sent under them; for a field with no report,

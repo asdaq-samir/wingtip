@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Every form in the shared table (apps/web/src/lib/fixtures/formats.json,
 /// generated from design/tokens.json) written by Format exactly as the

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A flight another pilot sent, previewed (SharedFlightModel): its route,
 /// altitude, departure time, airplane type and rules, and a saved flight's

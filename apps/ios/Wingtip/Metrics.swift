@@ -2,6 +2,7 @@ import Foundation
 import MetricKit
 import os
 import UIKit
+import WingtipKit
 
 /// The app's own measurements from the phones that run it, as Apple
 /// delivers them (MetricKit): launch times, hangs, battery and the

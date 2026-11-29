@@ -4,6 +4,7 @@ import HTTPTypes
 import OpenAPIRuntime
 import OpenAPIURLSession
 import PlannerAPI
+import WingtipKit
 
 /// What the widgets ask for themselves, on their own timelines: a field's
 /// weather from the planner (Home Airport Weather, and a saved flight's

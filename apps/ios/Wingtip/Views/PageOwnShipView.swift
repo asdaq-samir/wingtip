@@ -1,4 +1,5 @@
 import UIKit
+import WingtipKit
 
 /// Own ship on a plate's page: the map's airplane (PlaneMarkView), a blue
 /// arrow in a white disc turned to the track while flying, a dot where it

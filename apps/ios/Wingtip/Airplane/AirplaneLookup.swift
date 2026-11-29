@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// What the airplane card shows past its registry record (the owner's P1,
 /// 2026-11-14, the web's useAirplaneCard and lib/airplane/lookup): whether

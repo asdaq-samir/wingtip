@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The bar beside the one search: the microphone, then the account button
 /// (the Main artboard), and the system's Undo at the left while an edit

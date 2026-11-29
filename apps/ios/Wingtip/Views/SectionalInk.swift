@@ -1,4 +1,5 @@
 import UIKit
+import WingtipKit
 
 /// The chart colours the overlays wear, each the web map's own
 /// (lib/useAirspace, lib/map/gl/glStyle.ts AIRSPACE_INK, glOverlays).

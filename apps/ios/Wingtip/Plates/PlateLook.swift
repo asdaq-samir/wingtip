@@ -1,5 +1,6 @@
 import Observation
 import UIKit
+import WingtipKit
 
 /// How the plates on the map are drawn, from the plate's card: how solid
 /// the page is, whether its colours are turned white on black for the

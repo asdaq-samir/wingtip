@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import WingtipKit
 
 /// "Plan a trip to KLAS" to Siri or a Shortcut, in one breath: the field
 /// an AirportEntity (so the phrase carries it; said as its ident, its

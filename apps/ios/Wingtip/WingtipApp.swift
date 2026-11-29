@@ -1,6 +1,7 @@
 import AppIntents
 import SwiftUI
 import TipKit
+import WingtipKit
 
 /// Wingtip Maps, native: the FAA chart that works like Apple Maps, and
 /// the route, checkpoints and nav log for a flight, on the same planner
@@ -17,6 +18,15 @@ struct WingtipApp: App {
     @UIApplicationDelegateAdaptor(OfflineAppDelegate.self) private var offlineDelegate
 
     init() {
+        // The gateway's session in the Keychain (SessionCookies), named
+        // before anything asks a server (WingtipKit's Gateway.cookies).
+        Gateway.cookies = KeychainCookies()
+        // What VoiceOver says of a live alert (WingtipKit's Announce).
+        Announce.announcer = VoiceOverAnnouncer()
+        // The routes planned kept in the pilot's records (PlanHistory).
+        PlanHistory.keeper = RecordsPlanKeeper()
+        // The saved flights handed to the widgets (WidgetFeed).
+        SavedFlightsModel.widgets = WidgetFeed.shared
         // Apple's own measurements of this app on this phone -- launch,
         // hangs, battery, crashes -- subscribed to from the first moment
         // (Metrics), so the figures the owner steers speed by come from

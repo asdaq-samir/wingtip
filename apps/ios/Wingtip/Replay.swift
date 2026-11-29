@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import Observation
+import WingtipKit
 
 /// A flown track played again, as the web app's past flight replay
 /// (lib/map/pastFlight): the airplane flown along its reports at one, ten

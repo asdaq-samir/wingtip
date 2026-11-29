@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The strip's track and GPS height, as the web's trackFigure and
 /// gpsFigure give them.

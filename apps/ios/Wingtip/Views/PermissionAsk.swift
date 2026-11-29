@@ -3,6 +3,7 @@ import CoreLocation
 import Speech
 import SwiftUI
 import UserNotifications
+import WingtipKit
 
 /// A permission the app asks for, said in one plain sentence before the
 /// system's own question, which comes only on Allow; Not Now passes it

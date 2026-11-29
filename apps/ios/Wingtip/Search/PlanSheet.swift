@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The plan's sheet: two pages turned by the one round toggle on the map
 /// (MapSideButtons; the owner, 2026-11-13), Search -- the one search with

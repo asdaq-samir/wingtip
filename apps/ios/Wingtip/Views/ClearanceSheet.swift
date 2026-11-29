@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The clearance step, one card as the owner's canvas draws it
 /// (2026-11-03): its four parts in a row (Hear, Read back, Enter,

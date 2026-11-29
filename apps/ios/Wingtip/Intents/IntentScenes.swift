@@ -1,5 +1,6 @@
 import AppIntents
 import SwiftUI
+import WingtipKit
 
 /// The ways a command reaches the root view from outside the app: a link
 /// (the site's universal links, the app's own scheme, a file from Files or

@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// Special VFR in a Class B, C or D surface area (14 CFR 91.157(a)): what
 /// it asks, or why an airplane may not fly it at the area's primary

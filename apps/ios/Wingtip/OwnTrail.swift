@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// Own ship's path flown, as ForeFlight's breadcrumbs and the web app's
 /// lib/map/ownTrail: a point of the GPS every tenth of a mile or ten

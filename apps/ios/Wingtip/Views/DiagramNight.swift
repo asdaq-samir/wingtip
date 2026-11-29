@@ -1,6 +1,7 @@
 import PDFKit
 import Synchronization
 import UIKit
+import WingtipKit
 
 /// The airport diagram's page under a chart page's night look (PageLook,
 /// NightPage): white on black and shaded by the chart's Dimmer, so the

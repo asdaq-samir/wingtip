@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// What the field offers on the ground, after the radio and the lights
 /// (the web app's StopServices): what is on the field from its Chart

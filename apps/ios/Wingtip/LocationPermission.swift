@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import Observation
+import WingtipKit
 
 /// The position's permission, read in one place: what iOS last said of it
 /// and the system's question asked once. Own ship's fixes come from

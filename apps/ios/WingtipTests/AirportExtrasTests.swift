@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The airport card's and the map's answers as the planner's document
 /// spells them, and the card's words as the web app writes them.

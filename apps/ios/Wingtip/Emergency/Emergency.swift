@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Observation
 import PlannerAPI
+import WingtipKit
 
 /// The emergency assistant's one model (the web's useEmergency): the
 /// fields within a glide ranked by the engine's best_fields from the

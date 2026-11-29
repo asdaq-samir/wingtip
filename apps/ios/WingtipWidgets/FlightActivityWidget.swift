@@ -1,6 +1,7 @@
 import ActivityKit
 import SwiftUI
 import WidgetKit
+import WingtipKit
 
 /// The flight in progress on the Lock Screen and in the Dynamic Island
 /// (the app's FlightActivity), in Flighty's phases as Apple describes

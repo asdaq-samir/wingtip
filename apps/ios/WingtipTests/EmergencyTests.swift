@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The emergency assistant: the planner's fields ranked by the engine's
 /// best_fields, the checklist opened at the emergency, the MAYDAY filled

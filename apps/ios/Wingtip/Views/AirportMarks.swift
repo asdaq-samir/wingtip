@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// A field on the chart: the planner's own mark (FieldMark), as the web
 /// map draws it over the chart (lib/map/marks/airportMark.ts

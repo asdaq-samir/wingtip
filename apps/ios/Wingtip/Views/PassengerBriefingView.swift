@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The Brief's passenger briefing (#223): what to tell the passengers,
 /// each with its source under it, ticked off for this flight; then the

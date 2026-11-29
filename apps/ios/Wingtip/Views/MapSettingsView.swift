@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The Map card, the map's own button's (MapButtons), as Apple Maps'
 /// Choose Map card: what is on the map and nothing else (the owner's

@@ -3,6 +3,7 @@ import PDFKit
 import SwiftData
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The documents on the device (DeviceDocuments), the reader's places
 /// (ReaderPlaces) and Keep in iCloud's records (DocumentCloud), each in a

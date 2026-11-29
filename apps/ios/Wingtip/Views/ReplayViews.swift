@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A flown track's replay, as the web app's past flight card has it
 /// (PastFlightCard's Replay): play or pause, stop, and how fast; the

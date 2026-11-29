@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// The kneeboard card: the flight on one half-letter page to fly with --
 /// the route, the airplane and the totals; the legs' altitude, heading,

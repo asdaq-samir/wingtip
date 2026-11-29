@@ -1,5 +1,6 @@
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The one search's pure parts (the owner's one-search design,
 /// 2026-11-09): the Do rows for what is typed, the words that open a

@@ -2,6 +2,7 @@ import Observation
 import PDFKit
 import PencilKit
 import UIKit
+import WingtipKit
 
 /// The pilot's own marks on a document's pages with Apple Pencil or a
 /// finger, as on a paper copy on the kneeboard: PencilKit's canvas over

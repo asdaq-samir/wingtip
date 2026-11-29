@@ -2,6 +2,7 @@
 import ActivityKit
 import Foundation
 import WidgetKit
+import WingtipKit
 
 /// The flight in progress on the Lock Screen and in the Dynamic Island
 /// (a Live Activity, FlightActivityAttributes; the owner's ask of

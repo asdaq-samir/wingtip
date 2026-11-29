@@ -1,6 +1,6 @@
-import CoreLocation
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// The map under a sheet with three sizes -- the pill, half and full, as
 /// Apple Maps has them and as the web app imitates them -- holding the

@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import WingtipKit
 
 /// How far a field is, for its card's facts row, always shown (the owner,
 /// 2026-11-09): from the airplane where the phone has a fix, else from

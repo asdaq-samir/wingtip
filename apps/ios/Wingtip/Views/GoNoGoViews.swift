@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A finding's mark and colour, the one scale the Brief says every check
 /// on (the web's lib/findings): nothing against it, something to look at,

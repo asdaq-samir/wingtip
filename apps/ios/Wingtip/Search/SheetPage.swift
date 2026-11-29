@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A card or a page (Navigator): a thing -- a field's or a point's card,
 /// an airplane in traffic or by its N-number, a leg of the route, a hold,

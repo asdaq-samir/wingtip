@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// FPL's fuel gauges (RouteTanks): the engine's fuel_in_tanks walked over
 /// the nav log's legs, a stop fuelled again, the pilot's own figure, and

@@ -3,6 +3,7 @@ import Foundation
 import PlannerAPI
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 private final class CopilotFixtureBundle {}
 

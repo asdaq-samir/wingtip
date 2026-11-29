@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The airplane rows a typed text finds, one source for the one search's
 /// Airplanes group and the FPL airplane field's suggestions (the owner's

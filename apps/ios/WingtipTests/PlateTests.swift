@@ -3,6 +3,7 @@ import MapKit
 import Testing
 import UIKit
 @testable import Wingtip
+import WingtipKit
 
 /// The plate on the map and its card (the owner's ForeFlight screenshots,
 /// 2026-11-11): which plates are drawn, the card's settings on the page,

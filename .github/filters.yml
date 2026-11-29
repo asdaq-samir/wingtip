@@ -84,6 +84,7 @@ ios:
   - scripts/build/api-models-apps.*
   - scripts/build/engine-contract-apps.*
   - scripts/ci/ios.sh
+  - scripts/ci/ios_logic.sh
   - scripts/ci/phones/**
 android:
   - apps/android/**

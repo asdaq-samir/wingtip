@@ -1,5 +1,6 @@
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Own ship's altitude is Core Location's sea-level one, and none when the
 /// vertical accuracy is unknown (negative) or zero.

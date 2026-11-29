@@ -1,5 +1,6 @@
 import SwiftUI
 import WidgetKit
+import WingtipKit
 
 /// The Live Activity's views by phase (FlightActivityWidget): the Lock
 /// Screen's, which the Watch's Smart Stack and CarPlay draw small, and the

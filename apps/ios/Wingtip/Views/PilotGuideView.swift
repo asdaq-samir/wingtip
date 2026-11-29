@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The guide (the web app's PilotGuide), the parts that are words: what
 /// the checkpoints' colours mean, the drills, lost communications and how

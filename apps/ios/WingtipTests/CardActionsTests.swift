@@ -1,5 +1,6 @@
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Each card kind's actions are design/card-actions.json's, generated
 /// (scripts/build/card-actions.sh) into CardKind as into the web's

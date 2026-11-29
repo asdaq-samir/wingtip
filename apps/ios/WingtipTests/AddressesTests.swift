@@ -4,6 +4,7 @@ import OpenAPIRuntime
 import PlannerAPI
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The planner's addresses fetched whole (API/Addresses.swift: MapKit's
 /// chart tiles, the cycle packs, ForeFlight's packs) are the generated

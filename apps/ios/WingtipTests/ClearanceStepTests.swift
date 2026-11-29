@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The clearance step's checks (ClearanceStep): the read back's lines
 /// from the engine's readback_check, and the cleared route against the

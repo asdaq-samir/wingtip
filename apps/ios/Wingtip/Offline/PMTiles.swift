@@ -1,5 +1,6 @@
 import Foundation
 import Synchronization
+import WingtipKit
 
 /// A PMTiles archive (protomaps' format, spec v3) on the phone's disk,
 /// read a tile at a time with ranged reads of the file: the 127-byte

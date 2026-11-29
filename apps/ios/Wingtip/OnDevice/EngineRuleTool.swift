@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import WingtipKit
 
 /// One tool for the engine's own rules the phones may ask (PhoneRules,
 /// generated from the contract's "x-phones" marks; decision 0065): the

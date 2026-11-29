@@ -1,6 +1,7 @@
 import CoreGraphics
 import CoreLocation
 import Foundation
+import WingtipKit
 
 /// The route's legs as the map's course line is tapped by, and the Route
 /// Leg sheet's figures and actions, as the web's useLegSheet has them: a

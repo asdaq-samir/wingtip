@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The Go / No-Go at a glance, the owner's rule for every brief
 /// (2026-11-03): the verdict, then at most three one-sentence lines a

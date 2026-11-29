@@ -2,6 +2,7 @@ import PDFKit
 import Testing
 import UIKit
 @testable import Wingtip
+import WingtipKit
 
 /// A chart's pages full screen at night (PageLook): white on black and
 /// shaded by the Dimmer, as the plate on the map; a photo untouched.

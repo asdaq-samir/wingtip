@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The flight's figures on the phone with no signal: the plan as the
 /// planner's nav log last gave it, the fuel, the glide and the nearest

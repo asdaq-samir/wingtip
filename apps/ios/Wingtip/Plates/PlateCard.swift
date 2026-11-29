@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A plate's card, a tap on its page on the map opening it (ForeFlight's
 /// plate card, the owner's screenshot, 2026-11-11): the plate's name, Hide

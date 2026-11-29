@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The sheet's content in the strip layout, the twin of the web app's
 /// features/strip (the owner's pick of 2026-11-04, "let's try it"): in

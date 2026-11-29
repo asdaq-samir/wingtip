@@ -1,5 +1,6 @@
 import Foundation
 import WidgetKit
+import WingtipKit
 
 /// The Home Screen and Lock Screen widgets' snapshot of the next flight
 /// (WidgetSnapshot, the FlightWidget in the WingtipWidgets extension),
@@ -118,3 +119,6 @@ final class WidgetFeed {
         }
     }
 }
+
+/// The widgets' feed as WingtipKit's saved flights hand them over.
+extension WidgetFeed: SavedFlightsShelf {}

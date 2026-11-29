@@ -1,10 +1,10 @@
 import MapKit
 import SwiftUI
+import WingtipKit
 
 /// The map: the FAA chart as its ground over Apple's map, own ship on it,
 /// the fields in view in the sectional's symbols, the airspace, VORs and
-/// runways (ChartOverlays), and the route's course line, shown as one
-/// thing once they are in (the reveal).
+/// runways (ChartOverlays), and the route's course line, shown as one thing once they are in (the reveal).
 /// MKMapView rather than SwiftUI's Map, for the tile overlay and the
 /// renderers the route and the marks need.
 struct ChartMap: UIViewRepresentable {

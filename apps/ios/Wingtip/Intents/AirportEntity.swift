@@ -1,4 +1,5 @@
 import AppIntents
+import WingtipKit
 
 /// A field as Siri takes one in a phrase: "Plan a trip to KLAS in Wingtip
 /// Maps" in one breath, where free text had Siri ask "Where to?" after

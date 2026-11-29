@@ -89,7 +89,7 @@ echo "go-live: $(git log --oneline -1 | cut -c1-72)"
 # or two), else compiled (about a minute each), in a turn of the queue.
 # shellcheck source=scripts/build/shared-cache.sh
 . scripts/build/shared-cache.sh
-for phone in "apps/ios/Frameworks/WingtipEngine build-xcframework.sh" "apps/android/app/engine build-android.sh"; do
+for phone in "apps/ios/WingtipKit/Engine/apple build-xcframework.sh" "apps/android/app/engine build-android.sh"; do
   read -r dir script <<< "$phone"
   if [ -d "$dir" ] && ! engine_stamp_check "$dir" "engine/bindings/ffi/$script" 2>/dev/null; then
     echo "go-live: $dir is from an older engine; building it again"

@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import WingtipKit
 
 /// The tools Apple's on-device model calls to answer a question in the
 /// air (Foundation Models' Tool protocol): each asks the engine on the

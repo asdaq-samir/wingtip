@@ -11,10 +11,13 @@ behind Compose and MapLibre, is [NATIVE-ANDROID.md](NATIVE-ANDROID.md).
 - `apps/ios/project.yml`: the Xcode project, made by XcodeGen on the runner.
   Nothing under `apps/ios/` is a generated file; the project is never
   committed.
-- `apps/ios/Wingtip/API`: the planner's and the gateway's
+- `apps/ios/WingtipKit`: the app's logic as a Swift package (below,
+  "WingtipKit"), its view models, the servers' clients and the engine's
+  binding, which `swift test` checks on Linux.
+- `apps/ios/WingtipKit/Sources/WingtipKit/API`: the planner's and the gateway's
   calls, generated from their OpenAPI documents as the web's types are:
   `scripts/build/api-models-apps.sh` runs Apple's swift-openapi-generator
-  (its version in `.tool-versions`) into `apps/ios/WingtipAPI`, one module a
+  (its version in `.tool-versions`) into `apps/ios/WingtipKit/API`, one module a
   document (`PlannerAPI`, `GatewayAPI`: each its `Client`,
   its operations and its schemas), and names each schema in the app in
   `API/Generated` (the planner's prefixed `API`, the gateway's `GW`). All
@@ -46,7 +49,55 @@ behind Compose and MapLibre, is [NATIVE-ANDROID.md](NATIVE-ANDROID.md).
   `Tiles` (the tile address, the store on disk, the MapKit overlay) and
   `Views` (the map under the system sheet with the plan under the one
   search, `Search`).
-- `apps/ios/WingtipTests`: Swift Testing.
+- `apps/ios/WingtipTests`: Swift Testing, for what needs the app; the
+  models' own are `apps/ios/WingtipKit/Tests`.
+
+## WingtipKit
+
+The view models and the logic they use are a Swift package of their own,
+`apps/ios/WingtipKit` (PR #597's ask, the owner's go of 2026-11-28), so a
+pull request checks them with `swift test` on Linux in seconds, where the
+app's build and simulator take a macOS runner at night. The app depends on
+it through `project.yml`'s `packages:`, as the widgets do (they write
+figures with its `Format` and ask the servers with its `Config`).
+
+- **Targets.** `WingtipKit`: the screens' models (About, the airplane's
+  card, pick, profile and Ask a figure, the checklist, the passenger
+  briefing, connected apps, first flight, filing with Flight Service, the
+  loading, the logbook's entries, the coach, the profile, the saved
+  flights), the plan (`Plan` and its history), the servers' calls (`API`),
+  the engine's calls and packs (`Engine`), `Format`, `Problems` and the
+  shared words (`Wording`). `WingtipEngine`: the Swift uniffi-bindgen
+  writes, over `WingtipEngineFFI`, the XCFramework on a Mac
+  (`build-xcframework.sh`, `Engine/apple`) and a static library with a
+  module map that links it on Linux (`engine/bindings/ffi/build-linux.sh`,
+  `Engine/linux`), neither committed. `PlannerAPI` and `GatewayAPI`: the
+  generated clients (`WingtipKit/API`).
+- **No SwiftUI, UIKit or MapKit.** What a model needs of Apple's own is a
+  small protocol here and the real type the app's, named at launch
+  (`WingtipApp`): the Keychain's cookies (`CookieVault`, the app's
+  `KeychainCookies`), VoiceOver's announcements (`Announcer`,
+  `VoiceOverAnnouncer`), the plan history's SwiftData records
+  (`PlanKeeper`, `RecordsPlanKeeper`) and the widgets' saved flights
+  (`SavedFlightsShelf`, `WidgetFeed`); a test passes its own or none.
+  `Platform.swift` gives CoreLocation's coordinate and `os`'s loggers as
+  Apple's on a phone and as the same shapes on Linux, and Linux's
+  Foundation the `UndoManager` it lacks.
+- **Kept in the app:** the models that are a view's or a framework's
+  through and through: the search's (`OneSearchModel`, SwiftUI's
+  `LocalizedStringKey`), the screens' holder (`ScreenModels`), the route
+  leg's (the `Navigator`), the shared flight's (an `AppCommand`), the
+  diversion drill's (`Emergency`, CoreLocation), the reader's (PDFKit),
+  the scratchpad's (PencilKit), the photo readers' (UIKit), the downloads'
+  (background URLSession) and Ask's (Foundation Models).
+- **Public.** What the app calls is `public`, written so by
+  `scripts/build/swift_public.py` when a file moves in and by the
+  generators whose output the package compiles (`engine-contract-apps.sh`,
+  `api-models-apps.sh`, `wording.py`), with a public memberwise init for a
+  public struct that declares none.
+- **Running it:** `scripts/ci/ios_logic.sh` (CI's `ios-logic` job, and
+  the `ios-logic` area of `scripts/dev/check.sh` on the Mac, in the
+  `swift` image).
 
 ## Rules
 
@@ -61,7 +112,7 @@ behind Compose and MapLibre, is [NATIVE-ANDROID.md](NATIVE-ANDROID.md).
   never a crash; `engine/facade/src/call.rs` lists every name, and
   `engine/contract/engine.schema.json` types each input and answer). An
   answer the app decodes can use a type generated from that contract,
-  `apps/ios/Wingtip/Engine/Generated/EngineContract.swift` (`scripts/build/engine-contract-apps.sh`,
+  `apps/ios/WingtipKit/Sources/WingtipKit/Engine/Generated/EngineContract.swift` (`scripts/build/engine-contract-apps.sh`,
   committed), rather than a Decodable written by hand; callers move over
   one name at a time. The Swift keeps the words and the formatting, not
   the rule, and each screen's state is one observable model the view
@@ -958,9 +1009,9 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
 
 - a pull request that touches `apps/ios/`, the engine, the web files the
   app bundles (`apps/web/src/lib/fixtures`, `apps/web/src/lib/acs.json`)
-  or the workflow: XcodeGen, the build, then the unit tests
-  (`WingtipTests`, the `WingtipUnit` scheme) on the newest iPhone
-  simulator (`scripts/ci/ios.sh`), a few minutes;
+  or the workflow: WingtipKit's `swift test` on Linux
+  (`scripts/ci/ios_logic.sh`, "WingtipKit" above), the app's build and
+  simulator waiting for the night;
   DerivedData is restored from main's last build, its inputs stamped by
   content (`scripts/ci/content-mtimes.py`) so only what changed compiles;
 - `main`'s push: those and `CardSmokeTests` (an airport card opened from

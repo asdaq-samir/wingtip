@@ -3,6 +3,7 @@ import MapKit
 import os
 import UIKit
 import UniformTypeIdentifiers
+import WingtipKit
 
 /// The engine's two lines the ground is coloured against, ft MSL
 /// (hazard_view's warning_from_ft and caution_from_ft).

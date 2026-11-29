@@ -1,5 +1,6 @@
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The card rule's one way to open a card or a page (the owner,
 /// 2026-11-10): one card at a time over the plan, what a card opens pushed

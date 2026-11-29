@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// What can be done at a point of the route, in one order and one set of
 /// words wherever its menu is (the web app's PointMenuItems): its card,

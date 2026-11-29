@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// Keep for the Air, one tap on FPL (or Ready to fly's fix): the chart
 /// along the route (KeepRoute) and the cycle packs of the regions it

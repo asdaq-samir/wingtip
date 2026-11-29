@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The parts a thing's card is laid out with after Apple Maps' place card
 /// (the owner's C1, 2026-11-14: "How can we make our airport card more

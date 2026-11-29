@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The Map's Glide Ring: the still-air glide ring about own ship kept on
 /// outside an emergency, where the pilot wants it (the owner, 2026-11-09:

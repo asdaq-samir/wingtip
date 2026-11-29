@@ -3,6 +3,7 @@ import Foundation
 import Synchronization
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The fields with no planner (the offline audit, 2026-11-10): Nearest and
 /// the emergency assistant from the cycle packs kept on the phone, ranked

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// "To 19 Dec 2026" in the go ink, or "Ended …" or "Not current" in the
 /// problem ink: a day the gateway worked out, against today, with a

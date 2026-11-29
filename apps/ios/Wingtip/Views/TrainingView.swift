@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The student's training, as the gateway keeps it (/api/training), the
 /// web app's Checkride page: 61.109(a)'s experience from the logbook,

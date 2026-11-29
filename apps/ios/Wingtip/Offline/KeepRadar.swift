@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import MapKit
+import WingtipKit
 
 /// The radar's newest frame kept along the route for the air: its tiles
 /// over a corridor round the course, at the zooms the loop is looked at

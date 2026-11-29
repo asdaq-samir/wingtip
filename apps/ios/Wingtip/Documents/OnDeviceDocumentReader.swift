@@ -2,6 +2,7 @@ import Foundation
 import FoundationModels
 import UIKit
 import Vision
+import WingtipKit
 
 /// A photographed page read on the phone (iOS 27): Apple's on-device model
 /// shown the photo (an image Attachment) with Vision's text recognition as

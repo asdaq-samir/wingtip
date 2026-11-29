@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// With no airplane picked, no airplane is assumed (docs/decisions/0011):
 /// the plan starts with none, a plan kept on the stock profile with no

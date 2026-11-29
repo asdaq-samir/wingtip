@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// An airplane's Favorite in a card's row of glass actions (AirplaneCard,
 /// AirplanePlaceHead): the star filled in the taxiway's yellow while it is

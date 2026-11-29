@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The airplane's endurance on its profile: how long the usable fuel lasts
 /// at the cruise burn, then what is left once each reserve is kept back

@@ -1,5 +1,6 @@
 import CoreLocation
 import SwiftUI
+import WingtipKit
 
 /// The chart map with its buttons, banners and chips, under the iPhone's
 /// sheet or beside the iPad's sidebar (RootView). A view of its own, so

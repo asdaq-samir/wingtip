@@ -1,5 +1,6 @@
 import Charts
 import SwiftUI
+import WingtipKit
 
 /// The logbook's summary sections, as Health's Summary has Highlights and
 /// Trends under what is pinned (docs/design/ios.md §9). The sums are

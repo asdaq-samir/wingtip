@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// What the map draws beyond the fields and the route: the chart's VFR
 /// waypoints close in, the Class B fields' weather, the approach plates

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Ask's stream folded into the conversation, as AskView shows it
 /// (Assistant.swift).

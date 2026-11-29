@@ -2,6 +2,7 @@ import Foundation
 import MapKit
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The TFRs on the map (TfrLayer): each area from its GeoJSON, a
 /// MultiPolygon's parts each an area, the NOTAM number on the first

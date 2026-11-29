@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The documents library's reader, ForeFlight's and the web's one viewer:
 /// the document full screen under its title and edition, PDFKit's own view

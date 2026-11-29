@@ -1,4 +1,5 @@
 import AppIntents
+import WingtipKit
 
 /// The app's shortcuts, which Siri takes without setting up: each phrase
 /// names the app, and the airport in it is an AirportEntity, so "Plan a

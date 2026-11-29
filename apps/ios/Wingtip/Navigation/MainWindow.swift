@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// One of the app's windows: on an iPad there can be several (iPadOS's
 /// windows, Stage Manager, an external display; HIG Multitasking: "every

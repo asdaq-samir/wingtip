@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The airport weather marks (the owner's pick, 2026-11-10) as the map
 /// asks the engine for them through its call, against the shared fixture

@@ -2,6 +2,7 @@ import CoreLocation
 import SwiftUI
 import TipKit
 import UIKit
+import WingtipKit
 
 /// The first flight's welcome (FirstFlightModel; the web's WelcomeSheet,
 /// the owner's option A of 2026-11-13 and his later asks), in Apple's own

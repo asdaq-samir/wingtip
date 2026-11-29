@@ -1,6 +1,7 @@
 import Testing
 import UIKit
 @testable import Wingtip
+import WingtipKit
 
 /// The flight categories' one colour set, and white words on each chip
 /// readable at WCAG 2.2 AA's 4.5:1 (1.4.3): the audit of 2026-11-09 found

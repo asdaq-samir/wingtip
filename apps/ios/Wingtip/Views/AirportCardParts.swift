@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The airport card's parts under its head (AirportPlaceHead), as Maps'
 /// place card has them (the owner's screenshot, 2026-11-09, and C1,

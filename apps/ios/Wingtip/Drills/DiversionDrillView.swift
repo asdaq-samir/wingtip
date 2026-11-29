@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The diversion drill (the web app's DiversionDrill, ACS PA.VI.C): where the airplane is, the
 /// examiner says divert. The clock starts, the student picks one of the fields round (with their

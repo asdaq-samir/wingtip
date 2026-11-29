@@ -1,6 +1,7 @@
 import AppIntents
 import SwiftUI
 import WidgetKit
+import WingtipKit
 
 /// Start flight / stop flight in Control Center, on the Lock Screen or on
 /// the Action button (an iOS 18 control): a toggle whose state is whether

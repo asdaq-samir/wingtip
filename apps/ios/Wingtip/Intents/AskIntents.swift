@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import WingtipKit
 
 /// "What does this NOTAM mean for me?" -- about the NOTAM on the screen
 /// (its View Annotation) or one said: Apple's on-device model words it

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 extension DocPlace {
     /// The document windows' scene (WingtipApp), opened by a place.

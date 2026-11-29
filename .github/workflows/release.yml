@@ -40,10 +40,11 @@ jobs:
       - run: scripts/ci/select-xcode.sh
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
-          path: apps/ios/Frameworks/WingtipEngine
+          # The XCFramework and the Swift over it, WingtipKit's WingtipEngine.
+          path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine"
           key: engine-ios-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
       - run: |
-          [ -d apps/ios/Frameworks/WingtipEngine ] || engine/bindings/ffi/build-xcframework.sh
+          [ -d apps/ios/WingtipKit/Engine/apple ] || engine/bindings/ffi/build-xcframework.sh
           command -v xcodegen > /dev/null || brew install xcodegen
           xcodegen generate --spec apps/ios/project.yml --project apps/ios
           scripts/ci/ios_testflight.sh

@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// A field's runways as the map draws them, from its card's answer.
 struct RunwayShape: Equatable, Sendable {

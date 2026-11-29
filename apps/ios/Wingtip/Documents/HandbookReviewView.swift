@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A figure as read and, where the app keeps it in another unit, as the
 /// app will: "120 mph · 104.3 kt".

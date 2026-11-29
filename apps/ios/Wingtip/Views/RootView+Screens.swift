@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// Any screen opened by its name (design/screens.json): a link's `open=`,
 /// a Shortcut, a figure or a row tapped. The one way a page opens by name

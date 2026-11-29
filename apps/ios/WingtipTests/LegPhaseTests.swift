@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Each nav-log row in its phase's figures, as the engine states them
 /// (the owner, 2026-11-13: "the calculations should reflect that phase of

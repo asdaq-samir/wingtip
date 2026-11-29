@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// Whose name an airplane card shows from the FAA aircraft registry, in the
 /// App Store app. App Review 5.1.1(viii) does not permit an app to compile

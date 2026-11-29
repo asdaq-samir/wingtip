@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// What must never break in the air, on the iPhone: every worked example
 /// of the shared golden set (apps/web/src/lib/fixtures/flightCritical.json,

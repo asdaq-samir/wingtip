@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// Terrain Hazards, the Map card's rows under its layers (its one home, as
 /// the web's HazardChoice): Off, On, or In Flight, which turns it on by

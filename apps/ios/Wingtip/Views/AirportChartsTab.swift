@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// Charts: the airport diagram and the Chart Supplement, then the field's
 /// approaches, departures, arrivals and minimums in this cycle's d-TPP,

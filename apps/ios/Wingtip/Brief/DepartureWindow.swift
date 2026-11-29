@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// "When should I go?", the Brief's hour strip (the web's
 /// useDepartureWindow): the planner's answer for the route on the Brief

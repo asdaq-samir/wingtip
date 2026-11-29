@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// What a row of the one search picks, done by the sheet (PlanSheet, or
 /// the strip): a field's card or a list of fields, the plan, a fix flown

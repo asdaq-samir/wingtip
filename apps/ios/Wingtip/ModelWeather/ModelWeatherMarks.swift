@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// A G-AIRMET's label in its hazard's colour with the chart's halo, as
 /// aviationweather.gov labels its own ("SfcWind"). Gives way to the

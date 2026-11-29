@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// The flight the phone's own GPS records (never a dry run's), kept on
 /// the phone until it is logged or let go: what the engine draws the

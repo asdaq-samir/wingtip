@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The four parts of the clearance step in a row (Hear, Read back, Enter,
 /// Compare): done in green, the one now in the tint, the rest to come.

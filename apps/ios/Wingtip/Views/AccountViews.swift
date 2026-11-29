@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 extension Plan {
     /// The airplane the pilot flew and its figures, forgotten as they sign

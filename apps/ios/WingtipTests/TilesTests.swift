@@ -4,6 +4,7 @@ import MapKit
 import Testing
 import UIKit
 @testable import Wingtip
+import WingtipKit
 
 /// The tile addresses and the store, as the web app's tiles.test.ts pins
 /// them: a CDN edition by path, the planner's by query, the revision on

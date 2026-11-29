@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// A tap inside a TFR's area opens its card (TfrCard), as the web's TfrGl
 /// does: the map's part for it, kept by the TfrLayer, so ChartMap grows no

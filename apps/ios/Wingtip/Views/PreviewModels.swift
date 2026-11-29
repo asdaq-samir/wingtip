@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 // Made-up legs and totals for the screens' previews and the tests: the
 // generated models (API/Generated) take every member the planner always

@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import WingtipKit
 
 /// The Brief at a glance when the planner's words cannot be had: the
 /// verdict and at most three things to act on (docs/decisions/0012, the

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// One of its flights, as FlightAware's list sets it: how it ended and its
 /// type, then from and to, each field's town and when.

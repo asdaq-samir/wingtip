@@ -1,6 +1,7 @@
 import AppIntents
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Siri's and Shortcuts' intents: what each leaves for the app to do
 /// (AppCommand, BriefAsk), the radio's switch, the airport as

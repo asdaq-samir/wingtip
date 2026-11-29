@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// A point's own altitude and a fix off it, as typed.
 enum PointAltitude {

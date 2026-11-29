@@ -1,4 +1,5 @@
 import UIKit
+import WingtipKit
 
 /// The map's words after dark and at a larger text size, as the web's map
 /// labels are (claude/map-labels, owner recs 25 and 26; rules.md §13.6):

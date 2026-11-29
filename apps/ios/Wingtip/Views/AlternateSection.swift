@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// Under IFR, the alternate, as the web's Brief has it (AlternateSection):
 /// whether the destination needs one -- the "1-2-3" of 14 CFR 91.169(b),

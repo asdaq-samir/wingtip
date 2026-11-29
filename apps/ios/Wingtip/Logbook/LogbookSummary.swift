@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The logbook's own sums for its summary, as Health's Summary gives its
 /// highlights and trends (docs/design/ios.md §9): the hours, landings and

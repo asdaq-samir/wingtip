@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// A checkpoint on the chart as the web app draws it (lib/map/icons.ts
 /// dotIcon): a numbered dot in the colour of the chart model's score for

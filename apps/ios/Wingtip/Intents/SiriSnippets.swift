@@ -1,5 +1,6 @@
 import CoreLocation
 import SwiftUI
+import WingtipKit
 
 /// What Siri shows under its answer (ShowsSnippetView): a title and the
 /// lines it said, each as the app writes it, in the app's type. Kept

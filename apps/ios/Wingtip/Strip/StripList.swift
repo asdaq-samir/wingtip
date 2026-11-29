@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The strip's timeline: the departure's card, each checkpoint a row --
 /// its name, "MH 318 · 24 NM", the leg's minutes at the right -- a stop's

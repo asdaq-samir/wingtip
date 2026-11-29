@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The Go / No-Go at a glance (Glance), the engine's gonogo_glance_lines:
 /// the shared cases the web's glance.test.ts and the engine's own test

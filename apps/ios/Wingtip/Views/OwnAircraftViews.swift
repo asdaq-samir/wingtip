@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The figures, the flight plan's items and Save (the web app's form):
 /// a new airplane in a sheet with Cancel and Add, one of the pilot's

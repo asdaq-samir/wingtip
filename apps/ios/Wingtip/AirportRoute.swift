@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import WingtipKit
 
 /// What the Airport tab's stack holds, written as the strings the root
 /// view hands it (RootView's `airports`): a field's ident for its card,

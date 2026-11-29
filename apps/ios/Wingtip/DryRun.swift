@@ -3,6 +3,7 @@ import Foundation
 import Observation
 import OpenAPIRuntime
 import UIKit
+import WingtipKit
 
 /// The route flown on the ground, as the web app's dry run flies it
 /// (navlog/dryRun.ts): the engine's `dry_run` flies the plan on paper

@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// The VORs on the chart (the FAA's VOR, VOR/DME and VORTAC, from the
 /// phone's cycle packs through the engine's navaids_in_view), kept apart

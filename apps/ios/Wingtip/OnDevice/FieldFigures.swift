@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// A field's figures on the phone with no signal, each the engine's or a
 /// report as the planner last sent it: the weather (METAR and TAF as

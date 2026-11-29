@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The Live Activity's content: what FlightActivityContent puts together
 /// from the in-flight models, and the words FlightActivityLines writes

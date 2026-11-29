@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Problems: what failed, said in the app's words, never the system's
 /// ("The Internet connection appears to be offline.", a decoder's).

@@ -1,5 +1,6 @@
 import CoreLocation
 import SwiftUI
+import WingtipKit
 
 /// The airspace over a point the pilot held a finger on, as the web
 /// app's AirspaceCard: the chart's own question in the oral exam. From

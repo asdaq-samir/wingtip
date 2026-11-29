@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// The dry run's airplane: a blue arrow in a white casing, as the web app
 /// draws own ship, turned to its track.

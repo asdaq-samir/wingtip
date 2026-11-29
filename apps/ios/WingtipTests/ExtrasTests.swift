@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The parked features' switches (Extra, Settings' Extras): each off until
 /// turned on, under its own "extras.<key>", and another airplane's history

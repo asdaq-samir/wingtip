@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The route's NOTAMs in plain words, written on the phone: Apple's
 /// on-device model over the NOTAMs the engine ranked first (notams_ranked),

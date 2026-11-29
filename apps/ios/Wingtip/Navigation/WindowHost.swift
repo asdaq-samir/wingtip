@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import WingtipKit
 
 /// A window's root, as the menu bar and the iPad's other inputs reach it:
 /// the window's commands published for the menu bar (WingtipCommands),

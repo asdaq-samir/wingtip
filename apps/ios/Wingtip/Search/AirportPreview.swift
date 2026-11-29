@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 extension View {
     /// A field's row held: its card as the preview, as iOS previews a link

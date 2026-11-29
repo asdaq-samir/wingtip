@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The four figures the planner works out for this app (app.figures): each
 /// answer read as the document shapes it, each question sent in its snake

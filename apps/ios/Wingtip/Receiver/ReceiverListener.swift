@@ -1,6 +1,7 @@
 import Foundation
 import Network
 import Synchronization
+import WingtipKit
 
 /// The cockpit's ADS-B receiver heard on the Wi-Fi: GDL 90 sent to UDP
 /// port 4000 (Garmin's GDL 90 Data Interface Specification, as Stratux,

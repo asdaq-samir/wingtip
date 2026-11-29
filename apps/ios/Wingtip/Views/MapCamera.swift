@@ -1,5 +1,6 @@
 import MapKit
 import SwiftUI
+import WingtipKit
 
 /// How the map's camera moves for what is on it, as the web's one camera
 /// owner (lib/map/gl/camera) has

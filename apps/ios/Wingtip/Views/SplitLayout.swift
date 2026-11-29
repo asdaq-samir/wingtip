@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// How the root lays itself out: on an iPhone (a Max held sideways too,
 /// though it is then of the regular width) and on an iPad in a narrow

@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// Own ship on an approach plate's page full screen, as an EFB's
 /// geo-referenced plates draw it (the owner, 2026-11-13: "Can the current

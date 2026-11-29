@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import Observation
+import WingtipKit
 
 /// The flight's instruments in the air (#218, the owner's option A of
 /// 2026-11-08), the view model the map's instruments bar, the strip's

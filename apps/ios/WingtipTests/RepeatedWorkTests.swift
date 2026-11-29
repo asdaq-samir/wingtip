@@ -3,6 +3,7 @@ import Foundation
 import Observation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The work the app used to do again at every fix with nothing new to show
 /// (the phones' wasted-work audit, 2026-11-21): each case asks that a

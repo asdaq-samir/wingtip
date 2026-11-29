@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import PlannerAPI
+import WingtipKit
 
 /// The diversion drill's view model (DiversionDrillView, MVVM, ACS
 /// PA.VI.C): the clock, the fields to pick from in the engine's order for

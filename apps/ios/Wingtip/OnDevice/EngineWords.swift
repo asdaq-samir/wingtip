@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The answer with no model at all -- a phone without Apple Intelligence,
 /// or off, the model still downloading, and no signal to the planner: the

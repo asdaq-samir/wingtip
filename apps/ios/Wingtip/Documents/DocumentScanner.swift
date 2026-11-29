@@ -1,6 +1,7 @@
 import PhotosUI
 import SwiftUI
 import VisionKit
+import WingtipKit
 
 /// The system's document camera (VisionKit), which finds the page's edges,
 /// flattens it and evens its light: the first page scanned is handed on.

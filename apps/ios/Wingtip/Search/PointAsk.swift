@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// What the one search is asked to pick for the route, as Apple Maps'
 /// Add Stop and Change Stop sheets ask theirs (the web's SearchPick, the

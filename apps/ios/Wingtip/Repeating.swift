@@ -1,4 +1,5 @@
 import UIKit
+import WingtipKit
 
 /// Work the app repeats while a task lives -- the traffic about the map,
 /// the tracked and watched airplanes, what is ahead on the track, the

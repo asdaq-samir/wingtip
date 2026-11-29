@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The route line's chips as the planner sends them (RouteOptions.chips,
 /// the canvas "Redesign: route options", 2026-10-26): its words and its

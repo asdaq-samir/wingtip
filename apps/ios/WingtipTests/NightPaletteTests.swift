@@ -1,6 +1,7 @@
 import Testing
 import UIKit
 @testable import Wingtip
+import WingtipKit
 
 /// The night palette (NightPalette.swift), the same as the web app's dark
 /// theme: each colour by day and at night, the chart's dimming by the

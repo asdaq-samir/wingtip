@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The Brief's wind aloft for the route (the web's glance): the strongest headwind over every leg, the
 /// engine's `route_headwind`, where the first stretch's wind said nothing

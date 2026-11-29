@@ -1,5 +1,6 @@
 import AppIntents
 import SwiftUI
+import WingtipKit
 
 /// What Siri, a Shortcut, a link or a tap elsewhere in the app asks the
 /// root view to do (RootView+Commands): plan a route, open a screen, fly

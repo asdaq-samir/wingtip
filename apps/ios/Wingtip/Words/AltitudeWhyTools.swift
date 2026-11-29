@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import WingtipKit
 
 /// The tools Apple's on-device model calls to explain the altitude flown
 /// (AltitudeWhy): each hands over one kind of the engine's reasons, with

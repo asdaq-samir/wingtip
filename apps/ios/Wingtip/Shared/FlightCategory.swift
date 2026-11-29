@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// A flight category's colours, the one set the app and its widgets draw
 /// (design/tokens.json color.category, the web's lib/map/flightCategory.ts):

@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// A briefing as the engine's weather_worse reads it (EngineContract.WeatherReading):
 /// each field's METAR ceiling and visibility, the SIGMETs, AIRMETs and

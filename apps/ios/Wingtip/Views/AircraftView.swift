@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// Aircraft: the airplane by its N-number, the owner's rule ("airplane
 /// should only be picked by n-number"): one of the pilot's own, with the

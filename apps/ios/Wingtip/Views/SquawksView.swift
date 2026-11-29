@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// An airplane's squawks: written as they are found, open until fixed. An
 /// instrument or equipment that does not work is marked so, with the

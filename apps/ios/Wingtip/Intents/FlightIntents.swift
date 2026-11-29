@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import WingtipKit
 
 /// "Start my flight in Wingtip Maps": the flight's Live Activity started
 /// from the route kept on the phone, as the Start Flight control starts

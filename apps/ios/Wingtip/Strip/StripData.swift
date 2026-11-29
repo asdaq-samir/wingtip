@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import WingtipKit
 
 /// The strip's points, figures and words, apart from its views, so each
 /// is tested on its own (StripTests): the web app's

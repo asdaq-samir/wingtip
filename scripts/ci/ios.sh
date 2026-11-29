@@ -22,7 +22,7 @@ sim=$(xcrun simctl list devices available -j 2> /dev/null | python3 scripts/dev/
 [ -n "$sim" ] || [ -n "${DRY_RUN:-}" ] || { echo "ios.sh: no $DEVICE simulator" >&2 && exit 1; }
 { [ -n "$BASE" ] && ! touches '\.swift$'; } || run scripts/dev/format.sh --check swift
 run scripts/ci/phone_lint.sh ios ${BASE:+--base "$BASE"}
-[ -d apps/ios/Frameworks/WingtipEngine ] || run env WINGTIP_ENGINE_SLICES=simulator engine/bindings/ffi/build-xcframework.sh
+[ -d apps/ios/WingtipKit/Engine/apple ] || run env WINGTIP_ENGINE_SLICES=simulator engine/bindings/ffi/build-xcframework.sh
 run xcodegen generate --spec apps/ios/project.yml --project apps/ios --quiet
 # Inputs stamped by content, so a fresh checkout's mtimes do not rebuild DerivedData.
 run python3 scripts/ci/content-mtimes.py apps/ios apps/web/src/lib/fixtures apps/web/src/lib/acs.json \

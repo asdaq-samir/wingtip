@@ -1,4 +1,5 @@
 import UIKit
+import WingtipKit
 
 /// The pages of a picture full screen, one under another, zoomed and
 /// panned as Photos' are, with own ship on the first and the pilot's

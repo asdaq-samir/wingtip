@@ -1,5 +1,6 @@
 import AVFoundation
 import Foundation
+import WingtipKit
 
 /// The copilot's voice: Apple's speech synthesizer on the phone, over
 /// whatever else plays, which ducks for it, as the alerts ahead are said

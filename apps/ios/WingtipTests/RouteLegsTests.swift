@@ -2,6 +2,7 @@ import CoreGraphics
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The Route Leg sheet: the legs of the route point to point, the one a
 /// tap is nearest, and each leg's figures and actions (the web's useLegSheet).

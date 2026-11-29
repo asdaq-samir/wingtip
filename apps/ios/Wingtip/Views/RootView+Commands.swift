@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// What Siri, a Shortcut, a link or a tap in a card asked for (AppCommand),
 /// done by the root view once it is on the screen (CommandHost): its own file, so the root view

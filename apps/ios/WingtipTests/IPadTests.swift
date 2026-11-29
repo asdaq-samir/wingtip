@@ -2,6 +2,7 @@ import Foundation
 import PencilKit
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The iPad's own rules (docs/design/ios.md §16; the owner, 2026-11-21:
 /// "Primary app users are on iPad"): the room for the sidebar beside a

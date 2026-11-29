@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The emailed sign-in link taken only from this build's own gateway and
 /// only on the pilot's yes (security audit 2026-11-10, M1), and the

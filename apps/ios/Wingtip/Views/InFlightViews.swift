@@ -1,7 +1,7 @@
-import CoreLocation
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
+import WingtipKit
 
 /// How to spot each checkpoint from the air, one line each: the notes
 /// kept for the route (the pilot's own, else the shared one), and a

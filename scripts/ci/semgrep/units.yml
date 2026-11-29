@@ -24,7 +24,7 @@ rules:
         - "services/planner/wingtip/units.py"
         - "apps/web/src/lib/geo.ts"
         - "apps/web/src/lib/units.ts"
-        - "apps/ios/Wingtip/Format/Units.swift"
+        - "apps/ios/WingtipKit/Sources/WingtipKit/Format/Units.swift"
         - "apps/android/app/src/main/kotlin/app/wingtipmaps/android/format/Units.kt"
     patterns:
       - pattern: $N

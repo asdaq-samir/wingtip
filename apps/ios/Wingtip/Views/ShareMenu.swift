@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import WingtipKit
 
 /// The route shared, as the web's nav log Share (the owner, 2026-11-21:
 /// "Print navlog should be in navlog share, not in more. Same with the

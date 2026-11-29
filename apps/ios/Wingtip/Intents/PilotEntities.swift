@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import WingtipKit
 
 /// An airplane as Siri takes one -- "fly N123AB", "this airplane" -- by
 /// its N-number, from the pilot's own airplanes (Airplanes' records) and
