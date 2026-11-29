@@ -151,7 +151,9 @@ test(
     const calendar = page.locator('[data-slot="calendar"]');
     await expect(calendar).toBeVisible();
     const day = calendar.locator(`[data-day="${isoDay}"]:not([data-outside-month])`);
-    if ((await day.count()) === 0) await calendar.getByRole("button", { name: /^next/i }).click();
+    // The calendar's own Next, by its slot: React Aria keeps a second, hidden
+    // "Next" for screen readers, which the role and name alone also find.
+    if ((await day.count()) === 0) await calendar.locator('[slot="next"]').click();
     await day.click();
     await expect(page).toHaveURL(/[?&]depart=/);
     // The time under the calendar, and Done.

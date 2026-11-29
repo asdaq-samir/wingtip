@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { closeCard, drawn, grabberTo, settle, slow, withFoot } from "./helpers";
+import { middayToday } from "./startState";
 import { sky } from "./trackingSky";
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 
@@ -226,8 +227,9 @@ test(
     // receivers' reach, OpenSky holding off (the owner's iPhone, 2026-11-28):
     // the planner sends no flight for it, but where it was last heard and when
     // it asks OpenSky again.
-    const heardAt = Date.now() / 1000 - 600;
-    const retryAt = Date.now() / 1000 + 3600;
+    const now = await middayToday(page);
+    const heardAt = now - 600;
+    const retryAt = now + 3600;
     await sky(page);
     await page.route(
       (url) => /\/api\/planner\/traffic\/flight\/a0b7d8\/history$/.test(url.pathname),
