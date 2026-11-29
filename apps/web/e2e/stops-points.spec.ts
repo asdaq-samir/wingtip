@@ -1,8 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { inSheet, openPanel, settle, sideDrawer, sheetFoot, slow, openRoute, typeRoute } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { pickAirplane } from "./startState";
-import { recordedStops } from "./recordedStops";
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
@@ -16,14 +15,14 @@ test.afterEach(async ({ page }) => {
 test(
   "every point's row ends in its time over its altitude and a menu: an airport's elevation until set, Direct to skipping the route before it, and Cancel giving it back",
   { tag: "@layout" },
-  async ({ page }) => {
+  async ({ page, planner }) => {
     // The owner's asks (2026-10-20): "All the other fixes and stops can have
     // a direct to and altitude. Where airports default to field elevation
     // but changeable"; "direct to skips all the route before"; then row A,
     // "keep the format of altitude (elev/published/cruising) and eta to the
     // right side", and "Each stop can have a menu ... the menu can include
     // direct to".
-    await recordedStops(page);
+    await planner.throughMadison();
     await page.goto("/app/plan?dep=C81&dest=KDLH&stops=KMSN");
     await openPanel(page);
     await openRoute(page);
@@ -91,11 +90,11 @@ test(
 test(
   "on a phone a point's altitude is asked in the floating sheet from the bottom, Cancel and Set in its title row",
   { tag: "@layout" },
-  async ({ page }) => {
+  async ({ page, planner }) => {
     // The sheet consolidation (2026-10-27): it stood in the middle of a
     // phone as a box, its Cancel and Set under the field.
     test.skip(page.viewportSize()!.width >= 660, "a phone's sheet; wider it is an alert in the middle");
-    await recordedStops(page);
+    await planner.throughMadison();
     await page.goto("/app/plan?dep=C81&dest=KDLH&stops=KMSN");
     await openPanel(page);
     await openRoute(page);
@@ -162,7 +161,7 @@ test("the pilot's own point off a fix is made from a point's menu or typed as a 
   // for example 30 miles 090 radial of vpbng", and "a fix should get its
   // own row". The routes after are the planner's to answer; this asks
   // only what goes into the address.
-  await recordedStops(page);
+  await planner.throughMadison();
   await page.route(
     (url) => /\/(course|checkpoints|navlog|briefing)$/.test(url.pathname) && (url.searchParams.get("stops") ?? "").includes("/"),
     (route) => route.abort(),

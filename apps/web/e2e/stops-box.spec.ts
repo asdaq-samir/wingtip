@@ -1,8 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { controlsInSight, openPanel, settle, sideDrawer, sheetFoot, slow, openRoute, typeRoute, openBriefMenu } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { pickAirplane } from "./startState";
-import { recordedStops } from "./recordedStops";
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
@@ -16,8 +15,8 @@ test.afterEach(async ({ page }) => {
 test(
   "a flight saved with a stop is filed with it and the altitude set there, and its nav log lands there",
   { tag: "@layout" },
-  async ({ page }) => {
-    await recordedStops(page);
+  async ({ page, planner }) => {
+    await planner.throughMadison();
     const filed: { stops?: string[]; altitudes?: string | null; checkpoints: { category: string; name: string }[] }[] = [];
     await page.route("**/api/me", (route) =>
       route.fulfill({ json: { id: 1, email: "pilot@example.com", displayName: "A Pilot", developer: false } }),
@@ -47,8 +46,8 @@ test(
 test(
   "the route's box is round, one line tall for a short route and the panel's width, the Nav log and Share inside it under its line, no words after its destination, a tap on its empty room the field at its end, and Enter takes the first airport offered for what is typed",
   { tag: "@layout" },
-  async ({ page }) => {
-    await recordedStops(page);
+  async ({ page, planner }) => {
+    await planner.throughMadison();
     await page.goto("/app/plan?dep=C81&dest=KDLH");
     await settle(page);
     // All the way up, the route's box over its chips.
@@ -121,7 +120,7 @@ test("a town's name typed with the airports shown takes the first of them at Ent
   // alone (lib/airportIndex). "madison" is no point's ident, so Enter
   // takes the first airport shown -- it was put in as typed, which is
   // nothing, and the box emptied (a CI run, 2026-10-10).
-  await recordedStops(page);
+  await planner.throughMadison();
   await page.route(
     (url) => url.pathname.includes("/airports/search"),
     () => new Promise(() => undefined),
@@ -140,10 +139,10 @@ test("a town's name typed with the airports shown takes the first of them at Ent
   await expect(page).toHaveURL(stopsAre("KDLH"));
 });
 
-test("a short town's name (four letters) takes the first airport shown at Enter, as a long one does", async ({ page }) => {
+test("a short town's name (four letters) takes the first airport shown at Enter, as a long one does", async ({ page, planner }) => {
   // "reno" is two to five letters and digits, which stopOf takes for an
   // ident; it is no row's ident, so Enter takes the first row all the same.
-  await recordedStops(page);
+  await planner.throughMadison();
   await page.route(
     (url) => url.pathname.includes("/airports/search"),
     () => new Promise(() => undefined),

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { firstRow, frontSheet, grabberTo, settled, slow } from "./helpers";
 import { CARDS, type CardRow, type Entry } from "./cardTable";
 import { expectBack, hittable, nestedOverSheet, scrollOf } from "./cardEntries";
@@ -171,7 +171,7 @@ for (const row of CARDS) {
 
 test(
   "the airport card from the search: opened, scrolled, closed back to the search with its query",
-  { tag: ["@smoke", "@layout"] },
+  { tag: ["@smoke", "@e2e", "@layout"] },
   async ({ page }) => {
     const row = CARDS.find((r) => r.name === "airport")!;
     const entry = row.entries.find((e) => e.name === "search pick")!;

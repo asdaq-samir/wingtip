@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import {
   openRoute,
   slow,
@@ -253,7 +253,7 @@ test("plan page: the drawer closes the way the stock components close, and nothi
 
 test(
   "plan page: a pasted briefing link opens the panel, and its grabber closes and reopens it",
-  { tag: ["@smoke", "@layout"] },
+  { tag: ["@smoke", "@e2e", "@layout"] },
   async ({ page }) => {
     await page.goto("/app/plan?dep=C81&dest=KDLH&view=full");
     await settle(page);

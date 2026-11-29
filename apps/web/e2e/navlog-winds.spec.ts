@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import { openProfile, openPanel, openTab, controlsInSight, settle, closeCard, openBriefMenu } from "./helpers";
 
 /**
@@ -52,7 +52,7 @@ test("a plan whose winds are past their forecast's period marks the route box's 
     async (route) => {
       asked++;
       const response = await route.fetch();
-      const ago = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+      const ago = (h: number) => new Date(NOON.getTime() - h * 3_600_000).toISOString();
       const body = (await response.text())
         .split("\n")
         .map((line) => {

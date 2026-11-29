@@ -106,7 +106,12 @@ integration branch"):
   `vitest <files>` or `--changed`, `pytest <paths>`, `cargo test -p
   <crate>`, `gradlew … --tests <class>`, `xcodebuild … -only-testing:<class>`.
   A few minutes, never a whole suite. No browser run while coding (the
-  owner, 2026-11-14): a spec is written with the code. The browser specs a change
+  owner, 2026-11-14): a spec is written with the code. **The specs a
+  branch adds or edits pass before its push** (the calm wave, 2026-11-29):
+  `scripts/dev/branch-specs.sh` runs only those, three minutes at most, on
+  the branch's own page over the owner's live stack (a ci-stack only when
+  it is down), the one browser run the guard lets through while coding.
+  The browser specs a change
   reaches run on its pull request and gate the merge (decision 0068); one
   red there is run on `scripts/dev/ci-stack.sh up|run <spec>|down`, a copy
   of CI's stack, and fixed, never skipped, loosened or moved to the night.
@@ -215,6 +220,9 @@ branch reaches. `.github/filters.yml` is the one table of which area a path
 reaches, read by CI's `changes` job, check.sh and the pre-push hook. Every
 worktree's builds share the engine store, sccache, Xcode's and Gradle's
 caches (docs/LOCAL-DEV.md, "Shared build caches").
+
+**One stack on the Mac, the owner's live stack** (2026-11-29): no session
+starts its own; a ci-stack only to reproduce a CI failure, then down.
 
 | Area | Script | What it runs on a pull request (the night: everything) |
 |---|---|---|

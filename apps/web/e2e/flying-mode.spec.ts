@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { closeProfile, grabberTo, openPanel, openProfile, settle, sideDrawer, slow, pressDryRunStart, frontSheet } from "./helpers";
 import { pickAirplane } from "./startState";
 import { extrasOn } from "./extras";

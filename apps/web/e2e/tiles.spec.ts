@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { chartZoom, grabberTo, openMapSettings, settle, slow } from "./helpers";
 import { markWith } from "./marks";
 

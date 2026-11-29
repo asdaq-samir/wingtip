@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { grabberTo, inSheet, openPanel, typeRoute, settle, sideDrawer, slow } from "./helpers";
 import { extrasOn } from "./extras";
 import { watchFor } from "./pacing";

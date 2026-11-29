@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import {
   closeSidebarWithTheStockKey,
   consolePage,
@@ -199,7 +199,7 @@ test(
         ...json.model,
         chart: {
           model_type: "Ridge",
-          trained_at: new Date().toISOString(),
+          trained_at: new Date(NOON).toISOString(),
           held_out_mae: 1.2,
           palette_held_out_mae: 2.2,
           dummy_held_out_mae: 1.8,

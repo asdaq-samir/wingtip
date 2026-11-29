@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { closeNavLog, frontSheet, grabberTo, navLogSheet, settle, settled, sideDrawer, sheetFoot, slow, tapTheChart } from "./helpers";
 
 /**

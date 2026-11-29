@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { closeNavLog, closeProfile, controlsInSight, navLogScroller, openBrief, openNavLog, openProfile, settle, slow } from "./helpers";
 
 /**

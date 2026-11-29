@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import { closeCard, frontSheet, grabberTo, inSheet, settle, settled, showSearch, sideDrawer, slow, withFoot } from "./helpers";
 import { DETAIL, sky } from "./trackingSky";
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
@@ -119,7 +119,7 @@ test(
   async ({ page }) => {
     // The owner's design of 2026-11-26: in the air Track filled, Alerts,
     // Favorite and Figures, the four always (2026-11-27); no Fly This while it flies; Share at the head's start, ✕ at its end.
-    await sky(page, { ...DETAIL, departed: { ident: "C81", name: "Campbell Airport", at: Date.now() / 1000 - 3600 } });
+    await sky(page, { ...DETAIL, departed: { ident: "C81", name: "Campbell Airport", at: NOON.getTime() / 1000 - 3600 } });
     await page.goto("/app/plan?flight=a0b7d8");
     await settle(page);
     const card = page.getByTestId("airplane-profile");
@@ -170,7 +170,7 @@ test("an airplane not heard now has its last flight sketched, on the ground wher
   page,
 }) => {
   // The owner's ask: "if it's not flying now, sketch the last flight."
-  const off = Date.now() / 1000 - 30 * 3600;
+  const off = NOON.getTime() / 1000 - 30 * 3600;
   const lci = { ident: "LCI", name: "Laconia Municipal Airport", city: "Laconia", region: "US-NH" };
   const lwm = { ident: "LWM", name: "Lawrence Municipal Airport", city: "Lawrence", region: "US-MA" };
   const points = Array.from({ length: 80 }, (_, i) => ({
@@ -225,7 +225,7 @@ test("the card's sketch is left out where it says nothing: no end known and a fe
   // N237AK's four minutes at FL373, no end known, drew a bare line on
   // white (the owner, 2026-11-26 and 2026-11-28). The Cessna's call sign
   // is its N-number, so no route names its ends.
-  const now = Date.now() / 1000;
+  const now = NOON.getTime() / 1000;
   const short = [0, 1, 2].map((i) => ({ t: now - 240 + i * 120, lat: 42.3 + i * 0.03, lon: -88.12, alt_ft: 2500 }));
   await sky(page, { ...DETAIL, hex: "a128b9", registration: "N174HA", departed: null, trail: short });
   await page.goto("/app/plan?flight=a128b9");

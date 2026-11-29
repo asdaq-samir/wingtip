@@ -206,6 +206,18 @@ export default defineConfig(
           message:
             "Wait on what the page says (a web-first assertion, expect.poll, toPass, settled(), pacing's steady), not a time; time as input or as the claim is pacing's hold or watchFor.",
         },
+        // And the same sleep made by hand, in the spec or in the page or a
+        // route's handler (the calm wave, 2026-11-29): `await new
+        // Promise(...setTimeout...)`, or a promise that is only a timer. A
+        // cap on a wait, raced beside it in Promise.race's list, is not one.
+        ...[
+          "AwaitExpression > NewExpression[callee.name='Promise'] CallExpression:matches([callee.name='setTimeout'], [callee.property.name='setTimeout'])",
+          "NewExpression[callee.name='Promise']:not(ArrayExpression > *) > ArrowFunctionExpression > CallExpression:matches([callee.name='setTimeout'], [callee.property.name='setTimeout'])",
+        ].map((selector) => ({
+          selector,
+          message:
+            "No sleep in a spec: wait on the page's state (a web-first assertion, a data- mark, expect.poll), hold a route's answer with pacing's heldAnswer, or pace input by frames (requestAnimationFrame).",
+        })),
       ],
     },
   },

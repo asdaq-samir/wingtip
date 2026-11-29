@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { test, expect } from "@playwright/test";
+import { test, expect } from "../test";
 import { SCREENS } from "./screens";
 import { hitAreaMisses, quiet, roleFindings, still, typeFindings } from "./metrics";
 import { componentFindings } from "./metricsComponents";

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { grabberTo, inSheet, settle, showSearch, sideDrawer } from "./helpers";
 import { ownHomeBase } from "./oneSearch";
 

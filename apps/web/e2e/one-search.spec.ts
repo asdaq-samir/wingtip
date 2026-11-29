@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import {
   airportSearch,
   consolePage,
@@ -32,7 +32,7 @@ import { violations } from "./a11yAxe";
 
 test(
   "the account button at the one search's end, no title row over it; typed, its results come in groups, and an airport's card's Add Stop sets the plan",
-  { tag: ["@smoke", "@layout"] },
+  { tag: ["@smoke", "@e2e", "@layout"] },
   async ({ page }) => {
     await page.goto("/app/plan?dep=C81&dest=KDLH");
     await settle(page);

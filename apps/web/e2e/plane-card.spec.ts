@@ -1,7 +1,6 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, NOON, type Page } from "./test";
 import { inSheet, settle, slow, withFoot } from "./helpers";
 import { FAA } from "./faaRecord";
-import { middayToday } from "./clock";
 
 /**
  * An airplane's card opened when it is not heard now, as the owner's
@@ -225,7 +224,7 @@ test("an airplane last heard on its way with no end known says when, how high an
   // N237AK's four minutes at FL373 over Tennessee were a "flight" with a
   // replay (the owner's iPhone, 2026-11-28): now the planner's last_heard.
   await notHeard(page);
-  const now = await middayToday(page);
+  const now = NOON.getTime() / 1000;
   // Not in the air by the live find, its record the registry's.
   await page.route(
     (url) => url.pathname.endsWith("/api/planner/traffic/find"),

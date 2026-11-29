@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { settle, slow, controlsInSight, openNavLog } from "./helpers";
 import { drawnMarks } from "./marks";
 

@@ -1,3 +1,4 @@
+import { NOON } from "../test";
 import { expect, type Page } from "@playwright/test";
 import {
   cardHost,
@@ -156,7 +157,7 @@ export const SCREENS: Screen[] = [
   ...["card", "Alert menu", "card all the way up"].map((part) => ({
     name: `an airplane's ${part}`,
     ready: async (page: Page) => {
-      const now = Date.now() / 1000;
+      const now = NOON.getTime() / 1000;
       const plane = {
         hex: "a89c1e",
         callsign: "N654FL",

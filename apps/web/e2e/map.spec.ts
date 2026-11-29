@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import {
   airportMarks,
   chartZoom,
@@ -99,7 +99,7 @@ test("plan page: every popup the map opens dismisses the same way", { tag: "@lay
 
 test(
   "plan page: a checkpoint tapped on the map opens its card at the pilot's zoom, so there is no zoom button",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@e2e"] },
   async ({ page }) => {
     // The map's buttons had a zoom toggle between the whole route and the
     // selected point; the wheel or a pinch does both. A thing tapped on

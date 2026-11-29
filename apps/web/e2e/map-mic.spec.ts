@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { settle, sideDrawer, slow } from "./helpers";
 import { closeMapSettings, openSettingsPage } from "./mapCard";
 import { extrasOn } from "./extras";

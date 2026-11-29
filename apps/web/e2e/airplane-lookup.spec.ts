@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, NOON } from "./test";
 import { controlsInSight, grabberTo, settle, sideDrawer, slow, withFoot } from "./helpers";
 import { NO_OWN_FIGURES } from "./airplaneMocks";
 import { showSearch } from "./oneSearch";
@@ -30,7 +30,7 @@ const PIPER = {
   city: "Meridian",
   state: "ID",
 };
-const OFF = Math.floor(Date.now() / 1000 - 30 * 3600);
+const OFF = Math.floor(NOON.getTime() / 1000 - 30 * 3600);
 const LCI = { ident: "LCI", name: "Laconia Municipal Airport", city: "Laconia", region: "US-NH" };
 const LWM = { ident: "LWM", name: "Lawrence Municipal Airport", city: "Lawrence", region: "US-MA" };
 

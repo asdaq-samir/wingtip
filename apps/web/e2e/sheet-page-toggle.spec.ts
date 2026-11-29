@@ -1,8 +1,11 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { consoleSheet, grabberTo, settle, settled, sideDrawer, sheetFoot, frontSheet } from "./helpers";
 import { expectPage, expectSearchInUse, expectShown, openAirport, showPage, toggle } from "./sheetPages";
 import { extrasOn } from "./extras";
 import { hold } from "./pacing";
+
+// About motion: the page's transitions and animations as a pilot sees them (test.ts).
+test.use({ motion: true });
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 test.beforeEach(({ page }) => extrasOn(page, "threeD"));
 

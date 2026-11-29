@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { PAGES, settle } from "./helpers";
 
 /** The map's full-screen button, on each map page (split from layout.spec). */

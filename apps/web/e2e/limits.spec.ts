@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { consolePage, openSetup, settle } from "./helpers";
 import { openSettingsPage } from "./mapCard";
 

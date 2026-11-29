@@ -1,0 +1,129 @@
+import { readFileSync } from "node:fs";
+import type { Page, Route } from "@playwright/test";
+import type { paths } from "../../src/lib/api/schema";
+
+/*
+ * The planner's answers from recordings (e2e/recorded), for the specs of
+ * taps and data: each answer typed from the planner's own document
+ * (services/planner/openapi.json, generated into src/lib/api/schema.d.ts
+ * by `npm run types`), so a field renamed there is a compile error here
+ * (tsconfig.e2e.json) rather than a page that quietly draws nothing. What
+ * a spec does not answer goes to the stack as before. How to record them
+ * again: docs/CI.md, "Recorded planner answers".
+ */
+
+type Method = "get" | "post" | "delete";
+type Ok<Op> = Op extends { responses: { 200: { content: { "application/json": infer Body } } } } ? Body : never;
+
+/** A path of the planner's document with a JSON answer to `M`. */
+export type PlannerPath<M extends Method = "get"> = { [P in keyof paths]: [Ok<paths[P][M]>] extends [never] ? never : P }[keyof paths];
+
+/** The planner's answer to `M` on `P`, as its document says. */
+type Answer<P extends keyof paths, M extends Method = "get"> = Ok<paths[P][M]>;
+
+/** An answer as JSON read from a file has it: a string where the
+ *  document has one of its words, a number where one of its figures. */
+type Recorded<T> = T extends string
+  ? string
+  : T extends number
+    ? number
+    : T extends boolean | null | undefined
+      ? T
+      : T extends readonly (infer U)[]
+        ? Recorded<U>[]
+        : T extends object
+          ? { [K in keyof T]: Recorded<T[K]> }
+          : T;
+
+/** The gateway's address for a planner path: /api/planner and the
+ *  document's path past /api, each {name} one segment. */
+const gatewayPath = (path: string) => new RegExp(`^/api/planner${path.slice(4).replace(/\{[^}]+\}/g, "[^/]+")}$`);
+
+/** `File` as the answer it records, or a compile error where it no
+ *  longer is one (a field renamed or gone in the planner's document). */
+type Is<File extends Answer, Answer> = File;
+type JsonOf<Module> = Omit<Module, "default">;
+
+/** Each recording under e2e/recorded and the answer it is. */
+type Recordings = {
+  "c81-kdlh/course.json": Is<JsonOf<typeof import("../recorded/c81-kdlh/course.json")>, Recorded<Answer<"/api/course">>>;
+  "c81-kdlh/checkpoints.json": Is<JsonOf<typeof import("../recorded/c81-kdlh/checkpoints.json")>, Recorded<Answer<"/api/checkpoints">>>;
+  "c81-kmsn-kdlh/course.json": Is<JsonOf<typeof import("../recorded/c81-kmsn-kdlh/course.json")>, Recorded<Answer<"/api/course">>>;
+  "c81-kmsn-kdlh/checkpoints.json": Is<
+    JsonOf<typeof import("../recorded/c81-kmsn-kdlh/checkpoints.json")>,
+    Recorded<Answer<"/api/checkpoints">>
+  >;
+  "nearest/c81.json": Is<JsonOf<typeof import("../recorded/nearest/c81.json")>, Recorded<Answer<"/api/airports/nearest">>>;
+};
+
+const text = (name: string) => readFileSync(new URL(`../recorded/${name}`, import.meta.url), "utf8");
+
+/** A recording, by its path under e2e/recorded, as the answer it is. */
+export const recording = <Name extends keyof Recordings>(name: Name): Recordings[Name] => JSON.parse(text(name));
+
+type Answers<P extends keyof paths, M extends Method> = Answer<P, M> | Recorded<Answer<P, M>>;
+type Made<P extends keyof paths, M extends Method> = (url: URL, route: Route) => Answers<P, M> | Promise<Answers<P, M>>;
+
+export class Planner {
+  constructor(private readonly page: Page) {}
+
+  /** `path` answered with `body` (or what `body` makes of the ask), for
+   *  the asks `when` picks out (all of them by default). */
+  async answer<P extends PlannerPath<M>, M extends Method = "get">(
+    path: P,
+    body: Answers<P, M> | Made<P, M>,
+    { method = "get" as M, when = () => true, status = 200 }: { method?: M; when?: (url: URL) => boolean; status?: number } = {},
+  ) {
+    const address = gatewayPath(path);
+    await this.page.route(
+      (url) => address.test(url.pathname) && when(url),
+      async (route) => {
+        if (route.request().method().toLowerCase() !== method) return route.fallback();
+        const url = new URL(route.request().url());
+        const json = typeof body === "function" ? await (body as Made<P, M>)(url, route) : body;
+        await route.fulfill({ status, json });
+      },
+    );
+  }
+
+  /** A route's course, checkpoints and nav log from its recording
+   *  (e2e/recorded/<name>/), for the asks `mine` picks out; the course's
+   *  chart is the live planner's, so the tiles still draw. */
+  private async flight(name: "c81-kdlh" | "c81-kmsn-kdlh", mine: (url: URL) => boolean) {
+    const course = recording(`${name}/course.json`);
+    await this.answer(
+      "/api/course",
+      async (url, route) => {
+        url.searchParams.delete("stops");
+        const chart: Answer<"/api/course"> = await (await route.fetch({ url: url.toString() })).json();
+        const { departure, destination, stops, distance_nm, bearing_deg, course_line } = course;
+        return { ...chart, departure, destination, stops, distance_nm, bearing_deg, course_line };
+      },
+      { when: mine },
+    );
+    await this.answer("/api/checkpoints", recording(`${name}/checkpoints.json`), { when: mine });
+    // The nav log is a stream of lines (application/x-ndjson), not one answer.
+    await this.page.route(
+      (url) => url.pathname === "/api/planner/navlog" && mine(url),
+      (route) => route.fulfill({ contentType: "application/x-ndjson", body: text(`${name}/navlog.ndjson`) }),
+    );
+  }
+
+  /** C81 to KDLH direct in a C172 with its checkpoints (the 10-29-2026
+   *  cycle): planned cold on CI's runner its cruise altitudes took over a
+   *  minute ("Planning Altitudes…" at route-line.spec's minute, run
+   *  45127491141), and the suggested routes, which wait for the plan
+   *  (useRouteWays), never came in time. */
+  direct() {
+    return this.flight(
+      "c81-kdlh",
+      (url) => url.searchParams.get("dep") === "C81" && url.searchParams.get("dest") === "KDLH" && !url.searchParams.get("stops"),
+    );
+  }
+
+  /** C81 to KDLH through KMSN (stops.spec): its two hops' chart has never
+   *  been read on CI's runner. */
+  throughMadison() {
+    return this.flight("c81-kmsn-kdlh", (url) => url.searchParams.get("stops") === "KMSN");
+  }
+}

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { drawn, mapStill, settle, settled, sideDrawer, slow } from "./helpers";
 import { setMap3d } from "./mapCard";
 import { extrasOn } from "./extras";

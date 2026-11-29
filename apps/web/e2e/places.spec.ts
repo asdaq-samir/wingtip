@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import { closeCard, firstRow, grabberTo, settle, sideDrawer, slow, frontSheet, withFoot } from "./helpers";
 import { card, cardWeather, tafFromNow } from "./placeCard";
 import { pickAirplane } from "./startState";
@@ -187,7 +187,7 @@ test(
       distance_nm: 6.2,
       bearing_deg: 70,
       near: true,
-      metar: { raw: "KUGN 102152Z 18006KT 10SM BKN025 14/06 A3002", flight_category: "MVFR", observed_at: new Date().toISOString() },
+      metar: { raw: "KUGN 102152Z 18006KT 10SM BKN025 14/06 A3002", flight_category: "MVFR", observed_at: new Date(NOON).toISOString() },
     };
     await cardWeather(page, "C81", { metar: null, nearby_metar: nearby });
     await page.goto("/app/plan?place=C81");
@@ -232,7 +232,7 @@ test("a field with no report wears the category modelled there, before a near st
     distance_nm: 6.2,
     bearing_deg: 70,
     near: true,
-    metar: { raw: "KUGN 102152Z 18006KT 10SM BKN025 14/06 A3002", flight_category: "MVFR", observed_at: new Date().toISOString() },
+    metar: { raw: "KUGN 102152Z 18006KT 10SM BKN025 14/06 A3002", flight_category: "MVFR", observed_at: new Date(NOON).toISOString() },
   };
   const modelled = { ceiling_ft: 900, visibility_sm: 4, flight_category: "IFR", valid_at: "2026-10-10T22:00:00Z" };
   await cardWeather(page, "C81", { metar: null, nearby_metar: nearby, modelled_weather: modelled });

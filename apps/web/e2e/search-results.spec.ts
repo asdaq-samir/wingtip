@@ -1,4 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, NOON } from "./test";
+import { recording, type Planner } from "./fixtures/planner";
 import { airportSearch, closeCard, drawn, inSheet, settle, sheetUpToType, sideDrawer, slow } from "./helpers";
 
 /**
@@ -12,72 +13,20 @@ import { airportSearch, closeCard, drawn, inSheet, settle, sheetUpToType, sideDr
  * so where they are is known.
  */
 
-const FIELD = { kind: "small", flight_category: "VFR", military: null, private: false, elevation_ft: 900, airspace_class: null };
-const FIELDS = [
-  {
-    ...FIELD,
-    ident: "C81",
-    name: "Campbell",
-    lat: 42.3246,
-    lon: -88.0741,
-    distance_nm: 0.1,
-    bearing_deg: 0,
-    towered: false,
-    longest_runway_ft: 2600,
-    fuel: ["100LL"],
-    runway_surfaces: ["paved", "turf"],
-    instrument_approach: true,
-    wind_dir_true_deg: 270,
-    wind_speed_kt: 12,
-    wind_gust_kt: 18,
-    visibility_sm: 10,
-  },
-  {
-    ...FIELD,
-    ident: "KUGN",
-    name: "Waukegan National",
-    lat: 42.4222,
-    lon: -87.8679,
-    distance_nm: 11,
-    bearing_deg: 55,
-    towered: true,
-    longest_runway_ft: 6000,
-    fuel: ["100LL", "Jet A"],
-    runway_surfaces: ["paved"],
-    instrument_approach: true,
-  },
-  {
-    ...FIELD,
-    ident: "10C",
-    name: "Galt Field",
-    lat: 42.4029,
-    lon: -88.3751,
-    distance_nm: 15,
-    bearing_deg: 290,
-    towered: false,
-    longest_runway_ft: 2650,
-    flight_category: "MVFR",
-    fuel: [],
-    runway_surfaces: ["turf"],
-    instrument_approach: false,
-  },
-];
+/** Three fields round C81 as the planner's Nearest gives them (e2e/recorded/nearest/c81.json). */
+const FIELDS = recording("nearest/c81.json").airports;
 
 /** Each field's forecast at the time asked (`at`), as the planner reads it
  *  from the TAF: Waukegan IFR then, the rest VFR. */
 const forecastAt = (at: number) =>
   FIELDS.map((f) => ({ ...f, forecast: { at, category: f.ident === "KUGN" ? "IFR" : "VFR", station: "KUGN", distance_nm: null } }));
 
-async function nearestStubbed(page: Page, asked: (number | null)[] = []) {
-  await page.route(
-    (url) => url.pathname.endsWith("/api/planner/airports/nearest"),
-    (route) => {
-      const at = new URL(route.request().url()).searchParams.get("at");
-      asked.push(at == null ? null : Number(at));
-      const airports = at == null ? FIELDS : forecastAt(Number(at));
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ airports }) });
-    },
-  );
+async function nearestStubbed(planner: Planner, asked: (number | null)[] = []) {
+  await planner.answer("/api/airports/nearest", (url) => {
+    const at = url.searchParams.get("at");
+    asked.push(at == null ? null : Number(at));
+    return { airports: at == null ? FIELDS : forecastAt(Number(at)) };
+  });
 }
 
 /** "near C81" typed and sent from its Search Nearby row. */
@@ -95,8 +44,9 @@ async function sendNear(page: Page, words = "near C81") {
 
 test("a search sent lists the fields round the place, its chips and Filters narrow them, a row's card closes back to it, and ✕ clears it", async ({
   page,
+  planner,
 }) => {
-  await nearestStubbed(page);
+  await nearestStubbed(planner);
   await page.goto("/app/plan");
   await settle(page);
   const list = await sendNear(page);
@@ -149,8 +99,8 @@ test("a search sent lists the fields round the place, its chips and Filters narr
   await expect(sideDrawer(page).getByTestId("sheet-page-toggle")).toBeVisible();
 });
 
-test("a search sent marks its fields on the map, and a mark opens its card", { tag: "@layout" }, async ({ page }) => {
-  await nearestStubbed(page);
+test("a search sent marks its fields on the map, and a mark opens its card", { tag: "@layout" }, async ({ page, planner }) => {
+  await nearestStubbed(planner);
   await page.goto("/app/plan");
   await settle(page);
   await sendNear(page);
@@ -167,9 +117,10 @@ test("a search sent marks its fields on the map, and a mark opens its card", { t
 
 test("a search's fuel, approach, surface and VFR at… filters narrow its fields, and each row says its weather and facilities", async ({
   page,
+  planner,
 }) => {
   const asked: (number | null)[] = [];
-  await nearestStubbed(page, asked);
+  await nearestStubbed(planner, asked);
   await page.goto("/app/plan");
   await settle(page);
   const list = await sendNear(page);
@@ -221,5 +172,5 @@ test("a search's fuel, approach, surface and VFR at… filters narrow its fields
   await expect(rows.first().getByTestId("search-result-weather")).toContainText(/VFR at \d\d:00/);
   const at = asked.find((t) => t != null)!;
   expect(at % 3600).toBe(0);
-  expect(at * 1000).toBeGreaterThan(Date.now() + 2 * 3600_000);
+  expect(at * 1000).toBeGreaterThan(NOON.getTime() + 2 * 3600_000);
 });

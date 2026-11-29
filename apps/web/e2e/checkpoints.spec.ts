@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "./test";
 import {
   slow,
   settle,
@@ -156,7 +156,7 @@ async function navLogWithCheckpoints(page: Page) {
 
 test(
   "plan page: a checkpoint picked on the map is brought to the middle of the nav log, and its card's close puts the selection away",
-  { tag: ["@smoke", "@layout"] },
+  { tag: ["@smoke", "@e2e", "@layout"] },
   async ({ page }) => {
     // The Nav Log open over FPL, lowered to half, the route's map above it:
     // a pick on the map selects its row while the pick's card is up, and

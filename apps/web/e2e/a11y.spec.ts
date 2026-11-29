@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { openConsole, openTab, settle, settled, showTabs, slow, consolePage, mapStill } from "./helpers";
 import { atRest, violations } from "./a11yAxe";
 import { pickAirplane } from "./startState";

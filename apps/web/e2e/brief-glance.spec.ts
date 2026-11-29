@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, NOON } from "./test";
 import { settle, sideDrawer, slow, openBrief } from "./helpers";
 import { pickAirplane } from "./startState";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
@@ -41,7 +41,7 @@ test(
       const metars = json.metars as Record<string, unknown>;
       metars.C81 = {
         raw: "METAR C81 031753Z 36022G26KT 10SM CLR 12/03 A3001",
-        observed_at: new Date().toISOString(),
+        observed_at: new Date(NOON).toISOString(),
         flight_category: "VFR",
         wind_dir_true_deg: 360,
         wind_speed_kt: 22,

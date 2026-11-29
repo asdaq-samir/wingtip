@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Route } from "@playwright/test";
+import { test, expect, type Page, type Route } from "./test";
 import { closeConsole, library, openConsole, controlsInSight, consoleSheet } from "./helpers";
 import { NO_OWN_FIGURES } from "./airplaneMocks";
 import { pickAirplane } from "./startState";
@@ -39,7 +39,7 @@ async function openPlannerConsole(page: Page) {
 
 test(
   "an add still saving when Edit is clicked says added, and leaves the airplane being edited in the form",
-  { tag: ["@smoke", "@layout"] },
+  { tag: ["@smoke", "@e2e", "@layout"] },
   async ({ page }) => {
     await page.route("**/api/me", (route) =>
       route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(A_PILOT) }),

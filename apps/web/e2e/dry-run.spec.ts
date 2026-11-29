@@ -1,4 +1,4 @@
-import { test, expect, type Locator } from "@playwright/test";
+import { test, expect, type Locator } from "./test";
 import {
   chartZoom,
   frontSheet,
@@ -15,6 +15,9 @@ import {
 import { pickAirplane } from "./startState";
 import { middleOfFront, shipAt } from "./ownShipProbes";
 import { steady } from "./pacing";
+
+// About motion: the page's transitions and animations as a pilot sees them (test.ts).
+test.use({ motion: true });
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
@@ -274,7 +277,7 @@ test("half way a dry run started from the profile's card plays in the card, in o
 
 test(
   "the side view is a skeleton of the ground and the climb while its ground is fetched, not an empty box",
-  { tag: ["@smoke", "@layout"] },
+  { tag: ["@smoke", "@e2e", "@layout"] },
   async ({ page }) => {
     // The design review, 2026-10-28: a blank white box under the Dry run.
     let answer: (() => void) | null = null;

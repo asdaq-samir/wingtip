@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Route } from "@playwright/test";
+import { test, expect, type Page, type Route } from "./test";
 import { grabberTo, mapStill, openMapSettings, sideDrawer, slow, tapNear } from "./helpers";
 import { mapZoom } from "./mapZoom";
 import { markWith, tapMark } from "./marks";
@@ -105,13 +105,17 @@ async function mockClassB(page: Page) {
   );
 }
 
-test("every Class B is on the map by name, always: no switch, the owner's 2026-11-17 word", { tag: "@smoke" }, async ({ page }) => {
-  await page.goto(PLAN);
-  await routeDrawn(page);
-  // The real planner: thirty is what the FAA's own shapefile yields.
-  await expect.poll(async () => (await chips(page)).length, { timeout: 20000 }).toBe(30);
-  expect((await chips(page)).filter((c) => c.ident === "KORD")).toHaveLength(1);
-});
+test(
+  "every Class B is on the map by name, always: no switch, the owner's 2026-11-17 word",
+  { tag: ["@smoke", "@e2e"] },
+  async ({ page }) => {
+    await page.goto(PLAN);
+    await routeDrawn(page);
+    // The real planner: thirty is what the FAA's own shapefile yields.
+    await expect.poll(async () => (await chips(page)).length, { timeout: 20000 }).toBe(30);
+    expect((await chips(page)).filter((c) => c.ident === "KORD")).toHaveLength(1);
+  },
+);
 
 test("the marker's weather dot is the field's own flight category", { tag: "@layout" }, async ({ page }) => {
   await mockClassB(page);

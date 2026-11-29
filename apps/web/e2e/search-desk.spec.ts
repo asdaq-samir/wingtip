@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { airportSearch, searchAirports, settle, sideDrawer, slow } from "./helpers";
 
 /**

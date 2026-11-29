@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { closeCard, drawn, grabberTo, openTab, settle, slow, openRoute } from "./helpers";
 import { unfoldProcedure } from "./procedureStubs";
 

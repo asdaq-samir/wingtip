@@ -1,7 +1,10 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, NOON } from "./test";
 import { grabberTo, openMapSettings, settle, slow, tapTheChart } from "./helpers";
 import { extrasOn } from "./extras";
 import { watchFor } from "./pacing";
+
+// About motion: the page's transitions and animations as a pilot sees them (test.ts).
+test.use({ motion: true });
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 test.beforeEach(({ page }) => extrasOn(page, "modelWeather"));
 
@@ -50,7 +53,7 @@ const source = (file: string) =>
 
 /** The last hour, now and three forecast hours, as wingtip.weather_flow lists them. */
 function timeline() {
-  const hour = Math.floor(Date.now() / 3_600_000) * 3_600_000;
+  const hour = Math.floor(NOON.getTime() / 3_600_000) * 3_600_000;
   const frames = [-1, 0, 2, 4, 6].map((h) => {
     const at = new Date(hour + h * 3_600_000);
     const iso = `${at.toISOString().slice(0, 19)}Z`;
@@ -89,7 +92,7 @@ function timeline() {
       frzlvl: scalar("ft", [0, 25500]),
       tops: scalar("ft", [0, 51000]),
     },
-    fetched_at: Date.now() / 1000,
+    fetched_at: NOON.getTime() / 1000,
     credit: "Aviation Weather Center (aviationweather.gov): GFA winds and clouds, IFI icing, GTG turbulence.",
   };
 }
@@ -104,7 +107,7 @@ async function stubFlow(page: Page) {
       asked.push(new URL(route.request().url()).search);
       return route.fulfill({
         json: {
-          at: Date.now() / 1000,
+          at: NOON.getTime() / 1000,
           advisories: [
             {
               id: "gairmet-0",
@@ -114,7 +117,7 @@ async function stubFlow(page: Page) {
               low_ft: null,
               high_ft: null,
               from_freezing_level: false,
-              valid_from: Date.now() / 1000,
+              valid_from: NOON.getTime() / 1000,
               valid_to: null,
               raw: null,
               coords: [

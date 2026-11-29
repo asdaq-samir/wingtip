@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { FILING_OFFERED } from "./filing";
 import {
   closeCard,
@@ -180,7 +180,7 @@ test(
 
 test(
   "a SID and a STAR typed among the route's points are picked as its departure and arrival, by their transitions",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@e2e"] },
   async ({ page }) => {
     // The planner's own procedures, unstubbed (the test-quality audit,
     // round 2): a pair whose CIFP publishes both -- Minneapolis's ZMBRO1

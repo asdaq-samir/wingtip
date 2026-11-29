@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { cardHost, grabberTo, settle, sideDrawer, slow } from "./helpers";
 import { expectShown, openAirport, showPage, tapAirportOnMap } from "./sheetPages";
 
@@ -55,7 +55,7 @@ async function expectPlanLive(page: Page) {
   }).toPass({ timeout: slow(12_000) });
 }
 
-test("Fly Here from an airport tapped on the map lands on FPL, live", { tag: ["@smoke", "@layout"] }, async ({ page }) => {
+test("Fly Here from an airport tapped on the map lands on FPL, live", { tag: ["@smoke", "@e2e", "@layout"] }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
   await grabberTo(page, "half");

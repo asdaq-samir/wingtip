@@ -1,6 +1,7 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { controlsInSight, openProfile, settle, slow, openPanel } from "./helpers";
 import { pickAirplane } from "./startState";
+import { heldAnswer } from "./pacing";
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
@@ -121,16 +122,17 @@ test(
     await expect(page).toHaveURL(/[?&]altitude_ft=5500/);
     await expect(field).toHaveValue("055");
 
-    // A route planned, then another altitude: the planner held three seconds
-    // over it, the field at it all the while, and nothing said to wait on.
+    // A route planned, then another altitude: the planner's answer held
+    // back, the field at it all the while, and nothing said to wait on.
     await page.goto("/app/plan?dep=C81&dest=KDLH&altitude_ft=5500");
     await settle(page);
     await controlsInSight(page);
     await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/5,500 feet/, { timeout: slow(60000) });
+    const planned = heldAnswer();
     await page.route(
       (url) => url.pathname.endsWith("/navlog") && url.searchParams.get("altitude_ft") === "7500",
       async (route) => {
-        await new Promise((done) => setTimeout(done, 3000));
+        await planned.until;
         await route.continue().catch(() => {});
       },
     );
@@ -138,6 +140,7 @@ test(
     await field.press("Enter");
     await expect(field).toHaveValue("075", { timeout: 1000 });
     await expect(page.locator("[data-slot=toast][data-type=loading]")).toHaveCount(0);
+    planned.release();
     await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/7,500 feet/);
   },
 );

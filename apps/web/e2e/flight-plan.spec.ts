@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import { FILING_OFF, FILING_OFFERED } from "./filing";
 import { slow, settle, openTab, openSection, openConsole, openPanel } from "./helpers";
 import { NO_OWN_FIGURES } from "./airplaneMocks";
@@ -172,7 +172,7 @@ test("where Flight Service is connected, the form is filed from here in the pilo
       }),
     );
   });
-  const depart = new Date(Math.ceil(Date.now() / 3600_000 + 3) * 3600_000).toISOString();
+  const depart = new Date(Math.ceil(NOON.getTime() / 3600_000 + 3) * 3600_000).toISOString();
   await page.goto(`/app/plan?dep=KMSN&dest=KOSH&depart=${encodeURIComponent(depart)}`);
   await settle(page);
   await openPanel(page);
@@ -189,7 +189,7 @@ test("where Flight Service is connected, the form is filed from here in the pilo
 
 test(
   "the pilot's number and home base are set in Setup's Pilot details, and a wrong one is said under its label",
-  { tag: ["@smoke", "@layout"] },
+  { tag: ["@smoke", "@e2e", "@layout"] },
   async ({ page }) => {
     const sent: Record<string, unknown>[] = [];
     await page.route(

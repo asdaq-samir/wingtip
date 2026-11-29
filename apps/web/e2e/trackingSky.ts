@@ -1,3 +1,4 @@
+import { NOON } from "./test";
 import { type Page } from "@playwright/test";
 import { FAA } from "./faaRecord";
 
@@ -46,11 +47,11 @@ export const DETAIL = {
   description: "AIRBUS A-321neo",
   operator: "UNITED AIRLINES INC",
   year: "2024",
-  departed: { ident: "TJSJ", name: "Luis Munoz Marin International Airport", at: Date.now() / 1000 - 4 * 3600 },
+  departed: { ident: "TJSJ", name: "Luis Munoz Marin International Airport", at: NOON.getTime() / 1000 - 4 * 3600 },
   trail: [
-    { t: Date.now() / 1000 - 600, lat: 42.35, lon: -88.6, alt_ft: 12000 },
-    { t: Date.now() / 1000 - 300, lat: 42.35, lon: -88.3, alt_ft: 9000 },
-    { t: Date.now() / 1000 - 10, lat: 42.35, lon: -88.01, alt_ft: 7000 },
+    { t: NOON.getTime() / 1000 - 600, lat: 42.35, lon: -88.6, alt_ft: 12000 },
+    { t: NOON.getTime() / 1000 - 300, lat: 42.35, lon: -88.3, alt_ft: 9000 },
+    { t: NOON.getTime() / 1000 - 10, lat: 42.35, lon: -88.01, alt_ft: 7000 },
   ],
 };
 

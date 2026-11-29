@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 
 type Fixture = { flight: Record<string, unknown>; view: { approaches: Record<string, unknown>[] } & Record<string, unknown> };
 const fixture = JSON.parse(readFileSync(new URL("../src/lib/fixtures/flightView.json", import.meta.url), "utf8")) as Fixture;

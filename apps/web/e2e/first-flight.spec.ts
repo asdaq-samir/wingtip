@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { frontSheet, grabberTo, searchAirports, settle, slow } from "./helpers";
 import { expectPage, expectSearchInUse, showPage, toggle } from "./sheetPages";
 import { watchFor } from "./pacing";

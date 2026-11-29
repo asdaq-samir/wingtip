@@ -1,6 +1,9 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, NOON } from "./test";
 import { grabberTo, openMapSettings, settle, slow } from "./helpers";
 import { watchFor } from "./pacing";
+
+// About motion: the page's transitions and animations as a pilot sees them (test.ts).
+test.use({ motion: true });
 
 /**
  * The radar and satellite loop (features/weather-loop, the owner's
@@ -19,7 +22,7 @@ const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQ
 /** Twelve radar frames five minutes apart, the newest four minutes ago,
  *  as wingtip.weather_loop lists them. */
 function radarLoop() {
-  const newest = Math.floor((Date.now() - 4 * 60_000) / 300_000) * 300_000;
+  const newest = Math.floor((NOON.getTime() - 4 * 60_000) / 300_000) * 300_000;
   const frames = Array.from({ length: 12 }, (_, i) => {
     const at = new Date(newest - (11 - i) * 300_000);
     const stamp = at.toISOString().slice(0, 16).replace(/[-:T]/g, "");

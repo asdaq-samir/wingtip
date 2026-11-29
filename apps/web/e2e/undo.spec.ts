@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { clearTheRoute, openPanel, settle, sideDrawer, typeRoute } from "./helpers";
 import { pastSettling } from "./planHelpers";
 import { stopsAre } from "./stopsParam";

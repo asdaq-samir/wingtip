@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "./test";
 import { frontSheet, grabberTo, settle, settled, slow, typeRoute } from "./helpers";
 import { pickAirplane } from "./startState";
 

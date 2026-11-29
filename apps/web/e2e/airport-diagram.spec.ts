@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { settle, settled, slow, frontSheet, withFoot } from "./helpers";
 import { card, noPhotos, toCharts, withDiagram, withChartPages } from "./airportDiagram";
 

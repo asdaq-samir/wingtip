@@ -107,6 +107,19 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
   runs an engine fixture's cases again where the Rust tests own them
   (`test_dupes.py`). Two Playwright workers a shard on the four-core
   runner: at three the stack on the same cores answered late (#598).
+- **Calm browser specs** (the calm wave, 2026-11-29): every spec imports
+  `test` from `e2e/test.ts`, which opens each on the same day (page.clock
+  at `NOON`, 2026-11-27 12:00 UTC, a spec's own times made from it), the
+  same FAA cycle (`CYCLE`, pinned in `/api/planner/chart`'s answer) and
+  a page that does not move (`reducedMotion` and a CSS kill switch); a
+  spec about motion says `test.use({ motion: true })`, one that runs the
+  clock itself `test.use({ clock: "own" })`. No sleep: ESLint refuses
+  `waitForTimeout` outside `e2e/pacing.ts` and a `setTimeout` promise
+  anywhere; a slow answer is held with pacing's `heldAnswer` and let go
+  when the spec has seen what it is about. About twenty journeys, one a
+  core flow, are tagged `@e2e`: they walk the real stack end to end
+  (`--grep @e2e`); the specs of taps and data take the planner's answers
+  from recordings (below).
 - **Actions pinned** to a commit, its tag in a comment; permissions read
   only unless a job says otherwise; actionlint and zizmor hold both.
 
@@ -148,3 +161,32 @@ or for one test the tool's own filter (`vitest <file>`, `pytest
 scripts/dev/check.sh gateway`, xcodebuild `-only-testing:`, Gradle
 `--tests`). A browser spec needs the stack: `scripts/dev/ci-stack.sh up|run
 <spec>|down`.
+
+## Recorded planner answers
+
+`e2e/fixtures/planner.ts` (the `planner` fixture of `e2e/test.ts`)
+answers a spec's `/api/planner/*` asks from JSON under `e2e/recorded/`:
+`planner.answer(path, body)` for one path of the planner's document,
+`planner.direct()` and `planner.throughMadison()` for C81 to KDLH's
+course, checkpoints and nav log. Each recording is listed in the
+fixture's `Recordings` with the path it answers, and `tsc -p
+tsconfig.e2e.json` (the web area) checks it against the generated
+`src/lib/api/schema.d.ts`: a field the planner renames or adds as
+required fails there, not as a blank page. What a spec does not answer
+still goes to the stack.
+
+To record one again, against the live stack (`go-live.sh --up`), on
+the day and cycle of `e2e/test.ts`:
+
+1. Ask the gateway for the answer as the page does, signed in as the
+   developer: `curl -s -b "<name>=<value>"
+   'http://localhost:8080/api/planner/course?dep=C81&dest=KDLH' >
+   apps/web/e2e/recorded/c81-kdlh/course.json` (the nav log is a stream:
+   `navlog?...` into `navlog.ndjson` as sent). The cookie is the setup's
+   session, in `apps/web/e2e/.auth/developer.json`'s `cookies`.
+2. Bump `NOON` and `CYCLE` in `e2e/test.ts` together when the stack's
+   cycle has moved on, so the recordings, the page's clock and the chart's
+   edition agree.
+3. `npx tsc --noEmit -p tsconfig.e2e.json`: a recording the document no
+   longer fits names its field.
+4. Commit the recordings with the change that needed them.

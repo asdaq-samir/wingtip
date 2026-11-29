@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { frontSheet, grabberTo, settled, slow, withFoot } from "./helpers";
 import { CARDS, type CardRow, type Check } from "./cardTable";
 import { contentTop, go, hittable, scrollOf } from "./cardEntries";
