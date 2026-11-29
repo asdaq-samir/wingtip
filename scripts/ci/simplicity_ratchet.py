@@ -159,14 +159,6 @@ METRICS = {
         ),
         "a unit factor set again: import it from wingtip.units",
     ),
-    "web_unit_constants": (
-        lambda: sum(
-            len(re.findall(rf"^\s*(export\s+)?const\s+\w+\s*=.*{UNIT}", text(p), re.M))
-            for p in files("apps/web/src", ".ts") + files("apps/web/src", ".tsx")
-            if not p.endswith(("lib/geo.ts", "lib/units.ts"))
-        ),
-        "a unit factor set again: import it from lib/geo or lib/units",
-    ),
     "engine_unit_literals": (
         lambda: sum(
             len(ENGINE_UNIT.findall(rust_code(text(p))))
@@ -176,8 +168,10 @@ METRICS = {
         "a unit factor written in the engine: take it from wingtip_core::units",
     ),
     # The web's unit literals, the engine's list, set or used inline outside
-    # lib/geo.ts, its one units home: web_unit_constants sees only a
-    # `const … =` line, so `speed * 1.943844` passed it (round 3's K6).
+    # lib/geo.ts, its one units home: a `const … =` line alone let
+    # `speed * 1.943844` pass (round 3's K6). A unit constant set on the web
+    # is Semgrep's unit-constant-outside-units-module (the calm wave folded
+    # the ratchet's web_unit_constants into it).
     # Comments and double-quoted strings are taken out as in Rust.
     "web_unit_literals": (
         lambda: sum(
