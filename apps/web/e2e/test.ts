@@ -1,0 +1,76 @@
+import { test as base } from "@playwright/test";
+import { Planner } from "./fixtures/planner";
+
+export { expect, type Locator, type Page, type Route } from "@playwright/test";
+
+/*
+ * The one start every spec makes (the calm wave, 2026-11-29): every spec
+ * imports `test` from here, not from Playwright, so each opens the same
+ * day, the same FAA cycle and a page that does not move unless the spec
+ * is about the moving.
+ */
+
+/** The day every spec opens on: noon UTC, today in every zone from UTC-11
+ *  to UTC+11, inside CYCLE. A time ten minutes back read at 00:06 UTC was
+ *  yesterday's (#598's run of 29 Nov 2026); a fixed day is the same day in
+ *  every run, and the recordings (e2e/recorded) are of it. */
+export const NOON = new Date("2026-11-27T12:00:00Z");
+
+/** The FAA's 28-day chart cycle the page draws (the planner's chart_cycle,
+ *  MM-DD-YYYY): in the course's and the tiles' address only, never read by
+ *  the planner ("unread here", /api/course's `c`), so pinned here the
+ *  page's keys and its Settings edition are the same in every run. Bumped
+ *  with NOON when the recordings are made again (docs/CI.md, "Recorded
+ *  planner answers"). */
+const CYCLE = "11-26-2026";
+
+/** Every transition and animation over at once: with reducedMotion, the
+ *  app's own still mode, and this for what CSS moves regardless (Base UI's
+ *  drawers, the stock components' fades). 0s rather than none, so a
+ *  keyframe's end still fires. */
+const STILL =
+  "*,*::before,*::after{transition-duration:0s!important;transition-delay:0s!important;animation-duration:0s!important;animation-delay:0s!important;scroll-behavior:auto!important}";
+
+type Start = {
+  /** On for a spec about motion (the sheet's, the dry run's pace, the
+   *  gestures): the page's transitions and animations as a pilot sees
+   *  them. Off, the default, they end at once. */
+  motion: boolean;
+  /** "noon": Date held at NOON, the page's timers running (the default).
+   *  "own": the spec drives page.clock itself (install, runFor), from NOON. */
+  clock: "noon" | "own";
+};
+
+export const test = base.extend<Start & { planner: Planner }>({
+  motion: [false, { option: true }],
+  clock: ["noon", { option: true }],
+  contextOptions: async ({ contextOptions, motion }, provide) => {
+    await provide(motion ? contextOptions : { ...contextOptions, reducedMotion: "reduce" });
+  },
+  page: async ({ page, motion, clock }, provide) => {
+    if (clock === "noon") await page.clock.setFixedTime(NOON);
+    if (!motion)
+      await page.addInitScript((css) => {
+        const put = () => {
+          const still = document.createElement("style");
+          still.textContent = css;
+          document.documentElement.append(still);
+        };
+        if (document.documentElement) put();
+        else document.addEventListener("readystatechange", put, { once: true });
+      }, STILL);
+    // The chart's cycle pinned; its layers and tiles are the stack's own.
+    await page.route(
+      (url) => url.pathname === "/api/planner/chart",
+      async (route) => {
+        const live = await route.fetch();
+        if (!live.ok()) return route.fulfill({ response: live });
+        await route.fulfill({ response: live, json: { ...(await live.json()), chart_cycle: CYCLE } });
+      },
+    );
+    await provide(page);
+  },
+  planner: async ({ page }, provide) => {
+    await provide(new Planner(page));
+  },
+});

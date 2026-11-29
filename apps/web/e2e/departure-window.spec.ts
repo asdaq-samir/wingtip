@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, NOON } from "./test";
 import { grabberTo, settle, sideDrawer, slow, openBrief } from "./helpers";
 import { pickAirplane } from "./startState";
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
@@ -17,7 +17,7 @@ const A_PILOT = { id: 1, email: "pilot@example.com", displayName: "A Pilot", dev
 /** Five departure hours from the next whole hour: no-go, caution, then a
  *  three-hour go window. */
 function answer() {
-  const first = new Date();
+  const first = new Date(NOON);
   first.setUTCMinutes(0, 0, 0);
   first.setUTCHours(first.getUTCHours() + 1);
   const at = (k: number) => new Date(first.getTime() + k * 3_600_000).toISOString();

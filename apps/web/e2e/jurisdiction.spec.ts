@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { settle, sideDrawer, slow, openBrief, openNavLog, navLogSheet } from "./helpers";
 import { pickAirplane } from "./startState";
 

@@ -1,9 +1,12 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { closeProfile, grabberTo, inSheet, openPanel, openProfile, pressDryRunStart, settle, sideDrawer, sheetFoot, slow } from "./helpers";
 import { markWith } from "./marks";
 import { pickAirplane } from "./startState";
 import { shipAt } from "./ownShipProbes";
 import { R27 } from "./approachR27";
+
+// About motion: the page's transitions and animations as a pilot sees them (test.ts).
+test.use({ motion: true });
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { consoleSheet, openConsole, showTabs, consolePage } from "./helpers";
 import { extrasOn } from "./extras";
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).

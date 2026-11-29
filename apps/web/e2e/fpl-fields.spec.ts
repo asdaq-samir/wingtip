@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { controlsInSight, grabberTo, settle, sheetFoot } from "./helpers";
 
 /**

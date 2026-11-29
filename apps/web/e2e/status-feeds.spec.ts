@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import { consolePage, expandConsole, openConsole, showTabs, consoleSheet } from "./helpers";
 
 // A route's handler still running as the test ends found the page closed
@@ -14,16 +14,16 @@ test.afterEach(async ({ page }) => {
  * app.feeds.status_rows, through /api/map/ages's `stale`).
  */
 test("a feed that has stopped updating says so on the Status page", async ({ page }) => {
-  const threeHoursAgo = new Date(Date.now() - 3 * 3600_000).toISOString();
+  const threeHoursAgo = new Date(NOON.getTime() - 3 * 3600_000).toISOString();
   await page.route(
     (url) => url.pathname.endsWith("/api/planner/map/ages"),
     (route) =>
       route.fulfill({
         json: {
-          metars_at: new Date().toISOString(),
+          metars_at: new Date(NOON).toISOString(),
           tfrs_at: null,
           sources: [
-            { name: "METARs", fetched_at: new Date().toISOString(), kept_until: null, failing: false, stale: false },
+            { name: "METARs", fetched_at: new Date(NOON).toISOString(), kept_until: null, failing: false, stale: false },
             { name: "NOTAMs", fetched_at: threeHoursAgo, kept_until: null, failing: false, stale: true },
           ],
           data_cycles: [],

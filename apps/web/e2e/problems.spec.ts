@@ -1,4 +1,4 @@
-import { test, expect, type Page, type Route } from "@playwright/test";
+import { test, expect, type Page, type Route } from "./test";
 import { clearTheRoute, settled as settledLocator, grabberTo, inSheet, openPanel, openRoute, typeRoute } from "./helpers";
 
 /**

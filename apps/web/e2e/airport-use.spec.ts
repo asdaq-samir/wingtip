@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { sideDrawer, slow } from "./helpers";
 
 const card = (page: Page) => sideDrawer(page).getByTestId("place-card");

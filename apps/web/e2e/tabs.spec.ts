@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, NOON } from "./test";
 import { settle, sideDrawer, sheetFoot, slow, openTab, openSection, panelTabs, openBrief, closeCard, inSheet } from "./helpers";
 import { pickAirplane } from "./startState";
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
@@ -116,8 +116,8 @@ test("the weather goes place by place, each TAF read for when the flight is ther
   page,
 }) => {
   await briefingAs(page, (json) => {
-    const arrive = new Date(Date.now() + 150 * 60_000).toISOString();
-    const pass = new Date(Date.now() + 60 * 60_000).toISOString();
+    const arrive = new Date(NOON.getTime() + 150 * 60_000).toISOString();
+    const pass = new Date(NOON.getTime() + 60 * 60_000).toISOString();
     (json.forecast as { stations: unknown[] }).stations = [
       {
         icaoId: "KHYR",
@@ -146,7 +146,7 @@ test("the weather goes place by place, each TAF read for when the flight is ther
     ];
     (json as { pireps: unknown[] }).pireps = [
       {
-        observed_at: new Date().toISOString(),
+        observed_at: new Date(NOON).toISOString(),
         altitude_ft: 5500,
         aircraft: "C172",
         urgent: false,

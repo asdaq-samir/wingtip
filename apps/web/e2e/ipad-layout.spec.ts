@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { consoleSheet, grabberTo, openConsole, openPanel, settle, settled, showTabs, sideDrawer, typeRoute } from "./helpers";
 import { pick, ROUTE } from "./cardEntries";
 

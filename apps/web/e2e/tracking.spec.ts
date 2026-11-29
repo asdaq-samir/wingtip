@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import { closeCard, drawn, findAirplane, grabberTo, inSheet, mapStill, settle, sideDrawer, slow, trafficOnMap, withFoot } from "./helpers";
 import { FAA } from "./faaRecord";
 import { DETAIL, UAL, sky } from "./trackingSky";
@@ -125,7 +125,7 @@ test("an airplane not in the air opened by its link: its card says when it was l
     city: "Meridian",
     state: "ID",
   };
-  const landed = Date.now() / 1000 - 3600;
+  const landed = NOON.getTime() / 1000 - 3600;
   await sky(page, {
     hex: "a89c1e",
     faa: piper,
@@ -307,7 +307,7 @@ test("an alert set on an airplane goes off on the map when it lands, once, and S
                 name: "Chicago O'Hare International Airport",
                 city: "Chicago",
                 region: "US-IL",
-                at: Date.now() / 1000 - 60,
+                at: NOON.getTime() / 1000 - 60,
               },
             }
           : { hex: "a0b7d8", heard_s: 1, airborne: true, aircraft: UAL, departed: null, arrived: null },

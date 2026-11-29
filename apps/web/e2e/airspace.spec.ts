@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { closeCard, grabberTo, mapLayersOn, mapStill, settle, slow } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
@@ -19,7 +19,7 @@ test.afterEach(async ({ page }) => {
 
 test(
   "C81's column: G at the surface, E from 700 ft above it, Chicago's Class B over both, in the Mode C veil",
-  { tag: ["@smoke", "@layout"] },
+  { tag: ["@smoke", "@e2e", "@layout"] },
   async ({ page }) => {
     await page.goto("/app/plan?at=42.3172,-88.0905");
     const card = page.getByTestId("airspace-card");

@@ -1,7 +1,10 @@
-import { test, expect, type Page, type Route } from "@playwright/test";
+import { test, expect, type Page, type Route, NOON } from "./test";
 import { drawn, settle, slow } from "./helpers";
 import { closeMapSettings, openSettingsPage } from "./mapCard";
 import { watchFor } from "./pacing";
+
+// Its own clock, run ahead by the spec (page.clock), from NOON.
+test.use({ clock: "own" });
 
 /**
  * What is ahead of own ship in the air (lib/map/position/ahead), said over the map
@@ -233,7 +236,7 @@ test(
     await flying(page, 120, 3000);
     // The page's own clock, run ahead past the fixes that would say it again
     // rather than seconds of real time slept (CI audit 2026-11-23, M5).
-    await page.clock.install();
+    await page.clock.install({ time: NOON });
     await page.goto("/app/plan");
     await settle(page);
     const alert = page.getByTestId("error-alert");

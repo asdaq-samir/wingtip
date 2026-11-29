@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { settle, sideDrawer, slow } from "./helpers";
 import { courseBox } from "./mapProbes";
 import { origin } from "./routeFitProbes";

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import { settle, sheetFoot, sideDrawer, slow, openTab, openSection } from "./helpers";
 import { pickAirplane } from "./startState";
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
@@ -11,7 +11,7 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
 test("a TFR in force when the flight gets there is flagged, one that starts later is not, and each area says when it is passed", async ({
   page,
 }) => {
-  const now = Date.now();
+  const now = NOON.getTime();
   const iso = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
   await page.route("**/api/planner/briefing?*", async (route) => {
     const response = await route.fetch();

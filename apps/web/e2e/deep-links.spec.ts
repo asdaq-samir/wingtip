@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { inSheet, noTips, settle, sideDrawer, slow } from "./helpers";
 
 /**
@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(noTips);
 });
 
-test("a link opens a screen by its name, and the word leaves the address", { tag: "@smoke" }, async ({ page }) => {
+test("a link opens a screen by its name, and the word leaves the address", { tag: ["@smoke", "@e2e"] }, async ({ page }) => {
   await page.goto("/app/plan?open=about");
   await settle(page);
   const sheet = page.getByTestId("console-sheet");

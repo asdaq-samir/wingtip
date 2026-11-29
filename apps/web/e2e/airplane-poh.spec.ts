@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { inSheet, settle, slow } from "./helpers";
 import { FAA } from "./faaRecord";
 import { tinyPdf } from "./tinyPdf";

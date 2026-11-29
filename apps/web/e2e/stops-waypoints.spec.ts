@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { frontSheet, grabberTo, mapStill, openPanel, settle, settled, sideDrawer, slow, waypointMarks, typeRoute } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { drawnMarks, markWith } from "./marks";

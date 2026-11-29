@@ -16,6 +16,7 @@ run_in $W npm run -s types
 run_in $W env WINGTIP_PRECOMPRESS=0 npx vite build --logLevel warn &
 build=$!
 run_in $W npx tsc --noEmit
+run_in $W npx tsc --noEmit -p tsconfig.e2e.json
 run_in $W npx eslint . --max-warnings 0 --cache --cache-strategy content --cache-location node_modules/.cache/eslint/
 run_in $W npm run -s format:check
 run_in $W npx knip --no-progress

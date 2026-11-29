@@ -26,7 +26,9 @@ src/lib/wording/generated
 # The engine's shared fixtures and the tests' recorded answers: data.
 src/lib/fixtures
 src/lib/acs.json
-e2e/fixtures
+e2e/fixtures/*
+!e2e/fixtures/planner.ts
+e2e/recorded
 # ESLint's bulk suppressions, as `eslint --suppress-rule` and
 # `--prune-suppressions` write them.
 eslint-suppressions.json

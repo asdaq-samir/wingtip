@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { signInByEmail } from "./emailSignIn";
 import { controlsInSight, library, noTips, openConsole, openPanel, openBriefMenu } from "./helpers";
 import { fillDate } from "./ariaFields";

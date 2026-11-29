@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { signInByEmail } from "./emailSignIn";
 import { noTips, openConsole, openAccount, showTabs } from "./helpers";
 

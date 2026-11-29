@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { consolePage, library, openConsole, showTabs } from "./helpers";
 
 /**

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { airportMark, drawn, openMapSettings, slow } from "./helpers";
 import { mapStill } from "./mapHelpers";
 import { wheelIn } from "./mapZoom";

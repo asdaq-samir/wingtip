@@ -1,6 +1,9 @@
-import { test, expect, devices, type Page } from "@playwright/test";
+import { test, expect, devices, type Page } from "../test";
 import { airportMarks, drawn, mapStill, openMapSettings, settle, slow } from "../helpers";
 import { hold } from "../pacing";
+
+// About motion: the page's transitions and animations as a pilot sees them (test.ts).
+test.use({ motion: true });
 
 /**
  * The map under a finger, as on an iPhone: what is drawn on the chart

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import {
   openRoute,
   closeCard,
@@ -29,7 +29,7 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
 
 test(
   "plan page: the nav log's altitude opens the planner's own reasoning, and the briefing's Cruise Altitude section carries the same steps",
-  { tag: ["@smoke", "@layout"] },
+  { tag: ["@smoke", "@e2e", "@layout"] },
   async ({ page }) => {
     // Three re-plans, each allowed 30 s below, inside the default 30 s for the whole test: 18 s on a quiet machine, and past the limit in a
     // full run, where the other workers are asking the planner too.
@@ -137,7 +137,7 @@ test(
     // more than 18 hours out, so the 24-hour winds product, and daytime
     // in Chicago whether the browser keeps UTC (a test container) or
     // Central time, so the day reserve.
-    const when = new Date();
+    const when = new Date(NOON);
     when.setDate(when.getDate() + 2);
     when.setHours(15, 0, 0, 0);
     const pad = (n: number) => String(n).padStart(2, "0");

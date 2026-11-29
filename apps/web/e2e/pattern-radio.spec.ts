@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import { settle, sideDrawer, slow, openTab, openSection } from "./helpers";
 import { pickAirplane } from "./startState";
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
@@ -45,8 +45,8 @@ test("each field's pattern for the runway into the wind, and its calls in order"
           dir_true_deg: 270,
           speed_kt: 12,
           gust_kt: null,
-          valid_from: Date.now() / 1000 - 3600,
-          valid_to: Date.now() / 1000 + 6 * 3600,
+          valid_from: NOON.getTime() / 1000 - 3600,
+          valid_to: NOON.getTime() / 1000 + 6 * 3600,
         },
       }),
   );

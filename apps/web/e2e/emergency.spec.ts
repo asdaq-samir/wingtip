@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { cardHost, consoleSheet, grabberTo, inSheet, openPanel, openProfile, settle, sideDrawer, slow, pressDryRunStart } from "./helpers";
 import { pickAirplane } from "./startState";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
@@ -40,7 +40,7 @@ async function flying(page: Page) {
   await expect(play).toHaveAttribute("aria-pressed", "false");
 }
 
-test("in flight, Emergency opens the best fields, the squawk and the MAYDAY", { tag: ["@smoke", "@layout"] }, async ({ page }) => {
+test("in flight, Emergency opens the best fields, the squawk and the MAYDAY", { tag: ["@smoke", "@e2e", "@layout"] }, async ({ page }) => {
   await flying(page);
   const entry = page.getByTestId("flying-emergency");
   await expect(entry).toHaveText("Emergency");

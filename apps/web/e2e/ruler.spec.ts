@@ -1,4 +1,4 @@
-import { test, expect, type CDPSession, type Page } from "@playwright/test";
+import { test, expect, type CDPSession, type Page } from "./test";
 import { chartZoom, mapStill, settle, slow } from "./helpers";
 import { hold, watchFor } from "./pacing";
 

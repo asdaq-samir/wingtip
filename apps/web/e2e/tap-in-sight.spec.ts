@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { airportMarks, drawn, frontSheet, mapStill, settle, slow } from "./helpers";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { watchFor } from "./pacing";

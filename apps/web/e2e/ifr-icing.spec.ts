@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { openSection, openTab, settle, slow, openPanel } from "./helpers";
 import { pickAirplane } from "./startState";
 

@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, NOON } from "./test";
 import { openPanel, openProfile, pressDryRunStart, settle, sideDrawer, slow } from "./helpers";
 import { closeMapSettings, openSettingsPage } from "./mapCard";
 import { pickAirplane } from "./startState";
@@ -26,7 +26,7 @@ async function stubAround(page: Page) {
   );
   await page.route(
     (url) => url.pathname.endsWith("/copilot/around"),
-    (route) => route.fulfill({ json: { fields, areas: [], itws: [], unavailable: [], at: Date.now() / 1000 } }),
+    (route) => route.fulfill({ json: { fields, areas: [], itws: [], unavailable: [], at: NOON.getTime() / 1000 } }),
   );
   // Nothing ahead in the alerts' read: from Waukegan the dry run passes
   // Chicago's Class B shelf, Kenosha's Class D and Mitchell's Class C, and

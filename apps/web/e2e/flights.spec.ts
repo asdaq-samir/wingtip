@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { FILING_OFFERED } from "./filing";
 import {
   consoleSheet,
@@ -52,56 +52,60 @@ async function planSettled(page: Page) {
   await steady(async () => page.url(), { gap: 2000, timeout: 30_000 });
 }
 
-test("a flight is filed once, whole, and a new plan is offered for saving again", { tag: ["@smoke", "@layout"] }, async ({ page }) => {
-  test.setTimeout(120_000);
-  const filed: Record<string, unknown>[] = [];
-  await signedIn(page, filed);
-  await page.goto("/app/plan?dep=C81&dest=KDLH&view=full");
-  // Save is in the half panel's Share menu.
-  await controlsInSight(page);
-  const save = page.getByTestId("save-flight-button");
+test(
+  "a flight is filed once, whole, and a new plan is offered for saving again",
+  { tag: ["@smoke", "@e2e", "@layout"] },
+  async ({ page }) => {
+    test.setTimeout(120_000);
+    const filed: Record<string, unknown>[] = [];
+    await signedIn(page, filed);
+    await page.goto("/app/plan?dep=C81&dest=KDLH&view=full");
+    // Save is in the half panel's Share menu.
+    await controlsInSight(page);
+    const save = page.getByTestId("save-flight-button");
 
-  // Offered once the nav log is whole -- it used to be enabled
-  // mid-stream, and filed null totals. An item of Share's menu, its state
-  // its name, said again in the menu as it changes.
-  await openBriefMenu(page);
-  await expect(save).toHaveAccessibleName("Save This Flight", { timeout: 90_000 });
-  await expect(save).toBeEnabled({ timeout: 90_000 });
-  await planSettled(page);
-  await expect(save).toBeEnabled();
-  await save.click();
-  // The menu gone before it is opened again: opened as it was still going,
-  // its focus was handed back to the button after, and the Escape below
-  // was the sheet's, which it lowered.
-  await expect(page.getByRole("menu")).toHaveCount(0);
-  await openBriefMenu(page);
-  await expect(save).toHaveAccessibleName("Saved");
-  await expect(save).toBeDisabled();
-  await page.keyboard.press("Escape");
+    // Offered once the nav log is whole -- it used to be enabled
+    // mid-stream, and filed null totals. An item of Share's menu, its state
+    // its name, said again in the menu as it changes.
+    await openBriefMenu(page);
+    await expect(save).toHaveAccessibleName("Save This Flight", { timeout: 90_000 });
+    await expect(save).toBeEnabled({ timeout: 90_000 });
+    await planSettled(page);
+    await expect(save).toBeEnabled();
+    await save.click();
+    // The menu gone before it is opened again: opened as it was still going,
+    // its focus was handed back to the button after, and the Escape below
+    // was the sheet's, which it lowered.
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await openBriefMenu(page);
+    await expect(save).toHaveAccessibleName("Saved");
+    await expect(save).toBeDisabled();
+    await page.keyboard.press("Escape");
 
-  expect(filed).toHaveLength(1);
-  const flight = filed[0] as { totalEteMin: number | null; checkpoints: { category: string; sequenceNo: number }[] };
-  expect(flight.totalEteMin).not.toBeNull();
-  expect(flight.checkpoints[0]).toMatchObject({ category: "departure", sequenceNo: 0 });
-  expect(flight.checkpoints.at(-1)).toMatchObject({ category: "destination" });
-  // Filed with its rules, the app's setting, so it reopens VFR.
-  expect(new URLSearchParams((flight as { picks?: string }).picks ?? "").get("rules")).toBe("vfr");
+    expect(filed).toHaveLength(1);
+    const flight = filed[0] as { totalEteMin: number | null; checkpoints: { category: string; sequenceNo: number }[] };
+    expect(flight.totalEteMin).not.toBeNull();
+    expect(flight.checkpoints[0]).toMatchObject({ category: "departure", sequenceNo: 0 });
+    expect(flight.checkpoints.at(-1)).toMatchObject({ category: "destination" });
+    // Filed with its rules, the app's setting, so it reopens VFR.
+    expect(new URLSearchParams((flight as { picks?: string }).picks ?? "").get("rules")).toBe("vfr");
 
-  // A new departure time: a fresh nav log is a new plan. "Saved" used to
-  // stay for the session, and a click filed a duplicate of whatever was
-  // on screen. (There is no Load: every change plans again.)
-  await closeBrief(page);
-  await openRoute(page);
-  await page.getByTestId("depart-date").click();
-  // The month's last day open to pick: React Aria's days are role=button
-  // cells, not buttons.
-  await page.locator('[data-slot="calendar"] td [role="button"]:not([aria-disabled="true"]):not([data-outside-month])').last().click();
-  await page.getByTestId("depart-done").click();
-  await expect(page).toHaveURL(/[?&]depart=/);
-  await openBriefMenu(page);
-  await expect(save).toHaveAccessibleName("Save This Flight", { timeout: 90_000 });
-  await expect(save).toBeEnabled({ timeout: 90_000 });
-});
+    // A new departure time: a fresh nav log is a new plan. "Saved" used to
+    // stay for the session, and a click filed a duplicate of whatever was
+    // on screen. (There is no Load: every change plans again.)
+    await closeBrief(page);
+    await openRoute(page);
+    await page.getByTestId("depart-date").click();
+    // The month's last day open to pick: React Aria's days are role=button
+    // cells, not buttons.
+    await page.locator('[data-slot="calendar"] td [role="button"]:not([aria-disabled="true"]):not([data-outside-month])').last().click();
+    await page.getByTestId("depart-done").click();
+    await expect(page).toHaveURL(/[?&]depart=/);
+    await openBriefMenu(page);
+    await expect(save).toHaveAccessibleName("Save This Flight", { timeout: 90_000 });
+    await expect(save).toBeEnabled({ timeout: 90_000 });
+  },
+);
 
 // Fly Here's Direct-To in the air starts where the airplane is, and is a
 // flight to file like any other: it was offered no Save.

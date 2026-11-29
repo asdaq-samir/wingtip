@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, NOON } from "./test";
 import { closeCard, grabberTo, openMapSettings, settle, slow } from "./helpers";
 
 /**
@@ -38,7 +38,7 @@ async function servers(page: Page, key: string | null) {
         return route.fulfill({
           json: {
             session: "test-session",
-            expiry: String(Math.round(Date.now() / 1000) + 14 * 86400),
+            expiry: String(Math.round(NOON.getTime() / 1000) + 14 * 86400),
             tileWidth: 256,
             tileHeight: 256,
             imageFormat: "png",

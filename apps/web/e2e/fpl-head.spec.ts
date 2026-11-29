@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { grabberTo, settle, settled, sideDrawer } from "./helpers";
 import { expectPage, showPage, toggle } from "./sheetPages";
 

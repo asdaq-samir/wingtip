@@ -1,8 +1,11 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, NOON } from "./test";
 import { drawn, findAirplane, grabberTo, mapStill, settle, slow, trafficOnMap } from "./helpers";
 import { sky } from "./cardEntries";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { hold, watchFor } from "./pacing";
+
+// Its own clock, run ahead by the spec (page.clock), from NOON.
+test.use({ clock: "own" });
 
 /**
  * The traffic about the map (TrafficGl's symbol layers, read through
@@ -199,7 +202,7 @@ test("an answer missed while the map is panned is not said; traffic is said unav
     (url) => url.pathname.endsWith("/api/planner/tfrs"),
     (route) => route.fulfill({ json: { tfrs: [] } }),
   );
-  await page.clock.install();
+  await page.clock.install({ time: NOON });
   await page.goto("/app/plan?place=C81");
   await settle(page);
   await expect.poll(async () => (await drawn(page, "traffic-marks")).length, { timeout: slow(15_000) }).toBe(2);

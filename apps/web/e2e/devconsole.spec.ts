@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, NOON } from "./test";
 import { consolePage, expandConsole, openConsole, showTabs, consoleSheet } from "./helpers";
 
 // A route's handler still running as the test ends -- the Recents and
@@ -84,7 +84,7 @@ test(
     await page.route("**/api/planner/status", async (route) => {
       const response = await route.fetch();
       const json = await response.json();
-      json.checked_at = new Date(Date.now() - 40 * 60_000).toISOString();
+      json.checked_at = new Date(NOON.getTime() - 40 * 60_000).toISOString();
       await route.fulfill({ response, json });
     });
     await openSystemTab(page);

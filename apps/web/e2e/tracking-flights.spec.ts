@@ -1,6 +1,5 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import { closeCard, drawn, grabberTo, settle, slow, withFoot } from "./helpers";
-import { middayToday } from "./clock";
 import { sky } from "./trackingSky";
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 
@@ -13,7 +12,7 @@ test(
   { tag: "@layout" },
   async ({ page }) => {
     // N654FL's morning as FlightAware has it: LWM to LCI, then LCI to LWM.
-    const off = Date.now() / 1000 - 6 * 3600;
+    const off = NOON.getTime() / 1000 - 6 * 3600;
     const lci = { ident: "LCI", name: "Laconia Municipal Airport", city: "Laconia", region: "US-NH" };
     const lwm = { ident: "LWM", name: "Lawrence Municipal Airport", city: "Lawrence", region: "US-MA" };
     const points = Array.from({ length: 80 }, (_, i) => ({
@@ -129,7 +128,7 @@ test(
       in_air: false,
       max_alt_ft: 4500,
     });
-    const now = Date.now() / 1000;
+    const now = NOON.getTime() / 1000;
     const asked: URLSearchParams[] = [];
     await sky(page);
     await page.route(
@@ -227,7 +226,7 @@ test(
     // receivers' reach, OpenSky holding off (the owner's iPhone, 2026-11-28):
     // the planner sends no flight for it, but where it was last heard and when
     // it asks OpenSky again.
-    const now = await middayToday(page);
+    const now = NOON.getTime() / 1000;
     const heardAt = now - 600;
     const retryAt = now + 3600;
     await sky(page);

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import {
   openRoute,
   typeRoute,
@@ -22,7 +22,6 @@ import { otherRunway, runwayOf } from "./procedureStubs";
 import { markWith } from "./marks";
 import { pickAirplane } from "./startState";
 import { departTime, fillTime } from "./ariaFields";
-import { recordedStops } from "./recordedStops";
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
@@ -47,8 +46,8 @@ test.afterEach(async ({ page }) => {
 test(
   "a stop added in the panel lands the route there: the capsule, the nav log and a fuel check for each flight",
   { tag: "@layout" },
-  async ({ page }) => {
-    await recordedStops(page);
+  async ({ page, planner }) => {
+    await planner.throughMadison();
     await page.goto("/app/plan?dep=C81&dest=KDLH");
     await settle(page);
     await openPanel(page);
@@ -235,8 +234,8 @@ test("Return after an ident typed key by key takes the first suggestion", async 
   await expect(field).toHaveAttribute("data-typed", "");
 });
 
-test("a link with a stop opens on the route through it", { tag: "@smoke" }, async ({ page }) => {
-  await recordedStops(page);
+test("a link with a stop opens on the route through it", { tag: "@smoke" }, async ({ page, planner }) => {
+  await planner.throughMadison();
   await page.goto("/app/plan?dep=C81&dest=KDLH&stops=KMSN");
   await openPanel(page);
   await typeRoute(page);
@@ -245,14 +244,14 @@ test("a link with a stop opens on the route through it", { tag: "@smoke" }, asyn
   await expect.poll(markWith(page, "route-marks", "KMSN"), { timeout: slow(15000) }).not.toBeNull();
 });
 
-test("a stop is left again at the time picked on its Depart step, 30 minutes after it lands until one is", async ({ page }) => {
+test("a stop is left again at the time picked on its Depart step, 30 minutes after it lands until one is", async ({ page, planner }) => {
   // The owner's picks (2026-10-20): times after a stop had left out the
   // time on the ground; and "we should not say 30 min on the ground
   // instead just make the departure time selectable like now is for the
   // first departure". Leaving at nine, two days out, so no time crosses
   // midnight.
-  await recordedStops(page);
-  const when = new Date();
+  await planner.throughMadison();
+  const when = new Date(NOON);
   when.setDate(when.getDate() + 2);
   when.setHours(9, 0, 0, 0);
   await page.goto(`/app/plan?dep=C81&dest=KDLH&stops=KMSN&depart=${encodeURIComponent(when.toISOString())}`);

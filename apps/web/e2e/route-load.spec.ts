@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { noTips } from "./helpers";
 import { slow } from "./sheetHelpers";
 import { pickAirplane } from "./startState";
@@ -53,7 +53,7 @@ const ROUTE_LOAD_BUDGET = 3_422_781;
 
 test.use({ serviceWorkers: "block" });
 
-test("a route link loads no more JavaScript than its budget", { tag: "@smoke" }, async ({ page }, info) => {
+test("a route link loads no more JavaScript than its budget", { tag: ["@smoke", "@e2e"] }, async ({ page }, info) => {
   test.skip(info.project.name !== "mobile", "measured at a phone's size, as the budget was");
   await pickAirplane(page);
   await page.addInitScript(noTips);

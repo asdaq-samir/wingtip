@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import { openTab, settle, sideDrawer, slow, openRoute } from "./helpers";
 import { pickAirplane } from "./startState";
 import { easterly } from "./procedureStubs";
@@ -13,7 +13,7 @@ test.beforeEach(({ page }) => pickAirplane(page));
  * (procedureStubs' easterly): an easterly at 14 kt, whatever the field
  * reports now.
  */
-const depart = () => encodeURIComponent(new Date(Date.now() + 3 * 60 * 60_000).toISOString());
+const depart = () => encodeURIComponent(new Date(NOON.getTime() + 3 * 60 * 60_000).toISOString());
 
 test("a field reached hours from now picks its runway into the forecast wind, and says it is the forecast", async ({ page }) => {
   const asked: string[] = [];

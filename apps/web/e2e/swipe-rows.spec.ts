@@ -1,6 +1,9 @@
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "./test";
 import { airportSearch, grabberTo, settle, sideDrawer } from "./helpers";
 import { hold } from "./pacing";
+
+// About motion: the page's transitions and animations as a pilot sees them (test.ts).
+test.use({ motion: true });
 
 /**
  * A list's row swiped to the left, as iOS's lists' rows are (SwipeRow,

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { controlsInSight, inSheet, openMapSettings, openProfile, settle, slow } from "./helpers";
 import { closeMapSettings } from "./mapCard";
 import { pickAirplane } from "./startState";

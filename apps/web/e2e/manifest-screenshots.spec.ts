@@ -1,4 +1,4 @@
-import { test } from "@playwright/test";
+import { test } from "./test";
 import { fileURLToPath } from "node:url";
 import { grabberTo, settle } from "./helpers";
 

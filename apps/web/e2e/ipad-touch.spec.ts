@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { library, openAccount, openConsole, consoleSheet, settle, slow, openPanel, grabberTo } from "./helpers";
 import { extrasOn } from "./extras";
 
