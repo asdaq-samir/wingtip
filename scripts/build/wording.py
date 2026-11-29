@@ -124,7 +124,9 @@ export const WORDING = {{
 
 
 def ios(words):
-    rows = "\n".join(f"    /// {w['about']}\n    public static let {camel(k)} = String(localized: {quoted(w['text'])})" for k, w in words.items())
+    rows = "\n".join(
+        f"    /// {w['about']}\n    public static let {camel(k)} = String(localized: {quoted(w['text'])})" for k, w in words.items()
+    )
     return f"""// {BANNER}
 
 import Foundation

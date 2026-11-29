@@ -75,7 +75,7 @@ def publicize(text):
                 indent = m.group(1)
                 # After the attributes, before the other modifiers.
                 attrs = re.match(r"((?:@[\w.]+(?:\([^()]*\))?\s+)*)", mods).group(1)
-                lines[n] = indent + attrs + "public " + mods[len(attrs):] + line[len(m.group(1)) + len(mods):]
+                lines[n] = indent + attrs + "public " + mods[len(attrs) :] + line[len(m.group(1)) + len(mods) :]
         t = TYPE_BODY.search(code)
         kind_here = None
         if t and re.match(r"^\s*(" + MODIFIER + r")(class|struct|enum|actor|extension|protocol)\b", code):
@@ -177,7 +177,13 @@ def memberwise(text):
                         inserts.append((n, facts["props"], re.match(r"^(\s*)", line).group(1)))
     for n, props, indent in reversed(inserts):
         inner = indent + "    "
-        params = ", ".join(f"{name}: " + ("@escaping " if "->" in typ and not typ.endswith("?") else "") + typ + (f" = {default}" if default else (" = nil" if typ.endswith("?") else "")) for name, typ, default in props)
+        params = ", ".join(
+            f"{name}: "
+            + ("@escaping " if "->" in typ and not typ.endswith("?") else "")
+            + typ
+            + (f" = {default}" if default else (" = nil" if typ.endswith("?") else ""))
+            for name, typ, default in props
+        )
         body = "".join(f"\n{inner}    self.{name} = {name}" for name, _, _ in props)
         lines.insert(n, f"\n{inner}public nonisolated init({params}) {{{body}\n{inner}}}")
     return "\n".join(lines)
