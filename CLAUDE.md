@@ -128,7 +128,10 @@ integration branch"):
   `~/Developer/wingtip-live`) tidies the Mac and moves the live tree to it,
   before any lengthy test or CI. The stack stays down: the owner is assumed
   not to be testing and asks for it when he is (2026-11-12); then, or for an
-  agent's screenshots, `go-live.sh --up` rebuilds and starts it. The owner
+  agent's screenshots, `go-live.sh --dev` starts it in dev mode (the
+  source mounted and reloaded on save, a move to a new commit in seconds,
+  no image built unless a Dockerfile or lockfile changed); `--up` is the
+  production build, for the service worker and speed checks. The owner
   is told what to try.
 - **Web first (decision 0038):** a change a pilot sees is made on the web
   as the proof of concept; the iPhone and Android follow only on the
