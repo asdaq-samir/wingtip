@@ -8,6 +8,7 @@ export const WEB_RULES = [
   "aircraft_problems",
   "airplane_figures",
   "airplane_needs",
+  "airplane_requirements",
   "airport_data_words",
   "airport_notams_none",
   "airport_use_words",

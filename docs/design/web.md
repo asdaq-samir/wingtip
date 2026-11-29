@@ -945,12 +945,16 @@ route, the summary's ends). The facts strip
 (`components/airplane/AirplaneFacts` on `CardFacts`, `fit` as the airport card's, no sideways
 scroll, a fact with no room on a second row: its maker the name and its model the value (`shortMaker`,
 `shortModel`), Year, Seats,
-Engines, Weight (the registry's class short, "≤12,499 lb", 2026-11-27), then Operator,
+Engines, Weight (the registry's class short, its figures compact, "≤12.5k lb", `shortWeight`:
+under 10,000 lb in full, "12.5k lb" to 199,999, "250 tons" from 200,000, 2026-11-28), then Operator,
 five at the most, Engines giving way to Operator, so the strip stays one row; Operator from `traffic`'s `liveFacts` (the squawk on
 the in-the-air slide's state line), and for traffic with no N-number its
 ICAO address, its mark and call sign under its title; the Now section gone, and
 its registration's status and owner left to AirplaneInfo's Registration
-section, the owner, 2026-11-27) sits under the card's actions
+section, the owner, 2026-11-27; Seats, Engines and Weight, their names in the tint, open at a tap
+a stock popover of what the figure means for flying it, at most three lines of a few words and a
+small grey 14 CFR cite each, "Multi-engine rating to fly it · §61.31(d)": the engine's
+`airplane_requirements`, the owner, 2026-11-28) sits under the card's actions
 and over its pictures (the owner, 2026-11-26). `AirplaneInfo`'s
 Airplane section holds its ICAO address and call sign.
 Figures (`FiguresCard`, a `SheetCard` over the airplane's from its

@@ -1,6 +1,28 @@
+import { cn } from "cn";
 import { CardFact, CardFacts } from "../CardFacts";
-import { shortWeight } from "./shortWeight";
+import { compactWeight, shortWeight } from "./shortWeight";
+import { callEngine } from "../../lib/engine/engine";
+import type { AirplaneRequirementLine } from "../../lib/engine/contract";
+import { useEngineReady } from "../../lib/engine/useEngineReady";
+import { TEXT } from "../../lib/text";
 import type { AircraftRegistration, AirplaneDetails } from "../../lib/api/types";
+
+/** What a fact means for flying it, the engine's airplane_requirements
+ *  lines, each its few words and its section small and grey after them
+ *  ("Multi-engine rating to fly it · §61.31(d)"); none, no tip. */
+function Means({ lines, testId }: { lines: readonly AirplaneRequirementLine[]; testId: string }) {
+  if (!lines.length) return null;
+  return (
+    <ul className="flex flex-col gap-1" data-testid={testId}>
+      {lines.map((l) => (
+        <li key={l.text} className={cn("text-foreground", TEXT.detail)}>
+          {l.lb == null ? l.text : l.text.replace("{lb}", compactWeight(l.lb))}
+          <span className={cn("whitespace-nowrap text-muted-foreground", TEXT.caption)}> · {l.cite}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
 
 /**
  * An airplane's facts in the sideways strip under its card's actions, as
@@ -20,7 +42,12 @@ import type { AircraftRegistration, AirplaneDetails } from "../../lib/api/types"
  *  not the strip's (the owner, 2026-11-27: "Registration and owner can be
  *  removed from the strip").
  *  - Weight: the FAA's weight class for its model (ACFTREF's AC-WEIGHT,
- *    "Up to 12,499 lb"), written short ("≤12,499 lb").
+ *    "Up to 12,499 lb"), written short ("≤12.5k lb").
+ *  Seats, Engines and Weight each open, at a tap, what that figure means
+ *  for flying it -- its ratings, medical and operating rules, a few lines
+ *  with their 14 CFR sections (the engine's airplane_requirements; the
+ *  owner, 2026-11-28: "display the info concisely so it's not too boring"),
+ *  their names in the tint to say so.
  *  Spread across the card with no sideways scroll, as the airport card's
  *  are (`fit`; the owner, 2026-11-27: "keep the strip non-scrollable like
  *  airport card"), and in one row (`oneRow`), its make and model giving
@@ -65,6 +92,21 @@ export function AirplaneFacts({
   const seats = model?.seats ?? record?.seats ?? null;
   const engines = model?.engines ?? record?.engines ?? null;
   const weight = shortWeight(model?.weight_class);
+  // What each means for flying it, once the engine is in; only what the
+  // registry's own figures decide (no airplane assumed).
+  const engine = useEngineReady();
+  const means = engine
+    ? callEngine("airplane_requirements", {
+        seats,
+        engines,
+        aircraft_type: model?.aircraft_type ?? record?.aircraft_type ?? null,
+        engine_type: model?.engine_type ?? record?.engine_type ?? null,
+        horsepower: record?.horsepower ?? null,
+        weight_class: model?.weight_class ?? null,
+      })
+    : null;
+  const tip = (lines: readonly AirplaneRequirementLine[] | undefined, id: string) =>
+    lines?.length ? <Means lines={lines} testId={`${testId}-${id}-means`} /> : undefined;
   // No strip where there is nothing to say: its room is the pictures'.
   if (!record && !traffic && !maker && !made && (built == null || built === "")) return null;
   return (
@@ -82,19 +124,19 @@ export function AirplaneFacts({
         </CardFact>
       )}
       {seats != null && (
-        <CardFact label="Seats" testId={`${testId}-seats`}>
+        <CardFact label="Seats" testId={`${testId}-seats`} tip={tip(means?.seats, "seats")}>
           {seats}
         </CardFact>
       )}
       {/* Engines gives way to who flies it, five facts at the most as the
           airport card's (the Engine section says them). */}
       {engines != null && !operator && (
-        <CardFact label="Engines" testId={`${testId}-engines`}>
+        <CardFact label="Engines" testId={`${testId}-engines`} tip={tip(means?.engines, "engines")}>
           {engines}
         </CardFact>
       )}
       {weight && (
-        <CardFact label="Weight" testId={`${testId}-weight`}>
+        <CardFact label="Weight" testId={`${testId}-weight`} tip={tip(means?.weight, "weight")}>
           {weight}
         </CardFact>
       )}

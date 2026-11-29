@@ -70,3 +70,8 @@ fn the_suns_times_and_the_nights_are_the_naval_observatorys() {
 fn which_part_of_the_flight_a_notam_affects_is_the_aims() {
     holds("rules/notamAffects.json");
 }
+
+#[test]
+fn what_an_airplanes_seats_engines_and_weight_ask_of_its_pilot_is_14_cfrs() {
+    holds("rules/airplane.json");
+}

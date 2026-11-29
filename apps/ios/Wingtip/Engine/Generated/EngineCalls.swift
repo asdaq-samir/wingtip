@@ -45,6 +45,11 @@ nonisolated extension Engine {
         try Self.rule("airplane_needs", EngineContract.AirplaneNeedsInput(profile: profile, figure: figure))
     }
 
+    /// What an airplane's own figures mean for flying it, for the airplane card's Seats, Engines and Weight facts: a few lines each, every one a few plain words and its 14 CFR section, said only where the figures decide it. Seats (ACFTREF NO-SEATS, the pilots' among them): BasicMed's 7 occupants (61.113(i)(1), 61.23(c)(3)); Part 135's second in command at 10 passenger seats (135.99(b)); a flight attendant over 19 (135.107, 121.391(a)). Engines, an airplane's only: its single-engine or multiengine class rating (61.31(d), 61.5(b)(2)); a type rating for a turbojet or turbofan (61.31(a)(2)); the high-performance endorsement over 200 hp an engine (61.31(f)). Weight: a large aircraft over 12,500 lb (1.1) needs a type rating (61.31(a)(1)) and is over BasicMed's 12,500 lb (61.113(i)(1)); ACFTREF's CLASS 2 (12,500 to 19,999 lb) decides neither, so its lines say what they turn on.
+    static func airplaneRequirements(seats: Double? = nil, engines: Double? = nil, aircraftType: String? = nil, engineType: String? = nil, horsepower: Double? = nil, maxTakeoffLb: Double? = nil, weightClass: String? = nil) throws -> EngineContract.AirplaneRequirementsAnswer {
+        try Self.rule("airplane_requirements", EngineContract.AirplaneRequirementsInput(seats: seats, engines: engines, aircraftType: aircraftType, engineType: engineType, horsepower: horsepower, maxTakeoffLb: maxTakeoffLb, weightClass: weightClass))
+    }
+
     /// What an airplane is in a few words, from the aircraft registry's maker and model (ACFTREF): its maker without the words that say what kind of company it is ("AIRBUS S A S" Airbus, "PIPER AIRCRAFT INC" Piper) and its model without the variant ("A321-271NX" A321; one starting with letters alone keeps its number, "PA-28-140" PA-28). The owner's "Maybe just Airbus A321" (2026-11-27). A name's shortening, no aviation rule.
     static func airplaneShortType(manufacturer: String? = nil, model: String? = nil) throws -> EngineContract.AirplaneShortTypeAnswer {
         try Self.rule("airplane_short_type", EngineContract.AirplaneShortTypeInput(manufacturer: manufacturer, model: model))

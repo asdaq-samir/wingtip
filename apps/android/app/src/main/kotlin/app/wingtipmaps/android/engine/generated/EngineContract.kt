@@ -206,6 +206,59 @@ object EngineContract {
     )
 
     @Serializable
+    data class AirplaneRequirementLine(
+        /**
+         * A few plain words; "{lb}" where `lb` goes, in the app's own writing of a weight.
+         */
+        val text: String,
+        /**
+         * Its section, "§61.31(d)".
+         */
+        val cite: String,
+        val lb: Double? = null,
+    )
+
+    @Serializable
+    data class AirplaneRequirementsAnswer(
+        val seats: List<EngineContract.AirplaneRequirementLine>,
+        val engines: List<EngineContract.AirplaneRequirementLine>,
+        val weight: List<EngineContract.AirplaneRequirementLine>,
+    )
+
+    @Serializable
+    data class AirplaneRequirementsInput(
+        /**
+         * Every seat, the pilots' among them (ACFTREF NO-SEATS).
+         */
+        val seats: Double? = null,
+        val engines: Double? = null,
+        /**
+         * ACFTREF's TYPE-ACFT in the FAA's words ("Fixed wing multi engine", "Rotorcraft").
+         */
+        @SerialName("aircraft_type")
+        val aircraftType: String? = null,
+        /**
+         * TYPE-ENG in the FAA's words ("Reciprocating", "Turbo-prop", "Turbo-fan"); "turbojet" and "turbofan" also read.
+         */
+        @SerialName("engine_type")
+        val engineType: String? = null,
+        /**
+         * One engine's (ENGINE.txt).
+         */
+        val horsepower: Double? = null,
+        /**
+         * Its maximum certificated takeoff weight where known, over the class.
+         */
+        @SerialName("max_takeoff_lb")
+        val maxTakeoffLb: Double? = null,
+        /**
+         * ACFTREF's AC-WEIGHT, its code ("CLASS 1") or words ("Up to 12,499 lb").
+         */
+        @SerialName("weight_class")
+        val weightClass: String? = null,
+    )
+
+    @Serializable
     data class AirplaneShortTypeAnswer(
         @SerialName("make_short")
         val makeShort: String? = null,

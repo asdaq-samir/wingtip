@@ -174,6 +174,46 @@ nonisolated enum EngineContract {
         var figure: String
     }
 
+    nonisolated struct AirplaneRequirementLine: Codable, Equatable, Sendable {
+        /// A few plain words; "{lb}" where `lb` goes, in the app's own writing of a weight.
+        var text: String
+        /// Its section, "§61.31(d)".
+        var cite: String
+        var lb: Double?
+    }
+
+    nonisolated struct AirplaneRequirementsAnswer: Codable, Equatable, Sendable {
+        var seats: [EngineContract.AirplaneRequirementLine]
+        var engines: [EngineContract.AirplaneRequirementLine]
+        var weight: [EngineContract.AirplaneRequirementLine]
+    }
+
+    nonisolated struct AirplaneRequirementsInput: Codable, Equatable, Sendable {
+        /// Every seat, the pilots' among them (ACFTREF NO-SEATS).
+        var seats: Double?
+        var engines: Double?
+        /// ACFTREF's TYPE-ACFT in the FAA's words ("Fixed wing multi engine", "Rotorcraft").
+        var aircraftType: String?
+        /// TYPE-ENG in the FAA's words ("Reciprocating", "Turbo-prop", "Turbo-fan"); "turbojet" and "turbofan" also read.
+        var engineType: String?
+        /// One engine's (ENGINE.txt).
+        var horsepower: Double?
+        /// Its maximum certificated takeoff weight where known, over the class.
+        var maxTakeoffLb: Double?
+        /// ACFTREF's AC-WEIGHT, its code ("CLASS 1") or words ("Up to 12,499 lb").
+        var weightClass: String?
+
+        enum CodingKeys: String, CodingKey {
+            case seats
+            case engines
+            case aircraftType = "aircraft_type"
+            case engineType = "engine_type"
+            case horsepower
+            case maxTakeoffLb = "max_takeoff_lb"
+            case weightClass = "weight_class"
+        }
+    }
+
     nonisolated struct AirplaneShortTypeAnswer: Codable, Equatable, Sendable {
         var makeShort: String?
         var modelShort: String?
