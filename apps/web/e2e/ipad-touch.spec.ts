@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { library, openConsole, consoleSheet, roleMenu, settle, openPanel, grabberTo } from "./helpers";
+import { library, openAccount, openConsole, consoleSheet, settle, slow, openPanel, grabberTo } from "./helpers";
 import { extrasOn } from "./extras";
 
 /**
@@ -96,8 +96,16 @@ test("a control takes a tap at once and a long press selects none of its words, 
       });
   expect(await style("account-button")).toEqual({ touch: "manipulation", select: "none" });
 
-  // A menu's row, a role and not a button (Base UI's Menu.RadioItem).
-  const { developer } = await roleMenu(page);
+  // A menu's row, a role and not a button (Base UI's Menu.RadioItem). The
+  // menu comes once the session is known, which on a busy runner took past
+  // roleMenu's 3 s and left it unopened (cd741ccc5's run): waited for here.
+  await openConsole(page);
+  await openAccount(page);
+  const trigger = consoleSheet(page).getByTestId("role-menu");
+  await expect(trigger).toBeVisible({ timeout: slow(15_000) });
+  await trigger.click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  const developer = page.getByRole("menuitemradio", { name: "Developer" });
   const row = await developer.evaluate((el) => {
     const cs = getComputedStyle(el);
     return { touch: cs.touchAction, select: cs.webkitUserSelect || cs.userSelect };

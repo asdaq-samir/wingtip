@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { inSheet, settle, slow, withFoot } from "./helpers";
 import { FAA } from "./faaRecord";
-import { middayToday } from "./startState";
+import { middayToday } from "./clock";
 
 /**
  * An airplane's card opened when it is not heard now, as the owner's

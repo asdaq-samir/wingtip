@@ -62,6 +62,10 @@ test(
         .locator('[role="row"][tabindex="0"] [data-mark]')
         .evaluateAll((els) => els.map((e) => [e.getAttribute("data-mark") ?? "", (e.textContent ?? "").trim()] as const));
     await expect.poll(async () => (await readMarks()).at(-1)?.[0], { timeout: slow(5000) }).toBe("airport");
+    // And the climb's own row in: the top of climb is written once the
+    // climb's leg is worked out, a moment after the rest on a busy runner
+    // (ba33f99ce's run read the list without it).
+    await expect.poll(async () => (await readMarks()).some(([kind]) => kind === "toc"), { timeout: slow(15_000) }).toBe(true);
     const marks = await readMarks();
     expect(marks[0]![0]).toBe("airport");
     expect(marks.at(-1)![0]).toBe("airport");

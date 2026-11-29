@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { frontSheet, showTabs, grabberTo, inSheet, slow } from "./sheetHelpers";
+import { frontSheet, showTabs, grabberTo, inSheet } from "./sheetHelpers";
 import { showPage } from "./oneSearch";
 
 /** The account button in sight: at the end of the search's row (the
@@ -89,10 +89,8 @@ export async function roleMenu(page: Page) {
   // In Pilot Details (AccountGroup), You's first row.
   await openAccount(page);
   const trigger = sheet.getByTestId("role-menu");
-  // The menu comes with who is signed in, or dev mode, once known: as long
-  // as the session's answer takes, which past 3 s on a busy runner left the
-  // menu unopened and its rows never there (ipad-touch, cd741ccc5's run).
-  await trigger.waitFor({ timeout: slow(15_000) }).catch(() => {});
+  // The menu comes with who is signed in, or dev mode, once known.
+  await trigger.waitFor({ timeout: 3000 }).catch(() => {});
   if (await trigger.count()) {
     await trigger.click();
     await expect(page.getByRole("menu")).toBeVisible();

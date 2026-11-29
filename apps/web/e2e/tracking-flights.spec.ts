@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { closeCard, drawn, grabberTo, settle, slow, withFoot } from "./helpers";
-import { middayToday } from "./startState";
+import { middayToday } from "./clock";
 import { sky } from "./trackingSky";
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 
