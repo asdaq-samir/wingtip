@@ -218,42 +218,6 @@
       "source": "14 CFR 61.31(f)(1): \"a high-performance airplane (an airplane with an engine of more than 200 horsepower)\"."
     },
     {
-      "name": "12,500 lb: not large, within BasicMed",
-      "rule": "airplane_requirements",
-      "input": {
-        "max_takeoff_lb": 12500
-      },
-      "expect": [
-        {
-          "path": "weight.0.text",
-          "equals": "No type rating for its weight"
-        },
-        {
-          "path": "weight.1.lb",
-          "equals": 12500
-        }
-      ],
-      "source": "14 CFR 1.1: \"Large aircraft means aircraft of more than 12,500 pounds, maximum certificated takeoff weight\"; 61.31(a)(1) types it. ACFTREF AC-WEIGHT CLASS 1 is up to 12,499 lb, CLASS 2 12,500 to 19,999 lb, CLASS 3 20,000 lb and over."
-    },
-    {
-      "name": "12,501 lb: large",
-      "rule": "airplane_requirements",
-      "input": {
-        "max_takeoff_lb": 12501
-      },
-      "expect": [
-        {
-          "path": "weight.0.text",
-          "equals": "Large aircraft: a type rating"
-        },
-        {
-          "path": "weight.1.text",
-          "equals": "Too heavy for BasicMed: over {lb}"
-        }
-      ],
-      "source": "14 CFR 1.1: \"Large aircraft means aircraft of more than 12,500 pounds, maximum certificated takeoff weight\"; 61.31(a)(1) types it. ACFTREF AC-WEIGHT CLASS 1 is up to 12,499 lb, CLASS 2 12,500 to 19,999 lb, CLASS 3 20,000 lb and over."
-    },
-    {
       "name": "CLASS 1: not large",
       "rule": "airplane_requirements",
       "input": {

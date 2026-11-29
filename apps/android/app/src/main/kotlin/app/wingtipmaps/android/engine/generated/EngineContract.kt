@@ -238,7 +238,7 @@ object EngineContract {
         @SerialName("aircraft_type")
         val aircraftType: String? = null,
         /**
-         * TYPE-ENG in the FAA's words ("Reciprocating", "Turbo-prop", "Turbo-fan"); "turbojet" and "turbofan" also read.
+         * TYPE-ENG in the FAA's words as the planner sends them ("Reciprocating", "Turbo-prop", "Turbo-fan").
          */
         @SerialName("engine_type")
         val engineType: String? = null,
@@ -247,12 +247,7 @@ object EngineContract {
          */
         val horsepower: Double? = null,
         /**
-         * Its maximum certificated takeoff weight where known, over the class.
-         */
-        @SerialName("max_takeoff_lb")
-        val maxTakeoffLb: Double? = null,
-        /**
-         * ACFTREF's AC-WEIGHT, its code ("CLASS 1") or words ("Up to 12,499 lb").
+         * ACFTREF's AC-WEIGHT in the FAA's words as the planner sends them ("Up to 12,499 lb", "12,500 to 19,999 lb", "20,000 lb and over").
          */
         @SerialName("weight_class")
         val weightClass: String? = null,

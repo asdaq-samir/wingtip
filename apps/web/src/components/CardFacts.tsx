@@ -13,8 +13,10 @@ import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
  *  Maps' Hours fact does, a 44-point area round it. With `tip` its name is
  *  in the tint and a tap on the fact opens the tip in a popover over it
  *  (the airplane card's Seats, Engines and Weight, the owner, 2026-11-28),
- *  the same 44-point area round the value taking in the name above it, so
- *  nothing grows and no ⓘ is added. */
+ *  the value as wide as the fact's column and a 44-point band over it
+ *  taking in the name above, never past the column's sides (the last
+ *  fact's would overflow the strip, which never scrolls), so nothing grows
+ *  and no ⓘ is added. */
 export function CardFact({
   label,
   testId,
@@ -56,7 +58,7 @@ export function CardFact({
                 <Button
                   variant="link"
                   size="inline"
-                  className="relative font-semibold text-foreground no-underline hit-x-2 hit-y-5"
+                  className="relative w-full justify-start font-semibold text-foreground no-underline hit-y-5"
                   data-testid={`${testId}-open`}
                 />
               }

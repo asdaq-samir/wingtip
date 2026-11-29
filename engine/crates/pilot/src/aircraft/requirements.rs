@@ -4,19 +4,13 @@
 //! fact strip (the owner, 2026-11-28). Each line is said only where the
 //! registry's figures decide it; where they cannot, the line says what it
 //! turns on, or nothing. Nothing is assumed of an airplane the figures do
-//! not describe.
+//! not describe. Its words are the FAA's as the planner sends them
+//! (wingtip.registry_codes).
 
-use crate::json::{self, Value};
-use wingtip_core::ask::{opt_num_in as opt_num, opt_str_in as opt_str};
+use crate::json::Value;
 
 type R<T> = Result<T, String>;
 
-/// 14 CFR 1.1: "Large aircraft means aircraft of more than 12,500 pounds,
-/// maximum certificated takeoff weight", which 61.31(a)(1) types.
-const LARGE_LB: f64 = 12_500.0;
-/// 14 CFR 61.113(i)(1): BasicMed's aircraft "has a maximum takeoff weight of
-/// not more than 12,500 pounds" (eCFR as of 2026-11-25).
-const BASICMED_LB: f64 = 12_500.0;
 /// 14 CFR 61.113(i)(1): "is authorized to carry not more than 7 occupants".
 const BASICMED_OCCUPANTS: f64 = 7.0;
 /// 14 CFR 135.99(b): no operation "without a second in command if that
@@ -31,172 +25,124 @@ const ATTENDANT_PASSENGER_SEATS: f64 = 20.0;
 /// engine of more than 200 horsepower)".
 const HIGH_PERFORMANCE_HP: f64 = 200.0;
 
-/// One line: its words, its section and, where the words hold a weight,
-/// that weight in pounds, which each app writes its own way in `{lb}`.
-struct Line {
-    text: &'static str,
-    cite: &'static str,
-    lb: Option<f64>,
+/// A fact's lines as a JSON list, joined into `out`: each its few words,
+/// its section and, where the words hold a weight (`{lb}`), that weight in
+/// pounds, 12,500 (below), which each app writes its own way. The words
+/// hold no quote or backslash, so they go in as they are.
+struct Lines<'a> {
+    out: &'a mut String,
+    any: bool,
 }
 
-const fn line(text: &'static str, cite: &'static str) -> Line {
-    Line { text, cite, lb: None }
+impl Lines<'_> {
+    fn put(&mut self, text: &str, cite: &str, lb: bool) {
+        self.out.push_str(if self.any { ",{\"text\":\"" } else { "{\"text\":\"" });
+        self.any = true;
+        self.out.push_str(text);
+        self.out.push_str("\",\"cite\":\"");
+        self.out.push_str(cite);
+        self.out.push_str(if lb { "\",\"lb\":12500}" } else { "\",\"lb\":null}" });
+    }
 }
 
 /// The seats' lines. ACFTREF's NO-SEATS is every seat, the pilots' among
 /// them, so the passenger seats are one or two fewer: a Part 135 line is
 /// said only where both counts give the same answer, nothing where they
 /// differ, rather than a guess either way.
-fn seats_lines(seats: f64) -> Vec<Line> {
-    let mut out = Vec::new();
+fn seats_lines(l: &mut Lines, seats: f64) {
     // 14 CFR 61.113(i)(1), with 61.23(c)(3) the pilot's side of BasicMed: a
     // seat per occupant, so more seats than seven is more than it allows.
-    out.push(if seats <= BASICMED_OCCUPANTS {
-        line("BasicMed allows its seats", "§61.113(i)")
-    } else {
-        line("Too many seats for BasicMed", "§61.113(i)")
-    });
+    let basicmed = if seats <= BASICMED_OCCUPANTS { "BasicMed allows its seats" } else { "Too many seats for BasicMed" };
+    l.put(basicmed, "§61.113(i)", false);
     // 14 CFR 135.99(b): nine passenger seats or fewer even with one pilot
     // seat, ten or more even with two.
     if seats - 1.0 < SIC_PASSENGER_SEATS {
-        out.push(line("Part 135: one pilot by its seats", "§135.99(b)"));
+        l.put("Part 135: one pilot by its seats", "§135.99(b)", false);
     } else if seats - 2.0 >= SIC_PASSENGER_SEATS {
-        out.push(line("Part 135: a second pilot", "§135.99(b)"));
+        l.put("Part 135: a second pilot", "§135.99(b)", false);
     }
     // 14 CFR 135.107 and 121.391(a): twenty passenger seats or more even
     // with two pilot seats.
     if seats - 2.0 >= ATTENDANT_PASSENGER_SEATS {
-        out.push(line("A flight attendant for passengers", "§135.107, §121.391"));
+        l.put("A flight attendant for passengers", "§135.107, §121.391", false);
     }
-    out
-}
-
-/// Whether the FAA's TYPE-ENG names a jet ("Turbo-jet", "Turbo-fan"; the
-/// app may say "turbojet" or "turbofan"): 61.31(a)(2)'s "turbojet-powered
-/// airplanes", which the FAA reads to take in the turbofan.
-fn is_jet(engine_type: &str) -> bool {
-    let word: String = engine_type.chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_ascii_lowercase();
-    word == "turbojet" || word == "turbofan"
 }
 
 /// The engines' lines, an airplane's only: a class rating, a jet's type
 /// rating and the high-performance endorsement are airplanes' (61.5(b)(2),
 /// 61.31(a)(2), 61.31(f)), and a rotorcraft's class is not by its engines.
-fn engines_lines(engines: Option<f64>, engine_type: Option<&str>, horsepower: Option<f64>) -> Vec<Line> {
-    let mut out = Vec::new();
+fn engines_lines(l: &mut Lines, engines: Option<f64>, engine_type: Option<&str>, horsepower: Option<f64>) {
     // 14 CFR 61.31(d)(1): "the appropriate category, class, and type rating";
     // 61.5(b)(2): the airplane's classes are single-engine and multiengine.
     match engines {
-        Some(n) if n >= 2.0 => out.push(line("Multi-engine rating to fly it", "§61.31(d)")),
-        Some(1.0) => out.push(line("Single-engine rating to fly it", "§61.31(d)")),
+        Some(n) if n >= 2.0 => l.put("Multi-engine rating to fly it", "§61.31(d)", false),
+        Some(1.0) => l.put("Single-engine rating to fly it", "§61.31(d)", false),
         _ => {}
     }
-    // 14 CFR 61.31(a)(2): a type rating for "turbojet-powered airplanes".
-    if engine_type.is_some_and(is_jet) {
-        out.push(line("Type rating: it is a jet", "§61.31(a)(2)"));
+    // 14 CFR 61.31(a)(2): a type rating for "turbojet-powered airplanes",
+    // which the FAA reads to take in the turbofan: TYPE-ENG 4 and 5.
+    if matches!(engine_type, Some("Turbo-jet" | "Turbo-fan")) {
+        l.put("Type rating: it is a jet", "§61.31(a)(2)", false);
     }
     // 14 CFR 61.31(f)(1): an engine "of more than 200 horsepower"; ENGINE.txt's
     // horsepower is one engine's.
     if horsepower.is_some_and(|hp| hp > HIGH_PERFORMANCE_HP) {
-        out.push(line("High-performance endorsement", "§61.31(f)"));
-    }
-    out
-}
-
-/// Whether it is a large aircraft (14 CFR 1.1): by its maximum takeoff
-/// weight where given, else by ACFTREF's AC-WEIGHT class ("CLASS 1", up to
-/// 12,499 lb; "CLASS 3", 20,000 lb and over), or the class's words. CLASS 2
-/// (12,500 to 19,999 lb) holds airplanes certificated at 12,500 lb, which
-/// are not large, so it decides nothing; CLASS 4 is a UAV's.
-fn large(max_takeoff_lb: Option<f64>, weight_class: Option<&str>) -> Option<bool> {
-    if let Some(lb) = max_takeoff_lb {
-        return Some(lb > LARGE_LB);
-    }
-    let class = weight_class?.trim().to_ascii_lowercase();
-    if class == "class 1" || class.starts_with("up to") {
-        Some(false)
-    } else if class == "class 3" || class.ends_with("and over") {
-        Some(true)
-    } else {
-        None
+        l.put("High-performance endorsement", "§61.31(f)", false);
     }
 }
 
-/// The weight's lines: its type rating (61.31(a)(1) over 1.1) and BasicMed's
-/// limit (61.113(i)(1)), the same 12,500 lb; with only CLASS 2 to go on,
-/// what each turns on.
-fn weight_lines(max_takeoff_lb: Option<f64>, weight_class: Option<&str>) -> Vec<Line> {
-    let uav = weight_class.is_some_and(|c| {
-        let c = c.trim().to_ascii_lowercase();
-        c == "class 4" || c.starts_with("uav")
-    });
-    if uav && max_takeoff_lb.is_none() {
-        return Vec::new();
-    }
-    let (rating, basicmed) = match large(max_takeoff_lb, weight_class) {
-        Some(true) => (
-            line("Large aircraft: a type rating", "§61.31(a)(1), §1.1"),
-            Line { text: "Too heavy for BasicMed: over {lb}", cite: "§61.113(i)", lb: Some(BASICMED_LB) },
-        ),
-        Some(false) => (
-            line("No type rating for its weight", "§61.31(a)(1), §1.1"),
-            Line { text: "Within BasicMed's {lb}", cite: "§61.113(i)", lb: Some(BASICMED_LB) },
-        ),
-        None if weight_class.is_some() => (
-            Line { text: "Type rating if over {lb}", cite: "§61.31(a)(1), §1.1", lb: Some(LARGE_LB) },
-            Line { text: "BasicMed only if its max weight is {lb} or less", cite: "§61.113(i)", lb: Some(BASICMED_LB) },
-        ),
-        None => return Vec::new(),
-    };
-    vec![rating, basicmed]
-}
-
-fn write_lines(out: &mut String, lines: &[Line]) {
-    out.push('[');
-    for (i, l) in lines.iter().enumerate() {
-        if i > 0 {
-            out.push(',');
+/// The weight's lines: its type rating, 61.31(a)(1) for a large aircraft,
+/// 1.1's "more than 12,500 pounds, maximum certificated takeoff weight",
+/// and BasicMed's limit, 61.113(i)(1)'s "maximum takeoff weight of not more
+/// than 12,500 pounds" (eCFR as of 2026-11-25), by ACFTREF's AC-WEIGHT:
+/// CLASS 1, "Up to 12,499 lb", is not large; CLASS 3, "20,000 lb and over",
+/// is. CLASS 2, "12,500 to 19,999 lb", holds airplanes certificated at
+/// 12,500 lb, which are not large, so its lines say what each turns on;
+/// CLASS 4, a UAV's, and no class have none.
+fn weight_lines(l: &mut Lines, weight_class: Option<&str>) {
+    match weight_class {
+        Some("Up to 12,499 lb") => {
+            l.put("No type rating for its weight", "§61.31(a)(1), §1.1", false);
+            l.put("Within BasicMed's {lb}", "§61.113(i)", true);
         }
-        out.push_str("{\"text\":");
-        json::string(out, l.text);
-        out.push_str(",\"cite\":");
-        json::string(out, l.cite);
-        out.push_str(",\"lb\":");
-        json::opt_number(out, l.lb);
-        out.push('}');
+        Some("20,000 lb and over") => {
+            l.put("Large aircraft: a type rating", "§61.31(a)(1), §1.1", false);
+            l.put("Too heavy for BasicMed: over {lb}", "§61.113(i)", true);
+        }
+        Some("12,500 to 19,999 lb") => {
+            l.put("Type rating if over {lb}", "§61.31(a)(1), §1.1", true);
+            l.put("BasicMed only if its max weight is {lb} or less", "§61.113(i)", true);
+        }
+        _ => {}
     }
-    out.push(']');
-}
-
-/// Whether ACFTREF's TYPE-ACFT names an airplane: "Fixed wing single
-/// engine" or "Fixed wing multi engine" (codes 4 and 5).
-fn is_airplane(aircraft_type: Option<&str>) -> bool {
-    aircraft_type.is_some_and(|t| t.trim().to_ascii_lowercase().starts_with("fixed wing"))
 }
 
 /// The rule `airplane_requirements`: each fact's lines from the figures
-/// given.
-pub fn requirements(name: &str, v: &Value) -> R<String> {
-    let seats = opt_num(name, v, "seats")?.filter(|s| *s >= 1.0);
-    let airplane = is_airplane(opt_str(name, v, "aircraft_type")?);
-    let engines = opt_num(name, v, "engines")?;
-    let engine_type = opt_str(name, v, "engine_type")?;
-    let horsepower = opt_num(name, v, "horsepower")?;
-    let max_takeoff_lb = opt_num(name, v, "max_takeoff_lb")?.filter(|lb| *lb > 0.0);
-    let weight_class = opt_str(name, v, "weight_class")?;
-    let mut out = String::from("{\"seats\":");
-    write_lines(&mut out, &seats.map(seats_lines).unwrap_or_default());
-    out.push_str(",\"engines\":");
-    write_lines(&mut out, &if airplane { engines_lines(engines, engine_type, horsepower) } else { Vec::new() });
-    out.push_str(",\"weight\":");
-    write_lines(&mut out, &weight_lines(max_takeoff_lb, weight_class));
-    out.push('}');
+/// given. Engines' lines are an airplane's only, ACFTREF's TYPE-ACFT
+/// "Fixed wing single engine" or "Fixed wing multi engine" (codes 4 and 5).
+pub fn requirements(_name: &str, v: &Value) -> R<String> {
+    // A figure missing or of the wrong kind is one the rule does not have,
+    // so it says nothing of it rather than refusing the rest.
+    let num = |key| v.get(key).and_then(Value::as_f64);
+    let word = |key| v.get(key).and_then(Value::as_str);
+    let mut out = String::from("{\"seats\":[");
+    if let Some(seats) = num("seats") {
+        seats_lines(&mut Lines { out: &mut out, any: false }, seats);
+    }
+    out.push_str("],\"engines\":[");
+    if matches!(word("aircraft_type"), Some("Fixed wing single engine" | "Fixed wing multi engine")) {
+        engines_lines(&mut Lines { out: &mut out, any: false }, num("engines"), word("engine_type"), num("horsepower"));
+    }
+    out.push_str("],\"weight\":[");
+    weight_lines(&mut Lines { out: &mut out, any: false }, word("weight_class"));
+    out.push_str("]}");
     Ok(out)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::json;
 
     fn ask(input: &str) -> String {
         requirements("airplane_requirements", &json::parse(input).unwrap()).unwrap()
@@ -250,10 +196,8 @@ mod tests {
     }
 
     #[test]
-    fn class_2_says_what_the_weight_turns_on_and_a_known_weight_decides() {
-        assert!(ask(r#"{"weight_class":"CLASS 2"}"#).contains("BasicMed only if its max weight is {lb} or less"));
-        assert!(ask(r#"{"weight_class":"CLASS 2","max_takeoff_lb":12500}"#).contains("No type rating for its weight"));
-        assert!(ask(r#"{"weight_class":"CLASS 2","max_takeoff_lb":12501}"#).contains("Large aircraft"));
+    fn class_2_says_what_the_weight_turns_on() {
+        assert!(ask(r#"{"weight_class":"12,500 to 19,999 lb"}"#).contains("BasicMed only if its max weight is {lb} or less"));
     }
 
     #[test]

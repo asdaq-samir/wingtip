@@ -194,13 +194,11 @@ nonisolated enum EngineContract {
         var engines: Double?
         /// ACFTREF's TYPE-ACFT in the FAA's words ("Fixed wing multi engine", "Rotorcraft").
         var aircraftType: String?
-        /// TYPE-ENG in the FAA's words ("Reciprocating", "Turbo-prop", "Turbo-fan"); "turbojet" and "turbofan" also read.
+        /// TYPE-ENG in the FAA's words as the planner sends them ("Reciprocating", "Turbo-prop", "Turbo-fan").
         var engineType: String?
         /// One engine's (ENGINE.txt).
         var horsepower: Double?
-        /// Its maximum certificated takeoff weight where known, over the class.
-        var maxTakeoffLb: Double?
-        /// ACFTREF's AC-WEIGHT, its code ("CLASS 1") or words ("Up to 12,499 lb").
+        /// ACFTREF's AC-WEIGHT in the FAA's words as the planner sends them ("Up to 12,499 lb", "12,500 to 19,999 lb", "20,000 lb and over").
         var weightClass: String?
 
         enum CodingKeys: String, CodingKey {
@@ -209,7 +207,6 @@ nonisolated enum EngineContract {
             case aircraftType = "aircraft_type"
             case engineType = "engine_type"
             case horsepower
-            case maxTakeoffLb = "max_takeoff_lb"
             case weightClass = "weight_class"
         }
     }

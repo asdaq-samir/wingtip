@@ -4542,7 +4542,7 @@ export interface AirplaneRequirementsInput {
    */
   aircraft_type?: string | null;
   /**
-   * TYPE-ENG in the FAA's words ("Reciprocating", "Turbo-prop", "Turbo-fan"); "turbojet" and "turbofan" also read.
+   * TYPE-ENG in the FAA's words as the planner sends them ("Reciprocating", "Turbo-prop", "Turbo-fan").
    */
   engine_type?: string | null;
   /**
@@ -4550,11 +4550,7 @@ export interface AirplaneRequirementsInput {
    */
   horsepower?: number | null;
   /**
-   * Its maximum certificated takeoff weight where known, over the class.
-   */
-  max_takeoff_lb?: number | null;
-  /**
-   * ACFTREF's AC-WEIGHT, its code ("CLASS 1") or words ("Up to 12,499 lb").
+   * ACFTREF's AC-WEIGHT in the FAA's words as the planner sends them ("Up to 12,499 lb", "12,500 to 19,999 lb", "20,000 lb and over").
    */
   weight_class?: string | null;
 }
