@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// One NOTAM in full, a page of the card's stack, as the web's NotamCard
 /// (the owner, 2026-11-23, of FDC 6/3373): titled what happened (the

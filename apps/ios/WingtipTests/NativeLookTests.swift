@@ -1,6 +1,7 @@
 import CoreLocation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The parts the native-look pass added that hold logic of their own: the
 /// NOTAM list's scopes, sorts and sections, the airport card's distance

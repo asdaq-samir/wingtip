@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// How one of the FAA's pages is drawn at night: white on black unless the
 /// pilot picked otherwise, and shaded by the chart's Dimmer, so a plate, the

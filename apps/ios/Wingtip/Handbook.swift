@@ -1,6 +1,7 @@
 import Foundation
 import UIKit
 import Vision
+import WingtipKit
 
 /// The planning figures on a handbook's specifications page, read off a
 /// photo of it on the phone: Apple's Vision reads the words (no key, no

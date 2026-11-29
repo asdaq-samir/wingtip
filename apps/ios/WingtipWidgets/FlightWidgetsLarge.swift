@@ -1,5 +1,6 @@
 import SwiftUI
 import WidgetKit
+import WingtipKit
 
 // Next Flight's large and extra-large cards, each laid out for its own
 // size rather than the small card stretched (HIG Widgets: "offer widgets

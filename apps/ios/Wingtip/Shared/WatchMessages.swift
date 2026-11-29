@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 // What the phone and the watch say to each other over WatchConnectivity
 // (Wingtip/WatchLink.swift on the phone, WingtipWatch/WatchSession.swift

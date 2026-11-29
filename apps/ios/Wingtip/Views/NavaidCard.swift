@@ -1,6 +1,7 @@
 import CoreLocation
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// A VOR's link key, "OBK@42.2214,-87.9517" (the web's navaidAt): its
 /// ident and its place to four places, as one ident names navaids in more

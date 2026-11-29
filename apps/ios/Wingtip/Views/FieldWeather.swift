@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A field's weather as Apple's Weather lays a place out
 /// (docs/design/ios.md §7): the takeaway first -- the flight category word

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// Settings' Extras, after In Flight (the feature review, taken by the
 /// owner 2026-11-21; the web's ExtrasGroup): the parked features, a stock

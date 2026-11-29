@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A field's TAF's own times under its periods (the web's tafValidity,
 /// 1dfd4a55a): when it was issued and to when it is valid, "TAF issued 11

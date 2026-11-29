@@ -3,7 +3,7 @@
 # source of the words the web, the iPhone and Android say the same:
 #
 #   apps/web/src/lib/wording/generated/wording.ts             the web's WORDING
-#   apps/ios/Wingtip/Design/Generated/Wording.swift           iOS's Wording
+#   apps/ios/WingtipKit/Sources/WingtipKit/Design/Generated/Wording.swift         iOS's Wording
 #   apps/android/app/src/main/res/values/wording_strings.xml  Android's R.string.wording_*
 #   docs/design/rules.md                                      its table, section 14
 #

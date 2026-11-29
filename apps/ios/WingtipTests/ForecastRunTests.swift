@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The dry run played against the forecast: the ask made from the run,
 /// and the answer's picks by the run's time, as the web's forecastRun.ts.

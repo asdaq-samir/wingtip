@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The drills, each with the rule it comes from: the Guide's Practice,
 /// and the same rows on their own page from Setup (2 taps from the map).

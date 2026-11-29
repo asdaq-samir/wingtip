@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The app's screens by name (design/screens.json) as the strip opens them:
 /// each by the word the strip's field takes for it (FieldScreen), so a link

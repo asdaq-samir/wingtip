@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// A picture to show full screen: what it is, how its pages are had,
 /// and the credit its licence asks for.

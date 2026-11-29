@@ -1,6 +1,7 @@
 #if canImport(ActivityKit)
 import ActivityKit
 import Foundation
+import WingtipKit
 
 /// A flight in progress as the Lock Screen and the Dynamic Island show it
 /// (ActivityKit's Live Activity, Apple's recommendation for anything

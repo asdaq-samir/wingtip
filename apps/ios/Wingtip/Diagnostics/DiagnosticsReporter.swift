@@ -2,6 +2,7 @@ import Foundation
 import GatewayAPI
 import MetricKit
 import OpenAPIURLSession
+import WingtipKit
 
 /// MetricKit's payloads read into the gateway's diagnostics report and
 /// sent (POST /api/diagnostics), so the owner sees this app's crashes,

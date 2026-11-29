@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import WingtipKit
 
 /// A file handed to the system's document exporter: the new WritableDocument
 /// (SwiftUI, iOS 27.0 SDK; FileDocument is deprecated there), written by

@@ -1,5 +1,6 @@
 import os
 import Synchronization
+import WingtipKit
 
 /// The share of their night inks the map's words take after dark, the
 /// engine's map_dim_words (the web's mapDimWords and Android's MapDim, one

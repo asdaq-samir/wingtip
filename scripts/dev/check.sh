@@ -6,7 +6,7 @@
 # what the branch changed, as on its pull request; --full runs everything.
 #
 #   scripts/dev/check.sh <area>...       web engine gateway planner wingtip ingest
-#                                        weather jobs xplane sim ios android guards
+#                                        weather jobs xplane sim ios ios-logic android guards
 #   scripts/dev/check.sh all-changed     guards and every area the branch and its
 #                                        uncommitted files reach (.github/filters.yml)
 #   scripts/dev/check.sh --areas         reads paths on stdin, prints their areas
@@ -56,6 +56,8 @@ run_area() {
         -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
         "$JAVA_IMAGE" scripts/ci/gateway.sh ;;
     ios | android | guards) "$here/scripts/ci/$1.sh" ;;
+    # The iPhone's logic on Linux, `swift test` in the swift image (WingtipKit).
+    ios-logic) "$here/scripts/ci/ios_logic.sh" ;;
     *) echo "check: no area '$1'" >&2 && return 64 ;;
   esac
 }

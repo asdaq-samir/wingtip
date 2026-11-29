@@ -1,4 +1,5 @@
 import Observation
+import WingtipKit
 
 /// A screen asked for by its name (design/screens.json) and not yet open:
 /// the strip layout's way in for a link, Siri and the app's own

@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import WingtipKit
 
 /// A line typed into the one search and sent, or said into its
 /// microphone, done (FieldCommands.read says what it means): a route of

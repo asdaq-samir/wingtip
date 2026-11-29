@@ -250,7 +250,8 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 2 }
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
-          path: apps/ios/Frameworks/WingtipEngine
+          # The XCFramework and the Swift over it, WingtipKit's WingtipEngine.
+          path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine"
           key: engine-ios-sim-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
       # DerivedData, gigabytes: saved by the night, read by a pull request.
       - id: derived
@@ -268,6 +269,35 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "ios-${{ matrix.device }}", path: "${{ runner.temp }}/Wingtip.xcresult", if-no-files-found: ignore, retention-days: 7 }
+
+  # The iPhone's logic on every run that reaches the app (PR #597's ask,
+  # docs/NATIVE.md, "WingtipKit"): the view models' tests with `swift test`
+  # on Linux, in the swift image, against the engine built for Linux and
+  # cached by its hash; the package's .build saved by the night. The app's
+  # build and simulator stay the night's (ios, above).
+  ios-logic:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.areas), 'ios')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    env: { SWIFT_BUILD: "${{ github.workspace }}/../swiftpm-build" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: apps/ios/WingtipKit/Engine/linux
+          key: engine-linux-x86_64-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
+      - id: build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ${{ env.SWIFT_BUILD }}
+          key: swiftpm-v1-${{ hashFiles('.tool-versions', 'apps/ios/WingtipKit/Package.resolved') }}-${{ github.sha }}
+          restore-keys: swiftpm-v1-${{ hashFiles('.tool-versions', 'apps/ios/WingtipKit/Package.resolved') }}-
+      - run: scripts/ci/ios_logic.sh
+      - if: always() && env.FULL == 'true' && steps.build.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: "${{ env.SWIFT_BUILD }}", key: "${{ steps.build.outputs.cache-primary-key }}" }
 
   # The night only (the owner, 2026-11-28): a pull request waits on no
   # phone build or simulator; a red night is fixed first.
@@ -389,7 +419,7 @@ jobs:
   # does not count. Nothing is cancelled when one is red.
   passed:
     name: CI passed
-    needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios, android]
+    needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios, ios-logic, android]
     if: always()
     runs-on: ubuntu-26.04
     steps:

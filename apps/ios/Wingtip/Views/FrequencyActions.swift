@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// What can be done with a frequency wherever one is shown (a field's
 /// card and the strip's chips, the emergency's channels, the clearance and

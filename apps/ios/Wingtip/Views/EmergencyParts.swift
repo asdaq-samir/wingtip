@@ -1,5 +1,6 @@
 import MapKit
 import SwiftUI
+import WingtipKit
 
 /// The emergency view's map, its top third (docs/design/ios.md §8): the
 /// airplane, the engine's glide reach (best_fields' ring, wind

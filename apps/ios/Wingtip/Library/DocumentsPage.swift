@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import WingtipKit
 
 /// The documents library, a page of You (ForeFlight's Documents, the
 /// web's DocumentsPage, decision 0056): the pilot's own PDFs first -- the

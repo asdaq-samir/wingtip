@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A tap's area at least 44 × 44 points round a control that draws
 /// smaller, centred on it, with the control itself left its stock size

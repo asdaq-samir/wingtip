@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// The airport card's NOTAMs, its view model (the web's fieldNotams and
 /// notamBadges): the field's own NOTAMs and the TFRs within 5 nm of it,

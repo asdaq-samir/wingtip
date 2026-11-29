@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// What an alert on the map is about, opened when it is tapped (tap what
 /// you see, docs/navigation.md): a field's card, or the airspace card at

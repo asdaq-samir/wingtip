@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The app's own work while it runs, in the lead window alone
 /// (MainWindow, WindowLead): own ship, the session, the charts, the

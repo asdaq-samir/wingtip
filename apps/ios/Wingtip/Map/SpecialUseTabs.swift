@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// The special-use areas' tabs, as ForeFlight writes them on a MOA's or a
 /// restricted area's boundary over the sectional (the owner's screenshot

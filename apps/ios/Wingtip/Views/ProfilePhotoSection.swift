@@ -1,5 +1,6 @@
 import PhotosUI
 import SwiftUI
+import WingtipKit
 
 /// The profile's figures read off a photo of the handbook's
 /// specifications page (Handbook: Apple's Vision on the phone, the

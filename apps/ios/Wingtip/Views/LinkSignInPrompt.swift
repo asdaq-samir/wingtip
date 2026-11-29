@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The emailed sign-in link's question, over whatever is on the screen:
 /// opening the link signs nobody in until the pilot says so, and a pilot

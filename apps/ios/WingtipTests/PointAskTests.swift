@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The one search's pick of a point of the route (PointAsk, the web's
 /// SearchPick): its title, what is refused and why, and where the pick

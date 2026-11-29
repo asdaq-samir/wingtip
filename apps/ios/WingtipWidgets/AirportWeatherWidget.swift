@@ -1,5 +1,6 @@
 import SwiftUI
 import WidgetKit
+import WingtipKit
 
 /// A field's weather on the Home Screen and the Lock Screen: the airport
 /// the pilot picks in the widget's settings (AirportWeatherIntent, the

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// A pack on the phone is fetched again when the planner lists another
 /// crc32 for it (CyclePacks.keep): the crc32 it was written with is read

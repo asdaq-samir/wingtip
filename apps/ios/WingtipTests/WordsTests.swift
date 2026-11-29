@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The words over the briefing and the Go / No-Go (Words.swift): where
 /// they come from, and the guard every sentence passes.

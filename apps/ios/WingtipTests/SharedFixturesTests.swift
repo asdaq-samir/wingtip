@@ -2,6 +2,7 @@ import Foundation
 import OpenAPIRuntime
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The rules the app keeps its own copy of, for flight with no signal
 /// (docs/NATIVE.md), each checked against the web's shared fixture of

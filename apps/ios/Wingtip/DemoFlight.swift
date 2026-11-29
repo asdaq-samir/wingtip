@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The demo flight About offers: Madison to Oshkosh in a Cessna 172, a
 /// short leg over Wisconsin between two towered fields, so a pilot (or

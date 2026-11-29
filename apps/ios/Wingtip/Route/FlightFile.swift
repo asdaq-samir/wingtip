@@ -1,5 +1,6 @@
 import Foundation
 import UniformTypeIdentifiers
+import WingtipKit
 
 extension UTType {
     /// A Wingtip flight file (.wingtip), the type the app exports

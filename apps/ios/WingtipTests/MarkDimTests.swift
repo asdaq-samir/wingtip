@@ -1,6 +1,7 @@
 import MapKit
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The Dimmer over the map's marks at night (MarkDim), as the web's mapDim.
 struct MarkDimTests {

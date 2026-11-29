@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// You, the avatar's card, as Apple Maps' account card (the owner's pick
 /// of option A of the account canvas and his iOS 27 screenshot,

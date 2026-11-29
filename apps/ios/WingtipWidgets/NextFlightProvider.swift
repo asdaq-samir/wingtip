@@ -1,4 +1,5 @@
 import WidgetKit
+import WingtipKit
 
 /// Next Flight's timeline, by its settings (NextFlightIntent): the plan on
 /// the page is the app's own snapshot (WidgetSnapshot), redrawn the

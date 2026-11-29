@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import PencilKit
+import WingtipKit
 
 /// A scratchpad page's kind: a blank page to write on, or one of the forms
 /// a pilot copies onto a kneeboard -- a clearance, the ATIS, the runway's

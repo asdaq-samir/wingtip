@@ -2,6 +2,7 @@ import AVFoundation
 import Foundation
 import Observation
 import Speech
+import WingtipKit
 
 /// Ask by voice: the pilot says one thing to the app -- a search, a route,
 /// a question -- and the words appear in the field as they are said, as

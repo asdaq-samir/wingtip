@@ -4,6 +4,7 @@ import MapKit
 import Testing
 import UIKit
 @testable import Wingtip
+import WingtipKit
 
 /// The map's look brought over from the web map (#510, #539, #541-#543):
 /// the chart's day lift, the sectional's airport inks, the

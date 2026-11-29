@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// What the sheet shows with nothing typed (docs/design/rules.md §4, "Nothing
 /// typed"; docs/design/ios.md §1, "Before typing"), in the system's list

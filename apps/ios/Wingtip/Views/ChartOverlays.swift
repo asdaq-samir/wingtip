@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// The FAA's overlays over the chart as the web map draws them since the
 /// owner's ForeFlight screenshots (2026-11-07, #539, #541): the Class B, C
@@ -9,8 +10,7 @@ import UIKit
 /// from the phone's cycle packs through the engine (CyclePacks'
 /// airspaceInView and navaidsInView), else the planner's in-view answers,
 /// the same shapes; the runways from the planner's field (/api/airport,
-/// NASR's runway ends and widths). Nothing here works out a rule: it
-/// draws what it is given.
+/// NASR's runway ends and widths). Nothing here works out a rule: it draws what it is given.
 ///
 /// The marks follow a pinch: the view is asked again as it moves, not
 /// only once the fingers lift, whenever it changes level or leaves the

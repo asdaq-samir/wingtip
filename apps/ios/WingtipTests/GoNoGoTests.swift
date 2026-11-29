@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The Go / No-Go as the planner answers it (POST /api/go-no-go,
 /// app.gonogo.schemas.GoNoGo), the question the app asks it in snake

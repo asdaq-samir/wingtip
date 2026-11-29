@@ -1,5 +1,6 @@
 import AuthenticationServices
 import SwiftUI
+import WingtipKit
 
 /// The two ways in the app offers, as docs/NATIVE.md has them: Sign in with
 /// Apple through iOS's own sheet, or a link emailed to the pilot that

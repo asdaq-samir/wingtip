@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// A route typed or pasted whole (TypedRoute, FPL's Type Route): read by
 /// the engine's route_read as item 15 of FAA Form 7233-4 has it, the

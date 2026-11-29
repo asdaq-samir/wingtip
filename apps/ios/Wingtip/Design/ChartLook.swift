@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The chart's Dimmer and Contrast, as the web's Map card has them under
 /// Look (lib/map/chartLook; the owner, 2026-11-18: "can we have a dimmer

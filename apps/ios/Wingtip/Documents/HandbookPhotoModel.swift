@@ -1,6 +1,7 @@
 import Observation
 import OpenAPIRuntime
 import UIKit
+import WingtipKit
 
 /// The airplane form's "Add from a Photo": the page asked for, read, and
 /// each of the engine's items confirmed by the pilot before any figure

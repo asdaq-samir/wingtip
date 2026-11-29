@@ -2,6 +2,7 @@ import Foundation
 import MapKit
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// A tap on a TFR's area (TfrTap): inside its edge it is the TFR's, in a
 /// hole or outside none's, and of two that overlap the one drawn last.

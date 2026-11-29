@@ -1,5 +1,6 @@
 import Foundation
 import WingtipEngine
+import WingtipKit
 
 /// What the map draws, from the packs kept on the phone (the engine's
 /// view module through WingtipEngine's airspaceInView, airportsInView and
@@ -27,12 +28,6 @@ nonisolated extension CyclePacks {
         }
         let packs = kept(names, cycle: index.cycle)
         return packs.isEmpty ? nil : packs
-    }
-
-    /// The paths of these regions' packs the phone has, which the engine
-    /// maps for the one call (as Ahead.swift asks it too).
-    func kept(_ regions: Set<String>, cycle: String) -> [String] {
-        regions.sorted().map { path(cycle: cycle, region: $0).path }.filter { FileManager.default.fileExists(atPath: $0) }
     }
 
     /// One of the engine's in-view readers: the packs' paths and the box,

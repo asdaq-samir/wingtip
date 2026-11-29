@@ -1,4 +1,5 @@
 import MapKit
+import WingtipKit
 
 /// The course's lines on the map, as the web draws them: the magenta core
 /// and the thin dark edge round it, the legs a Brief hazard is on, and a

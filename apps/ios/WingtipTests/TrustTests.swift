@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The trust and quality work (2026-11-09): the diagnostics report the
 /// gateway takes (DiagnosticsController's limits), About's version text

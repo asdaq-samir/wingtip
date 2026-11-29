@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The flight's own work while the map is up, beside the root view rather
 /// than in it: the traffic and the airplanes tracked asked again, the

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The airport card's live reports as the planner sends them, read by
 /// the engine and written as the web writes them (lib/liveReports,

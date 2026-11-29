@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A flight in the logbook: its day and route, its hours, and under them
 /// the airplane, its type, the landings and the remarks. A tap edits it;

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A temporary flight restriction's card, from a tap on one (the airspace
 /// card's TFR rows) or its link (`tfr=6/4116`), as the web's TfrCard (the

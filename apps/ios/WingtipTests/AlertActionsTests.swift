@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Where a tapped alert leads and the fix it offers: an alert ahead to
 /// the airspace card at its point, a copilot message to the field its id

@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import WingtipKit
 
 /// A route the pilot planned, as the route box held it: the points, the
 /// altitude, when. The plan history the pilot keeps across their devices
@@ -62,4 +63,9 @@ extension PlanHistory {
     static func routes(in context: ModelContext = Records.container.mainContext) -> [PlannedRoute] {
         (try? context.fetch(FetchDescriptor<PlannedRoute>(sortBy: [SortDescriptor(\.plannedAt, order: .reverse)]))) ?? []
     }
+}
+
+/// The plan history in the pilot's records (WingtipKit's PlanHistory.keeper).
+struct RecordsPlanKeeper: PlanKeeper {
+    func planned(_ state: RouteState, at: Date) { PlanHistory.planned(state, at: at) }
 }

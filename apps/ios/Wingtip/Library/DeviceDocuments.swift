@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// A pilot's own document: a POH, a checklist, the insurance, the club's
 /// rules. On this device, and in their own iCloud only if they turn it on

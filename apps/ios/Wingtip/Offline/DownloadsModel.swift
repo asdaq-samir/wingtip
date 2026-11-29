@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import UIKit
+import WingtipKit
 
 /// The Downloads screen's state (Setup → Downloads): what the planner can
 /// cut (/api/offline-charts), the chart kinds and density picked, the

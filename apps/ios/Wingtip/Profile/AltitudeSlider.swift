@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The profile's altitude slider, upright beside the side view as
 /// ForeFlight's is (the owner's spec of 2026-11-10): the system's own

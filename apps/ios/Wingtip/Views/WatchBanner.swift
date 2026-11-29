@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The last watch that went off, over the map until it is put away.
 struct WatchBanner: View {

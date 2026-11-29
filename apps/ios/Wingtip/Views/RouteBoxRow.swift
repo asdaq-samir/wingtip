@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The route's airplane and cruise altitude, in the route's section
 /// under the route card (RouteCard), whose Brief, Nav Log, Airplane and

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The alerts ahead said aloud, Setup's switch for it: the flight's own
 /// voice (FlightSession.spoken), so what it says and this switch are one.

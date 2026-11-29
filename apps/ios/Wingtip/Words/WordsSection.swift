@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// "In words": the briefing's or the Go / No-Go's sentences over its
 /// figures, each with the chips of the figures it rests on; a chip opens

@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// One TFR's area on the map: its NOTAM number and whether it is in force.
 final nonisolated class TfrPolygon: MKPolygon {

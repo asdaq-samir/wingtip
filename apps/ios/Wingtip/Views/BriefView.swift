@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The Brief: the planner's briefing for the route in a flight service
 /// briefer's order (AIM 7-1-5), each report as sent. "VFR flight not

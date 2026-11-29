@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The airport card's three plan actions (the one-search design,
 /// 2026-11-09: Fly Here, Depart From, Add Stop), and the route to a

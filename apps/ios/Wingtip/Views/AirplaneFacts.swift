@@ -1,5 +1,6 @@
 import MapKit
 import SwiftUI
+import WingtipKit
 
 /// An airplane's facts in the sideways strip under its card's actions, as
 /// the airport card has its own (AirportFacts; the owner, 2026-11-14:

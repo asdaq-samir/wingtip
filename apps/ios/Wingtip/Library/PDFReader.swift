@@ -2,6 +2,7 @@ import Observation
 import PDFKit
 import SwiftUI
 import Synchronization
+import WingtipKit
 
 /// A PDF as the reader holds it: PDFKit's document, its pages drawn white
 /// on black for the night when `inverted` (InvertiblePage), as ForeFlight's

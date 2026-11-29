@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The airport card's runway sketch lays a field out as the engine does
 /// (runway_sketch), held to the web's shared cases

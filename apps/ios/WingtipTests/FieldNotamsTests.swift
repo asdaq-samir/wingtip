@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The airport card's NOTAMs as the web's card writes them (fieldNotams,
 /// notamTimes, notamBadges; their vitest cases): the time lines, the

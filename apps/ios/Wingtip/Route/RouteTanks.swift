@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The fuel in the tanks at a field of the route, as FPL's gauge shows it
 /// (the web's routeTanks, the owner's "next to airport say ... fuel in

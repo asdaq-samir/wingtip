@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// FPL's route as its box (the web's RouteBox, the owner's canvas A of
 /// 2026-11-23): every point a plain pill in the order flown, wrapped over

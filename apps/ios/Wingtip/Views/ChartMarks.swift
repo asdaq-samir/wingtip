@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// The special-use areas and the fixes over the chart, as the web and
 /// Android draw them from the overlay tiles' `special_use` and `fixes`

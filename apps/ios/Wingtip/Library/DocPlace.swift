@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// A document open in the reader, as a link's `doc` key writes it, the
 /// web's docPlace (features/documents): the library's document by the name

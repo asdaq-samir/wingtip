@@ -1,5 +1,6 @@
 import PencilKit
 import SwiftUI
+import WingtipKit
 
 /// The scratchpad, a kneeboard's pad on the iPad and the iPhone: pages of
 /// the pilot's own ink, with Apple Pencil or a finger, blank or as a form

@@ -1,5 +1,6 @@
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Ask by voice (VoiceInput) and the radio (ClearanceListener) are two
 /// features with two looks (the owner, 2026-11-10): their own marks, their

@@ -1,5 +1,6 @@
 import Foundation
 import Synchronization
+import WingtipKit
 
 /// One figure an on-device answer rests on: the chip (a WordsSource, the
 /// same id, label and raw text the planner's answers carry, so a chip

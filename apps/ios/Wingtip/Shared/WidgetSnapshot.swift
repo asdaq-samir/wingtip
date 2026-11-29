@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The next flight as the Home Screen and Lock Screen widgets show it
 /// (FlightWidget in the WingtipWidgets extension): the route, the nav

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The clearance heard, laid out as CRAFT (cleared to, route, altitude,
 /// frequency, transponder; AIM 4-4-3 lists what a clearance holds, in

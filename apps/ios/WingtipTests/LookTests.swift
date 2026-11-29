@@ -2,6 +2,7 @@ import SwiftUI
 import Testing
 import UIKit
 @testable import Wingtip
+import WingtipKit
 
 /// The brand look is the default (the owner, 2026-11-09), its tint the
 /// tokens' #0066CC by day and #57A8FF at night; the other looks stay.

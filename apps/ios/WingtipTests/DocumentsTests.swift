@@ -4,6 +4,7 @@ import SwiftUI
 import Testing
 import UIKit
 @testable import Wingtip
+import WingtipKit
 
 private final class DocumentsFixtureBundle {}
 

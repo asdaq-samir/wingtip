@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A flight category's dot or ring cased in the chart's casing, day and
 /// night, as the map draws its marks and the web its dots

@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// The Brief's Go / No-Go and what only the pilot can tell it: their
 /// personal minimums and each airplane's loading, kept on this device as

@@ -2,6 +2,7 @@ import Foundation
 import OpenAPIRuntime
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// An airplane's own figures (the owner, 2026-11-09): none assumed from a
 /// Cessna 172, each with where it comes from (the engine's

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// An airplane's profile asked for: its N-number, and the figure to start
 /// at, where an inline ask's Edit opened it.

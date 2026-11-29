@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// A field's density altitude from its report, the engine's: the pressure
 /// altitude from the elevation and the altimeter setting

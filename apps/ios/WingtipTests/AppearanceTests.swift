@@ -1,6 +1,7 @@
 import Testing
 import UIKit
 @testable import Wingtip
+import WingtipKit
 
 /// Settings' Appearance (Appearance), the web's three picks, read back
 /// from the app's scheme, and the window's style each sets.

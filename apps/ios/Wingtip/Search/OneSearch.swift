@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// Where the one search's picks go, the host's to say: the plan's sheet
 /// pushes pages on its stack (PlanSheet), the strip on its own.

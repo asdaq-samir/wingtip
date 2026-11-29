@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The route's points on one line, in order: the fields' dots green, the
 /// checkpoints' brown, the course's magenta line between them, each leg

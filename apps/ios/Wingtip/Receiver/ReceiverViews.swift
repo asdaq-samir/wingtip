@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The receiver's chip on the map: "Stratux · 12 targets · GPS", while one
 /// has been heard; amber once it has gone quiet. Under it, whose position

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// "Flight Logged" (the web's FlightLoggedSheet): the entry the engine
 /// drew from the flight's track, each figure changeable with its reason

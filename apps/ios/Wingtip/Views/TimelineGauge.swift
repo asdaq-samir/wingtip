@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The fuel in the tanks at a point of FPL's timeline, right after its
 /// ident, as the web's timeline draws its gauge there (the owner: "Fuel

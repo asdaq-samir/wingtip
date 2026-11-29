@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// The map's part for the approach plates, kept by MapExtrasState: each
 /// approach on the route drawn as its whole plate page where the planner

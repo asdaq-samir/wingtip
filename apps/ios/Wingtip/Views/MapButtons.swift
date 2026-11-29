@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The map's own buttons, riding the sheet's top at the right on the
 /// iPhone and at the top right beside the iPad's sidebar (MapButtonsDock),

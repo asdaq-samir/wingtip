@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The nav log, behind the route box's ••• as the web keeps it
 /// (docs/decisions/0029, the owner's of 2026-11-09: no inline nav log at

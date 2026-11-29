@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Downloads: the PMTiles reader over a region's archive, the store the
 /// map reads a downloaded tile from first, a cycle's expiry and sweep,

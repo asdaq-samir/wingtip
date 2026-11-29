@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import UIKit
+import WingtipKit
 
 /// A field's colour ramp, low to high, as the web's flowLook gives it to
 /// weatherlayers-gl's palette: each stop a value in the field's unit and a

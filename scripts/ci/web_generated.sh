@@ -32,7 +32,7 @@ check() { # name, command, then -- and its paths
 check "The phones' generated models and engine calls" scripts/ci/phones_generated.sh -- \
   .tool-versions services/planner/openapi.json services/gateway/openapi.json engine/contract \
   'scripts/build/api-models-apps.*' 'scripts/build/engine-contract-apps.*' scripts/ci/phones_generated.sh \
-  apps/ios/Wingtip/API/Generated apps/ios/WingtipAPI apps/ios/Wingtip/Engine/Generated \
+  apps/ios/WingtipKit/Sources/WingtipKit/API/Generated apps/ios/WingtipKit/API apps/ios/WingtipKit/Sources/WingtipKit/Engine/Generated \
   "$A/api/generated" "$A/engine/generated"
 # The design generators, each its own check, from scripts/areas.yml's
 # `generators` table: a new one is an entry there, not a line here.

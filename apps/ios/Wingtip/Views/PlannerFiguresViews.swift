@@ -1,10 +1,10 @@
 import SwiftUI
+import WingtipKit
 
 /// How the four figure pages write a figure the engine or the planner
 /// sent: a figure signed, a share. Formatting only; the figures and the
 /// rules are the engine's (the planner's app.figures runs the same), and
-/// a direction, feet or a tolerance are written as AirportWords writes
-/// them.
+/// a direction, feet or a tolerance are written as AirportWords writes them.
 enum FigureWords {
     /// "+300 ft", "−2 min", "0 ft".
     static func signed(_ value: Double, _ unit: String) -> String {

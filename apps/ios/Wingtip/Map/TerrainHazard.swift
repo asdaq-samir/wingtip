@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// Terrain Hazards, ForeFlight's Hazard Advisor on the chart, as the web's
 /// (features/plan-map/hazard): the ground and the DOF's obstacles red

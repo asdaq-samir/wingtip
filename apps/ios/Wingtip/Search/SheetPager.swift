@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The plan's sheet's two pages (docs/design/rules.md §4): Search, the one
 /// search and its home list, and FPL, the flight plan; turned by the one

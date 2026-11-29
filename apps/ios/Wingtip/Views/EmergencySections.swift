@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The best fields from where the airplane is, in the engine's order
 /// (reach, then the runway against the POH, then the distance), a tap

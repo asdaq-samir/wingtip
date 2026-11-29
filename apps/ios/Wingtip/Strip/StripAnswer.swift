@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The assistant's last answer, a card over the strip: the question, the
 /// answer as it streams with the reports it rests on as chips, each

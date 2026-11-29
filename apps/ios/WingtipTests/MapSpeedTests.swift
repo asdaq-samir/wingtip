@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// What the map's speed work keeps the same: the regions remembered by the
 /// degree are the engine's, the packs' list is read once and again after

@@ -1,5 +1,6 @@
 import Charts
 import SwiftUI
+import WingtipKit
 
 /// The side view itself, in Swift Charts (docs/design/ios.md §4): the
 /// ground as an area in the chart's terrain brown, Class B and C as faint

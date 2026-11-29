@@ -2,6 +2,7 @@ import Foundation
 import FoundationModels
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The one generic tool for the engine's rules marked for the phones
 /// (EngineRuleTool): the engine's own answer with its source, and a clear

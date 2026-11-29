@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import WingtipKit
 
 /// Whether a flight is running on the Lock Screen, as the Control Center
 /// control shows it (FlightControl in the widget extension): the app

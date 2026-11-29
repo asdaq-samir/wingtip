@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The strip's head: the verdict -- go, caution or no-go, in the planner's
 /// words (Verdict, POST /api/go-no-go) -- on a paper card, the route's

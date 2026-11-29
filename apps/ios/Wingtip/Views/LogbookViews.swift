@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import WingtipKit
 
 /// The pilot's logbook and their currency, laid out as Health's Summary
 /// (docs/design/ios.md §9): a large title with the search and Add; what

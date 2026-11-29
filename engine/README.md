@@ -210,7 +210,7 @@ copies: the web's `apps/web/src/lib/engine/contract.ts`
 (json-schema-to-typescript, in `npm run types`), which types `callEngine`
 by name, so a renamed field fails the web's typecheck rather than a screen
 on a phone; the phones' typed calls and answer types
-(`scripts/build/engine-contract-apps.sh`, into `apps/ios/Wingtip/Engine/Generated`
+(`scripts/build/engine-contract-apps.sh`, into `apps/ios/WingtipKit/Sources/WingtipKit/Engine/Generated`
 and `apps/android/.../engine/generated`).
 `facade/tests/contract.rs` holds every name's function to answering it
 and the shared fixtures' answers to the schema; `contract.test.ts` holds
@@ -598,7 +598,7 @@ Then the callers switch to the name and the old copy is deleted.
   only says "the engine has no rule called …" on a screen.
   `bindings/ffi/build-xcframework.sh` builds a static library for the
   iPhone and the simulator into
-  `apps/ios/Frameworks/WingtipEngine/WingtipEngineFFI.xcframework` with
+  `apps/ios/WingtipKit/Engine/apple/WingtipEngineFFI.xcframework` with
   the C header and module map, beside the generated
   `Generated/WingtipEngine.swift`, which project.yml builds as the `WingtipEngine`
   module the app imports (ci.yml, on GitHub's macOS runner);

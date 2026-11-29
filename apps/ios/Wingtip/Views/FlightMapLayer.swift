@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// What the map draws of the airplanes tracked and the flights flown, and
 /// the taps it answers for them: an airplane's mark, opening its card, and

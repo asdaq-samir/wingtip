@@ -1,4 +1,5 @@
 @testable import Wingtip
+import WingtipKit
 import XCTest
 
 /// The app's speed as numbers the runner keeps (XCTest's performance

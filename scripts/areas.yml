@@ -60,7 +60,7 @@ generators:
       - scripts/build/emit.py
     outputs:
       - apps/web/src/lib/wording/generated/wording.ts
-      - apps/ios/Wingtip/Design/Generated/Wording.swift
+      - apps/ios/WingtipKit/Sources/WingtipKit/Design/Generated/Wording.swift
       - apps/android/app/src/main/res/values/wording_strings.xml
       - docs/design/rules.md
   card-actions:

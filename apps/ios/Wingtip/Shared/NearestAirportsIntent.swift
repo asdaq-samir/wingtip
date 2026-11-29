@@ -1,4 +1,5 @@
 import AppIntents
+import WingtipKit
 
 /// "Nearest airports" to Siri, and the Nearest Airport control in Control
 /// Center and on the Lock Screen (NearestAirportControl): the app opened on

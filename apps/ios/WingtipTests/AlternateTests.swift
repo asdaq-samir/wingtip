@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Under IFR, the alternate as the web files and checks it: sent to the
 /// nav log and the Go / No-Go only under IFR, asked of the planner only

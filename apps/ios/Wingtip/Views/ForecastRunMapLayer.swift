@@ -2,6 +2,7 @@ import MapKit
 import Observation
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// An advisory area the forecast run is in, with its kind for its look.
 final nonisolated class RunAreaPolygon: MKPolygon {

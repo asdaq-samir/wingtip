@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// iOS 27's bars and controls (docs/ios-27.md has the sources), one helper
 /// each, so a screen asks for the behaviour by name.

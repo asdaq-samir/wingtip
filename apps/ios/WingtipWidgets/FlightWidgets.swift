@@ -1,5 +1,6 @@
 import SwiftUI
 import WidgetKit
+import WingtipKit
 
 /// The next flight on the Home Screen and the Lock Screen (a WidgetKit
 /// timeline widget, Apple's way to put an app's one fact where the

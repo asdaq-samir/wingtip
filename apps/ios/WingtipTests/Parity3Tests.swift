@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import UIKit
 @testable import Wingtip
+import WingtipKit
 
 /// The web's changes of the 2026-11-21 wave on the iPhone and iPad
 /// (audit/parity3-ios.md): each against the web's shared fixture where it

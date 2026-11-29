@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The airplane card's Info tab (the owner's P1, 2026-11-14; the web's
 /// AirplaneInfo and AirplaneHistory): its public record in the planner's

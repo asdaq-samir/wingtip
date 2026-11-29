@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A point's mark on FPL's timeline, as Apple Maps' Directions draw theirs
 /// (the web's TimelineMark; the owner, 2026-11-17 and 20): a filled circle

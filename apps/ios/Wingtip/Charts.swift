@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// Which chart the map draws (/api/chart): its cycle, its layers and
 /// where its tiles are. Kept from the last answer, so the map draws from

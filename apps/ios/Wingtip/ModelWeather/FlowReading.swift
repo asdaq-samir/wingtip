@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The value at a tapped point as the badge says it, three lines as the
 /// web's FlowBubble has them: what it is above, the figure, its unit or

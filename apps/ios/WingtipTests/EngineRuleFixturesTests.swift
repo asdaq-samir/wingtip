@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The small rules the app asks the engine rather than keeping its own
 /// copy (the airplane form's limits, traffic's notice and freshness,

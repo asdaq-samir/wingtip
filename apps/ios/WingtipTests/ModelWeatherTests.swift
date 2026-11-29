@@ -4,6 +4,7 @@ import ImageIO
 import Testing
 import UniformTypeIdentifiers
 @testable import Wingtip
+import WingtipKit
 
 /// The model weather's pictures read and coloured as the web's
 /// weatherlayers-gl reads and colours them (features/weather-flow): a

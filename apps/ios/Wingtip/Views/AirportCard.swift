@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A field's card, laid out after Apple Maps' place card (the owner's C1,
 /// 2026-11-14, sending Maps' Teriyaki Madness card: "How can we make our

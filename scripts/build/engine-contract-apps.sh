@@ -5,8 +5,8 @@
 # input's members as parameters and its answer as a type of the contract,
 # so a rule asked wrongly fails the app's build, not a pilot's screen.
 #
-#   apps/ios/Wingtip/Engine/Generated/EngineContract.swift   the inputs and answers (enum EngineContract)
-#   apps/ios/Wingtip/Engine/Generated/EngineCalls.swift      extension Engine: try Engine.underway(speedKt:)
+#   apps/ios/WingtipKit/Sources/WingtipKit/Engine/Generated/EngineContract.swift   the inputs and answers (enum EngineContract)
+#   apps/ios/WingtipKit/Sources/WingtipKit/Engine/Generated/EngineCalls.swift      extension Engine: try Engine.underway(speedKt:)
 #   apps/android/.../engine/generated/EngineContract.kt      object EngineContract
 #   apps/android/.../engine/generated/EngineCalls.kt         Engine.underway(speedKt = ...): Result<Boolean>
 #
@@ -25,5 +25,7 @@ docker=${DOCKER:-docker}
 
 "$docker" run --rm -v "$here:/w" -w /w "node:$("$here/scripts/build/toolchain.sh" get nodejs)-slim" \
   node scripts/build/engine-contract-apps.mjs engine/contract/engine.schema.json \
-  apps/ios/Wingtip/Engine/Generated \
+  apps/ios/WingtipKit/Sources/WingtipKit/Engine/Generated \
   apps/android/app/src/main/kotlin/app/wingtipmaps/android/engine/generated
+# Public, for the app: the iPhone's are WingtipKit's, a module of its own.
+python3 "$here/scripts/build/swift_public.py" "$here"/apps/ios/WingtipKit/Sources/WingtipKit/Engine/Generated/*.swift

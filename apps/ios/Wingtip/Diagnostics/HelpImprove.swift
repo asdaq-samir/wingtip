@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// Help Improve Wingtip Maps, Help & About's switch: whether this iPhone
 /// sends the gateway MetricKit's daily figures and its crash, hang and

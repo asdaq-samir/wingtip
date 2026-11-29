@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The logbook's "Add from a Photo" (LogbookView's File section): the
 /// camera, the spinner while the page is read, the problem where it

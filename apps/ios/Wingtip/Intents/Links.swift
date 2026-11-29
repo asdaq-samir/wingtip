@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// A link opened in the app, read into what it asks for: the site's own
 /// addresses (universal links, the associated domain in project.yml) as
@@ -72,9 +73,5 @@ enum Links {
     }
 
     /// An ident as the planner takes one: letters and figures, upper case.
-    static func ident(_ raw: String?) -> String? {
-        let text = raw?.trimmingCharacters(in: .whitespaces).uppercased() ?? ""
-        guard !text.isEmpty, text.count <= 8, text.allSatisfy({ $0.isLetter || $0.isNumber }) else { return nil }
-        return text
-    }
+    static func ident(_ raw: String?) -> String? { LinkIdent.of(raw) }
 }

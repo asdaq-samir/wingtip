@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// A flight another pilot sent, as its link carries it (design/screens.json's
 /// `shared` screen): the plan itself in the link's keys, or a saved flight's
@@ -83,19 +84,8 @@ struct SharedPlan: Equatable, Sendable {
         self.depart = depart; self.type = type; self.rules = rules; self.tail = tail; self.tanks = tanks
     }
 
-    /// A link's `tanks` read warily, as Android's SharedPlan reads it: each
-    /// part an ident and whole gallons from 0 to 9,999; a part that is not
-    /// one is left out, never guessed (the planner's own reading refuses it).
-    static func tanks(_ raw: String?) -> [String: Int] {
-        var out: [String: Int] = [:]
-        for part in (raw ?? "").split(separator: ",") {
-            let pair = part.split(separator: ":", omittingEmptySubsequences: false)
-            guard pair.count == 2, let ident = Links.ident(String(pair[0])),
-                  let gal = Int(pair[1].trimmingCharacters(in: .whitespaces)), (0...9_999).contains(gal) else { continue }
-            out[ident] = gal
-        }
-        return out
-    }
+    /// A link's `tanks` read warily (WingtipKit's RouteExtras.tanks).
+    static func tanks(_ raw: String?) -> [String: Int] { RouteExtras.tanks(raw) }
 
     /// An ISO 8601 instant, with or without its fractions of a second
     /// (AirportWords.date, Foundation's ISO8601FormatStyle).

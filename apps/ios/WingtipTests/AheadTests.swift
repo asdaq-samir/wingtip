@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The alerts ahead from packs on the phone (CyclePacks.ahead, the engine's
 /// ahead), on the Chicago cut's phone packs (services/planner/tests_wingtip/fixtures/native/phone):

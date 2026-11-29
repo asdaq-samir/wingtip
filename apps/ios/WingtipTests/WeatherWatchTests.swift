@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import UserNotifications
 @testable import Wingtip
+import WingtipKit
 
 /// The route's weather watched after the Brief (WeatherWatch): the
 /// engine's weather_worse held to the shared fixture the engine's own

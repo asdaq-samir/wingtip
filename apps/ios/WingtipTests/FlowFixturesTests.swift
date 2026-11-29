@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Model Weather's reading at a point and a special-use area's tab, which
 /// the app asks the engine rather than keeping its own copy (simplicity

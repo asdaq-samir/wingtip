@@ -2,6 +2,7 @@ import AppIntents
 import Foundation
 import UIKit
 import UserNotifications
+import WingtipKit
 
 /// What the app tells the pilot while it is not in front -- a call to us
 /// on the radio (ClearanceListener), an airplane near own ship

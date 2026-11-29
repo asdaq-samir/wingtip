@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The engine through its generated bindings (Engine, engine/bindings/ffi), on the
 /// Chicago cut's phone packs: at each real tap -- O'Hare, KDPA, Midway and

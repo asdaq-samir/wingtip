@@ -1,5 +1,6 @@
 import Foundation
 import Synchronization
+import WingtipKit
 
 /// A region's charts kept on the phone (Setup → Downloads): which region
 /// of which cycle, the archives wanted and those on disk whole, and the

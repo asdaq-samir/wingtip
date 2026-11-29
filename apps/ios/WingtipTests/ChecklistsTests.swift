@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The checklists kept on the device per airplane (LocalChecklists), the
 /// phases' headings they can start from (ChecklistPhases), and the

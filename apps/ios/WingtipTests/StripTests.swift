@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The one field's parser (FieldCommands), the web app's
 /// features/strip/fieldCommands.test.ts case for case, so the phone

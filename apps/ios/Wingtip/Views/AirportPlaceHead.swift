@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The airport card's head, as the place card of Apple's Maps on iOS 27
 /// lays one out (the owner's screenshot of 2026-11-09: a screenshot means

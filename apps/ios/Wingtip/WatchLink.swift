@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import WatchConnectivity
+import WingtipKit
 
 /// The phone's end of the watch (WingtipWatch, the owner's ask of
 /// 2026-11-03): the airplane's checklist and the pilot's fix handed over

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The close of a sheet or a card presented over the map, at the right
 /// of its bar. A page pushed in a stack goes back with the system's own

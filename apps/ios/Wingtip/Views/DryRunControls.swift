@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The dry run's playback bar over the map, laid out as Weather's map
 /// timeline and Clock's running timer (docs/design/ios.md §11): Close

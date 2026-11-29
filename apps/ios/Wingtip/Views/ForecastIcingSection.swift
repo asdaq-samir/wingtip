@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The Brief's forecast icing, a row a leg (ForecastIcing): the severity
 /// at the leg's altitude and the share of the leg in it, and the levels

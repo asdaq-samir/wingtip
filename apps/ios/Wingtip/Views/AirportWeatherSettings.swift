@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// Settings' Airport Weather, one menu (the owner, 2026-11-13, as the
 /// web's lib/map/marks/airportWeatherPrefs): Off, no weather mark on any

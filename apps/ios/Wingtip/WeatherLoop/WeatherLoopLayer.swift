@@ -1,6 +1,7 @@
 import MapKit
 import Observation
 import os
+import WingtipKit
 
 /// One frame's picture as tiles: the radar's from IEM by z, x and y, the
 /// satellite's from nowCOAST's WMS by the tile's box in web Mercator

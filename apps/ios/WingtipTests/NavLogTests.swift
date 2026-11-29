@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The nav log's stream decoded line by line, as the planner sends it.
 struct NavLogTests {

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// Nearest, the one list wherever it is opened from (the owner's card
 /// rule, 2026-11-10: "Nearest is one list"): the search's All Nearest, the

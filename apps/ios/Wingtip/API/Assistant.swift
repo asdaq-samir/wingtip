@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// One line of an answer as Ask's conversation takes it, from the phone's
 /// own Ask (OnDevice/AskRoute): "text" lines that add to the answer, one

@@ -1,5 +1,6 @@
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Send Feedback's text: the build and the system, and the tester's three
 /// questions; nothing else of theirs (docs/store/beta.md).

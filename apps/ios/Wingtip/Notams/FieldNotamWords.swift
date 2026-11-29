@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// The NOTAM card's words and times, apart from the views so the tests
 /// read them (FieldNotamsTests). The web's fieldNotams and notamTimes.

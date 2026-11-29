@@ -1,5 +1,6 @@
 import Charts
 import SwiftUI
+import WingtipKit
 
 /// What the side view draws over its ground beside the airspace, as the
 /// web's ProfileHazards: each DOF obstacle a post from its ground to its

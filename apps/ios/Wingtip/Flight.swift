@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import WingtipKit
 
 /// The small figures of a flight the screens share: whether the airplane
 /// is at flying speed (the engine's), which side of north the compass

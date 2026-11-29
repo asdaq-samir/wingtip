@@ -1,6 +1,7 @@
 import CoreLocation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Where a route point's name goes (RouteTurns, the owner's option A of
 /// 2026-11-14; the web's routeTurns.test): outside the turn the course

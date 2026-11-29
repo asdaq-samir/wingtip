@@ -3,6 +3,7 @@ import Foundation
 import Testing
 import UIKit
 @testable import Wingtip
+import WingtipKit
 
 /// Own ship on a plate full screen (PlatePosition): the planner's
 /// georeference handed to the engine's plate_page_point unchanged, held to

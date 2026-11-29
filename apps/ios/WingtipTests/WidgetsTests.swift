@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The configurable widgets' shared parts: the lists the app leaves in
 /// the App Group for their settings (WidgetStore), written only as they

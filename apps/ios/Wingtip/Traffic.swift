@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import Observation
+import WingtipKit
 
 /// The airplanes ADS-B receivers hear about the map, from the planner
 /// (/api/traffic, wingtip.traffic, adsb.lol's open data), as the web app's

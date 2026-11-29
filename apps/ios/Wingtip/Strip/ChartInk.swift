@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// The strip layout's palette and type roles, "chart ink": the owner's
 /// pick of the redesign's looks (2026-11-04, "I like chart ink and glass

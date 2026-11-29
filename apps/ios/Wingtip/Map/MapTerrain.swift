@@ -1,5 +1,6 @@
 import MapKit
 import SwiftUI
+import WingtipKit
 
 /// The map's Terrain, the 3D map button's (MapSideButtons; the web's 3D
 /// button) as MapKit can draw it: flat as the chart is printed, or 3D,

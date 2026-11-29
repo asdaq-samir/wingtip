@@ -1,6 +1,7 @@
 import AppIntents
 import SwiftUI
 import WidgetKit
+import WingtipKit
 
 /// The widget extension: the next flight on the Home Screen and the Lock
 /// Screen (FlightWidget, FlightWidgets.swift), an airport's weather

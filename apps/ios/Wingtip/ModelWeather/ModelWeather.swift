@@ -3,6 +3,7 @@ import CoreLocation
 import Foundation
 import Observation
 import UIKit
+import WingtipKit
 
 /// A field's picture painted for the map (FlowPaint), with the box it covers.
 final nonisolated class PaintedField: Sendable {

@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Downloads' plates by state (StatePlates) and Keep for the Air's flight
 /// plates (KeepPlates), on fake planner answers: the kept record's

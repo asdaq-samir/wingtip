@@ -2,6 +2,7 @@ import Foundation
 import Synchronization
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Ask with no signal (Wingtip/OnDevice): the figures the tools hand the
 /// model are the engine's, through the phone's own bridge; a sentence

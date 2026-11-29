@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The ATC copilot: a call to us read by the engine into its items
 /// (atc_call), each item in words, and our readback after it checked

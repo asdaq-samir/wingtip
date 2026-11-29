@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// An airport kept on the device: a Favorite or one opened lately, with
 /// its name and town so the strip reads without asking the planner

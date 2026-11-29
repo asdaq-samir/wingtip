@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftData
+import WingtipKit
 
 /// A pilot's own document as their iCloud carries it to their other
 /// devices: a record in the records store (Records), whose CloudKit sync

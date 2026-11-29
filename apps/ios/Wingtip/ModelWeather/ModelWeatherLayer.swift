@@ -2,6 +2,7 @@ import MapKit
 import Observation
 import os
 import UIKit
+import WingtipKit
 
 /// The model weather's box on the map: the picture's (FlowPaint.box), the
 /// same for every hour, so one overlay stays while its renderer's picture

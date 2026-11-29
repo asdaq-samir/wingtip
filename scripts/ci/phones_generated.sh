@@ -8,10 +8,10 @@ cd "$(dirname "$0")/../.."
 scripts/build/api-models-apps.sh
 scripts/build/engine-contract-apps.sh
 generated=(
-  apps/ios/Wingtip/API/Generated
-  apps/ios/WingtipAPI
+  apps/ios/WingtipKit/Sources/WingtipKit/API/Generated
+  apps/ios/WingtipKit/API
   apps/android/app/src/main/kotlin/app/wingtipmaps/android/api/generated
-  apps/ios/Wingtip/Engine/Generated
+  apps/ios/WingtipKit/Sources/WingtipKit/Engine/Generated
   apps/android/app/src/main/kotlin/app/wingtipmaps/android/engine/generated
 )
 if [ -n "$(git status --porcelain -- "${generated[@]}")" ]; then

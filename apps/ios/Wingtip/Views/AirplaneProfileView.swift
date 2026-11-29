@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// An airplane's card, opened by tapping its N-number anywhere (the route
 /// line and the strip, the Airplane tab and its picker, the search, the

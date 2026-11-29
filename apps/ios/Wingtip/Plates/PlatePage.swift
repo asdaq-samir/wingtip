@@ -1,6 +1,7 @@
 import MapKit
 import Synchronization
 import UIKit
+import WingtipKit
 
 /// Where a plate's whole page lies on the chart: its four corners, the
 /// page's top left, top right, bottom right and bottom left, as the planner

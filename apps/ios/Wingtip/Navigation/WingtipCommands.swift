@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// What the menu bar's commands do in the window in front, published by
 /// its root (WindowHost) as the scene's focused value: each window acts on
