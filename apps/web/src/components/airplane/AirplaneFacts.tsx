@@ -10,10 +10,11 @@ import type { AircraftRegistration, AirplaneDetails } from "../../lib/api/types"
 /** What a fact means for flying it, the engine's airplane_requirements
  *  lines, each its few words and its section small and grey after them
  *  ("Multi-engine rating to fly it · §61.31(d)"); none, no tip. */
-function Means({ lines, testId }: { lines: readonly AirplaneRequirementLine[]; testId: string }) {
+function Means({ lines, head, testId }: { lines: readonly AirplaneRequirementLine[]; head?: string; testId: string }) {
   if (!lines.length) return null;
   return (
     <ul className="flex flex-col gap-1" data-testid={testId}>
+      {head && <li className={cn("text-muted-foreground", TEXT.detail)}>{head}</li>}
       {lines.map((l) => (
         <li key={l.text} className={cn("text-foreground", TEXT.detail)}>
           {l.lb == null ? l.text : l.text.replace("{lb}", compactWeight(l.lb))}
@@ -37,12 +38,14 @@ function Means({ lines, testId }: { lines: readonly AirplaneRequirementLine[]; t
  *    at its first space.
  *  - Year: the year it was built.
  *  - Seats and Engines: the FAA's reference record (ACFTREF), else the
- *    registration's.
+ *    registration's; Engines with its type in the engine's one word
+ *    ("2 Jet", the owner, 2026-11-29), the count alone where it has none.
  *  Its registration's status and owner are its Registration section's,
  *  not the strip's (the owner, 2026-11-27: "Registration and owner can be
  *  removed from the strip").
  *  - Weight: the FAA's weight class for its model (ACFTREF's AC-WEIGHT,
- *    "Up to 12,499 lb"), written short ("≤12.5k lb").
+ *    "Up to 12,499 lb"), written short ("≤12.5k lb") under "Weight Class",
+ *    its tip opening on the FAA's words ("FAA weight class: up to 12,499 lb").
  *  Seats, Engines and Weight each open, at a tap, what that figure means
  *  for flying it -- its ratings, medical and operating rules, a few lines
  *  with their 14 CFR sections (the engine's airplane_requirements; the
@@ -105,8 +108,11 @@ export function AirplaneFacts({
         weight_class: model?.weight_class ?? null,
       })
     : null;
-  const tip = (lines: readonly AirplaneRequirementLine[] | undefined, id: string) =>
-    lines?.length ? <Means lines={lines} testId={`${testId}-${id}-means`} /> : undefined;
+  const tip = (lines: readonly AirplaneRequirementLine[] | undefined, id: string, head?: string) =>
+    lines?.length ? <Means lines={lines} head={head} testId={`${testId}-${id}-means`} /> : undefined;
+  // The weight's tip opens on the class as the FAA's own, so a class ACFTREF
+  // has wrong (the Learjet 60's, N722BD) reads as theirs, not a figure of ours.
+  const weightHead = model?.weight_class ? `FAA weight class: ${model.weight_class.replace(/^Up/, "up")}` : undefined;
   // No strip where there is nothing to say: its room is the pictures'.
   if (!record && !traffic && !maker && !made && (built == null || built === "")) return null;
   return (
@@ -132,11 +138,11 @@ export function AirplaneFacts({
           airport card's (the Engine section says them). */}
       {engines != null && !operator && (
         <CardFact label="Engines" testId={`${testId}-engines`} tip={tip(means?.engines, "engines")}>
-          {engines}
+          {means?.engine_kind ? `${engines} ${means.engine_kind}` : engines}
         </CardFact>
       )}
       {weight && (
-        <CardFact label="Weight" testId={`${testId}-weight`} tip={tip(means?.weight, "weight")}>
+        <CardFact label="Weight Class" testId={`${testId}-weight`} tip={tip(means?.weight, "weight", weightHead)}>
           {weight}
         </CardFact>
       )}

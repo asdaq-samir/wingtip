@@ -301,11 +301,21 @@ public nonisolated enum EngineContract {
         public var seats: [EngineContract.AirplaneRequirementLine]
         public var engines: [EngineContract.AirplaneRequirementLine]
         public var weight: [EngineContract.AirplaneRequirementLine]
+        /// TYPE-ENG in one plain word for the strip beside the count ("Piston", "Turboprop", "Jet" for Turbo-jet and Turbo-fan, "Turboshaft", "Electric"); null where it has none.
+        public var engineKind: String?
 
-        public nonisolated init(seats: [EngineContract.AirplaneRequirementLine], engines: [EngineContract.AirplaneRequirementLine], weight: [EngineContract.AirplaneRequirementLine]) {
+        public enum CodingKeys: String, CodingKey {
+            case seats
+            case engines
+            case weight
+            case engineKind = "engine_kind"
+        }
+
+        public nonisolated init(seats: [EngineContract.AirplaneRequirementLine], engines: [EngineContract.AirplaneRequirementLine], weight: [EngineContract.AirplaneRequirementLine], engineKind: String? = nil) {
             self.seats = seats
             self.engines = engines
             self.weight = weight
+            self.engineKind = engineKind
         }
     }
 

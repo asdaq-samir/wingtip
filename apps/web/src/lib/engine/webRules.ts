@@ -191,7 +191,6 @@ export const WEB_RULES = [
   "registered_profile",
   "route_headwind",
   "route_position",
-  "route_procedures",
   "route_typed",
   "route_typed_picks",
   "route_way_warning",

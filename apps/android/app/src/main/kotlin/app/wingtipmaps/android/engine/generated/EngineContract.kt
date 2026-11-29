@@ -223,6 +223,11 @@ object EngineContract {
         val seats: List<EngineContract.AirplaneRequirementLine>,
         val engines: List<EngineContract.AirplaneRequirementLine>,
         val weight: List<EngineContract.AirplaneRequirementLine>,
+        /**
+         * TYPE-ENG in one plain word for the strip beside the count ("Piston", "Turboprop", "Jet" for Turbo-jet and Turbo-fan, "Turboshaft", "Electric"); null where it has none.
+         */
+        @SerialName("engine_kind")
+        val engineKind: String? = null,
     )
 
     @Serializable

@@ -68,10 +68,29 @@ fn seats_lines(l: &mut Lines, seats: f64) {
     }
 }
 
+/// The engine type's one word for the strip, beside the count ("2 Jet"):
+/// TYPE-ENG's codes 1, 7 and 8 are pistons, 4 and 5 jets;
+/// the rest it has no plain word for go without one, the count alone.
+/// "Jet" is 61.31(a)(2)'s "turbojet-powered", which the FAA reads to take
+/// in the turbofan.
+/// The tip keeps the FAA's own term.
+/// Written as its JSON, quoted or null, as the answer takes it.
+fn engine_kind(engine_type: Option<&str>) -> &'static str {
+    match engine_type {
+        Some("Reciprocating" | "2 cycle" | "4 cycle") => "\"Piston\"",
+        Some("Turbo-prop") => "\"Turboprop\"",
+        Some("Turbo-jet" | "Turbo-fan") => JET,
+        Some("Turbo-shaft") => "\"Turboshaft\"",
+        Some("Electric") => "\"Electric\"",
+        _ => "null",
+    }
+}
+const JET: &str = "\"Jet\"";
+
 /// The engines' lines, an airplane's only: a class rating, a jet's type
 /// rating and the high-performance endorsement are airplanes' (61.5(b)(2),
 /// 61.31(a)(2), 61.31(f)), and a rotorcraft's class is not by its engines.
-fn engines_lines(l: &mut Lines, engines: Option<f64>, engine_type: Option<&str>, horsepower: Option<f64>) {
+fn engines_lines(l: &mut Lines, engines: Option<f64>, jet: bool, horsepower: Option<f64>) {
     // 14 CFR 61.31(d)(1): "the appropriate category, class, and type rating";
     // 61.5(b)(2): the airplane's classes are single-engine and multiengine.
     match engines {
@@ -81,7 +100,7 @@ fn engines_lines(l: &mut Lines, engines: Option<f64>, engine_type: Option<&str>,
     }
     // 14 CFR 61.31(a)(2): a type rating for "turbojet-powered airplanes",
     // which the FAA reads to take in the turbofan: TYPE-ENG 4 and 5.
-    if matches!(engine_type, Some("Turbo-jet" | "Turbo-fan")) {
+    if jet {
         l.put("Type rating: it is a jet", "§61.31(a)(2)", false);
     }
     // 14 CFR 61.31(f)(1): an engine "of more than 200 horsepower"; ENGINE.txt's
@@ -91,26 +110,34 @@ fn engines_lines(l: &mut Lines, engines: Option<f64>, engine_type: Option<&str>,
     }
 }
 
-/// The weight's lines: its type rating, 61.31(a)(1) for a large aircraft,
-/// 1.1's "more than 12,500 pounds, maximum certificated takeoff weight",
-/// and BasicMed's limit, 61.113(i)(1)'s "maximum takeoff weight of not more
-/// than 12,500 pounds" (eCFR as of 2026-11-25), by ACFTREF's AC-WEIGHT:
-/// CLASS 1, "Up to 12,499 lb", is not large; CLASS 3, "20,000 lb and over",
-/// is. CLASS 2, "12,500 to 19,999 lb", holds airplanes certificated at
-/// 12,500 lb, which are not large, so its lines say what each turns on;
-/// CLASS 4, a UAV's, and no class have none.
-fn weight_lines(l: &mut Lines, weight_class: Option<&str>) {
+/// The weight's lines, by a class ACFTREF can have wrong (model 5170707,
+/// the Learjet 60, N722BD, is CLASS 1 there though it weighs about 23,500
+/// lb; each app names the class as the FAA's above them): its type
+/// rating, 61.31(a)(1) for a large aircraft, 1.1's "more than 12,500
+/// pounds, maximum certificated takeoff weight", and BasicMed's limit, 61.113(i)(1)'s "maximum takeoff weight of not more than 12,500
+/// pounds" (eCFR as of 2026-11-25), by ACFTREF's AC-WEIGHT: CLASS 1, "Up to
+/// 12,499 lb", is not large; CLASS 3, "20,000 lb and over", is. CLASS 2,
+/// "12,500 to 19,999 lb", holds airplanes certificated at 12,500 lb, which
+/// are not large, so its lines say what each turns on; CLASS 4, a UAV's,
+/// and no class have none. A jet (`jet`) needs a type rating whatever its
+/// weight, 61.31(a)(2), so its weight never says it needs none, as the
+/// Engines fact says it does, nor claims BasicMed on a class alone.
+fn weight_lines(l: &mut Lines, weight_class: Option<&str>, jet: bool) {
     match weight_class {
-        Some("Up to 12,499 lb") => {
-            l.put("No type rating for its weight", "§61.31(a)(1), §1.1", false);
-            l.put("Within BasicMed's {lb}", "§61.113(i)", true);
-        }
         Some("20,000 lb and over") => {
             l.put("Large aircraft: a type rating", "§61.31(a)(1), §1.1", false);
             l.put("Too heavy for BasicMed: over {lb}", "§61.113(i)", true);
         }
-        Some("12,500 to 19,999 lb") => {
-            l.put("Type rating if over {lb}", "§61.31(a)(1), §1.1", true);
+        Some("Up to 12,499 lb") if !jet => {
+            l.put("No type rating for its weight", "§61.31(a)(1), §1.1", false);
+            l.put("Within BasicMed's {lb}", "§61.113(i)", true);
+        }
+        Some("Up to 12,499 lb" | "12,500 to 19,999 lb") => {
+            if jet {
+                l.put("Type rating: it is a jet", "§61.31(a)(2)", false);
+            } else {
+                l.put("Type rating if over {lb}", "§61.31(a)(1), §1.1", true);
+            }
             l.put("BasicMed only if its max weight is {lb} or less", "§61.113(i)", true);
         }
         _ => {}
@@ -125,17 +152,23 @@ pub fn requirements(_name: &str, v: &Value) -> R<String> {
     // so it says nothing of it rather than refusing the rest.
     let num = |key| v.get(key).and_then(Value::as_f64);
     let word = |key| v.get(key).and_then(Value::as_str);
+    let kind = engine_kind(word("engine_type"));
+    let jet = kind == JET;
     let mut out = String::from("{\"seats\":[");
     if let Some(seats) = num("seats") {
         seats_lines(&mut Lines { out: &mut out, any: false }, seats);
     }
     out.push_str("],\"engines\":[");
     if matches!(word("aircraft_type"), Some("Fixed wing single engine" | "Fixed wing multi engine")) {
-        engines_lines(&mut Lines { out: &mut out, any: false }, num("engines"), word("engine_type"), num("horsepower"));
+        engines_lines(&mut Lines { out: &mut out, any: false }, num("engines"), jet, num("horsepower"));
     }
     out.push_str("],\"weight\":[");
-    weight_lines(&mut Lines { out: &mut out, any: false }, word("weight_class"));
-    out.push_str("]}");
+    // The weight's lines agree with the engines': where Engines says a jet's
+    // type rating, Weight never says none, whatever the aircraft type.
+    weight_lines(&mut Lines { out: &mut out, any: false }, word("weight_class"), jet);
+    out.push_str("],\"engine_kind\":");
+    out.push_str(kind);
+    out.push('}');
     Ok(out)
 }
 
@@ -196,13 +229,37 @@ mod tests {
     }
 
     #[test]
+    fn a_jet_the_faa_classes_light_still_needs_its_type_rating() {
+        // N722BD, a Learjet 60: ACFTREF 5170707 says CLASS 1, its real
+        // maximum takeoff weight about 23,500 lb.
+        let a = ask(
+            r#"{"seats":11,"engines":2,"aircraft_type":"Fixed wing multi engine","engine_type":"Turbo-fan","weight_class":"Up to 12,499 lb"}"#,
+        );
+        assert!(a.contains(r#""weight":[{"text":"Type rating: it is a jet""#));
+        assert!(!a.contains("No type rating") && !a.contains("Within BasicMed"));
+        assert!(a.contains("BasicMed only if its max weight is {lb} or less"));
+        assert!(a.ends_with(r#""engine_kind":"Jet"}"#));
+    }
+
+    #[test]
+    fn the_engine_type_has_one_plain_word_or_none() {
+        let kind = |t: &str| ask(&format!(r#"{{"engine_type":"{t}"}}"#));
+        assert!(kind("Reciprocating").contains(r#""engine_kind":"Piston""#));
+        assert!(kind("Turbo-prop").contains(r#""engine_kind":"Turboprop""#));
+        assert!(kind("Turbo-jet").contains(r#""engine_kind":"Jet""#));
+        assert!(kind("Turbo-shaft").contains(r#""engine_kind":"Turboshaft""#));
+        assert!(kind("Electric").contains(r#""engine_kind":"Electric""#));
+        assert!(kind("Unknown").contains(r#""engine_kind":null"#));
+    }
+
+    #[test]
     fn class_2_says_what_the_weight_turns_on() {
         assert!(ask(r#"{"weight_class":"12,500 to 19,999 lb"}"#).contains("BasicMed only if its max weight is {lb} or less"));
     }
 
     #[test]
     fn nothing_is_said_that_the_figures_do_not_give() {
-        assert_eq!(ask("{}"), r#"{"seats":[],"engines":[],"weight":[]}"#);
+        assert_eq!(ask("{}"), r#"{"seats":[],"engines":[],"weight":[],"engine_kind":null}"#);
         // A helicopter's engines bring no airplane class or endorsement.
         let a = ask(r#"{"engines":2,"aircraft_type":"Rotorcraft","engine_type":"Turbo-shaft","horsepower":800}"#);
         assert!(a.contains(r#""engines":[]"#));

@@ -39,7 +39,7 @@ describe("an airplane card's facts strip", () => {
     render(<AirplaneFacts record={record} model={{ seats: 6, engines: 2, weight_class: "Up to 12,499 lb" } as never} testId="facts" />);
     expect(fact("seats")).toBe("Seats6");
     expect(fact("engines")).toBe("Engines2");
-    expect(fact("weight")).toBe("Weight≤12.5k lb");
+    expect(fact("weight")).toBe("Weight Class≤12.5k lb");
   });
 
   it("opens what Seats, Engines and Weight mean for flying it, a few words and the rule's section each, the engine's", async () => {
@@ -51,11 +51,14 @@ describe("an airplane card's facts strip", () => {
       horsepower: 300,
     } as AircraftRegistration;
     render(<AirplaneFacts record={baron} model={{ seats: 6, engines: 2, weight_class: "Up to 12,499 lb" } as never} testId="facts" />);
+    expect(fact("engines")).toBe("Engines2 Piston");
     fireEvent.click(screen.getByTestId("facts-engines-open"));
     const engines = await screen.findByTestId("facts-engines-means");
     expect(engines.textContent).toBe("Multi-engine rating to fly it · §61.31(d)High-performance endorsement · §61.31(f)");
     fireEvent.click(screen.getByTestId("facts-weight-open"));
-    expect((await screen.findByTestId("facts-weight-means")).textContent).toContain("Within BasicMed's 12.5k lb · §61.113(i)");
+    const weight = (await screen.findByTestId("facts-weight-means")).textContent;
+    expect(weight).toMatch(/^FAA weight class: up to 12,499 lb/);
+    expect(weight).toContain("Within BasicMed's 12.5k lb · §61.113(i)");
     fireEvent.click(screen.getByTestId("facts-seats-open"));
     expect((await screen.findByTestId("facts-seats-means")).textContent).toContain("BasicMed allows its seats · §61.113(i)");
   });

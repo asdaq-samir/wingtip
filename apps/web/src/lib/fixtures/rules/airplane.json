@@ -266,6 +266,44 @@
         }
       ],
       "source": "14 CFR 1.1: \"Large aircraft means aircraft of more than 12,500 pounds, maximum certificated takeoff weight\"; 61.31(a)(1) types it. ACFTREF AC-WEIGHT CLASS 1 is up to 12,499 lb, CLASS 2 12,500 to 19,999 lb, CLASS 3 20,000 lb and over."
+    },
+    {
+      "name": "Learjet 60 (N722BD): a turbofan ACFTREF puts in CLASS 1 still needs its type rating",
+      "rule": "airplane_requirements",
+      "input": {
+        "seats": 11,
+        "engines": 2,
+        "aircraft_type": "Fixed wing multi engine",
+        "engine_type": "Turbo-fan",
+        "weight_class": "Up to 12,499 lb"
+      },
+      "expect": [
+        {
+          "path": "engines.1.text",
+          "equals": "Type rating: it is a jet"
+        },
+        {
+          "path": "weight.0.text",
+          "equals": "Type rating: it is a jet"
+        },
+        {
+          "path": "weight.0.cite",
+          "equals": "§61.31(a)(2)"
+        },
+        {
+          "path": "weight.1.text",
+          "equals": "BasicMed only if its max weight is {lb} or less"
+        },
+        {
+          "path": "weight",
+          "length": 2
+        },
+        {
+          "path": "engine_kind",
+          "equals": "Jet"
+        }
+      ],
+      "source": "ACFTREF model 5170707 (Learjet 60) is AC-WEIGHT CLASS 1, \"Up to 12,499 lb\", though the airplane's maximum takeoff weight is about 23,500 lb (the 60 XR, 5170710, is CLASS 3): the FAA's data is wrong for it. 14 CFR 61.31(a)(2): a type rating to act as pilot in command of a turbojet-powered airplane, whatever its weight; 61.113(i)(1): BasicMed's \"maximum takeoff weight of not more than 12,500 pounds\", which a class alone does not decide."
     }
   ]
 }

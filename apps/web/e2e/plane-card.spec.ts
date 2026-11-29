@@ -180,7 +180,9 @@ test(
     await settle(page);
     const card = page.getByTestId("airplane-profile");
     const facts = card.getByTestId("airplane-facts");
-    await expect(facts.getByTestId("airplane-facts-weight")).toHaveText("Weight≤12.5k lb", { timeout: slow(15_000) });
+    await expect(facts.getByTestId("airplane-facts-weight")).toHaveText("Weight Class≤12.5k lb", { timeout: slow(15_000) });
+    // Its engines' count with their type in one word; the tip keeps the FAA's term.
+    await expect(facts.getByTestId("airplane-facts-engines")).toHaveText("Engines1 Turboshaft");
     // One row, never two and never a sideways scroll, at the owner's larger text sizes too.
     for (const rootPx of ["16px", "17.88px", "19.65px"]) {
       await page.evaluate((px) => (document.documentElement.style.fontSize = px), rootPx);
@@ -203,6 +205,7 @@ test(
     await expect(page.getByTestId("airplane-facts-seats-means")).toContainText("Too many seats for BasicMed · §61.113(i)");
     await page.keyboard.press("Escape");
     await facts.getByTestId("airplane-facts-weight-open").click();
+    await expect(page.getByTestId("airplane-facts-weight-means")).toContainText("FAA weight class: up to 12,499 lb");
     await expect(page.getByTestId("airplane-facts-weight-means")).toContainText("Within BasicMed's 12.5k lb · §61.113(i)");
     await page.keyboard.press("Escape");
     await expect(facts.getByTestId("airplane-facts-engines-open")).toHaveCount(0);

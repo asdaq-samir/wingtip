@@ -1288,7 +1288,7 @@ export interface EngineContract {
     answer: AirplaneNeedsAnswer;
   };
   /**
-   * What an airplane's own figures mean for flying it, for the airplane card's Seats, Engines and Weight facts: a few lines each, every one a few plain words and its 14 CFR section, said only where the figures decide it. Seats (ACFTREF NO-SEATS, the pilots' among them): BasicMed's 7 occupants (61.113(i)(1), 61.23(c)(3)); Part 135's second in command at 10 passenger seats (135.99(b)); a flight attendant over 19 (135.107, 121.391(a)). Engines, an airplane's only: its single-engine or multiengine class rating (61.31(d), 61.5(b)(2)); a type rating for a turbojet or turbofan (61.31(a)(2)); the high-performance endorsement over 200 hp an engine (61.31(f)). Weight: a large aircraft over 12,500 lb (1.1) needs a type rating (61.31(a)(1)) and is over BasicMed's 12,500 lb (61.113(i)(1)); ACFTREF's CLASS 2 (12,500 to 19,999 lb) decides neither, so its lines say what they turn on.
+   * What an airplane's own figures mean for flying it, for the airplane card's Seats, Engines and Weight facts: a few lines each, every one a few plain words and its 14 CFR section, said only where the figures decide it. Seats (ACFTREF NO-SEATS, the pilots' among them): BasicMed's 7 occupants (61.113(i)(1), 61.23(c)(3)); Part 135's second in command at 10 passenger seats (135.99(b)); a flight attendant over 19 (135.107, 121.391(a)). Engines, an airplane's only: its single-engine or multiengine class rating (61.31(d), 61.5(b)(2)); a type rating for a turbojet or turbofan (61.31(a)(2)); the high-performance endorsement over 200 hp an engine (61.31(f)). Weight, by ACFTREF's class, which has some wrong (the Learjet 60, 5170707, CLASS 1): a large aircraft over 12,500 lb (1.1) needs a type rating (61.31(a)(1)) and is over BasicMed's 12,500 lb (61.113(i)(1)); ACFTREF's CLASS 2 (12,500 to 19,999 lb) decides neither, so its lines say what they turn on; a turbojet or turbofan's weight never says no type rating or BasicMed by its class, as 61.31(a)(2) types every jet.
    */
   airplane_requirements: {
     input: AirplaneRequirementsInput;
@@ -4558,6 +4558,10 @@ export interface AirplaneRequirementsAnswer {
   seats: AirplaneRequirementLine[];
   engines: AirplaneRequirementLine[];
   weight: AirplaneRequirementLine[];
+  /**
+   * TYPE-ENG in one plain word for the strip beside the count ("Piston", "Turboprop", "Jet" for Turbo-jet and Turbo-fan, "Turboshaft", "Electric"); null where it has none.
+   */
+  engine_kind: string | null;
 }
 /**
  * This interface was referenced by `EngineContract`'s JSON-Schema
