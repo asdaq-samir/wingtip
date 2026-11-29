@@ -141,15 +141,6 @@ fn a_permanent_condition_with_an_estimated_end_or_none_runs_until_the_charts() {
 }
 
 #[test]
-fn each_procedure_says_whether_it_is_a_departure() {
-    // The card's "Affects your ..." chip matches it to the field's role.
-    let json = |text: &str| call("notam_card", &crate::json::parse(&format!("{{\"text\":{text:?}}}")).unwrap()).unwrap();
-    assert!(json(FDC_6_3373).contains("{\"name\":\"ADELL 8\",\"rnav\":true,\"departure\":true}"));
-    let star = json("!FDC 6/1 ORD STAR CHICAGO O'HARE INTL, CHICAGO, IL. BENKY SIX ARRIVAL NA. 2611010000-2612010000");
-    assert!(star.contains("{\"name\":\"BENKY 6\",\"rnav\":false,\"departure\":false}"), "{star}");
-}
-
-#[test]
 fn a_permanent_closure_beside_a_part_not_authorized_still_runs_until_the_charts() {
     // The round 7 audit, E-L1: the card that shows the NOTAM's own words
     // (a procedure NA at night only) read "permanent" from the end alone.

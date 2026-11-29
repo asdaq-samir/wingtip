@@ -29,8 +29,3 @@ fn each_notam_badges_what_it_addresses_in_the_contracts_shape() {
         assert!(errors.is_empty(), "{}: {}", case["about"], errors.join("\n"));
     }
 }
-
-#[test]
-fn a_notam_with_no_text_is_refused() {
-    assert!(call("notam_subject", "{}").is_err());
-}

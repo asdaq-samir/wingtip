@@ -40,13 +40,8 @@ pub(super) const TUESDAY_1420Z: (u32, u32) = (2, 14 * 60 + 20);
 #[test]
 fn a_special_use_areas_published_times_of_use() {
     let at = |t: &str, utc: (u32, u32)| pass_times::sua_when(Some(t), utc, None);
-    assert_eq!(at("CONTINUOUS", TUESDAY_1420Z), "active");
-    assert_eq!(at("INTERMITTENT BY NOTAM 4 HOURS IN ADVANCE", TUESDAY_1420Z), "by-notam");
-    assert_eq!(at("1400 - 2200Z, MON - FRI", TUESDAY_1420Z), "active");
-    assert_eq!(at("1500 - 2200Z, MON - FRI; OTHER TIMES BY NOTAM", TUESDAY_1420Z), "by-notam");
-    assert_eq!(at("1400 - 2200Z, SAT - SUN", TUESDAY_1420Z), "not-scheduled");
-    // Tuesday 02:00Z.
-    assert_eq!(at("2200 - 0600Z", (2, 120)), "active");
+    // CONTINUOUS, BY NOTAM, the UTC ranges by days and past midnight are
+    // rules/gonogo.json's gonogo_sua_when cases (rule_cases.rs).
     assert_eq!(at("SR - SS", TUESDAY_1420Z), "unknown");
     assert_eq!(pass_times::sua_when(None, TUESDAY_1420Z, None), "unknown");
     assert_eq!(at("H24", TUESDAY_1420Z), "active");
@@ -148,7 +143,6 @@ fn every_rule_answers_by_name_from_the_planners_and_the_webs_own_objects() {
         call("gonogo_picked_end", r#"{"picks": {"pattern": [[" kues", "10"]]}, "ident": "UES", "kind": "landing", "departure": false}"#),
         "10"
     );
-    assert_eq!(call("gonogo_sua_when", r#"{"times_of_use": "1400 - 2200Z, MON - FRI", "utc": [2, 860]}"#), "active");
     assert_eq!(call("gonogo_tfr_when", r#"{"at_us": 0, "effective_us": 3600000000}"#), "before");
     assert_eq!(
         call(
@@ -158,7 +152,6 @@ fn every_rule_answers_by_name_from_the_planners_and_the_webs_own_objects() {
         55.0
     );
     assert_eq!(call("gonogo_runway_number", r#"{"ident": "09"}"#), "9");
-    assert_eq!(call("gonogo_soft_surface", r#"{"surface": "TURF"}"#), true);
     let c172 = c172();
     let checks = call("gonogo_runway_checks", &serde_json::json!({
         "aircraft": {"takeoff": c172["takeoff"], "landing": c172["landing"], "crosswind": c172["crosswind"]},
