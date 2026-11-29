@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { tailTyped } from "../../../lib/aircraftChoice";
 import { riseToSee } from "../../plan";
 import { usePreferences } from "../../../lib/preferences";
@@ -89,11 +89,8 @@ export function useOneSearch(vm: PlanSlices<"cards" | "map" | "plan" | "route" |
   const noFixes = direct || airplaneAsk || (!!pick && !pick.fixes);
   const waypoints = useMemo(() => (noFixes ? [] : search.rows.filter((r) => r.kind === "fix")), [noFixes, search.rows]);
 
-  // A search sent before the airport index was here (send).
-  const [held, setHeld] = useState<string | null>(null);
   // Done: what is typed let go, Direct To and a picker's ask put away.
   const done = () => {
-    setHeld(null);
     useSearchResults.getState().clear();
     setQuery("");
     setDirect(false);
@@ -120,13 +117,6 @@ export function useOneSearch(vm: PlanSlices<"cards" | "map" | "plan" | "route" |
   // Sent: round the place it names, else own ship or Nearest's place, else
   // the departure (nearOf); the field let go, what was typed kept in it.
   const send = (text: string) => {
-    // The airport index is asked for once something is typed; a send
-    // before it is here waits for it, where it refused "near C81" as no
-    // field named (a slow connection, or CI's loaded runner).
-    if (!index) {
-      setHeld(text);
-      return;
-    }
     const near = nearOf(
       text,
       index,
@@ -144,13 +134,6 @@ export function useOneSearch(vm: PlanSlices<"cards" | "map" | "plan" | "route" |
     pickView("search");
     riseToSee(setPanel);
   };
-
-  const sendHeld = useEffectEvent(send);
-  useEffect(() => {
-    if (!index || held === null) return;
-    setHeld(null);
-    sendHeld(held);
-  }, [index, held]);
 
   // Why this airport cannot be picked now (Closed; On the route already), for the rows to grey.
   const refusal = (ident: string) => pickRefusal(pick, index, ident);
