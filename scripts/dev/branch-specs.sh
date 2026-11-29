@@ -1,125 +1,88 @@
 #!/usr/bin/env bash
-# The browser specs this branch's change reaches, run against its own page
-# before it is pushed (decision 0048; the owner, 2026-11-19: "make it a
-# hard rule so we don't waste time"). The web audit's three days of
-# redesign ran no browser test until the end, where the suite found about
-# 25 app bugs; each piece now answers for the specs it reaches when its
-# code is done.
+# The browser specs this branch adds or edits, run before it is pushed
+# (decision 0048; the calm wave, the owner, 2026-11-29): only those, at most
+# three minutes, against the owner's live stack. What else the change
+# reaches is the wave's validation's, on GitHub.
 #
-#   scripts/dev/branch-specs.sh [--list] [--from-base]
+#   scripts/dev/branch-specs.sh [--list]
 #
-# What changed since this branch's last pass (the newest commit recorded in
-# the git dir's branch-specs-passed that HEAD descends from), or, with no
-# pass yet or --from-base, since the branch it builds on (main, or
-# claude/integration when that is nearer, as the pre-push hook judges a
-# push): apps/web/scripts/reached-specs.mjs names the specs it reaches, and
-# with --list it stops there. Each pass answers for its own commits, so a
-# fix after a pass runs the specs the fix reaches, not the branch's whole
-# set again (the owner, 2026-11-19: that cost 15 minutes a push); the
-# whole set is the pull request's, as before. Otherwise it builds this
-# checkout's page into apps/web/dist-branch, serves it on a free port (the
-# server's own pick, so two worktrees' runs never share one;
-# BRANCH_SPECS_PORT fixes one) with the API passed to the local stack's
-# gateway on :8080, which must be up (scripts/dev/go-live.sh --up), and
-# runs the specs on the phone project with CI's waits, each heavy step in
-# its turn of one-at-a-time.sh.
-# A clean pass adds "<commit> <tree>" to branch-specs-passed; the pre-push
-# hook asks for the pushed tree there before a push that changes the web
-# app. Every line is a pass from the base or from an earlier line, so the
-# chain back to the base covers everything the branch changed.
+# The specs: `git diff --name-only --diff-filter=AM <base> -- apps/web/e2e`,
+# the base where this branch left origin/main, each *.spec.ts. The page:
+# this checkout's own, from Vite's dev server (no build) on a free port,
+# its /api passed to the live stack's gateway on :8080 (vite.config.ts's
+# proxy), so the specs drive this branch's code over the owner's one stack
+# and its warm planner. The one stack on the Mac is the owner's (CLAUDE.md,
+# Checks): only when it is down does this fall back to a ci-stack
+# (scripts/dev/ci-stack.sh up, run, down), taken down again after. With
+# --list it names the specs and stops. Playwright's --global-timeout ends
+# the run at three minutes, its summary written. A clean pass adds
+# "<commit> <tree>" to the git dir's branch-specs-passed, which the
+# pre-push hook reads before a push that changes the web app.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/../.." && pwd)
 PATH=$PATH:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin
 turn="$here/scripts/dev/one-at-a-time.sh"
-port=${BRANCH_SPECS_PORT:-}
-list="" from_base=""
+CAP_MS=180000
+list=""
 for a in "$@"; do
   case $a in
     --list) list=1 ;;
-    --from-base) from_base=1 ;;
-    *) sed -n '2,29p' "$0" | sed 's/^# \{0,1\}//'; exit 64 ;;
+    *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 64 ;;
   esac
 done
 stamp="$(git -C "$here" rev-parse --git-dir)/branch-specs-passed"
 case "$stamp" in /*) ;; *) stamp="$here/$stamp" ;; esac
-
-main=$(git -C "$here" merge-base origin/main HEAD)
-wave=$(git -C "$here" merge-base origin/claude/integration HEAD 2>/dev/null || true)
-base=$main
-if [ -n "$wave" ] && git -C "$here" merge-base --is-ancestor "$main" "$wave"; then base=$wave; fi
-# The newest pass this commit descends from: the diff starts there.
-from=$base since="the base, ${base:0:12}"
-if [ -z "$from_base" ] && [ -f "$stamp" ]; then
-  while read -r commit _; do
-    if git -C "$here" merge-base --is-ancestor "$commit" HEAD 2>/dev/null; then
-      from=$commit since="the last pass, ${commit:0:12}"
-      break
-    fi
-  done < <(tail -r "$stamp")
-fi
+tree=$(git -C "$here" rev-parse 'HEAD^{tree}')
 record() {
   { tail -n 49 "$stamp" 2>/dev/null || true; echo "$(git -C "$here" rev-parse HEAD) $tree"; } > "$stamp.new"
   mv "$stamp.new" "$stamp"
 }
 
-# The web's check image (node and its packages), as scripts/dev/check.sh builds it.
-NODE=$("$here/scripts/build/toolchain.sh" get nodejs)
-# shellcheck source=scripts/dev/check-images.sh
-. "$here/scripts/dev/check-images.sh"
-web_image=$(web_image)
-in_web() { docker run --rm -i -v "$here:/repo" -w /repo/apps/web "$web_image" "$@"; }
-
-echo "branch-specs: what changed since $since"
-specs=$(git -C "$here" diff --name-only "$from" HEAD | in_web node scripts/reached-specs.mjs)
-tree=$(git -C "$here" rev-parse 'HEAD^{tree}')
+base=$(git -C "$here" merge-base origin/main HEAD)
+specs=$(git -C "$here" diff --name-only --diff-filter=AM "$base" -- apps/web/e2e | grep '\.spec\.ts$' | sed 's|^apps/web/||' | xargs || true)
 if [ -z "$specs" ]; then
-  echo "branch-specs: the change reaches no browser spec"
-  record
+  echo "branch-specs: the branch adds or edits no browser spec"
+  [ -n "$list" ] || record
   exit 0
 fi
-echo "branch-specs: $(wc -w <<<"$specs" | tr -d ' ') specs: $specs"
-# A change to shared ground (lib/text.ts, the map's layers) reaches most of
-# the suite, which the Mac never runs whole (decision 0042): past
-# BRANCH_SPECS_MAX, the @smoke ones among them, and the pull request runs all.
-if [ "$(wc -w <<<"$specs")" -gt "${BRANCH_SPECS_MAX:-30}" ]; then
-  # The specs the branch itself changed (since that start) stay, whatever their tier.
-  own=$(git -C "$here" diff --name-only "$from" HEAD -- 'apps/web/e2e/*.spec.ts' | sed 's|^apps/web/||')
-  specs=$(for s in $specs; do
-    if grep -qE "[\"']@smoke[\"']" "$here/apps/web/$s" || grep -qx "$s" <<<"$own"; then echo "$s"; fi
-  done | xargs)
-  echo "branch-specs: over ${BRANCH_SPECS_MAX:-30}, so the $(wc -w <<<"$specs" | tr -d ' ') @smoke ones; the pull request runs the rest"
-fi
+echo "branch-specs: $(wc -w <<<"$specs" | tr -d ' ') specs added or edited: $specs"
 [ -n "$list" ] && exit 0
 if [ -n "$(git -C "$here" status --porcelain --untracked-files=no)" ]; then
   echo "branch-specs: commit first; the pass is recorded against the commit's tree" >&2
   exit 2
 fi
-curl -sf -o /dev/null http://localhost:8080/app/ || {
-  echo "branch-specs: the local stack is not up on :8080 (scripts/dev/go-live.sh --up)" >&2
-  exit 2
-}
 
-"$turn" "branch-specs build ($(basename "$here"))" docker run --rm -v "$here:/repo" -w /repo/apps/web "$web_image" \
-  npx vite build --outDir dist-branch --emptyOutDir --logLevel warn
 image=$(sed -nE 's/^ *PLAYWRIGHT_IMAGE: *([^ ]+).*/\1/p' "$here/.github/workflows/ci.yml" | head -1)
+if ! curl -sf -o /dev/null http://localhost:8080/app/; then
+  # The owner's stack is down: a ci-stack of this worktree's own, then down.
+  echo "branch-specs: the live stack is down; a ci-stack for this run alone"
+  trap '"$here/scripts/dev/ci-stack.sh" down' EXIT
+  "$here/scripts/dev/ci-stack.sh" up
+  # shellcheck disable=SC2086 # one argument per spec file
+  "$here/scripts/dev/ci-stack.sh" run --global-timeout=$CAP_MS $specs
+  record
+  echo "branch-specs: passed on a ci-stack; recorded for commit $(git -C "$here" rev-parse --short=12 HEAD)"
+  exit 0
+fi
+
 vol=wingtip-npm-branch-specs-$({ cat "$here/apps/web/package-lock.json"; echo "$image"; } | shasum -a 256 | cut -c1-12)
 auth=$(sed -n 's/^MAILPIT_UI_AUTH=//p' "$HOME/Developer/wingtip/.env" 2>/dev/null || true)
 # shellcheck disable=SC2086 # one argument per spec file
-"$turn" "branch-specs e2e ($(basename "$here"))" docker run --rm --network host -e CI=1 ${port:+-e PORT="$port"} \
+"$turn" "branch-specs ($(basename "$here"))" docker run --rm --network host -e CI=1 \
   -e MAILPIT_URL=http://localhost:8025 -e MAILPIT_UI_AUTH="$auth" \
-  -v "$here/apps/web:/w" -v "$vol:/w/node_modules" -w /w "$image" sh -c '
+  -v "$here:/repo" -v "$vol:/repo/apps/web/node_modules" -w /repo/apps/web "$image" sh -c '
     [ -f node_modules/.package-lock.json ] || npm ci --no-audit --no-fund --loglevel=error
-    # The page on the port its server was given (serve-dist.mjs), and the
-    # tests at that one: another worktree may be running its own beside it.
-    node scripts/serve-dist.mjs dist-branch > /tmp/serve.log 2>&1 &
-    for _ in $(seq 1 100); do
-      port=$(sed -n "s/^serve-dist: .* on :\([0-9]*\),.*/\1/p" /tmp/serve.log)
-      [ -n "$port" ] && break
+    # The dev server on a free port (port 0 is refused by --strictPort), its
+    # address read from its own first lines.
+    npx vite --host 127.0.0.1 --port "$(node -e "const s=require(\"net\").createServer().listen(0,()=>{console.log(s.address().port);s.close()})")" --strictPort > /tmp/vite.log 2>&1 &
+    for _ in $(seq 1 300); do
+      url=$(sed -n "s/.*Local: *\(http[^ ]*\).*/\1/p" /tmp/vite.log | head -1)
+      [ -n "$url" ] && break
       sleep 0.1
     done
-    [ -n "$port" ] || { cat /tmp/serve.log; exit 1; }
-    echo "branch-specs: the page on :$port"
-    BASE_URL=http://localhost:$port npx playwright test --project=mobile --reporter=list "$@"' sh $specs
+    [ -n "$url" ] || { cat /tmp/vite.log; exit 1; }
+    echo "branch-specs: this branch'"'"'s page at $url"
+    BASE_URL=${url%/app/} npx playwright test --project=mobile --reporter=list --global-timeout='"$CAP_MS"' "$@"' sh $specs
 record
 echo "branch-specs: passed; recorded for commit $(git -C "$here" rev-parse --short=12 HEAD), tree ${tree:0:12}"
