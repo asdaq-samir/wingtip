@@ -10,6 +10,7 @@ import { nm } from "../../lib/format";
 import { useAnnounce } from "../../lib/announce";
 import { routeName } from "../../lib/identSchema";
 import { revealRow } from "../../lib/revealRow";
+import { useCardUp } from "../../components/sheet/useCardUp";
 import { TEXT } from "../../lib/text";
 import SectionTitle from "../../components/SectionTitle";
 import RouteProfileSection from "./RouteProfileSection";
@@ -155,7 +156,12 @@ export default function NavLogView({
   // view is mounted, and its rows laid out, while the drawer is
   // closed, so a row revealed then was revealed off screen. (A pick brings
   // its tab up, PanelTabs.)
-  useEffect(() => revealRow(selectedRow), [selectedRow, selectedPoint, logInSight]);
+  // And once the card is all the way up: reopened under a busy page, its
+  // rise outlasted the reveal's watch (90 frames), which scrolled while the
+  // card still moved and left the row out of sight (checkpoints.spec:197,
+  // one run in five under two workers).
+  const up = useCardUp();
+  useEffect(() => revealRow(selectedRow), [selectedRow, selectedPoint, logInSight, up]);
   const isSelected = (lat: number, lon: number) =>
     !!selectedPoint && descriptionKey(lat, lon) === descriptionKey(selectedPoint.lat, selectedPoint.lon);
   const noteOf = (r: NavLogRow, rowSelected: boolean) => (

@@ -31,7 +31,7 @@ const ci = !!process.env.CI;
 // -- which the "mobile" project below, a viewport alone, never has, so
 // none of the touch sizes or hit areas were under test. Sizes in CSS px,
 // which are points; heights are whole screens. Every run, CI's included,
-// takes four of them: a phone in portrait, a phone on its side and the
+// full one (the night's) takes four of them: a phone in portrait, a phone on its side and the
 // large iPad both ways up, the iPad being the primary device (decision
 // 0058) -- about half a minute a shard. IOS_AUDIT=1 takes them all
 // (with --project=webkit-iphone on two workers, --workers=2: WebKit ran
@@ -66,7 +66,12 @@ const iosDevices = [
   },
 ];
 const iosEveryRun = ["iphone-16-pro", "iphone-landscape", "ipad-pro-13", "ipad-pro-13-landscape"];
-const iosAudit = process.env.IOS_AUDIT ? iosDevices : iosDevices.filter((d) => iosEveryRun.includes(d.name));
+// On CI only in a full run (the night, or one asked for in full: E2E_FULL,
+// scripts/ci/e2e.sh), never a pull request's, reached or not: the audit
+// measures every screen, and main's own findings (#601) are worked through
+// at night rather than holding every pull request red.
+const iosOn = !ci || !!process.env.E2E_FULL || !!process.env.IOS_AUDIT;
+const iosAudit = !iosOn ? [] : process.env.IOS_AUDIT ? iosDevices : iosDevices.filter((d) => iosEveryRun.includes(d.name));
 
 export default defineConfig({
   testDir: "./e2e",

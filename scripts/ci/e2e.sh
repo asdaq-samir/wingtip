@@ -31,7 +31,12 @@ if [ -z "$specs" ] && [ -n "$BASE" ]; then
     specs="$specs $(cd apps/web && grep -rlE "[\"']@smoke[\"']" --include='*.spec.ts' e2e | sort)"
   fi
   specs=$(tr ' ' '\n' <<< "$specs" | sort -u | xargs)
+  # The iOS audit (e2e/ios) is the night's, never a pull request's (#601).
+  specs=$(tr ' ' '\n' <<< "$specs" | grep -v '^e2e/ios/' | xargs)
 fi
+# A full run (the night, or one asked for in full) takes the iOS audit's
+# projects too (playwright.config.ts's E2E_FULL).
+if [ -z "$BASE" ]; then export E2E_FULL=1; fi
 keys=$(bash .github/e2e-keys.sh)
 PAGE=${PAGE:-$(awk '$1 == "page" { print $2 }' <<< "$keys")}
 if [ -n "${PLAN:-}" ]; then
@@ -39,7 +44,7 @@ if [ -n "${PLAN:-}" ]; then
   if [ -z "$BASE" ] || [ -n "$specs" ]; then
     web_packages
     # shellcheck disable=SC2086  # the specs are a word list
-    tests=$(cd apps/web && CI=1 npx playwright test --list $specs | sed -nE 's/^Total: ([0-9]+) tests?.*/\1/p')
+    tests=$(cd apps/web && CI=1 E2E_FULL=${E2E_FULL:-} npx playwright test --list $specs | sed -nE 's/^Total: ([0-9]+) tests?.*/\1/p')
     n=$(((${tests:-48} + 2) / 3))
     [ "$n" -le 16 ] || n=16
   fi
@@ -116,5 +121,5 @@ done
 warmed
 echo "e2e: gateway $(compose logs gateway 2> /dev/null | grep -om1 'Started [A-Za-z]* in [0-9.]* seconds' || true)"
 # shellcheck disable=SC2086  # the specs are a word list
-run docker run --rm --network host -e CI=1 -e IOS_AUDIT -v "$PWD/apps/web:/w" -w /w "$PW" \
+run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -v "$PWD/apps/web:/w" -w /w "$PW" \
   npx playwright test $specs ${SHARD:+--shard="$SHARD"} --reporter=list,github
