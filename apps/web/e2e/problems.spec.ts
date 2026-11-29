@@ -250,6 +250,10 @@ test(
     await page.goto(PLAN);
     const line = banner(page).getByRole("status");
     await expect(line).toBeVisible({ timeout: 20000 });
+    // Both at rest before they are measured: under two workers the line was
+    // read mid-ease, a few points off the buttons' level (the CI stack).
+    await settledLocator(line);
+    await settledLocator(page.locator("[data-map-controls]"));
 
     const box = (await line.boundingBox())!;
     const controls = (await page.locator("[data-map-controls]").boundingBox())!;

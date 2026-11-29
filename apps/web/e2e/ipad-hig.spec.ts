@@ -38,14 +38,36 @@ test(
     await grabberTo(page, "peek");
     const strip = page.getByTestId("flight-line").locator("dl").first();
     await expect(strip).toBeVisible();
-    // No figure's run wider than its box, the names' and the values' alike.
+    // No figure's run wider than its box, the names' and the values' alike:
+    // neither cut by a box that clips it ("KM…"), nor running past its box.
+    // The run is its text as laid out, what only a screen reader hears left
+    // out; a box's scrollWidth alone also counts a tap target's 44-point
+    // area drawn past it (hit-x-1, a pseudo-element), which in WebKit on a
+    // touch screen read every tappable figure as 5 px too wide while each
+    // was whole (cd741ccc5's run, measured on the CI stack).
     await expect
       .poll(() =>
-        strip.evaluate((dl) =>
-          [...dl.querySelectorAll("dt, dd, [data-fitted]")]
-            .filter((e) => (e as HTMLElement).scrollWidth > (e as HTMLElement).clientWidth + 1)
-            .map((e) => e.textContent),
-        ),
+        strip.evaluate((dl) => {
+          const run = (e: Element) => {
+            const range = document.createRange();
+            let [left, right] = [Infinity, -Infinity];
+            const walk = document.createTreeWalker(e, NodeFilter.SHOW_TEXT);
+            for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+              if (!n.textContent?.trim() || n.parentElement?.closest(".sr-only")) continue;
+              range.selectNodeContents(n);
+              const r = range.getBoundingClientRect();
+              [left, right] = [Math.min(left, r.left), Math.max(right, r.right)];
+            }
+            return right > left ? right - left : 0;
+          };
+          return [...dl.querySelectorAll("dt, dd")]
+            .filter((e) => {
+              const box = e as HTMLElement;
+              const clips = getComputedStyle(box).overflowX !== "visible";
+              return (clips && box.scrollWidth > box.clientWidth + 1) || run(box) > box.clientWidth + 1;
+            })
+            .map((e) => e.textContent);
+        }),
       )
       .toEqual([]);
   },

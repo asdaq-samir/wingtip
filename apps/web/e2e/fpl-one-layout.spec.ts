@@ -180,7 +180,11 @@ test.describe("/app/plan", () => {
       await expect(drawer).toHaveAttribute("data-panel", "half");
       const kmsn = timeline.locator('[data-testid="timeline-line"][data-ident="KMSN"]');
       await kmsn.getByTestId("timeline-toggle").click();
-      await expect(drawer).toHaveAttribute("data-panel", "full");
+      // From md up the side panel is the window's height at half as at full
+      // (RouteTimeline's `tall`, sheet/grabberSizes): the line opens where it
+      // is, the panel left at half; a phone's sheet goes all the way up.
+      const sidePanel = (page.viewportSize()?.width ?? 0) >= 660;
+      await expect(drawer).toHaveAttribute("data-panel", sidePanel ? "half" : "full");
       await expect(kmsn).toHaveAttribute("data-open", "");
 
       // All the way up on a phone, the same timeline: no list of its own.

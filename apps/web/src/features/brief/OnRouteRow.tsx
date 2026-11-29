@@ -24,7 +24,11 @@ export default function OnRouteRow({ on, briefing, hazardKey }: { on: OnRoute | 
       media={<Route className="size-4" aria-hidden />}
       title={onRouteLine(on)}
       value={shown ? "Hide" : "Show on Map"}
-      aria-label={`${onRouteLine(on)}. ${shown ? "Shown on the map" : "Show on the map"}`}
+      // The words on the row in the name, as they read, so a pilot speaking
+      // to Voice Control says what is there (WCAG 2.5.3, label in name; axe
+      // found "Show on the map" against "Show on Map" when a hazard crossed
+      // the route, #598's run); shown, it says so after "Hide".
+      aria-label={`${onRouteLine(on)}. ${shown ? "Hide, shown on the map" : "Show on Map"}`}
       onClick={() => {
         toggle(hazardKey, legLines(on.legs, briefing.leg_fixes ?? []));
         if (!shown && card?.size === "full") card.setSize("half");

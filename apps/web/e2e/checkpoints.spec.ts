@@ -110,8 +110,13 @@ test(
     // went from the first tab, to Depart (traced 3 of 8, the night of
     // 2026-11-19), which no key from a person comes fast enough to meet: so
     // focused again until the list has taken it.
+    // Tapped, as a person reaches it, rather than given the focus from a
+    // script: under two busy workers a scripted focus left its roving
+    // tabindex at -1 for the whole wait (2 runs in 5 on the CI stack,
+    // cd741ccc5's run), where a tap is the tabs' own way to it.
     await expect(async () => {
-      await enRoute.focus();
+      await enRoute.click();
+      await expect(enRoute).toBeFocused({ timeout: 500 });
       await expect(enRoute).toHaveAttribute("tabindex", "0", { timeout: 500 });
     }).toPass({ timeout: slow(10_000) });
     await page.keyboard.press("ArrowRight");

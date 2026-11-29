@@ -349,6 +349,19 @@ test("from half way to all the way up and back, the map stays exactly where it i
   await settle(page);
   await openPanel(page);
   await expect(sideDrawer(page)).toHaveAttribute("data-panel", "half");
+  // The course drawn before it is read: on a busy runner the nav log, and
+  // the line with it, came after the map stood still ("no course drawn",
+  // cd741ccc5's run).
+  await expect
+    .poll(
+      () =>
+        courseBox(page).then(
+          () => true,
+          () => false,
+        ),
+      { timeout: slow(30_000) },
+    )
+    .toBe(true);
   await mapStill(page);
   const before = await courseBox(page);
   await grabberTo(page, "full");
