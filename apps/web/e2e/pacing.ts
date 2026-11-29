@@ -23,6 +23,17 @@ export const hold = (page: Page, ms: number) => page.waitForTimeout(ms);
  *  ahead. */
 export const watchFor = (page: Page, ms: number) => page.waitForTimeout(ms);
 
+/** An answer held back until the spec lets it go (`release`), for the
+ *  state a slow answer is about -- a lookup not in yet, the engine still
+ *  loading -- made by holding it, not by a guessed sleep in the route
+ *  (eslint.config.js refuses those): `await held.until` in the route's
+ *  handler, `held.release()` once the spec has seen what it is about. */
+export function heldAnswer() {
+  let release = () => {};
+  const until = new Promise<void>((done) => (release = done));
+  return { until, release };
+}
+
 /** `read`'s answer once it has stopped changing: the same in two reads
  *  `gap` ms apart, read as often as it takes, and that answer. For what
  *  has no mark of its own to say it is at rest. */

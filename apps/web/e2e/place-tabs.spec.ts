@@ -1,8 +1,11 @@
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page, NOON } from "./test";
 import { frontSheet, grabberTo, searchAirports, settle, settled, sheetUpToType, showTabs, slow, withFoot } from "./helpers";
 import { card } from "./placeCard";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { showPage } from "./oneSearch";
+
+// Its own clock, run ahead by the spec (page.clock), from NOON.
+test.use({ clock: "own" });
 
 /** The airport card after Apple Maps' place card, as the owner picked it
  *  (C1, 2026-11-14; the canvas's "Airport card after Apple Maps"): under
@@ -230,7 +233,7 @@ async function pinchOut(target: Locator) {
     fire("touchstart", [at(1, cx - half), at(2, cx + half)]);
     for (let i = 0; i < 12; i++) {
       half += 12;
-      await new Promise((done) => setTimeout(done, 16));
+      await new Promise((done) => requestAnimationFrame(done));
       fire("touchmove", [at(1, cx - half), at(2, cx + half)]);
     }
     fire("touchend", []);
@@ -264,7 +267,7 @@ test(
     // card (a new list of pages each time), the pinch lost within the minute.
     // Playwright's clock, so the card's minute clock draws it again in a
     // moment, not a minute's wait (test-quality audit, round 2).
-    await page.clock.install();
+    await page.clock.install({ time: NOON });
     // The FAA's own diagram, as the planner has it: not the stub's address.
     await kdlh(page, { metar: MVFR.metar });
     await page.route(

@@ -1,7 +1,8 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { noTips } from "./helpers";
 import { slow } from "./sheetHelpers";
 import { pickAirplane } from "./startState";
+import { heldAnswer } from "./pacing";
 
 /**
  * A shared airport link on a slow phone draws the place's card, never the
@@ -22,17 +23,22 @@ test("a place link draws its card while the engine is still loading", async ({ p
   await page.addInitScript(noTips);
   const thrown: string[] = [];
   page.on("pageerror", (e) => thrown.push(String(e)));
+  // The engine held back each run until the card is drawn without it.
+  let engine = heldAnswer();
   await page.route(
     (url) => url.pathname.endsWith(".wasm"),
     async (route) => {
-      await new Promise((done) => setTimeout(done, 2000));
+      await engine.until;
       await route.continue();
     },
   );
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   for (let run = 0; run < 3; run++) {
+    engine = heldAnswer();
     await page.goto("/app/plan?place=KRST");
+    await expect(page.getByTestId("place-card").first()).toBeVisible({ timeout: slow(30_000) });
+    engine.release();
     await expect(page.getByTestId("fly-here").first()).toBeVisible({ timeout: slow(30_000) });
     await expect(page.getByText(/did not load/i)).toHaveCount(0);
   }

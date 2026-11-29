@@ -1,25 +1,17 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { slow } from "./sheetHelpers";
+import { steady } from "./pacing";
 
 /** Once the map has stopped moving: not moving now nor 300 ms before
  *  (GlMapShell's data-moving). A route being fitted, or a card
  *  moving the map to keep the route clear of the panel, moves it after
  *  the page looks settled. */
 export async function mapStill(page: Page) {
-  await expect
-    .poll(
-      () =>
-        page
-          .getByTestId("gl-map")
-          .first()
-          .evaluate(async (map) => {
-            const before = (map as HTMLElement).dataset.moving;
-            await new Promise((r) => setTimeout(r, 300));
-            return before === undefined && (map as HTMLElement).dataset.moving === undefined;
-          }),
-      { timeout: slow(10000) },
-    )
-    .toBe(true);
+  // Not moving, and still not in a read a moment on (pacing's steady).
+  const map = page.getByTestId("gl-map").first();
+  await expect(async () => expect(await steady(() => map.getAttribute("data-moving"), { timeout: 2000 })).toBeNull()).toPass({
+    timeout: slow(10000),
+  });
 }
 
 /** Once the map's layers are on it, a right-click's or a held finger's

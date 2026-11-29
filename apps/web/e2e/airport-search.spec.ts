@@ -1,6 +1,7 @@
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "./test";
 import { openPanel, sideDrawer, slow, typeRoute } from "./helpers";
 import { stopsAre } from "./stopsParam";
+import { heldAnswer } from "./pacing";
 
 /**
  * The route picker's search -- the one search, scoped to the field it
@@ -30,13 +31,14 @@ async function changeDestination(page: Page) {
 }
 
 async function slowSearch(page: Page, heldFor: string) {
+  const held = heldAnswer();
   await page.route(
     (url) => url.pathname.endsWith("/airports/index"),
     (route) => route.fulfill({ status: 503, body: "" }),
   );
   await page.route("**/airports/search?**", async (route) => {
     const q = new URL(route.request().url()).searchParams.get("q") ?? "";
-    if (q.toUpperCase() === heldFor) await new Promise((resolve) => setTimeout(resolve, 3000));
+    if (q.toUpperCase() === heldFor) await held.until;
     const airports =
       q.toUpperCase() === "KD"
         ? [airport("KDAA", "First KD field"), airport("KDLH", "Duluth International")]
@@ -45,13 +47,14 @@ async function slowSearch(page: Page, heldFor: string) {
           : [];
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ airports }) });
   });
+  return held;
 }
 
 test(
   "Enter before the lookup has answered keeps what was typed, not the first row of an older answer",
   { tag: "@smoke" },
   async ({ page }) => {
-    await slowSearch(page, "KDLH");
+    const lookup = await slowSearch(page, "KDLH");
     await page.goto("/app/plan?dep=C81&dest=KMSP");
     await openPanel(page);
     // The destination's pill, named "Destination KMSP" (RoutePill).
@@ -63,6 +66,8 @@ test(
 
     await box.pressSequentially("LH");
     await box.press("Enter");
+    // Its answer only now, after the Enter.
+    lookup.release();
     await expect(destination).toHaveAccessibleName(/^Destination KDLH\b/);
   },
 );

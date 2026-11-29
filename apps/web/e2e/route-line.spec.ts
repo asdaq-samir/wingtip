@@ -1,10 +1,10 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { drawn, openPanel, settle, sheetFoot, sideDrawer, slow, suggestedRoutes } from "./helpers";
-import { recordedDirect } from "./recordedStops";
 import { stopsAre } from "./stopsParam";
 import { pickAirplane } from "./startState";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { watchFor } from "./pacing";
+import { heldAnswer } from "./pacing";
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**
@@ -111,11 +111,11 @@ test.afterEach(async ({ page }) => {
 test(
   "FPL's Routes are one row of chips, As typed at first, and a chip tapped is the route at once",
   { tag: "@layout" },
-  async ({ page }) => {
+  async ({ page, planner }) => {
     await ways(page);
     // The plan under them from its recording: the Routes wait for it, and
-    // planned cold on CI it took over their minute (recordedDirect).
-    await recordedDirect(page);
+    // planned cold on CI it took over their minute (the planner fixture's direct).
+    await planner.direct();
     const planned: string[] = [];
     page.on("request", (request) => {
       if (new URL(request.url()).pathname.endsWith("/navlog")) planned.push(new URL(request.url()).searchParams.get("stops") ?? "");
@@ -166,9 +166,9 @@ test(
   },
 );
 
-test("the routes' chips and their ways stay, whichever is picked", async ({ page }) => {
+test("the routes' chips and their ways stay, whichever is picked", async ({ page, planner }) => {
   await ways(page);
-  await recordedDirect(page);
+  await planner.direct();
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   await openPanel(page);
@@ -187,12 +187,12 @@ test("the routes' chips and their ways stay, whichever is picked", async ({ page
 
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
-  test("Routes swaps the foot's figures for the routes' chips in the same place, and back", async ({ page }) => {
+  test("Routes swaps the foot's figures for the routes' chips in the same place, and back", async ({ page, planner }) => {
     // The owner, 2026-11-23: "When routes is tapped, show the routes instead
     // of the figures strip." One slot over the tab bar (FlightFoot's
     // GroundFoot): the tabs do not move, a chip picked keeps them out.
     await ways(page);
-    await recordedDirect(page);
+    await planner.direct();
     await page.goto("/app/plan?dep=C81&dest=KDLH");
     await settle(page);
     await openPanel(page);
@@ -222,10 +222,11 @@ test("another airplane picked keeps the Routes row in its place, dimmed, till it
   // The first airplane's ways at once, the next one's a second late, as the
   // planner's grid is for an airplane it has not planned.
   let asked = 0;
+  const next = heldAnswer();
   await page.route(
     (url) => url.pathname.endsWith("/route-options"),
     async (route) => {
-      if (asked++ > 0) await new Promise((done) => setTimeout(done, 1200));
+      if (asked++ > 0) await next.until;
       await route.fulfill({ json: WAYS });
     },
   );
@@ -260,6 +261,7 @@ test("another airplane picked keeps the Routes row in its place, dimmed, till it
       await picker.press("Enter");
       // Kept, dimmed and not to be picked, while the new airplane's come.
       await expect(line).toHaveAttribute("data-stale", "");
+      next.release();
       await expect(line).not.toHaveAttribute("data-stale", { timeout: slow(10_000) });
     },
     // Nothing moves but the figures' own widths as the plan comes in.

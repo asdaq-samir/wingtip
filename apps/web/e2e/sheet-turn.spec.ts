@@ -1,6 +1,8 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { settle, sideDrawer, sheetFoot, frontSheet, grabberTo } from "./helpers";
-import { watchFor } from "./pacing";
+
+// About motion: the page's transitions and animations as a pilot sees them (test.ts).
+test.use({ motion: true });
 
 /**
  * A phone's sheet going from the pill to half way and back keeps what it
@@ -19,8 +21,9 @@ type Frame = { height: number; bar: { top: number } | null; figures: { top: numb
  *  tabs' row and the route's figures are from its top. */
 async function frames(page: Page, move: () => Promise<void>): Promise<Frame[]> {
   await page.evaluate(() => {
-    const w = window as unknown as { __frames: Frame[] };
+    const w = window as unknown as { __frames: Frame[]; __framesDone: boolean };
     w.__frames = [];
+    w.__framesDone = false;
     const t0 = performance.now();
     const tick = () => {
       // The sheet as it shows on the screen: on a phone it is laid out as
@@ -37,11 +40,13 @@ async function frames(page: Page, move: () => Promise<void>): Promise<Frame[]> {
       };
       w.__frames.push({ height: panel.height, bar: at("[role=search]"), figures: at("[data-testid=flight-line]") });
       if (performance.now() - t0 < 1200) requestAnimationFrame(tick);
+      else w.__framesDone = true;
     };
     requestAnimationFrame(tick);
   });
   await move();
-  await watchFor(page, 1400);
+  // The recorder's own end, not a time slept past it.
+  await page.waitForFunction(() => (window as unknown as { __framesDone: boolean }).__framesDone);
   return page.evaluate(() => (window as unknown as { __frames: Frame[] }).__frames);
 }
 
