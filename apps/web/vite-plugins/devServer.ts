@@ -14,14 +14,16 @@ export function devServer(env: NodeJS.ProcessEnv = process.env): ServerOptions {
   if (!gateway) {
     return { port: 5173, proxy: { "/api": { target: "http://localhost:8080", changeOrigin: true } } };
   }
+  const https = !!(env.DEV_HTTPS_CERT && env.DEV_HTTPS_KEY);
   return {
     port: 8443,
     strictPort: true,
     host: "0.0.0.0",
-    ...(env.DEV_HTTPS_CERT && env.DEV_HTTPS_KEY
-      ? { https: { cert: readFileSync(env.DEV_HTTPS_CERT), key: readFileSync(env.DEV_HTTPS_KEY) } }
-      : {}),
-    proxy: { "^/(?!app(/|$))": { target: gateway, xfwd: true, ws: true } },
+    ...(https ? { https: { cert: readFileSync(env.DEV_HTTPS_CERT!), key: readFileSync(env.DEV_HTTPS_KEY!) } } : {}),
+    // Over HTTPS Vite serves HTTP/2, whose requests http-proxy's xfwd reads
+    // as plain HTTP, so the gateway redirected every API call to an HTTPS
+    // port it does not know (500s on the live stack): the scheme said here.
+    proxy: { "^/(?!app(/|$))": { target: gateway, xfwd: true, ws: true, ...(https ? { headers: { "X-Forwarded-Proto": "https" } } : {}) } },
   };
 }
 
