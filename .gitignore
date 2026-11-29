@@ -105,3 +105,6 @@ apps/android/local.properties
 apps/android/.idea/
 docker-compose.live.local.yml
 docker-compose.override.yml
+# The live stack's dev mode (scripts/dev/live-dev.sh): the commit its
+# images were made for, and the engine's extension built from the tree.
+.live/

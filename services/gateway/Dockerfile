@@ -9,6 +9,11 @@
 # stage and a Java change only the `build` stage -- neither waits on the
 # other's toolchain.
 
+# The bundle's stage: `no-web` for the live stack's dev mode
+# (docker-compose.dev.yml), where Vite's dev server serves the page and the
+# gateway needs none, so a gateway change builds no bundle.
+ARG WEB_STAGE=web
+
 # Node's LTS line, the major in apps/web/.nvmrc (which CI's web job reads).
 FROM node:26-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc AS web
 # At its path in the repository, so `npm run types` finds the documents
@@ -79,6 +84,11 @@ RUN mvn -B -q package -DskipTests -Dmaven.repo.local=/build/m2
 RUN java -Djarmode=tools -jar target/*.jar extract --layers --destination extracted \
       --application-filename app.jar
 
+# The bundle the image serves: the `web` stage, or none (WEB_STAGE above).
+FROM eclipse-temurin:25-jre-resolute@sha256:a0862ac8790c648f6b5db8a113b9990d24fbe8e65f3c4ba8d68b0302d270c1e6 AS no-web
+RUN mkdir -p /web/dist
+FROM ${WEB_STAGE} AS bundle
+
 # Ubuntu 26.04 (resolute) named in the tag, as the build stage above, so a
 # digest update stays on the release trivy was checked against.
 FROM eclipse-temurin:25-jre-resolute@sha256:a0862ac8790c648f6b5db8a113b9990d24fbe8e65f3c4ba8d68b0302d270c1e6
@@ -89,7 +99,7 @@ COPY --from=build /build/extracted/dependencies/ ./
 COPY --from=build /build/extracted/spring-boot-loader/ ./
 COPY --from=build /build/extracted/snapshot-dependencies/ ./
 COPY --from=build /build/extracted/application/ ./
-COPY --from=web /web/dist ./static/app
+COPY --from=bundle /web/dist ./static/app
 ENV APP_STATIC_LOCATION=file:/app/static/app/
 # /cds: where the JVM keeps its class-data-sharing archive when
 # docker-compose.yml asks for one (-XX:+AutoCreateSharedArchive) -- a
