@@ -68,9 +68,7 @@ export function ConsolePages({
   }, [open]);
   // Back, the list is where it was (useScrollPlace).
   useScrollPlace(top, !!open);
-  useEffect(() => {
-    if (open) title.current?.focus({ preventScroll: true });
-  }, [open]);
+  useEffect(() => (open ? focusKept(title.current) : undefined), [open]);
   // A page asked for from outside (useWantedPage: the strip's field, its
   // profile menu, the Debrief card): opened as it is asked, or as this
   // mounts with it waiting, or as its page comes (Flights' list still
@@ -162,6 +160,22 @@ export function ConsolePages({
   );
 }
 
+/** The focus to `el` now, and again on the next frame, where it stays. The
+ *  row tapped (or the page's close) goes from the page as the step is
+ *  drawn, and the console's sheet (Base UI's Drawer, its focus restored to
+ *  the popup) takes the focus it lost back to itself at once and once more
+ *  a frame later: a page's title focused in between was left at the
+ *  popup, its name never read (devconsole.spec, ba33f99ce's run: H3 at
+ *  371 ms, the popup at 381 ms). A frame's callbacks run in the order they
+ *  were asked for, so this one, asked after the drawer's, comes last. The
+ *  cleanup cancels it for a page gone first. `scroll` brings it into view,
+ *  as a row's focus back does. */
+function focusKept(el: HTMLElement | null, scroll = false): () => void {
+  el?.focus({ preventScroll: !scroll });
+  const frame = requestAnimationFrame(() => el?.isConnected && el.focus({ preventScroll: !scroll }));
+  return () => cancelAnimationFrame(frame);
+}
+
 /** A row that opens one of the tab's pages: its name, what it holds at
  *  its end as a value, and the chevron. */
 export function PageRow({
@@ -185,9 +199,7 @@ export function PageRow({
   const pages = useContext(Pages);
   const row = useRef<HTMLButtonElement>(null);
   const back = pages?.from === page;
-  useEffect(() => {
-    if (back) row.current?.focus();
-  }, [back]);
+  useEffect(() => (back ? focusKept(row.current, true) : undefined), [back]);
   return (
     <ListRow
       ref={row}
