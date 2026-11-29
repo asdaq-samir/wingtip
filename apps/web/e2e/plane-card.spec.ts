@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { inSheet, settle, slow, withFoot } from "./helpers";
 import { FAA } from "./faaRecord";
+import { middayToday } from "./clock";
 
 /**
  * An airplane's card opened when it is not heard now, as the owner's
@@ -61,51 +62,53 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
-test("an airplane not heard now has its registration and type from the FAA's record, its owner beside its label, its status slide as wide as the card and its record's rows reachable", async ({
-  page,
-}) => {
-  // Every airplane's flights are offered, public (the owner, 2026-11-26).
-  await notHeard(page);
-  await page.goto("/app/plan?flight=a89c1e");
-  await settle(page);
-  // One card for it (the owner's design, 2026-11-26), its N-number's: not
-  // heard, on its one page, where its registry is said once.
-  const card = page.getByTestId("airplane-profile");
-  await expect(card).toContainText("N654FL", { timeout: slow(15_000) });
-  await expect(card.getByTestId("airplane-info-model")).toContainText("PA-28-140");
+test(
+  "an airplane not heard now has its registration and type from the FAA's record, its owner beside its label, its status slide as wide as the card and its record's rows reachable",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // Every airplane's flights are offered, public (the owner, 2026-11-26).
+    await notHeard(page);
+    await page.goto("/app/plan?flight=a89c1e");
+    await settle(page);
+    // One card for it (the owner's design, 2026-11-26), its N-number's: not
+    // heard, on its one page, where its registry is said once.
+    const card = page.getByTestId("airplane-profile");
+    await expect(card).toContainText("N654FL", { timeout: slow(15_000) });
+    await expect(card.getByTestId("airplane-info-model")).toContainText("PA-28-140");
 
-  // The owner's label and the long name never overlap, at the larger text the owner's iPhone uses too.
-  for (const rootPx of ["16px", "19.65px"]) {
-    await page.evaluate((px) => (document.documentElement.style.fontSize = px), rootPx);
-    const label = card.getByTestId("airplane-info").getByText("Owner", { exact: true });
-    // The row is the label and its value; the value is the name as the planner cased it, its LLC kept.
-    const value = card.getByTestId("airplane-info-owner").getByText("Roca Roja Y Caballo Gris De Idaho LLC", { exact: true });
-    await expect(value).toHaveText("Roca Roja Y Caballo Gris De Idaho LLC");
-    const [a, b] = [await label.boundingBox(), await value.boundingBox()];
-    const apart = a!.y + a!.height <= b!.y + 1 || a!.x + a!.width <= b!.x + 1;
-    expect(apart, `label ${JSON.stringify(a)} and value ${JSON.stringify(b)} at ${rootPx}`).toBe(true);
-  }
-  await page.evaluate(() => (document.documentElement.style.fontSize = ""));
+    // The owner's label and the long name never overlap, at the larger text the owner's iPhone uses too.
+    for (const rootPx of ["16px", "19.65px"]) {
+      await page.evaluate((px) => (document.documentElement.style.fontSize = px), rootPx);
+      const label = card.getByTestId("airplane-info").getByText("Owner", { exact: true });
+      // The row is the label and its value; the value is the name as the planner cased it, its LLC kept.
+      const value = card.getByTestId("airplane-info-owner").getByText("Roca Roja Y Caballo Gris De Idaho LLC", { exact: true });
+      await expect(value).toHaveText("Roca Roja Y Caballo Gris De Idaho LLC");
+      const [a, b] = [await label.boundingBox(), await value.boundingBox()];
+      const apart = a!.y + a!.height <= b!.y + 1 || a!.x + a!.width <= b!.x + 1;
+      expect(apart, `label ${JSON.stringify(a)} and value ${JSON.stringify(b)} at ${rootPx}`).toBe(true);
+    }
+    await page.evaluate(() => (document.documentElement.style.fontSize = ""));
 
-  // No photo and nothing flown to sketch: Info has no pictures row (the owner, 2026-11-27).
-  await expect(card.getByTestId("airplane-pictures")).toHaveCount(0);
+    // No photo and nothing flown to sketch: Info has no pictures row (the owner, 2026-11-27).
+    await expect(card.getByTestId("airplane-pictures")).toHaveCount(0);
 
-  // Scrolled down to a row far down its record, it is in sight: the card pulled up
-  // first, as a pilot does, since at half a card's body does not scroll
-  // (it opens at half, rules.md's "Detents" and "Grow, then scroll").
-  // Its identifiers are Info's with its record (the owner, 2026-11-26): its ICAO address the Airplane group's.
-  // The Airplane group shows its first few rows; its title opens the rest.
-  const more = card.getByTestId("airplane-info-airplane-more");
-  await inSheet(page, more);
-  await more.click();
-  const last = card.getByTestId("airplane-info").getByText("ICAO Address", { exact: true });
-  await inSheet(page, last);
-  await expect(last).toBeInViewport();
-});
+    // Scrolled down to a row far down its record, it is in sight: the card pulled up
+    // first, as a pilot does, since at half a card's body does not scroll
+    // (it opens at half, rules.md's "Detents" and "Grow, then scroll").
+    // Its identifiers are Info's with its record (the owner, 2026-11-26): its ICAO address the Airplane group's.
+    // The Airplane group shows its first few rows; its title opens the rest.
+    const more = card.getByTestId("airplane-info-airplane-more");
+    await inSheet(page, more);
+    await more.click();
+    const last = card.getByTestId("airplane-info").getByText("ICAO Address", { exact: true });
+    await inSheet(page, last);
+    await expect(last).toBeInViewport();
+  },
+);
 
 test(
   "a helicopter's card: its facts strip one row at the owner's larger text, its Seats and Weight saying what they mean for flying it, its section a Helicopter's, its type the registry's, and no pictures row with nothing to show",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     // N812HW as the owner's iPhone showed it (2026-11-27): "Airbus Helicopters" over "EC 130 T2" sent
     // Weight to a second row, and "Category: Land" under "Airplane".
@@ -219,6 +222,7 @@ test("an airplane last heard on its way with no end known says when, how high an
   // N237AK's four minutes at FL373 over Tennessee were a "flight" with a
   // replay (the owner's iPhone, 2026-11-28): now the planner's last_heard.
   await notHeard(page);
+  const now = await middayToday(page);
   // Not in the air by the live find, its record the registry's.
   await page.route(
     (url) => url.pathname.endsWith("/api/planner/traffic/find"),
@@ -237,7 +241,7 @@ test("an airplane last heard on its way with no end known says when, how high an
           flights: [],
           unread_days: 0,
           next_until: null,
-          last_heard: { t: Date.now() / 1000 - 300, lat: 35.87, lon: -88.04, alt_ft: 37325, near: { ident: "KMKL", distance_nm: 21.6 } },
+          last_heard: { t: now - 300, lat: 35.87, lon: -88.04, alt_ft: 37325, near: { ident: "KMKL", distance_nm: 21.6 } },
         },
       }),
   );

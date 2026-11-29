@@ -21,7 +21,7 @@ import { grabberTo, settle } from "./helpers";
  */
 test.skip(!process.env.MANIFEST_SHOTS, "Taken only when asked (MANIFEST_SHOTS=1)");
 
-test("the manifest's screenshot of the route and its plan", async ({ page }, info) => {
+test("the manifest's screenshot of the route and its plan", { tag: "@layout" }, async ({ page }, info) => {
   const wide = info.project.name === "desktop";
   await page.goto(wide ? "/app/plan?dep=C81&dest=KDLH" : "/app/plan?dep=C81&dest=KDPA");
   await settle(page);

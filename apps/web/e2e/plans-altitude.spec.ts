@@ -4,7 +4,7 @@ import { pickAirplane } from "./startState";
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
-test("plan page: Class B is always planned through, said with its clearance, with no switch", async ({ page }) => {
+test("plan page: Class B is always planned through, said with its clearance, with no switch", { tag: "@layout" }, async ({ page }) => {
   // The owner (2026-11-17): no Class B setting, planned through it with the
   // clearance (14 CFR 91.131); the planner has no switch to send, and the
   // way round it is one of the Routes (route-line.spec). The planner's own
@@ -43,7 +43,7 @@ test("plan page: Class B is always planned through, said with its clearance, wit
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
-test("plan page: no legal altitude's own altitude field takes a tap", async ({ page }) => {
+test("plan page: no legal altitude's own altitude field takes a tap", { tag: "@layout" }, async ({ page }) => {
   // Beside the airplane: a tap on the field is the field's, its keyboard
   // coming up.
   await page.route(
@@ -83,83 +83,89 @@ test("plan page: no legal altitude's own altitude field takes a tap", async ({ p
   await expect(field).toBeFocused();
 });
 
-test("plan page: an altitude of the pilot's own that breaks a rule is flown as set and warned, with the rule, beside the airplane", async ({
-  page,
-}) => {
-  // C81 to KDLH is westbound: 5,500 ft, well over 3,000 ft above the
-  // ground, is an eastbound altitude (14 CFR 91.159).
-  await page.goto("/app/plan?dep=C81&dest=KDLH&altitude_ft=5500");
-  await settle(page);
-  await controlsInSight(page);
-  const chip = page.getByTestId("altitude-why");
-  await expect(chip).toHaveAccessibleName(/5,500 feet.*caution/, { timeout: slow(60000) });
-  await expect(page.getByTestId("route-profile-count")).toBeVisible(); // on the Profile's button, the altitude pill's end (ProfilePillButton)
-  await openProfile(page);
-  const cautions = page.getByTestId("own-altitude-cautions");
-  await expect(cautions).toContainText("5,500 ft C81 → KDLH");
-  await expect(cautions).toContainText("flies even thousands plus 500: fly 4,500 or 6,500 ft"); // one line (b4693a549)
-  await expect(cautions).toContainText("(14 CFR 91.159)");
-});
+test(
+  "plan page: an altitude of the pilot's own that breaks a rule is flown as set and warned, with the rule, beside the airplane",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // C81 to KDLH is westbound: 5,500 ft, well over 3,000 ft above the
+    // ground, is an eastbound altitude (14 CFR 91.159).
+    await page.goto("/app/plan?dep=C81&dest=KDLH&altitude_ft=5500");
+    await settle(page);
+    await controlsInSight(page);
+    const chip = page.getByTestId("altitude-why");
+    await expect(chip).toHaveAccessibleName(/5,500 feet.*caution/, { timeout: slow(60000) });
+    await expect(page.getByTestId("route-profile-count")).toBeVisible(); // on the Profile's button, the altitude pill's end (ProfilePillButton)
+    await openProfile(page);
+    const cautions = page.getByTestId("own-altitude-cautions");
+    await expect(cautions).toContainText("5,500 ft C81 → KDLH");
+    await expect(cautions).toContainText("flies even thousands plus 500: fly 4,500 or 6,500 ft"); // one line (b4693a549)
+    await expect(cautions).toContainText("(14 CFR 91.159)");
+  },
+);
 
-test("an altitude typed is the field's at once: with no route, kept for the route to come; with one, before its log is planned again", async ({
-  page,
-}) => {
-  // The owner's asks ("it's not letting me enter altitude if no route is
-  // there"; "as soon as I enter a new altitude, it should not let me
-  // wait"): the figure went blank with no route, and back to the one
-  // before, "Planning altitudes…" over it, while the log was planned anew.
-  test.slow();
-  await page.goto("/app/plan");
-  await settle(page);
-  await controlsInSight(page);
-  const field = page.getByTestId("altitude-input");
-  await field.fill("55");
-  await field.press("Enter");
-  await expect(page).toHaveURL(/[?&]altitude_ft=5500/);
-  await expect(field).toHaveValue("055");
+test(
+  "an altitude typed is the field's at once: with no route, kept for the route to come; with one, before its log is planned again",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The owner's asks ("it's not letting me enter altitude if no route is
+    // there"; "as soon as I enter a new altitude, it should not let me
+    // wait"): the figure went blank with no route, and back to the one
+    // before, "Planning altitudes…" over it, while the log was planned anew.
+    test.slow();
+    await page.goto("/app/plan");
+    await settle(page);
+    await controlsInSight(page);
+    const field = page.getByTestId("altitude-input");
+    await field.fill("55");
+    await field.press("Enter");
+    await expect(page).toHaveURL(/[?&]altitude_ft=5500/);
+    await expect(field).toHaveValue("055");
 
-  // A route planned, then another altitude: the planner held three seconds
-  // over it, the field at it all the while, and nothing said to wait on.
-  await page.goto("/app/plan?dep=C81&dest=KDLH&altitude_ft=5500");
-  await settle(page);
-  await controlsInSight(page);
-  await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/5,500 feet/, { timeout: slow(60000) });
-  await page.route(
-    (url) => url.pathname.endsWith("/navlog") && url.searchParams.get("altitude_ft") === "7500",
-    async (route) => {
-      await new Promise((done) => setTimeout(done, 3000));
-      await route.continue().catch(() => {});
-    },
-  );
-  await field.fill("75");
-  await field.press("Enter");
-  await expect(field).toHaveValue("075", { timeout: 1000 });
-  await expect(page.locator("[data-slot=toast][data-type=loading]")).toHaveCount(0);
-  await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/7,500 feet/);
-});
+    // A route planned, then another altitude: the planner held three seconds
+    // over it, the field at it all the while, and nothing said to wait on.
+    await page.goto("/app/plan?dep=C81&dest=KDLH&altitude_ft=5500");
+    await settle(page);
+    await controlsInSight(page);
+    await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/5,500 feet/, { timeout: slow(60000) });
+    await page.route(
+      (url) => url.pathname.endsWith("/navlog") && url.searchParams.get("altitude_ft") === "7500",
+      async (route) => {
+        await new Promise((done) => setTimeout(done, 3000));
+        await route.continue().catch(() => {});
+      },
+    );
+    await field.fill("75");
+    await field.press("Enter");
+    await expect(field).toHaveValue("075", { timeout: 1000 });
+    await expect(page.locator("[data-slot=toast][data-type=loading]")).toHaveCount(0);
+    await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/7,500 feet/);
+  },
+);
 
-test("the altitude's figures are taken whole as it is tapped, typed after the pill's own FL-, and flown as the field is left", async ({
-  page,
-}) => {
-  // The FPL audit's A6 (2026-11-08): the caret fell between "FL" and "-",
-  // and iOS's number pad has no Return, so a new altitude was a tap, three
-  // deletes, three figures and a tap elsewhere.
-  await page.goto("/app/plan?dep=C81&dest=KDLH");
-  await settle(page);
-  await openPanel(page);
-  await controlsInSight(page);
-  const input = page.getByTestId("altitude-input");
-  await expect(input).toHaveValue(/^\d{3}$/, { timeout: slow(60000) });
-  // "FL-" the pill's own black letters before the field (the owner, 2026-11-19).
-  await expect(page.getByTestId("altitude-group")).toContainText("FL-");
-  await input.click();
-  await expect
-    .poll(() => input.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd, el.value.length]))
-    .toEqual([0, 3, 3]);
-  await page.keyboard.type("075");
-  await expect(input).toHaveValue("075");
-  // Left by the keyboard's own ✓ (no Done of ours since 2026-11-19).
-  await input.blur();
-  await expect(page).toHaveURL(/[?&]altitude_ft=7500(&|$)/, { timeout: slow(10000) });
-  await expect(input).not.toBeFocused();
-});
+test(
+  "the altitude's figures are taken whole as it is tapped, typed after the pill's own FL-, and flown as the field is left",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The FPL audit's A6 (2026-11-08): the caret fell between "FL" and "-",
+    // and iOS's number pad has no Return, so a new altitude was a tap, three
+    // deletes, three figures and a tap elsewhere.
+    await page.goto("/app/plan?dep=C81&dest=KDLH");
+    await settle(page);
+    await openPanel(page);
+    await controlsInSight(page);
+    const input = page.getByTestId("altitude-input");
+    await expect(input).toHaveValue(/^\d{3}$/, { timeout: slow(60000) });
+    // "FL-" the pill's own black letters before the field (the owner, 2026-11-19).
+    await expect(page.getByTestId("altitude-group")).toContainText("FL-");
+    await input.click();
+    await expect
+      .poll(() => input.evaluate((el: HTMLInputElement) => [el.selectionStart, el.selectionEnd, el.value.length]))
+      .toEqual([0, 3, 3]);
+    await page.keyboard.type("075");
+    await expect(input).toHaveValue("075");
+    // Left by the keyboard's own ✓ (no Done of ours since 2026-11-19).
+    await input.blur();
+    await expect(page).toHaveURL(/[?&]altitude_ft=7500(&|$)/, { timeout: slow(10000) });
+    await expect(input).not.toBeFocused();
+  },
+);

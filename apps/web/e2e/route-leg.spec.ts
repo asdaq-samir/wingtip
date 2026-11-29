@@ -38,7 +38,12 @@ async function casedLegs(page: Page): Promise<number> {
     );
 }
 
-test("a tap beside the course opens its Route Leg sheet, its figures the nav log's", async ({ page }) => {
+/** The Route Leg card open, not one still closing: a second tap on a
+ *  busy runner's retry opened a new card while the first went (both in
+ *  the page for a moment, cd741ccc5's run). */
+const openLegCard = (page: Page) => page.locator('[data-testid="route-leg-card"][data-open]');
+
+test("a tap beside the course opens its Route Leg sheet, its figures the nav log's", { tag: "@layout" }, async ({ page }) => {
   await noCheckpoints(page);
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
@@ -56,9 +61,9 @@ test("a tap beside the course opens its Route Leg sheet, its figures the nav log
     const nx = -(last.b.y - last.a.y) / len,
       ny = (last.b.x - last.a.x) / len;
     await page.mouse.click(mx + nx * 16, my + ny * 16);
-    await expect(page.getByTestId("route-leg-card")).toBeVisible({ timeout: 2_000 });
+    await expect(openLegCard(page)).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: slow(20_000) });
-  const card = page.getByTestId("route-leg-card");
+  const card = openLegCard(page);
   // Its ends the head's line under its name (the one drawer contract).
   await expect(card.getByTestId("card-sub")).toContainText("KDLH");
   // The end is the destination: Direct to it, nothing to remove.

@@ -89,76 +89,82 @@ test("the card's sketch of where an airplane has flown is in its heights' colour
   for (const colour of colours) expect(colour).toMatch(/^hsl\(\d+ 85% 45%\)$/);
 });
 
-test("an airplane's card is laid out as an airport's: its actions the same size, in one row under its head", async ({ page }) => {
-  // The owner's ask: "Do airport and aircraft cards have same layouts?",
-  // and their pick of the two cards' redesign (A2): the same row of actions.
-  await sky(page, { ...DETAIL, description: "PIPER PA-28-140/150/160/180 CHEROKEE" });
-  const tile = async (action: string) => {
-    await grabberTo(page, "half");
-    return Math.round((await page.getByTestId(action).first().boundingBox())!.height);
-  };
-  await page.goto("/app/plan?place=C81");
-  await settle(page);
-  await expect(page.getByTestId("fly-here")).toBeEnabled({ timeout: slow(15_000) });
-  const airport = await tile("place-call");
-  await page.goto("/app/plan?flight=a0b7d8");
-  await settle(page);
-  await expect(page.getByTestId("airplane-alerts")).toBeVisible({ timeout: slow(15_000) });
-  expect(await tile("airplane-alerts")).toEqual(airport);
-  // What it is under its name, its call sign first while it flies.
-  await expect(page.getByTestId("airplane-profile")).toContainText("UAL2088 · ");
-});
+test(
+  "an airplane's card is laid out as an airport's: its actions the same size, in one row under its head",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The owner's ask: "Do airport and aircraft cards have same layouts?",
+    // and their pick of the two cards' redesign (A2): the same row of actions.
+    await sky(page, { ...DETAIL, description: "PIPER PA-28-140/150/160/180 CHEROKEE" });
+    const tile = async (action: string) => {
+      await grabberTo(page, "half");
+      return Math.round((await page.getByTestId(action).first().boundingBox())!.height);
+    };
+    await page.goto("/app/plan?place=C81");
+    await settle(page);
+    await expect(page.getByTestId("fly-here")).toBeEnabled({ timeout: slow(15_000) });
+    const airport = await tile("place-call");
+    await page.goto("/app/plan?flight=a0b7d8");
+    await settle(page);
+    await expect(page.getByTestId("airplane-alerts")).toBeVisible({ timeout: slow(15_000) });
+    expect(await tile("airplane-alerts")).toEqual(airport);
+    // What it is under its name, its call sign first while it flies.
+    await expect(page.getByTestId("airplane-profile")).toContainText("UAL2088 · ");
+  },
+);
 
-test("an airplane's card in the air has Track, Alerts and Favorite in a row, Share and the close in its head, its flight's state and height in sight, and its airport a tap away", async ({
-  page,
-}) => {
-  // The owner's design of 2026-11-26: in the air Track filled, Alerts,
-  // Favorite and Figures, the four always (2026-11-27); no Fly This while it flies; Share at the head's start, ✕ at its end.
-  await sky(page, { ...DETAIL, departed: { ident: "C81", name: "Campbell Airport", at: Date.now() / 1000 - 3600 } });
-  await page.goto("/app/plan?flight=a0b7d8");
-  await settle(page);
-  const card = page.getByTestId("airplane-profile");
-  await expect(card.getByTestId("airplane-track")).toBeVisible({ timeout: slow(15_000) });
-  await expect(card.getByTestId("fly-this-airplane")).toHaveCount(0);
-  await settled(frontSheet(page)); // measured once it has slid up, not on its way
-  const row = await Promise.all(
-    ["airplane-track", "airplane-alerts", "airplane-favorite", "airplane-figures-open"].map(
-      async (id) => (await card.getByTestId(id).boundingBox())!,
-    ),
-  );
-  for (let i = 1; i < row.length; i++) {
-    expect(Math.abs(row[i]!.y - row[0]!.y), "one row").toBeLessThan(1);
-    expect(Math.abs(row[i]!.width - row[0]!.width), "equal").toBeLessThan(1);
-    expect(row[i]!.x, "each beside the one before").toBeGreaterThan(row[i - 1]!.x + row[i - 1]!.width);
-  }
-  // Tracked as it opens from traffic, said on its action, its word the same either way.
-  await expect(card.getByTestId("airplane-track")).toHaveAttribute("aria-pressed", "true");
-  await expect(card.getByTestId("airplane-track")).toContainText("Track");
-  // Share at the left of its head, the close at the right, both over the actions.
-  const box = (await card.boundingBox())!;
-  const [share, close] = await Promise.all(
-    ["airplane-share", "sheet-card-close"].map(async (id) => (await card.getByTestId(id).boundingBox())!),
-  );
-  expect(share!.x + share!.width, "Share at the left").toBeLessThan(box.x + box.width / 2);
-  expect(close!.x, "the close at the right").toBeGreaterThan(box.x + box.width / 2);
-  expect(share!.y + share!.height, "Share over the actions").toBeLessThanOrEqual(row[0]!.y);
-  await expect(card.getByTestId("airplane-share")).toHaveAccessibleName("Share N14511");
-  // Descending 1,200 ft a minute, at 7,000 ft and 250 kt: said in its flight's box, the Flights tab's head.
-  await withFoot(card).getByTestId("airplane-tab-flights").click();
-  await expect(card.getByTestId("flight-state")).toHaveText("DES");
-  await expect(card.getByTestId("flight-altitude")).toHaveText("7,000 ft ↓ 1,200 fpm · 250 kt · 090° true");
-  // Its airport: the field it left, its card over the airplane's, and its
-  // close back to the airplane's.
-  const airport = card.getByTestId("flight-airport");
-  await expect(airport).toContainText("C81");
-  await airport.click();
-  await expect(page).toHaveURL(/[?&]place=C81/);
-  await expect(page.getByTestId("place-card")).toBeVisible({ timeout: slow(15_000) });
-  await closeCard(page, "place-close");
-  await expect(page).not.toHaveURL(/[?&]place=/);
-  await expect(page).toHaveURL(/[?&]flight=a0b7d8/);
-  await expect(page.getByTestId("airplane-profile")).toBeVisible();
-});
+test(
+  "an airplane's card in the air has Track, Alerts and Favorite in a row, Share and the close in its head, its flight's state and height in sight, and its airport a tap away",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The owner's design of 2026-11-26: in the air Track filled, Alerts,
+    // Favorite and Figures, the four always (2026-11-27); no Fly This while it flies; Share at the head's start, ✕ at its end.
+    await sky(page, { ...DETAIL, departed: { ident: "C81", name: "Campbell Airport", at: Date.now() / 1000 - 3600 } });
+    await page.goto("/app/plan?flight=a0b7d8");
+    await settle(page);
+    const card = page.getByTestId("airplane-profile");
+    await expect(card.getByTestId("airplane-track")).toBeVisible({ timeout: slow(15_000) });
+    await expect(card.getByTestId("fly-this-airplane")).toHaveCount(0);
+    await settled(frontSheet(page)); // measured once it has slid up, not on its way
+    const row = await Promise.all(
+      ["airplane-track", "airplane-alerts", "airplane-favorite", "airplane-figures-open"].map(
+        async (id) => (await card.getByTestId(id).boundingBox())!,
+      ),
+    );
+    for (let i = 1; i < row.length; i++) {
+      expect(Math.abs(row[i]!.y - row[0]!.y), "one row").toBeLessThan(1);
+      expect(Math.abs(row[i]!.width - row[0]!.width), "equal").toBeLessThan(1);
+      expect(row[i]!.x, "each beside the one before").toBeGreaterThan(row[i - 1]!.x + row[i - 1]!.width);
+    }
+    // Tracked as it opens from traffic, said on its action, its word the same either way.
+    await expect(card.getByTestId("airplane-track")).toHaveAttribute("aria-pressed", "true");
+    await expect(card.getByTestId("airplane-track")).toContainText("Track");
+    // Share at the left of its head, the close at the right, both over the actions.
+    const box = (await card.boundingBox())!;
+    const [share, close] = await Promise.all(
+      ["airplane-share", "sheet-card-close"].map(async (id) => (await card.getByTestId(id).boundingBox())!),
+    );
+    expect(share!.x + share!.width, "Share at the left").toBeLessThan(box.x + box.width / 2);
+    expect(close!.x, "the close at the right").toBeGreaterThan(box.x + box.width / 2);
+    expect(share!.y + share!.height, "Share over the actions").toBeLessThanOrEqual(row[0]!.y);
+    await expect(card.getByTestId("airplane-share")).toHaveAccessibleName("Share N14511");
+    // Descending 1,200 ft a minute, at 7,000 ft and 250 kt: said in its flight's box, the Flights tab's head.
+    await withFoot(card).getByTestId("airplane-tab-flights").click();
+    await expect(card.getByTestId("flight-state")).toHaveText("DES");
+    await expect(card.getByTestId("flight-altitude")).toHaveText("7,000 ft ↓ 1,200 fpm · 250 kt · 090° true");
+    // Its airport: the field it left, its card over the airplane's, and its
+    // close back to the airplane's.
+    const airport = card.getByTestId("flight-airport");
+    await expect(airport).toContainText("C81");
+    await airport.click();
+    await expect(page).toHaveURL(/[?&]place=C81/);
+    await expect(page.getByTestId("place-card")).toBeVisible({ timeout: slow(15_000) });
+    await closeCard(page, "place-close");
+    await expect(page).not.toHaveURL(/[?&]place=/);
+    await expect(page).toHaveURL(/[?&]flight=a0b7d8/);
+    await expect(page.getByTestId("airplane-profile")).toBeVisible();
+  },
+);
 
 test("an airplane not heard now has its last flight sketched, on the ground where it landed, and its Flights row opens its replay and debrief", async ({
   page,

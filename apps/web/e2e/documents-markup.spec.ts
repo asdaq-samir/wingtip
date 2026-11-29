@@ -115,7 +115,7 @@ const twoFingerSwipe = (pdf: Locator) =>
 
 test(
   "a passage highlighted with a note, a stroke drawn, undone and erased, the notes listed, the page shared, and the marks back after a reload from this device alone",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     const sent: string[] = [];
     page.on("request", (r) => {

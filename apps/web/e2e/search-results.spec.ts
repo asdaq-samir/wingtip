@@ -149,7 +149,7 @@ test("a search sent lists the fields round the place, its chips and Filters narr
   await expect(sideDrawer(page).getByTestId("sheet-page-toggle")).toBeVisible();
 });
 
-test("a search sent marks its fields on the map, and a mark opens its card", async ({ page }) => {
+test("a search sent marks its fields on the map, and a mark opens its card", { tag: "@layout" }, async ({ page }) => {
   await nearestStubbed(page);
   await page.goto("/app/plan");
   await settle(page);

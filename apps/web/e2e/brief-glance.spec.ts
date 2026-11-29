@@ -27,132 +27,138 @@ async function briefingAs(page: Page, change: (json: Record<string, unknown>) =>
   });
 }
 
-test("the Brief opens on the verdict and at most three one-sentence lines, each unfolding to why it matters", async ({ page }) => {
-  await briefingAs(page, (json) => {
-    // Every runway at C81 with 18 kt across, gusting 22: past the 15 kt
-    // the C172's POH demonstrates (data/aircraft/c172.json).
-    const airports = json.airports as Record<string, { runways: { wind: unknown }[] }>;
-    for (const r of airports.C81!.runways) r.wind = { end: "27", headwind_kt: 4, crosswind_kt: 18, gust_crosswind_kt: 22, in_use: true };
-    // C81 reports no METAR of its own: one given it, the report the line's
-    // sources show as sent.
-    const metars = json.metars as Record<string, unknown>;
-    metars.C81 = {
-      raw: "METAR C81 031753Z 36022G26KT 10SM CLR 12/03 A3001",
-      observed_at: new Date().toISOString(),
-      flight_category: "VFR",
-      wind_dir_true_deg: 360,
-      wind_speed_kt: 22,
-      wind_gust_kt: 26,
-      visibility_sm: 10,
-      ceiling_ft: null,
-      temp_c: 12,
-      dewpoint_c: 3,
-      altimeter_in_hg: 30.01,
-    };
-    // A quiet day otherwise, whatever the weather is as the test runs: the
-    // crosswind among at most three lines.
-    Object.assign(json, {
-      vfr_not_recommended: [],
-      fields_below_vfr: [],
-      hazards: [],
-      gairmets: [],
-      pireps: [],
-      tfrs: [],
-      weather_unavailable: [],
+test(
+  "the Brief opens on the verdict and at most three one-sentence lines, each unfolding to why it matters",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await briefingAs(page, (json) => {
+      // Every runway at C81 with 18 kt across, gusting 22: past the 15 kt
+      // the C172's POH demonstrates (data/aircraft/c172.json).
+      const airports = json.airports as Record<string, { runways: { wind: unknown }[] }>;
+      for (const r of airports.C81!.runways) r.wind = { end: "27", headwind_kt: 4, crosswind_kt: 18, gust_crosswind_kt: 22, in_use: true };
+      // C81 reports no METAR of its own: one given it, the report the line's
+      // sources show as sent.
+      const metars = json.metars as Record<string, unknown>;
+      metars.C81 = {
+        raw: "METAR C81 031753Z 36022G26KT 10SM CLR 12/03 A3001",
+        observed_at: new Date().toISOString(),
+        flight_category: "VFR",
+        wind_dir_true_deg: 360,
+        wind_speed_kt: 22,
+        wind_gust_kt: 26,
+        visibility_sm: 10,
+        ceiling_ft: null,
+        temp_c: 12,
+        dewpoint_c: 3,
+        altimeter_in_hg: 30.01,
+      };
+      // A quiet day otherwise, whatever the weather is as the test runs: the
+      // crosswind among at most three lines.
+      Object.assign(json, {
+        vfr_not_recommended: [],
+        fields_below_vfr: [],
+        hazards: [],
+        gairmets: [],
+        pireps: [],
+        tfrs: [],
+        weather_unavailable: [],
+      });
     });
-  });
-  // A short flight, well within a 172's tanks: C81 to KDLH, 290 nm, is
-  // short of fuel and its reserve on a day of headwinds (a no-go, 91.151),
-  // and the verdict then names the stops alone, not the runways' caution.
-  await page.goto("/app/plan?dep=C81&dest=KMSN&view=full");
-  await settle(page);
-  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
-  await openBrief(page);
-  const card = sideDrawer(page).getByTestId("brief-card");
-  const glance = card.getByTestId("brief-glance");
-  // Runways in the verdict's line (with the day's risk, which may stop it).
-  await expect(card.getByTestId("brief-verdict")).toContainText(/runways/i, { timeout: slow(30_000) });
+    // A short flight, well within a 172's tanks: C81 to KDLH, 290 nm, is
+    // short of fuel and its reserve on a day of headwinds (a no-go, 91.151),
+    // and the verdict then names the stops alone, not the runways' caution.
+    await page.goto("/app/plan?dep=C81&dest=KMSN&view=full");
+    await settle(page);
+    await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+    await openBrief(page);
+    const card = sideDrawer(page).getByTestId("brief-card");
+    const glance = card.getByTestId("brief-glance");
+    // Runways in the verdict's line (with the day's risk, which may stop it).
+    await expect(card.getByTestId("brief-verdict")).toContainText(/runways/i, { timeout: slow(30_000) });
 
-  // The lines a pilot acts on: at most three, each one sentence of at
-  // most 140 characters, the crosswind's with its figures and its action.
-  const lines = glance.locator("[data-testid^='brief-line-'][data-finding]");
-  await expect(lines.first()).toBeVisible();
-  const count = await lines.count();
-  expect(count).toBeGreaterThanOrEqual(1);
-  expect(count).toBeLessThanOrEqual(3);
-  // Verdict first, then its lines (the owner, 2026-11-08: "Verdict first"),
-  // the lines the list's first rows.
-  const top = async (id: string) => (await card.getByTestId(id).first().boundingBox())!.y;
-  expect(await top("brief-verdict")).toBeLessThan(
-    await lines
-      .last()
-      .boundingBox()
-      .then((b) => b!.y),
-  );
-  for (const words of await glance.getByTestId("brief-line-words").allTextContents()) {
-    expect(words.length).toBeLessThanOrEqual(140);
-    expect(words).not.toMatch(/\. [A-Z]/);
-  }
-  const runways = glance.getByTestId("brief-line-runways");
-  await expect(runways).toHaveAttribute("data-finding", "caution");
-  // The gusts' crosswind, the figure held against the demonstrated
-  // (features/brief/runwayCheck), on one row; what to do under its tap
-  // (the owner, 2026-11-16: the Brief less cluttered).
-  // C81's is the stubbed wind; the destination's is the day's own report,
-  // which may name its runway too ("…, Runway 27 at KDLH has 18 kt across,
-  // …", CI on 2026-11-19), so only C81's figure and the line's end are held.
-  const words = runways.getByTestId("brief-line-words");
-  await expect(words).toContainText("C81 has 22 kt across");
-  await expect(words).toContainText(/, past the POH's demonstrated$/);
-  // The rest folded into one row, and none where everything else is fine.
-  if (await glance.getByTestId("brief-rest").count())
-    await expect(glance.getByTestId("brief-rest-words")).toContainText(/more to look at|Still checking/);
-  // Folded until a tap: why it matters, with the rule, and the METAR as sent.
-  await expect(runways.getByTestId("brief-line-why")).toBeHidden();
-  await runways.getByTestId("brief-line-words").click();
-  await expect(runways.getByTestId("brief-line-why")).toBeVisible();
-  await expect(runways.getByTestId("brief-line-action")).toHaveText("Ask for another runway, or wait for the wind");
-  await expect(runways.getByTestId("brief-line-why")).toContainText(
-    "Why it matters: The POH's demonstrated crosswind is what the test pilot showed, not a limit",
-  );
-  await expect(runways.getByTestId("brief-line-why")).toContainText("14 CFR 91.103(b)");
-  await expect(runways.getByTestId("brief-line-raw")).toContainText("METAR C81 031753Z 36022G26KT");
-  // The parts of the flight with their figures under the lines, in the same list.
-  expect(await top("brief-line-runways")).toBeLessThan(await top("brief-glance-preflight"));
-  await expect(glance.getByTestId("brief-list").locator("button[data-testid^='brief-glance-']")).toHaveCount(4);
-  await expect(glance.getByTestId("brief-glance-depart")).toContainText(/Runway/);
-  // Each figure named for what it is (the Brief audit of 2026-11-21): the
-  // lowest ceiling forecast along the route, the route's strongest
-  // headwind, and the fuel beyond the reserve, where a C172 is picked.
-  const enroute = glance.getByTestId("brief-glance-enroute");
-  await expect(enroute).toContainText("Lowest Ceiling");
-  await expect(enroute).toContainText("Most Headwind");
-  await expect(enroute).not.toContainText("Wind aloft");
-  await expect(glance.getByTestId("brief-glance-preflight")).toContainText("Beyond Reserve");
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
+    // The lines a pilot acts on: at most three, each one sentence of at
+    // most 140 characters, the crosswind's with its figures and its action.
+    const lines = glance.locator("[data-testid^='brief-line-'][data-finding]");
+    await expect(lines.first()).toBeVisible();
+    const count = await lines.count();
+    expect(count).toBeGreaterThanOrEqual(1);
+    expect(count).toBeLessThanOrEqual(3);
+    // Verdict first, then its lines (the owner, 2026-11-08: "Verdict first"),
+    // the lines the list's first rows.
+    const top = async (id: string) => (await card.getByTestId(id).first().boundingBox())!.y;
+    expect(await top("brief-verdict")).toBeLessThan(
+      await lines
+        .last()
+        .boundingBox()
+        .then((b) => b!.y),
+    );
+    for (const words of await glance.getByTestId("brief-line-words").allTextContents()) {
+      expect(words.length).toBeLessThanOrEqual(140);
+      expect(words).not.toMatch(/\. [A-Z]/);
+    }
+    const runways = glance.getByTestId("brief-line-runways");
+    await expect(runways).toHaveAttribute("data-finding", "caution");
+    // The gusts' crosswind, the figure held against the demonstrated
+    // (features/brief/runwayCheck), on one row; what to do under its tap
+    // (the owner, 2026-11-16: the Brief less cluttered).
+    // C81's is the stubbed wind; the destination's is the day's own report,
+    // which may name its runway too ("…, Runway 27 at KDLH has 18 kt across,
+    // …", CI on 2026-11-19), so only C81's figure and the line's end are held.
+    const words = runways.getByTestId("brief-line-words");
+    await expect(words).toContainText("C81 has 22 kt across");
+    await expect(words).toContainText(/, past the POH's demonstrated$/);
+    // The rest folded into one row, and none where everything else is fine.
+    if (await glance.getByTestId("brief-rest").count())
+      await expect(glance.getByTestId("brief-rest-words")).toContainText(/more to look at|Still checking/);
+    // Folded until a tap: why it matters, with the rule, and the METAR as sent.
+    await expect(runways.getByTestId("brief-line-why")).toBeHidden();
+    await runways.getByTestId("brief-line-words").click();
+    await expect(runways.getByTestId("brief-line-why")).toBeVisible();
+    await expect(runways.getByTestId("brief-line-action")).toHaveText("Ask for another runway, or wait for the wind");
+    await expect(runways.getByTestId("brief-line-why")).toContainText(
+      "Why it matters: The POH's demonstrated crosswind is what the test pilot showed, not a limit",
+    );
+    await expect(runways.getByTestId("brief-line-why")).toContainText("14 CFR 91.103(b)");
+    await expect(runways.getByTestId("brief-line-raw")).toContainText("METAR C81 031753Z 36022G26KT");
+    // The parts of the flight with their figures under the lines, in the same list.
+    expect(await top("brief-line-runways")).toBeLessThan(await top("brief-glance-preflight"));
+    await expect(glance.getByTestId("brief-list").locator("button[data-testid^='brief-glance-']")).toHaveCount(4);
+    await expect(glance.getByTestId("brief-glance-depart")).toContainText(/Runway/);
+    // Each figure named for what it is (the Brief audit of 2026-11-21): the
+    // lowest ceiling forecast along the route, the route's strongest
+    // headwind, and the fuel beyond the reserve, where a C172 is picked.
+    const enroute = glance.getByTestId("brief-glance-enroute");
+    await expect(enroute).toContainText("Lowest Ceiling");
+    await expect(enroute).toContainText("Most Headwind");
+    await expect(enroute).not.toContainText("Wind aloft");
+    await expect(glance.getByTestId("brief-glance-preflight")).toContainText("Beyond Reserve");
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  },
+);
 
-test("a private destination is a line of the Brief: land only with the owner's permission, with the FAA's phone for it", async ({
-  page,
-}) => {
-  // IL11, Donald Alfred Gade, private (NASR FACILITY_USE_CODE PR), its
-  // phone NASR APT_CON's; the engine's gonogo_field_permission row, after
-  // the tabs' findings.
-  await page.goto("/app/plan?dep=C81&dest=IL11&view=full");
-  await settle(page);
-  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
-  await openBrief(page);
-  const glance = sideDrawer(page).getByTestId("brief-glance");
-  await expect(sideDrawer(page).getByTestId("brief-card").getByTestId("brief-verdict")).toBeVisible({ timeout: slow(30_000) });
-  const fields = glance.locator("[data-testid=brief-line-fields], [data-testid=brief-rest-fields]");
-  await expect(fields).toHaveCount(1, { timeout: slow(15_000) });
-  if (await glance.getByTestId("brief-line-fields").count()) {
-    await expect(glance.getByTestId("brief-line-fields")).toHaveAttribute("data-finding", "caution");
-    await expect(glance.getByTestId("brief-line-fields").getByTestId("brief-line-words")).toContainText("IL11 is private");
-  }
-});
+test(
+  "a private destination is a line of the Brief: land only with the owner's permission, with the FAA's phone for it",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // IL11, Donald Alfred Gade, private (NASR FACILITY_USE_CODE PR), its
+    // phone NASR APT_CON's; the engine's gonogo_field_permission row, after
+    // the tabs' findings.
+    await page.goto("/app/plan?dep=C81&dest=IL11&view=full");
+    await settle(page);
+    await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+    await openBrief(page);
+    const glance = sideDrawer(page).getByTestId("brief-glance");
+    await expect(sideDrawer(page).getByTestId("brief-card").getByTestId("brief-verdict")).toBeVisible({ timeout: slow(30_000) });
+    const fields = glance.locator("[data-testid=brief-line-fields], [data-testid=brief-rest-fields]");
+    await expect(fields).toHaveCount(1, { timeout: slow(15_000) });
+    if (await glance.getByTestId("brief-line-fields").count()) {
+      await expect(glance.getByTestId("brief-line-fields")).toHaveAttribute("data-finding", "caution");
+      await expect(glance.getByTestId("brief-line-fields").getByTestId("brief-line-words")).toContainText("IL11 is private");
+    }
+  },
+);
 
-test("the Brief opens at its size, and asking its weather again moves nothing", async ({ page, context }) => {
+test("the Brief opens at its size, and asking its weather again moves nothing", { tag: "@layout" }, async ({ page, context }) => {
   await installFrameRecorder(page);
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);

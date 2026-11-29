@@ -10,7 +10,7 @@ const card = (page: import("@playwright/test").Page) => sideDrawer(page).getByTe
  * its runways, how it is turned on -- the first three, "Lights" opening
  * the rest, the standard keying, and the remark folded as written.
  */
-test("Oshkosh's lights read a system a row, how each is turned on, the remark as written folded", async ({ page }) => {
+test("Oshkosh's lights read a system a row, how each is turned on, the remark as written folded", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan?place=KOSH");
   await expect(card(page).getByTestId("place-name")).not.toBeEmpty({ timeout: slow(15000) });
   await grabberTo(page, "full");

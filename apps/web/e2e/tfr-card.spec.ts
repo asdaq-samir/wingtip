@@ -60,50 +60,54 @@ async function stubTfr(page: Page) {
  * read "special security instructions (99.7)" in grey under the rows, and
  * its times "Sun 1 Nov 01:00 – Sun 14 Mar 00:59" had no zone and no year.
  */
-test("a TFR's card has every card's head, its rule as the regulation and its times with their zone and year", async ({ page }) => {
-  await stubTfr(page);
-  await page.goto("/app/plan");
-  await settle(page);
-  await settled(sideDrawer(page));
-  await mapStill(page);
-  // The TFR drawn before the tap: its list answers after the map settles,
-  // and a tap on bare chart before it opened no card (PR #591's run, passed
-  // on its retry).
-  await expect.poll(async () => (await drawn(page, "tfr-picked")).some((t) => t.id === "6/4116"), { timeout: slow(10000) }).toBe(true);
-  // Open chart above the sheet, clear of the map's buttons at its sides.
-  const map = (await page.getByTestId("gl-map").first().boundingBox())!;
-  await page.mouse.click(map.x + map.width * 0.4, map.y + Math.min(map.height * 0.25, 200));
+test(
+  "a TFR's card has every card's head, its rule as the regulation and its times with their zone and year",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await stubTfr(page);
+    await page.goto("/app/plan");
+    await settle(page);
+    await settled(sideDrawer(page));
+    await mapStill(page);
+    // The TFR drawn before the tap: its list answers after the map settles,
+    // and a tap on bare chart before it opened no card (PR #591's run, passed
+    // on its retry).
+    await expect.poll(async () => (await drawn(page, "tfr-picked")).some((t) => t.id === "6/4116"), { timeout: slow(10000) }).toBe(true);
+    // Open chart above the sheet, clear of the map's buttons at its sides.
+    const map = (await page.getByTestId("gl-map").first().boundingBox())!;
+    await page.mouse.click(map.x + map.width * 0.4, map.y + Math.min(map.height * 0.25, 200));
 
-  const card = page.getByTestId("tfr-card");
-  await expect(card).toBeVisible();
-  // Opened by its address, as its link opens it, its edge lit in the
-  // selection's yellow while its card is up (the owner, 2026-11-18).
-  expect(new URL(page.url()).searchParams.get("tfr")).toBe("6/4116");
-  await expect
-    .poll(async () => (await drawn(page, "tfr-picked")).some((t) => t.id === "6/4116" && t.picked), { timeout: slow(10000) })
-    .toBe(true);
-  const head = page.locator("[data-sheet-head]").filter({ visible: true }).last();
-  // Its NOTAM number the name, centred across the card, what it is under it
-  // (the owner, 2026-11-18), Share at the start, ✕ at the end, and no badge
-  // before the name.
-  const name = head.getByRole("heading", { name: "6/4116" });
-  await expect(head.getByTestId("card-sub")).toContainText("TFR");
-  const [box, named] = await Promise.all([head.boundingBox(), name.boundingBox()]);
-  expect(Math.abs(named!.x + named!.width / 2 - (box!.x + box!.width / 2)), "centred").toBeLessThan(2);
-  await expect(head.locator("[data-slot=head-start]").getByTestId("card-share")).toBeVisible();
-  await expect(head.locator("[data-slot=head-end] button")).toHaveCount(1);
-  await expect(head.locator("svg.lucide-ban")).toHaveCount(0);
-  // In force now: "Active", a badge beside its kind under the name.
-  await expect(head.getByTestId("status-active")).toHaveText("Active");
+    const card = page.getByTestId("tfr-card");
+    await expect(card).toBeVisible();
+    // Opened by its address, as its link opens it, its edge lit in the
+    // selection's yellow while its card is up (the owner, 2026-11-18).
+    expect(new URL(page.url()).searchParams.get("tfr")).toBe("6/4116");
+    await expect
+      .poll(async () => (await drawn(page, "tfr-picked")).some((t) => t.id === "6/4116" && t.picked), { timeout: slow(10000) })
+      .toBe(true);
+    const head = page.locator("[data-sheet-head]").filter({ visible: true }).last();
+    // Its NOTAM number the name, centred across the card, what it is under it
+    // (the owner, 2026-11-18), Share at the start, ✕ at the end, and no badge
+    // before the name.
+    const name = head.getByRole("heading", { name: "6/4116" });
+    await expect(head.getByTestId("card-sub")).toContainText("TFR");
+    const [box, named] = await Promise.all([head.boundingBox(), name.boundingBox()]);
+    expect(Math.abs(named!.x + named!.width / 2 - (box!.x + box!.width / 2)), "centred").toBeLessThan(2);
+    await expect(head.locator("[data-slot=head-start]").getByTestId("card-share")).toBeVisible();
+    await expect(head.locator("[data-slot=head-end] button")).toHaveCount(1);
+    await expect(head.locator("svg.lucide-ban")).toHaveCount(0);
+    // In force now: "Active", a badge beside its kind under the name.
+    await expect(head.getByTestId("status-active")).toHaveText("Active");
 
-  // The rule in words with its section, a row like the rest (14 CFR 99.7).
-  await expect(card.getByTestId("tfr-purpose")).toHaveText("Special security instructions, 14 CFR 99.7");
-  // Each end with its zone and UTC beside it, and the year, as it ends next year.
-  const times = card.getByTestId("tfr-times");
-  await expect(times).toContainText("(0700Z)");
-  await expect(times).toContainText("(0659Z)");
-  await expect(times).toContainText("2027");
-});
+    // The rule in words with its section, a row like the rest (14 CFR 99.7).
+    await expect(card.getByTestId("tfr-purpose")).toHaveText("Special security instructions, 14 CFR 99.7");
+    // Each end with its zone and UTC beside it, and the year, as it ends next year.
+    const times = card.getByTestId("tfr-times");
+    await expect(times).toContainText("(0700Z)");
+    await expect(times).toContainText("(0659Z)");
+    await expect(times).toContainText("2027");
+  },
+);
 
 // Every card reached by a link (the owner's rule): its Share sends
 // /app/plan?tfr=6/4116, which opens the same card.
@@ -133,7 +137,7 @@ test("a TFR's link opens its card, and its Share sends that link", async ({ page
 // In 3D the TFR stands as a volume (AirspaceVolumesGl), and a tap on it
 // opens its card the way a tap in 2D does: by its address, so the two act
 // alike and the card has its link.
-test("in 3D a tap on a TFR's volume opens its card by its address", async ({ page }) => {
+test("in 3D a tap on a TFR's volume opens its card by its address", { tag: "@layout" }, async ({ page }) => {
   await stubTfr(page);
   await setMap3d(page, true);
   await page.goto("/app/plan");

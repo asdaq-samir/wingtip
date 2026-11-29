@@ -240,66 +240,70 @@ test("a taxiway closed between runways puts no badge on a runway", async ({ page
  * its place, the FAA's instructions and whom to call, the telephone a
  * link the phone dials, and its NOTAM as sent.
  */
-test("a TFR near the field is its kind, rule, levels and place, its instructions and whom to call", async ({ page }) => {
-  const text = "!FDC 6/2478 ZFW TX..AIRSPACE SAN ANGELO, TX..TEMPORARY FLIGHT RESTRICTIONS. 2611010700-2703140800";
-  await page.route(
-    (url) => url.pathname === "/api/planner/airport/KDLH/notams",
-    (route) =>
-      route.fulfill({
-        json: {
-          coverage_since: "2026-11-10T06:00:00Z",
-          top: 1,
-          unchecked: [],
-          notams: [
-            asPlanner({
-              ...ranked(1, text),
-              id: "6/2478",
-              kind: "tfr",
-              starts: "2026-11-01T07:00:00Z",
-              ends: "2027-03-14T08:00:00Z",
-              tfr: {
-                kind: "Security",
-                rule: "special security instructions (99.7)",
-                title: "SAN ANGELO, TX, Sunday, November 1, 2026 through Sunday, March 14, 2027 Local",
-                floor_ft: 3500,
-                floor_ref: "MSL",
-                ceiling_ft: 18000,
-                ceiling_ref: "MSL",
-                instructions: ["1. AIRCRAFT MUST BE SQUAWKING THE DISCRETE CODE AT ALL TIMES WHILE IN THE TFR."],
-                text,
-                facility: { name: "Fort Worth ARTCC", phone: "817-858-7503", frequency: null },
-                contact: null,
-                over_field: true,
-                field: null,
-                edge: null,
-              },
-            }),
-          ],
-        },
-      }),
-  );
-  await page.goto("/app/plan?place=KDLH");
-  await settle(page);
-  await withFoot(card(page)).getByRole("tab", { name: "Info" }).click();
-  const one = card(page).getByTestId("place-notams").getByTestId("place-notam");
-  await expect(one.getByTestId("place-notam-heading")).toHaveText("Security TFR, 14 CFR 99.7");
-  await expect(one.getByTestId("place-notam-where")).toHaveText("3,500 to 18,000 ft MSL, over the field");
-  await expect(one).not.toContainText("November");
-  await inSheet(page, one);
-  await one.click();
-  const cardOf = page.getByTestId("place-notam-card");
-  await expect(cardOf.getByText("Security TFR", { exact: true })).toBeVisible();
-  await expect(cardOf).toContainText("FDC 6/2478");
-  const full = page.getByTestId("place-notam-full");
-  await expect(full.getByTestId("place-tfr-place")).toHaveText("San Angelo, TX");
-  await expect(full.getByTestId("place-tfr-instructions")).toContainText("squawking the discrete code");
-  await expect(full.getByTestId("place-tfr-facility-phone")).toHaveAttribute("href", "tel:+18178587503");
-  await expect(full).not.toContainText("In effect now");
-  const sent = full.getByRole("button", { name: "TFR as Sent" });
-  await inSheet(page, sent);
-  await sent.click();
-  await expect(full.locator("pre")).toHaveText(text);
-});
+test(
+  "a TFR near the field is its kind, rule, levels and place, its instructions and whom to call",
+  { tag: "@layout" },
+  async ({ page }) => {
+    const text = "!FDC 6/2478 ZFW TX..AIRSPACE SAN ANGELO, TX..TEMPORARY FLIGHT RESTRICTIONS. 2611010700-2703140800";
+    await page.route(
+      (url) => url.pathname === "/api/planner/airport/KDLH/notams",
+      (route) =>
+        route.fulfill({
+          json: {
+            coverage_since: "2026-11-10T06:00:00Z",
+            top: 1,
+            unchecked: [],
+            notams: [
+              asPlanner({
+                ...ranked(1, text),
+                id: "6/2478",
+                kind: "tfr",
+                starts: "2026-11-01T07:00:00Z",
+                ends: "2027-03-14T08:00:00Z",
+                tfr: {
+                  kind: "Security",
+                  rule: "special security instructions (99.7)",
+                  title: "SAN ANGELO, TX, Sunday, November 1, 2026 through Sunday, March 14, 2027 Local",
+                  floor_ft: 3500,
+                  floor_ref: "MSL",
+                  ceiling_ft: 18000,
+                  ceiling_ref: "MSL",
+                  instructions: ["1. AIRCRAFT MUST BE SQUAWKING THE DISCRETE CODE AT ALL TIMES WHILE IN THE TFR."],
+                  text,
+                  facility: { name: "Fort Worth ARTCC", phone: "817-858-7503", frequency: null },
+                  contact: null,
+                  over_field: true,
+                  field: null,
+                  edge: null,
+                },
+              }),
+            ],
+          },
+        }),
+    );
+    await page.goto("/app/plan?place=KDLH");
+    await settle(page);
+    await withFoot(card(page)).getByRole("tab", { name: "Info" }).click();
+    const one = card(page).getByTestId("place-notams").getByTestId("place-notam");
+    await expect(one.getByTestId("place-notam-heading")).toHaveText("Security TFR, 14 CFR 99.7");
+    await expect(one.getByTestId("place-notam-where")).toHaveText("3,500 to 18,000 ft MSL, over the field");
+    await expect(one).not.toContainText("November");
+    await inSheet(page, one);
+    await one.click();
+    const cardOf = page.getByTestId("place-notam-card");
+    await expect(cardOf.getByText("Security TFR", { exact: true })).toBeVisible();
+    await expect(cardOf).toContainText("FDC 6/2478");
+    const full = page.getByTestId("place-notam-full");
+    await expect(full.getByTestId("place-tfr-place")).toHaveText("San Angelo, TX");
+    await expect(full.getByTestId("place-tfr-instructions")).toContainText("squawking the discrete code");
+    await expect(full.getByTestId("place-tfr-facility-phone")).toHaveAttribute("href", "tel:+18178587503");
+    await expect(full).not.toContainText("In effect now");
+    const sent = full.getByRole("button", { name: "TFR as Sent" });
+    await inSheet(page, sent);
+    await sent.click();
+    await expect(full.locator("pre")).toHaveText(text);
+  },
+);
 
 /**
  * A NOTAM's own card says what happened, not its keyword (the owner,
@@ -311,51 +315,55 @@ test("a TFR near the field is its kind, rule, levels and place, its instructions
  * text as sent folded. All the engine's (notam_card). Served as Duluth's
  * here, the field every spec of this file opens.
  */
-test("a NOTAM's card says what happened, its effect, the procedures it takes and its times in words", async ({ page }) => {
-  const raw =
-    "!FDC 6/3373 ARR SID AURORA MUNI, CHICAGO/AURORA, IL. ADELL EIGHT DEPARTURE (RNAV)... BLOKR EIGHT DEPARTURE (RNAV)... CARYN EIGHT DEPARTURE (RNAV)... DARCY EIGHT DEPARTURE (RNAV)... ELANR NINE DEPARTURE (RNAV)... OBENE THREE DEPARTURE (RNAV)... RWY 18/36 PROCEDURES NA. RWY 18/36 PERMANENTLY CLSD. 2605271843-2805271843EST";
-  await page.route(
-    (url) => url.pathname === "/api/planner/airport/KDLH/notams",
-    (route) =>
-      route.fulfill({
-        json: {
-          coverage_since: "2026-11-10T06:00:00Z",
-          top: 1,
-          unchecked: [],
-          time_zone: "America/Chicago",
-          notams: [asPlanner({ ...ranked(1, raw), id: "FDC 6/3373", starts: "2026-05-27T18:43:00Z", ends: "2028-05-27T18:43:00Z" })],
-        },
-      }),
-  );
-  await page.goto("/app/plan?dep=KDLH&place=KDLH");
-  await settle(page);
-  await withFoot(card(page)).getByRole("tab", { name: "Info" }).click();
-  const one = card(page).getByTestId("place-notams").getByTestId("place-notam");
-  await expect(one.getByTestId("place-notam-heading")).toHaveText("Runway 18/36 closed");
-  await inSheet(page, one);
-  await one.click();
-  const opened = page.getByTestId("place-notam-card");
-  await expect(opened.getByText("Runway 18/36 closed", { exact: true })).toBeVisible();
-  await expect(opened).toContainText("FDC 6/3373");
-  const full = page.getByTestId("place-notam-full");
-  await expect(full.getByTestId("place-notam-category")).toHaveText("Departure procedures");
-  await expect(full.getByTestId("place-notam-chips")).toHaveText("ActivePermanentAffects your departure");
-  await expect(full.getByTestId("place-notam-effect")).toHaveText(
-    "Runway 18/36 is permanently closed, so its RNAV departures are not authorized.",
-  );
-  await expect(full.getByTestId("place-notam-not-authorized")).toHaveText(
-    "Not authorizedADELL 8 · BLOKR 8 · CARYN 8 · DARCY 8 · ELANR 9 · OBENE 3 (RNAV)",
-  );
-  // Aurora keeps Central Daylight Time in May, UTC-5; permanent, its EST
-  // end only the estimate, so "Permanent" (the owner, 2026-11-23).
-  await expect(full.getByTestId("place-notam-when")).toHaveText("Since05/27/26 13:43 CDTEndsPermanent");
-  // As sent, folded until asked for, and never rewritten.
-  await expect(full.locator("pre")).toHaveCount(0);
-  const sent = full.getByRole("button", { name: "As Sent" });
-  await inSheet(page, sent);
-  await sent.click();
-  await expect(full.locator("pre")).toHaveText(raw);
-  // Nothing spills past an iPhone's width.
-  const width = await full.evaluate((el) => el.scrollWidth - el.clientWidth);
-  expect(width).toBeLessThanOrEqual(0);
-});
+test(
+  "a NOTAM's card says what happened, its effect, the procedures it takes and its times in words",
+  { tag: "@layout" },
+  async ({ page }) => {
+    const raw =
+      "!FDC 6/3373 ARR SID AURORA MUNI, CHICAGO/AURORA, IL. ADELL EIGHT DEPARTURE (RNAV)... BLOKR EIGHT DEPARTURE (RNAV)... CARYN EIGHT DEPARTURE (RNAV)... DARCY EIGHT DEPARTURE (RNAV)... ELANR NINE DEPARTURE (RNAV)... OBENE THREE DEPARTURE (RNAV)... RWY 18/36 PROCEDURES NA. RWY 18/36 PERMANENTLY CLSD. 2605271843-2805271843EST";
+    await page.route(
+      (url) => url.pathname === "/api/planner/airport/KDLH/notams",
+      (route) =>
+        route.fulfill({
+          json: {
+            coverage_since: "2026-11-10T06:00:00Z",
+            top: 1,
+            unchecked: [],
+            time_zone: "America/Chicago",
+            notams: [asPlanner({ ...ranked(1, raw), id: "FDC 6/3373", starts: "2026-05-27T18:43:00Z", ends: "2028-05-27T18:43:00Z" })],
+          },
+        }),
+    );
+    await page.goto("/app/plan?dep=KDLH&place=KDLH");
+    await settle(page);
+    await withFoot(card(page)).getByRole("tab", { name: "Info" }).click();
+    const one = card(page).getByTestId("place-notams").getByTestId("place-notam");
+    await expect(one.getByTestId("place-notam-heading")).toHaveText("Runway 18/36 closed");
+    await inSheet(page, one);
+    await one.click();
+    const opened = page.getByTestId("place-notam-card");
+    await expect(opened.getByText("Runway 18/36 closed", { exact: true })).toBeVisible();
+    await expect(opened).toContainText("FDC 6/3373");
+    const full = page.getByTestId("place-notam-full");
+    await expect(full.getByTestId("place-notam-category")).toHaveText("Departure procedures");
+    await expect(full.getByTestId("place-notam-chips")).toHaveText("ActivePermanentAffects your departure");
+    await expect(full.getByTestId("place-notam-effect")).toHaveText(
+      "Runway 18/36 is permanently closed, so its RNAV departures are not authorized.",
+    );
+    await expect(full.getByTestId("place-notam-not-authorized")).toHaveText(
+      "Not authorizedADELL 8 · BLOKR 8 · CARYN 8 · DARCY 8 · ELANR 9 · OBENE 3 (RNAV)",
+    );
+    // Aurora keeps Central Daylight Time in May, UTC-5; permanent, its EST
+    // end only the estimate, so "Permanent" (the owner, 2026-11-23).
+    await expect(full.getByTestId("place-notam-when")).toHaveText("Since05/27/26 13:43 CDTEndsPermanent");
+    // As sent, folded until asked for, and never rewritten.
+    await expect(full.locator("pre")).toHaveCount(0);
+    const sent = full.getByRole("button", { name: "As Sent" });
+    await inSheet(page, sent);
+    await sent.click();
+    await expect(full.locator("pre")).toHaveText(raw);
+    // Nothing spills past an iPhone's width.
+    const width = await full.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(width).toBeLessThanOrEqual(0);
+  },
+);

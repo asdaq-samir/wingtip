@@ -29,59 +29,61 @@ async function startDryRun(page: Page) {
   await expect(page.locator('[data-own-ship="on"]')).toHaveCount(1);
 }
 
-test("in flight the next checkpoint is over the map, the buttons are 60 points and the route box and tabs are away; closed, they return", async ({
-  page,
-}) => {
-  await startDryRun(page);
-  // The next checkpoint's card at the top; the sheet stays where it was,
-  // a dry run's or a real flight's alike, the run's card's controls in sight.
-  const head = page.getByTestId("flying-head");
-  await expect(head).toBeVisible({ timeout: slow(10_000) });
-  await expect(head.getByTestId("flying-next-name")).not.toBeEmpty();
-  await expect(head.getByTestId("flying-next-figures")).toContainText("nm");
-  await expect(frontSheet(page)).not.toHaveAttribute("data-panel", "peek");
-  await expect(sideDrawer(page).getByTestId("dry-run-close")).toBeVisible();
-  await expect(sideDrawer(page).getByTestId("route-box")).toBeHidden();
-  await expect(sideDrawer(page).getByTestId("route-summary")).toBeHidden();
-  await expect(sideDrawer(page).getByTestId("search-airports")).toBeHidden();
-  await expect(page.getByTestId("done-flying")).toBeVisible();
-  // The map's buttons: NRST, D→ and the location arrow at the right, the
-  // microphone's circle over them in the same column (the owner,
-  // 2026-11-13: the left column is the 3D's and the account button's), each 60 points.
-  const buttons = [
-    page.getByTestId("flying-nearest"),
-    page.getByTestId("flying-direct"),
-    page.locator("[data-map-controls]").getByTestId("my-position-button"),
-    page.locator("[data-map-food]").getByTestId("radio-button"),
-  ];
-  for (const button of buttons) {
-    await expect(button).toBeVisible();
-    const box = (await button.boundingBox())!;
-    const name = await button.getAttribute("data-testid");
-    expect(Math.round(box.width), `${name}'s width`).toBe(FLYING_PX);
-    expect(Math.round(box.height), `${name}'s height`).toBe(FLYING_PX);
-  }
-  await expect(page.getByTestId("map-settings-button")).toHaveCount(0);
-  await expect(page.getByTestId("sheet-page-toggle")).toHaveCount(0);
+test(
+  "in flight the next checkpoint is over the map, the buttons are 60 points and the route box and tabs are away; closed, they return",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await startDryRun(page);
+    // The next checkpoint's card at the top; the sheet stays where it was,
+    // a dry run's or a real flight's alike, the run's card's controls in sight.
+    const head = page.getByTestId("flying-head");
+    await expect(head).toBeVisible({ timeout: slow(10_000) });
+    await expect(head.getByTestId("flying-next-name")).not.toBeEmpty();
+    await expect(head.getByTestId("flying-next-figures")).toContainText("nm");
+    await expect(frontSheet(page)).not.toHaveAttribute("data-panel", "peek");
+    await expect(sideDrawer(page).getByTestId("dry-run-close")).toBeVisible();
+    await expect(sideDrawer(page).getByTestId("route-box")).toBeHidden();
+    await expect(sideDrawer(page).getByTestId("route-summary")).toBeHidden();
+    await expect(sideDrawer(page).getByTestId("search-airports")).toBeHidden();
+    await expect(page.getByTestId("done-flying")).toBeVisible();
+    // The map's buttons: NRST, D→ and the location arrow at the right, the
+    // microphone's circle over them in the same column (the owner,
+    // 2026-11-13: the left column is the 3D's and the account button's), each 60 points.
+    const buttons = [
+      page.getByTestId("flying-nearest"),
+      page.getByTestId("flying-direct"),
+      page.locator("[data-map-controls]").getByTestId("my-position-button"),
+      page.locator("[data-map-food]").getByTestId("radio-button"),
+    ];
+    for (const button of buttons) {
+      await expect(button).toBeVisible();
+      const box = (await button.boundingBox())!;
+      const name = await button.getAttribute("data-testid");
+      expect(Math.round(box.width), `${name}'s width`).toBe(FLYING_PX);
+      expect(Math.round(box.height), `${name}'s height`).toBe(FLYING_PX);
+    }
+    await expect(page.getByTestId("map-settings-button")).toHaveCount(0);
+    await expect(page.getByTestId("sheet-page-toggle")).toHaveCount(0);
 
-  // The dry run closed from the Profile: on the ground at once, everything
-  // back -- the small buttons, and at half FPL's page with the route's box,
-  // and FPL's Search at its head's start, which goes in flight (docs/design/rules.md:
-  // the search is the other page since 2026-11-13, not over the route; the
-  // FPL toggle is on Search's page alone since 2026-11-21).
-  await grabberTo(page, "half");
-  await sideDrawer(page).getByTestId("dry-run-close").click();
-  await expect(page.locator("[data-own-ship]")).toHaveCount(0);
-  await expect(head).toHaveCount(0);
-  await expect(page.getByTestId("flying-nearest")).toHaveCount(0);
-  await expect(page.getByTestId("map-settings-button")).toBeVisible();
-  const mic = (await page.locator("[data-map-food]").getByTestId("radio-button").boundingBox())!;
-  expect(Math.round(mic.width)).toBeLessThan(FLYING_PX);
-  await closeProfile(page);
-  await grabberTo(page, "half");
-  await expect(sideDrawer(page).getByTestId("route-summary").or(sideDrawer(page).getByTestId("route-box")).first()).toBeVisible();
-  await expect(sideDrawer(page).getByTestId("fpl-search")).toBeVisible();
-});
+    // The dry run closed from the Profile: on the ground at once, everything
+    // back -- the small buttons, and at half FPL's page with the route's box,
+    // and FPL's Search at its head's start, which goes in flight (docs/design/rules.md:
+    // the search is the other page since 2026-11-13, not over the route; the
+    // FPL toggle is on Search's page alone since 2026-11-21).
+    await grabberTo(page, "half");
+    await sideDrawer(page).getByTestId("dry-run-close").click();
+    await expect(page.locator("[data-own-ship]")).toHaveCount(0);
+    await expect(head).toHaveCount(0);
+    await expect(page.getByTestId("flying-nearest")).toHaveCount(0);
+    await expect(page.getByTestId("map-settings-button")).toBeVisible();
+    const mic = (await page.locator("[data-map-food]").getByTestId("radio-button").boundingBox())!;
+    expect(Math.round(mic.width)).toBeLessThan(FLYING_PX);
+    await closeProfile(page);
+    await grabberTo(page, "half");
+    await expect(sideDrawer(page).getByTestId("route-summary").or(sideDrawer(page).getByTestId("route-box")).first()).toBeVisible();
+    await expect(sideDrawer(page).getByTestId("fpl-search")).toBeVisible();
+  },
+);
 
 test("Done flying leaves flying mode with one tap while the airplane flies on", async ({ page }) => {
   await startDryRun(page);
@@ -153,7 +155,7 @@ test("from the GPS, the head gives the next checkpoint on the route and only Eme
   await expect(head.getByTestId("flying-emergency")).toBeVisible();
 });
 
-test("in flight the strip gives the phone's GPS altitude, to the nearest 10 ft", async ({ page }) => {
+test("in flight the strip gives the phone's GPS altitude, to the nearest 10 ft", { tag: "@layout" }, async ({ page }) => {
   // The fake fix is 914 m up: 2,998.7 ft, written 3,000 (the owner,
   // 2026-11-17: "true altitude of the phone from gps").
   await gpsFlying(page);

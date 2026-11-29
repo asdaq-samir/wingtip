@@ -123,128 +123,134 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
-test("with a course drawn, the Stops along it, each with a line for each kind it has, its pin's tap picking it, and Add Stop", async ({
-  page,
-  context,
-}) => {
-  // No checkpoints: the route's own marks are placed first and a stop's pin
-  // gives way to them (StopMarksGl), so a checkpoint's mark would hide the
-  // pins this taps.
-  await noCheckpoints(page);
-  const asked: string[] = [];
-  await stops(page, asked);
-  await context.grantPermissions(["geolocation"], { origin });
-  await context.setGeolocation({ latitude: 42.3247, longitude: -88.0742 });
-  await page.goto("/app/plan?dep=C81&dest=KDLH");
-  await settle(page);
-  const card = await findNearby(page, "fuel");
-  // Along the route, picked where there is one.
-  await card.getByTestId("stops-distance").click();
-  await page.getByTestId("stops-distance-option").filter({ hasText: "Along the Route" }).click();
-  await expect(card.getByTestId("stops-distance")).toHaveText("Along the Route");
-  await expect.poll(() => asked).toContain("along");
-  await card.getByTestId("stops-kind-all").click();
+test(
+  "with a course drawn, the Stops along it, each with a line for each kind it has, its pin's tap picking it, and Add Stop",
+  { tag: "@layout" },
+  async ({ page, context }) => {
+    // No checkpoints: the route's own marks are placed first and a stop's pin
+    // gives way to them (StopMarksGl), so a checkpoint's mark would hide the
+    // pins this taps.
+    await noCheckpoints(page);
+    const asked: string[] = [];
+    await stops(page, asked);
+    await context.grantPermissions(["geolocation"], { origin });
+    await context.setGeolocation({ latitude: 42.3247, longitude: -88.0742 });
+    await page.goto("/app/plan?dep=C81&dest=KDLH");
+    await settle(page);
+    const card = await findNearby(page, "fuel");
+    // Along the route, picked where there is one.
+    await card.getByTestId("stops-distance").click();
+    await page.getByTestId("stops-distance-option").filter({ hasText: "Along the Route" }).click();
+    await expect(card.getByTestId("stops-distance")).toHaveText("Along the Route");
+    await expect.poll(() => asked).toContain("along");
+    await card.getByTestId("stops-kind-all").click();
 
-  const rows = card.getByTestId("stops-field");
-  await expect(rows).toHaveCount(2, { timeout: slow(30_000) });
-  // The owner's layout: ident and town; how far off the route; a line a kind.
-  await expect(rows.nth(0).getByTestId("stops-field-open")).toHaveText("KAAA Alpha");
-  await expect(rows.nth(0)).toContainText("On the route");
-  await expect(rows.nth(1)).toContainText("3 nm off course");
-  await expect(rows.nth(0).getByTestId("stops-line-fuel")).toHaveText("Fuel: 100LL, Jet A");
-  await expect(rows.nth(0).getByTestId("stops-line-food")).toHaveText("Food: Pilot Pete's");
-  await expect(rows.nth(0).getByTestId("stops-line-repair")).toHaveText("Repair: Airframe major, engine minor");
-  await expect(rows.nth(0).getByTestId("stops-line-training")).toHaveText("Training: Citywings Flight School");
-  // Only the lines for what the field has.
-  await expect(rows.nth(1).getByTestId("stops-line-food")).toHaveCount(0);
-  // No Call: a tap away on the field's card (the owner, 2026-10-28).
-  await expect(card.getByTestId("stops-call")).toHaveCount(0);
+    const rows = card.getByTestId("stops-field");
+    await expect(rows).toHaveCount(2, { timeout: slow(30_000) });
+    // The owner's layout: ident and town; how far off the route; a line a kind.
+    await expect(rows.nth(0).getByTestId("stops-field-open")).toHaveText("KAAA Alpha");
+    await expect(rows.nth(0)).toContainText("On the route");
+    await expect(rows.nth(1)).toContainText("3 nm off course");
+    await expect(rows.nth(0).getByTestId("stops-line-fuel")).toHaveText("Fuel: 100LL, Jet A");
+    await expect(rows.nth(0).getByTestId("stops-line-food")).toHaveText("Food: Pilot Pete's");
+    await expect(rows.nth(0).getByTestId("stops-line-repair")).toHaveText("Repair: Airframe major, engine minor");
+    await expect(rows.nth(0).getByTestId("stops-line-training")).toHaveText("Training: Citywings Flight School");
+    // Only the lines for what the field has.
+    await expect(rows.nth(1).getByTestId("stops-line-food")).toHaveCount(0);
+    // No Call: a tap away on the field's card (the owner, 2026-10-28).
+    await expect(card.getByTestId("stops-call")).toHaveCount(0);
 
-  // A kind picked: only the fields that have it, and on the map its pin only.
-  await card.getByTestId("stops-kind-food").click();
-  await expect(card.getByTestId("stops-kind-food")).toHaveAttribute("aria-pressed", "true");
-  await expect(rows).toHaveCount(1);
-  // The pins on the map's canvas, as their probe says (StopFieldsGl).
-  const pins = async (title: string) => (await drawnMarks(page, "stop-fields")).filter((m) => m.title === title).length;
-  await expect.poll(() => pins("KAAA: Food")).toBe(1);
-  await card.getByTestId("stops-kind-all").click();
-  await expect(rows).toHaveCount(2);
-  await expect.poll(() => pins("KAAA: Fuel, Food, Repair, Training")).toBe(1);
+    // A kind picked: only the fields that have it, and on the map its pin only.
+    await card.getByTestId("stops-kind-food").click();
+    await expect(card.getByTestId("stops-kind-food")).toHaveAttribute("aria-pressed", "true");
+    await expect(rows).toHaveCount(1);
+    // The pins on the map's canvas, as their probe says (StopFieldsGl).
+    const pins = async (title: string) => (await drawnMarks(page, "stop-fields")).filter((m) => m.title === title).length;
+    await expect.poll(() => pins("KAAA: Food")).toBe(1);
+    await card.getByTestId("stops-kind-all").click();
+    await expect(rows).toHaveCount(2);
+    await expect.poll(() => pins("KAAA: Fuel, Food, Repair, Training")).toBe(1);
 
-  // A field's pin tapped with the sheet at its pill: its row picked, the
-  // sheet up to show it, and no card opened over the list; the row
-  // scrolled into sight (StopsCard), the sheet left at the size it is at
-  // (the owner, 2026-11-11: "Just let the drawer do what it does").
-  await grabberTo(page, "peek");
-  await expect.poll(() => pins("KBBB: Fuel")).toBe(1);
-  const kbbb = (await drawnMarks(page, "stop-fields")).find((m) => m.title === "KBBB: Fuel")!;
-  await page.mouse.click(kbbb.x, kbbb.y);
-  // The Stops a card of its own now (95f9e953b): its row picked, and the
-  // card half way up from its pill (useFplCards' pickStopField), as the
-  // card rule's 11 has something new raised from the pill to be seen. A row
-  // under half's edge is reached by pulling the card up, as every list's.
-  await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
-  await expect(rows.nth(1)).toHaveAttribute("aria-current", "true");
-  await expect(rows.nth(0)).not.toHaveAttribute("aria-current", "true");
-  await inSheet(page, rows.nth(1));
-  await expect(rows.nth(1)).toBeInViewport();
-  await expect(page).not.toHaveURL(/[?&]place=/);
+    // A field's pin tapped with the sheet at its pill: its row picked, the
+    // sheet up to show it, and no card opened over the list; the row
+    // scrolled into sight (StopsCard), the sheet left at the size it is at
+    // (the owner, 2026-11-11: "Just let the drawer do what it does").
+    await grabberTo(page, "peek");
+    await expect.poll(() => pins("KBBB: Fuel")).toBe(1);
+    const kbbb = (await drawnMarks(page, "stop-fields")).find((m) => m.title === "KBBB: Fuel")!;
+    await page.mouse.click(kbbb.x, kbbb.y);
+    // The Stops a card of its own now (95f9e953b): its row picked, and the
+    // card half way up from its pill (useFplCards' pickStopField), as the
+    // card rule's 11 has something new raised from the pill to be seen. A row
+    // under half's edge is reached by pulling the card up, as every list's.
+    await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
+    await expect(rows.nth(1)).toHaveAttribute("aria-current", "true");
+    await expect(rows.nth(0)).not.toHaveAttribute("aria-current", "true");
+    await inSheet(page, rows.nth(1));
+    await expect(rows.nth(1)).toBeInViewport();
+    await expect(page).not.toHaveURL(/[?&]place=/);
 
-  // Add Stop puts the field in the route (the owner's "On course, have a
-  // button to add stop", 2026-10-26).
-  await rows.nth(1).getByTestId("stops-add-stop").click();
-  await expect(page).toHaveURL(stopsAre("KBBB"));
-});
+    // Add Stop puts the field in the route (the owner's "On course, have a
+    // button to add stop", 2026-10-26).
+    await rows.nth(1).getByTestId("stops-add-stop").click();
+    await expect(page).toHaveURL(stopsAre("KBBB"));
+  },
+);
 
-test("with no route the Stops look round the pilot, 25 nm at first, the distance and the kind picked from the sheet", async ({
-  page,
-  context,
-}) => {
-  const asked: string[] = [];
-  await stops(page, asked);
-  await nearMe(page, context);
-  const card = await findNearby(page, "food");
-  // The sheet alone: FPL's Saved stood over it (the owner's screenshot, 2026-10-26).
-  await expect(sideDrawer(page).getByTestId("saved-strip")).toHaveCount(0);
-  const distance = card.getByTestId("stops-distance");
-  await expect(distance).toHaveText("Within 25 nm");
-  await expect(card.getByTestId("stops-field").first()).toContainText("12 nm NE", { timeout: slow(30_000) });
-  await expect.poll(() => asked).toContain("near 25");
-  // No Along Route without a route.
-  await distance.click();
-  await expect(page.getByTestId("stops-distance-option")).toHaveText(["Within 10 nm", "Within 25 nm", "Within 50 nm", "Within 100 nm"]);
-  await page.getByTestId("stops-distance-option").filter({ hasText: "Within 50 nm" }).click();
-  await expect(distance).toHaveText("Within 50 nm");
-  await expect.poll(() => asked).toContain("near 50");
-  // The kind picked is kept for the next time.
-  await card.getByTestId("stops-kind-training").click();
-  await expect(card.getByTestId("stops-field")).toHaveCount(1);
-  await expect
-    .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("wingtip.preferences") ?? "{}").state?.stopKind))
-    .toBe("training");
-  // Round the pilot no Direct To or Add Stop: a flight there is a tap
-  // away on the field's card (the owner, 2026-10-28).
-  await expect(card.getByTestId("stops-direct")).toHaveCount(0);
-  await expect(card.getByTestId("stops-add-stop")).toHaveCount(0);
-});
+test(
+  "with no route the Stops look round the pilot, 25 nm at first, the distance and the kind picked from the sheet",
+  { tag: "@layout" },
+  async ({ page, context }) => {
+    const asked: string[] = [];
+    await stops(page, asked);
+    await nearMe(page, context);
+    const card = await findNearby(page, "food");
+    // The sheet alone: FPL's Saved stood over it (the owner's screenshot, 2026-10-26).
+    await expect(sideDrawer(page).getByTestId("saved-strip")).toHaveCount(0);
+    const distance = card.getByTestId("stops-distance");
+    await expect(distance).toHaveText("Within 25 nm");
+    await expect(card.getByTestId("stops-field").first()).toContainText("12 nm NE", { timeout: slow(30_000) });
+    await expect.poll(() => asked).toContain("near 25");
+    // No Along Route without a route.
+    await distance.click();
+    await expect(page.getByTestId("stops-distance-option")).toHaveText(["Within 10 nm", "Within 25 nm", "Within 50 nm", "Within 100 nm"]);
+    await page.getByTestId("stops-distance-option").filter({ hasText: "Within 50 nm" }).click();
+    await expect(distance).toHaveText("Within 50 nm");
+    await expect.poll(() => asked).toContain("near 50");
+    // The kind picked is kept for the next time.
+    await card.getByTestId("stops-kind-training").click();
+    await expect(card.getByTestId("stops-field")).toHaveCount(1);
+    await expect
+      .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("wingtip.preferences") ?? "{}").state?.stopKind))
+      .toBe("training");
+    // Round the pilot no Direct To or Add Stop: a flight there is a tap
+    // away on the field's card (the owner, 2026-10-28).
+    await expect(card.getByTestId("stops-direct")).toHaveCount(0);
+    await expect(card.getByTestId("stops-add-stop")).toHaveCount(0);
+  },
+);
 
-test("the one search's Find Nearby tiles open the Stops round the pilot with that kind picked", async ({ page, context }) => {
-  await stops(page);
-  await nearMe(page, context);
-  await showSearch(page);
-  await grabberTo(page, "full");
-  const nearby = sideDrawer(page).getByTestId("find-nearby");
-  await expect(nearby).toBeVisible();
-  await expect(nearby.getByRole("button")).toHaveText(["Food", "Fuel", "Repair", "Training"]);
-  // A finger's 44 points.
-  const tile = nearby.getByTestId("find-nearby-repair");
-  expect((await tile.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await inSheet(page, tile);
-  await tile.click();
-  const card = sideDrawer(page).getByTestId("stops-card");
-  await expect(card).toBeVisible();
-  await expect(card.getByTestId("stops-kind-repair")).toHaveAttribute("aria-pressed", "true");
-  await expect(card.getByTestId("stops-distance")).toHaveText("Within 25 nm");
-  await expect(card.getByTestId("stops-field")).toHaveCount(1, { timeout: slow(30_000) });
-  await expect(card.getByTestId("stops-field").first().getByTestId("stops-line-repair")).toBeVisible();
-});
+test(
+  "the one search's Find Nearby tiles open the Stops round the pilot with that kind picked",
+  { tag: "@layout" },
+  async ({ page, context }) => {
+    await stops(page);
+    await nearMe(page, context);
+    await showSearch(page);
+    await grabberTo(page, "full");
+    const nearby = sideDrawer(page).getByTestId("find-nearby");
+    await expect(nearby).toBeVisible();
+    await expect(nearby.getByRole("button")).toHaveText(["Food", "Fuel", "Repair", "Training"]);
+    // A finger's 44 points.
+    const tile = nearby.getByTestId("find-nearby-repair");
+    expect((await tile.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    await inSheet(page, tile);
+    await tile.click();
+    const card = sideDrawer(page).getByTestId("stops-card");
+    await expect(card).toBeVisible();
+    await expect(card.getByTestId("stops-kind-repair")).toHaveAttribute("aria-pressed", "true");
+    await expect(card.getByTestId("stops-distance")).toHaveText("Within 25 nm");
+    await expect(card.getByTestId("stops-field")).toHaveCount(1, { timeout: slow(30_000) });
+    await expect(card.getByTestId("stops-field").first().getByTestId("stops-line-repair")).toBeVisible();
+  },
+);

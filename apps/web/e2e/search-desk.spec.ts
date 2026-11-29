@@ -11,7 +11,7 @@ test.beforeEach(({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) < 1024, "a desktop's layout");
 });
 
-test("Enter opens the first airport's card, the row the search highlights", async ({ page }) => {
+test("Enter opens the first airport's card, the row the search highlights", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
   const search = await airportSearch(page);

@@ -1,22 +1,9 @@
 import { describe, expect, it, test } from "vitest";
-import { callEngine, type EngineInput } from "../../lib/engine/engine";
-import fixture from "../../lib/fixtures/goNoGoBrief.json";
 import headwinds from "../../lib/fixtures/routeHeadwind.json";
 import type { Leg } from "../../lib/api/types";
 import { routeHeadwind } from "./buildGlance";
 import type { VerdictItem } from "../../lib/verdict";
 import { glanceLines, type BriefGlance } from "./glance";
-
-// The engine's rules as the web's build of it answers the shared cases
-// (engine/facade/tests/gonogo_brief.rs reads the same file).
-describe("the engine's gonogo_brief and gonogo_glance_lines", () => {
-  test.each(fixture.brief)("$name", ({ input, answer }) => {
-    expect(callEngine("gonogo_brief", input as unknown as EngineInput<"gonogo_brief">)).toEqual(answer);
-  });
-  test.each(fixture.glance)("$name", ({ input, answer }) => {
-    expect(callEngine("gonogo_glance_lines", input as unknown as EngineInput<"gonogo_glance_lines">)).toEqual(answer);
-  });
-});
 
 const item = (key: VerdictItem["key"], finding: VerdictItem["finding"], detail: string, label: string): VerdictItem => ({
   key,

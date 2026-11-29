@@ -103,6 +103,11 @@ export default defineConfig({
   // Three quarters of the machine's cores locally (six of eight ran the
   // suite in 4.0 minutes against 4.6 at the default half, with no more
   // flakes); two in CI, where the four-core runner is the stack's too.
+  // Three were tried (#598, 8c3de3a20): the tests share no state, but the
+  // planner, Postgres and the gateway on the same four cores answered
+  // late -- a route.fetch past its 30 s, a picker and a detent not come,
+  // the dry run's pace -- in six specs over three shards, none of them
+  // changed there, so the stack keeps its two cores.
   workers: ci ? 2 : "75%",
   // A whole run that is not done in 28 minutes is a stack that is not
   // answering, and the report of what did and did not pass is worth more
@@ -133,13 +138,14 @@ export default defineConfig({
     // test.use({ serviceWorkers: "allow" }).
     serviceWorkers: "block",
   },
-  // Both projects run the whole suite -- most of it (corner-flush
-  // checks, overflow checks, nav links) computes its assertions off
-  // `page.viewportSize()` rather than a hard-coded number, so it holds
-  // at either size unmodified. The handful of tests that are
-  // genuinely mobile-only (shadcn's Sidebar swaps to a Sheet overlay
-  // below its own breakpoint, a real behavior change, not just a
-  // resize) skip themselves on "desktop", by the viewport's width.
+  // Mobile runs the whole suite, desktop its @layout tests -- most of
+  // them (corner-flush checks, overflow checks, nav links) compute their
+  // assertions off `page.viewportSize()` rather than a hard-coded
+  // number, so they hold at either size unmodified. The handful of tests
+  // that are genuinely mobile-only (shadcn's Sidebar swaps to a Sheet
+  // overlay below its own breakpoint, a real behavior change, not just a
+  // resize) skip themselves on "desktop", by the viewport's width, and
+  // carry no tag.
   //
   // Both as the developer: the local stack signs in the way a
   // deployment does (docker-compose.yml's inbox), so "setup" signs in
@@ -154,10 +160,16 @@ export default defineConfig({
       testIgnore: ["**/ios/**", "**/sheet-webkit.spec.ts", "**/ipad-*.spec.ts"],
       use: { viewport: { width: 390, height: 844 }, storageState: DEVELOPER_STATE },
     },
+    // The desktop's width only for what the width changes: a test tagged
+    // @layout measures positions, sizes, overlaps or detents, branches on
+    // the viewport, or is a desktop's alone. A journey of data and taps
+    // (planning, the nav log, weather, the planner's answers) runs once,
+    // in mobile, the size nearest the iPad (decision 0058).
     {
       name: "desktop",
       dependencies: ["setup"],
       testIgnore: ["**/ios/**", "**/sheet-webkit.spec.ts", "**/ipad-*.spec.ts"],
+      grep: /@layout/,
       use: { viewport: { width: 1280, height: 800 }, storageState: DEVELOPER_STATE },
     },
     // The phone's sheet in Safari's engine at an iPhone's size and touch
@@ -184,7 +196,10 @@ export default defineConfig({
       name: "webkit-ipad",
       dependencies: ["setup"],
       testIgnore: ["**/ios/**", "**/sheet-webkit.spec.ts"],
-      grep: /@smoke|@flight-critical|ipad-[a-z-]+\.spec\.ts/,
+      // Only the layout-sensitive journeys (the sheet, the cards, the tabs, the map's
+      // framing, the plan's layout) in Safari's engine, and the ipad-* specs: a
+      // journey of data and taps behaves the same in Chromium's mobile run.
+      grep: /ipad-[a-z-]+\.spec\.ts|(layout|cards|tabs|map|places-card|flight-plan|sheet-[a-z-]+)\.spec\.ts.*(@smoke|@flight-critical)/,
       use: { ...devices["iPad Pro 11"], storageState: DEVELOPER_STATE },
     },
     ...iosAudit,

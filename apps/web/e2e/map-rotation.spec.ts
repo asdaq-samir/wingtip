@@ -8,7 +8,7 @@ import { mapStill, settle } from "./helpers";
  * only while the map is off north up, Apple Maps' dial, its red mark at north,
  * and a tap turns it north up again (CompassButton, the camera's northUp).
  */
-test("the map turns from the keyboard, and the compass turns it north up again", async ({ page }) => {
+test("the map turns from the keyboard, and the compass turns it north up again", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   // Over the 3D button, at the left on a phone and the right from md up.

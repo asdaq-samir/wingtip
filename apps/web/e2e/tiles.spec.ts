@@ -17,7 +17,7 @@ import { markWith } from "./marks";
  */
 
 for (const path of ["/app/dev"] as const) {
-  test(`${path}: the TAC is always drawn over the sectional, with no switch`, async ({ page }) => {
+  test(`${path}: the TAC is always drawn over the sectional, with no switch`, { tag: "@layout" }, async ({ page }) => {
     // The owner, 2026-11-14: "TAC switch is not needed, just have it on by
     // default". Zoomed in over C81 (inside the Chicago TAC) past the
     // sectional's own detail, the map asks for TAC tiles and at least one
@@ -63,7 +63,7 @@ for (const path of ["/app/dev"] as const) {
     await expect(page.getByTestId("map-settings").getByText("Terminal Area Charts")).toHaveCount(0);
   });
 
-  test(`${path}: the base chart can be the IFR low enroute chart, and back`, async ({ page }) => {
+  test(`${path}: the base chart can be the IFR low enroute chart, and back`, { tag: "@layout" }, async ({ page }) => {
     // The sectional by default; picking "IFR low" in the info popover
     // swaps the base layer for the IFR enroute chart's own tiles, the IFR
     // area chart over it; picking "Sectional" brings the sectional back.
@@ -90,7 +90,7 @@ for (const path of ["/app/dev"] as const) {
     await expect.poll(kinds, { timeout: slow(10000) }).toBe("sec tac");
   });
 
-  test(`${path}: the chart can be None: no chart tile, the plain ground, the route still drawn`, async ({ page }) => {
+  test(`${path}: the chart can be None: no chart tile, the plain ground, the route still drawn`, { tag: "@layout" }, async ({ page }) => {
     // The owner, 2026-11-14: "chart should also have none option". None
     // asks for no chart tile and draws the plain ground (BaseGl's
     // PlainGround) under the vector layers, no terminal sheet with it;

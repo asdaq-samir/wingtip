@@ -119,7 +119,7 @@ test("a field typed as ORD is KORD, its arrivals offered and its runways in its 
  * arrival's and approach's do, at the owner's ask ("Departure selection
  * should also be before runways just like arrival/approach").
  */
-test("a field's departure is picked after its runways, as its arrival and approach are", async ({ page }) => {
+test("a field's departure is picked after its runways, as its arrival and approach are", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan?dep=KORD&dest=C81");
   await settle(page);
   await openTab(page, "Nav Log");

@@ -94,7 +94,7 @@ async function openPlateCard(page: Page, plate: typeof PLATE) {
   return card;
 }
 
-test("a tap on the plate opens its card; Show Annotations and Hide Plate change the map", async ({ page }) => {
+test("a tap on the plate opens its card; Show Annotations and Hide Plate change the map", { tag: "@layout" }, async ({ page }) => {
   const card = await openPlateCard(page, PLATE);
   const tags = () => drawnMarks(page, "plate-tags");
   const tag = async (ident: string) => (await tags()).find((t) => t.ident === ident) ?? null;
@@ -218,47 +218,51 @@ async function openPlacedPlate(page: Page) {
 test.describe("own ship on the plate full screen", () => {
   test.use({ permissions: ["geolocation"] });
 
-  test("the position is on the plate's plan view where its georeference puts it, and stays there through a zoom", async ({ page }) => {
-    const card = await openPlacedPlate(page);
-    await card.getByTestId("plate-full-screen").click();
-    const viewer = page.getByTestId("airport-diagram-viewer");
-    const mark = viewer.getByTestId("chart-own-ship");
-    await expect(mark).toBeVisible({ timeout: slow(10_000) });
-    await expect(mark.locator("[data-own-ship='on']")).toHaveCount(1);
+  test(
+    "the position is on the plate's plan view where its georeference puts it, and stays there through a zoom",
+    { tag: "@layout" },
+    async ({ page }) => {
+      const card = await openPlacedPlate(page);
+      await card.getByTestId("plate-full-screen").click();
+      const viewer = page.getByTestId("airport-diagram-viewer");
+      const mark = viewer.getByTestId("chart-own-ship");
+      await expect(mark).toBeVisible({ timeout: slow(10_000) });
+      await expect(mark.locator("[data-own-ship='on']")).toHaveCount(1);
 
-    // The page whole in the viewer, centred: the mark on its middle line,
-    // 0.4485 of the way down it.
-    const centre = async () => {
-      const b = (await mark.boundingBox())!;
-      return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-    };
-    // Measured again until the viewer is at rest: the stock Dialog opens
-    // from a little smaller (its own motion), and the page measured on its
-    // way in put the mark 10 points off where it lands.
-    const off = async () => {
-      const frame = (await viewer.locator("[data-pages]").boundingBox())!;
-      const scale = Math.min(frame.width / SHEET.width, frame.height / SHEET.height);
-      const top = frame.y + frame.height / 2 - (SHEET.height * scale) / 2;
-      const c = await centre();
-      return Math.max(Math.abs(c.x - (frame.x + frame.width / 2)), Math.abs(c.y - (top + ON_FINAL.y * SHEET.height * scale)));
-    };
-    await expect.poll(off, { timeout: slow(5_000) }).toBeLessThan(3);
+      // The page whole in the viewer, centred: the mark on its middle line,
+      // 0.4485 of the way down it.
+      const centre = async () => {
+        const b = (await mark.boundingBox())!;
+        return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+      };
+      // Measured again until the viewer is at rest: the stock Dialog opens
+      // from a little smaller (its own motion), and the page measured on its
+      // way in put the mark 10 points off where it lands.
+      const off = async () => {
+        const frame = (await viewer.locator("[data-pages]").boundingBox())!;
+        const scale = Math.min(frame.width / SHEET.width, frame.height / SHEET.height);
+        const top = frame.y + frame.height / 2 - (SHEET.height * scale) / 2;
+        const c = await centre();
+        return Math.max(Math.abs(c.x - (frame.x + frame.width / 2)), Math.abs(c.y - (top + ON_FINAL.y * SHEET.height * scale)));
+      };
+      await expect.poll(off, { timeout: slow(5_000) }).toBeLessThan(3);
 
-    // A double tap beside it zooms in twice about the tap: the mark goes
-    // twice as far from that point, on its place on the page.
-    const before = await centre();
-    const at = { x: before.x + 40, y: before.y + 60 };
-    await page.mouse.dblclick(at.x, at.y);
-    await expect
-      .poll(
-        async () => {
-          const now = await centre();
-          return Math.hypot(now.x - (at.x + 2 * (before.x - at.x)), now.y - (at.y + 2 * (before.y - at.y)));
-        },
-        { timeout: slow(5_000) },
-      )
-      .toBeLessThan(3);
-  });
+      // A double tap beside it zooms in twice about the tap: the mark goes
+      // twice as far from that point, on its place on the page.
+      const before = await centre();
+      const at = { x: before.x + 40, y: before.y + 60 };
+      await page.mouse.dblclick(at.x, at.y);
+      await expect
+        .poll(
+          async () => {
+            const now = await centre();
+            return Math.hypot(now.x - (at.x + 2 * (before.x - at.x)), now.y - (at.y + 2 * (before.y - at.y)));
+          },
+          { timeout: slow(5_000) },
+        )
+        .toBeLessThan(3);
+    },
+  );
 });
 
 // At an 11-inch iPad's width on its side the plate is in its card beside

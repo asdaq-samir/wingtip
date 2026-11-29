@@ -79,6 +79,10 @@ Hard rules, checked as you write (the edit-time hook), at the push and in
 - **Feature boundaries**: a web feature only through its `index.ts`
   (dependency-cruiser); the Python services' `.importlinter` contracts.
 - **No copy-paste** over 100 tokens (jscpd).
+- **No duplicated test or journey**, on any platform: no two tests of a
+  layer with one title, no browser test walking another's path (or `//
+  unique: <what it alone checks>`), no engine fixture's cases run again
+  outside the one wiring test a platform keeps (`test_dupes.py`).
 - **New files ≤300 lines**, old ones ≤400 (`file_sizes.py`).
 - **The ratchet only goes down**: `scripts/ci/simplicity_ratchet.py`'s
   counts (`.shared`, root-screen lines, gateway HTTP clients …) never rise.
@@ -241,7 +245,9 @@ caches (docs/LOCAL-DEV.md, "Shared build caches").
   commit them all.
 - **Browser tests** (`apps/web/e2e`) need the whole stack: write or update
   the spec for a change a pilot sees, with the code; its run is the pull
-  request's (the owner, 2026-11-14).
+  request's (the owner, 2026-11-14). Mobile runs every test, desktop only
+  those tagged `@layout`: tag a test that measures positions, sizes,
+  overlaps or detents, branches on the viewport, or is a desktop's own.
 - **CI stays lean** (decision 0068): one job per area, run only when its
   paths change, each running only what the change touches with its tools'
   own selection; caches keyed by content; nothing tested twice on the same

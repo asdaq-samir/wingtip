@@ -60,48 +60,52 @@ test.describe("/app/plan", () => {
   // route is entered, let's have tabs on the pill"), a route's figures
   // pinned under them ("If a route is entered, then let's pin the
   // calculations at the bottom"); the grabber half way.
-  test("the panel rests as the one search, a route's figures under it, and half way has the route's box", async ({ page }) => {
-    await page.goto("/app/plan");
-    await settle(page);
-    await fromRest(page);
-    await expect(sideDrawer(page)).toHaveAttribute("data-capsule", "true");
-    await expect(firstRow(page)).toBeVisible();
-    // The empty route is on FPL's page of the sheet's pager, beside
-    // Search's off the screen's edge: out of sight, not out of the page.
-    await expect(sideDrawer(page).getByTestId("route-type-open")).not.toBeInViewport();
-    await expect(sheetFoot(page).getByTestId("flight-line")).toHaveCount(0);
-    await page.goto("/app/plan?dep=C81&dest=KDLH");
-    await settle(page);
-    await fromRest(page);
-    await expect(sideDrawer(page)).toHaveAttribute("data-capsule", "true");
-    // With a route the sheet opens on FPL, whose pill on a phone is the
-    // route's figures, To, Dist, ETE and Fuel (the owner, 2026-11-11, the
-    // canvas's b; the pill's one fixed height, sheet/insets), the route's
-    // row from half up; in the side panel they are pinned under the one
-    // search. A no-break space between a figure and its unit, so \s.
-    const figures = sheetFoot(page).getByTestId("flight-line");
-    await expect(figures).toContainText(/\d+\s*nm/, { timeout: slow(30000) });
-    if ((page.viewportSize()?.width ?? 0) < 660) {
-      await expect(sideDrawer(page).getByTestId("route-summary").or(sideDrawer(page).getByTestId("route-box")).first()).toBeHidden();
-      // The pill no taller for them: the search's own 4.25 rem, on the
-      // screen's foot (no home indicator here; the pages' toggle rides its
-      // top, PageToggle, with no bar under it).
-      const pill = await sideDrawer(page).evaluate((el) => el.getBoundingClientRect().top);
-      const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
-      expect((page.viewportSize()?.height ?? 0) - pill).toBeLessThanOrEqual(4.25 * rem + 2);
-    } else await expect(figures).toBeVisible(); // at the capsule FPL's head is not drawn, its figures are the row
-    await page.getByTestId("sidebar-trigger-button").click();
-    await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
-    // The plan, the sheet's main content with a route.
-    await expect(sideDrawer(page).getByTestId("route-summary").or(sideDrawer(page).getByTestId("route-box")).first()).toBeVisible();
-    await expect(sheetFoot(page).getByTestId("flight-line")).toContainText(/\d+\s*nm/, { timeout: slow(30000) });
-    await expect(sideDrawer(page).getByTestId("route-summary")).toContainText("C81");
-    expect(await page.getByTestId("toolbar-trigger").count()).toBe(0);
-  });
+  test(
+    "the panel rests as the one search, a route's figures under it, and half way has the route's box",
+    { tag: "@layout" },
+    async ({ page }) => {
+      await page.goto("/app/plan");
+      await settle(page);
+      await fromRest(page);
+      await expect(sideDrawer(page)).toHaveAttribute("data-capsule", "true");
+      await expect(firstRow(page)).toBeVisible();
+      // The empty route is on FPL's page of the sheet's pager, beside
+      // Search's off the screen's edge: out of sight, not out of the page.
+      await expect(sideDrawer(page).getByTestId("route-type-open")).not.toBeInViewport();
+      await expect(sheetFoot(page).getByTestId("flight-line")).toHaveCount(0);
+      await page.goto("/app/plan?dep=C81&dest=KDLH");
+      await settle(page);
+      await fromRest(page);
+      await expect(sideDrawer(page)).toHaveAttribute("data-capsule", "true");
+      // With a route the sheet opens on FPL, whose pill on a phone is the
+      // route's figures, To, Dist, ETE and Fuel (the owner, 2026-11-11, the
+      // canvas's b; the pill's one fixed height, sheet/insets), the route's
+      // row from half up; in the side panel they are pinned under the one
+      // search. A no-break space between a figure and its unit, so \s.
+      const figures = sheetFoot(page).getByTestId("flight-line");
+      await expect(figures).toContainText(/\d+\s*nm/, { timeout: slow(30000) });
+      if ((page.viewportSize()?.width ?? 0) < 660) {
+        await expect(sideDrawer(page).getByTestId("route-summary").or(sideDrawer(page).getByTestId("route-box")).first()).toBeHidden();
+        // The pill no taller for them: the search's own 4.25 rem, on the
+        // screen's foot (no home indicator here; the pages' toggle rides its
+        // top, PageToggle, with no bar under it).
+        const pill = await sideDrawer(page).evaluate((el) => el.getBoundingClientRect().top);
+        const rem = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).fontSize));
+        expect((page.viewportSize()?.height ?? 0) - pill).toBeLessThanOrEqual(4.25 * rem + 2);
+      } else await expect(figures).toBeVisible(); // at the capsule FPL's head is not drawn, its figures are the row
+      await page.getByTestId("sidebar-trigger-button").click();
+      await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
+      // The plan, the sheet's main content with a route.
+      await expect(sideDrawer(page).getByTestId("route-summary").or(sideDrawer(page).getByTestId("route-box")).first()).toBeVisible();
+      await expect(sheetFoot(page).getByTestId("flight-line")).toContainText(/\d+\s*nm/, { timeout: slow(30000) });
+      await expect(sideDrawer(page).getByTestId("route-summary")).toContainText("C81");
+      expect(await page.getByTestId("toolbar-trigger").count()).toBe(0);
+    },
+  );
 
   // The grabber steps the three sizes. A route's link lands at rest; a
   // reload forgets it (features/shell/freshLoad).
-  test("a fresh load opens as the pill, a route's link at rest, and a reload forgets the route", async ({ page }) => {
+  test("a fresh load opens as the pill, a route's link at rest, and a reload forgets the route", { tag: "@layout" }, async ({ page }) => {
     await page.goto("/app/plan");
     await settle(page);
     await fromRest(page);
@@ -138,7 +142,7 @@ test.describe("/app/plan", () => {
     await fromRest(page);
   });
 
-  test("sidebar opens from its own trigger, closes on Escape", { tag: "@smoke" }, async ({ page }) => {
+  test("sidebar opens from its own trigger, closes on Escape", { tag: ["@smoke", "@layout"] }, async ({ page }) => {
     await page.goto("/app/plan");
     await settle(page);
     await closeSidebarWithTheStockKey(page);
@@ -152,7 +156,7 @@ test.describe("/app/plan", () => {
   // Recents, the weather) out of sight. The route cleared keeps its
   // shape and height; its close again shows the search under it.
   // All the way up, the Brief's pages: a page tapped is that page.
-  test("a route's page tapped all the way up is that page", async ({ page }) => {
+  test("a route's page tapped all the way up is that page", { tag: "@layout" }, async ({ page }) => {
     await page.goto("/app/plan?dep=C81&dest=KDLH");
     await settle(page);
     await openBrief(page);
@@ -173,7 +177,7 @@ test.describe("/app/plan", () => {
 // so there's nothing toolbar-specific left to test here that Plan's
 // own suite doesn't already cover for both.
 test.describe("/app/dev", () => {
-  test("the panel rests as the tabs' pill, the tab up tapped opening the route form", async ({ page }) => {
+  test("the panel rests as the tabs' pill, the tab up tapped opening the route form", { tag: "@layout" }, async ({ page }) => {
     await page.goto("/app/dev");
     await settle(page);
     await expect(sideDrawer(page)).toHaveAttribute("data-capsule", "true");
@@ -186,16 +190,10 @@ test.describe("/app/dev", () => {
     expect(await page.getByTestId("toolbar-trigger").count()).toBe(0);
   });
 
-  test("sidebar starts closed on load, every load", async ({ page }) => {
+  test("sidebar starts closed on load, every load", { tag: "@layout" }, async ({ page }) => {
     await page.goto("/app/dev");
     await settle(page);
     await expectDrawerClosed(page);
-  });
-
-  test("sidebar opens from its own trigger, closes on Escape", { tag: "@smoke" }, async ({ page }) => {
-    await page.goto("/app/dev");
-    await settle(page);
-    await openSidebar(page);
   });
 
   test("the old labeling address still lands here, route and all", async ({ page }) => {
@@ -218,7 +216,7 @@ for (const path of PAGES) {
       await expect(page).toHaveTitle(TITLES[path]!);
     });
 
-    test("no page-level horizontal overflow", async ({ page }) => {
+    test("no page-level horizontal overflow", { tag: "@layout" }, async ({ page }) => {
       await page.goto(path);
       await settle(page);
       const overflowing = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -240,143 +238,147 @@ test.describe("/app/plan", () => {
   // One bar, the panel's head, the same shape as Dev's: no tabs in it
   // (the briefing is the flight planning panel, not a second view), the
   // route leading it, and the panel's grabber on its far edge.
-  test("the panel's head is the page's one bar, with no tabs: at the bottom of a phone and the top from md up, the route leading it, and the panel's grabber opens the nav log", async ({
-    page,
-  }) => {
-    await page.goto("/app/plan?dep=C81&dest=KDLH");
-    await settle(page);
-    // Out half way, where the head is the route form (at rest, the capsule).
-    await openPanel(page);
-    const viewport = page.viewportSize();
-    if (!viewport) throw new Error("no viewport configured");
-    const phone = viewport.width < 660;
+  test(
+    "the panel's head is the page's one bar, with no tabs: at the bottom of a phone and the top from md up, the route leading it, and the panel's grabber opens the nav log",
+    { tag: "@layout" },
+    async ({ page }) => {
+      await page.goto("/app/plan?dep=C81&dest=KDLH");
+      await settle(page);
+      // Out half way, where the head is the route form (at rest, the capsule).
+      await openPanel(page);
+      const viewport = page.viewportSize();
+      if (!viewport) throw new Error("no viewport configured");
+      const phone = viewport.width < 660;
 
-    const header = page.locator("header");
-    await expect(header.getByRole("tablist")).toHaveCount(0);
-    const headerBox = (await header.boundingBox())!;
-    if (phone) expect(headerBox.y).toBeGreaterThan(viewport.height / 2);
-    // From md up a route's link opens FPL, whose head (FPL's title between
-    // Search and the ✕, the owner, 2026-11-19/20) is the panel's first row,
-    // Search's own row being the pager's other page; the route's head under it.
-    else {
-      const bar = (await fplHead(page).boundingBox())!;
-      expect(bar.y).toBeLessThan(100);
-      // The route's head right under the row, the sheet's own 12 of padding
-      // between them (measured: row ends 72, head starts 84).
-      expect(headerBox.y).toBeLessThanOrEqual(bar.y + bar.height + 12);
-    }
-    // The route folded to its one line leads the panel, its departure at its
-    // left edge.
-    const summaryBox = (await sideDrawer(page).getByTestId("route-summary").boundingBox())!;
-    expect(summaryBox.x - (await sideDrawer(page).boundingBox())!.x).toBeLessThan(40);
+      const header = page.locator("header");
+      await expect(header.getByRole("tablist")).toHaveCount(0);
+      const headerBox = (await header.boundingBox())!;
+      if (phone) expect(headerBox.y).toBeGreaterThan(viewport.height / 2);
+      // From md up a route's link opens FPL, whose head (FPL's title between
+      // Search and the ✕, the owner, 2026-11-19/20) is the panel's first row,
+      // Search's own row being the pager's other page; the route's head under it.
+      else {
+        const bar = (await fplHead(page).boundingBox())!;
+        expect(bar.y).toBeLessThan(100);
+        // The route's head right under the row, the sheet's own 12 of padding
+        // between them (measured: row ends 72, head starts 84).
+        expect(headerBox.y).toBeLessThanOrEqual(bar.y + bar.height + 12);
+      }
+      // The route folded to its one line leads the panel, its departure at its
+      // left edge.
+      const summaryBox = (await sideDrawer(page).getByTestId("route-summary").boundingBox())!;
+      expect(summaryBox.x - (await sideDrawer(page).boundingBox())!.x).toBeLessThan(40);
 
-    // The grabber on the panel's far edge: the top of a phone's sheet,
-    // the bottom of a card at the top of the screen -- once the sheet has
-    // come to rest: measured once, a busy runner caught it moving, 7.6 px
-    // off, then 2.2 and 2.9 on its retries (main's run 37340767548).
-    await expect(async () => {
-      const panelBox = (await sideDrawer(page).boundingBox())!;
-      const grabber = (await page.getByTestId("sidebar-trigger-button").boundingBox())!;
-      if (phone) expect(Math.abs(grabber.y - panelBox.y)).toBeLessThan(2);
-      else expect(Math.abs(grabber.y + grabber.height - (panelBox.y + panelBox.height))).toBeLessThan(2);
-    }).toPass({ timeout: 10_000 });
-    // Taps cycle it: on up from half, then back down to the pill. The side
-    // panel is in or out, half and all the way up one box there, so a click
-    // puts it away at once (sheet/grabberSizes; the owner's Mac, 2026-11-18).
-    for (const height of phone ? ["full", "half", "peek"] : ["peek"]) {
-      await page.getByTestId("sidebar-trigger-button").click();
-      await expect(frontSheet(page)).toHaveAttribute("data-panel", height);
-    }
-    await expectDrawerClosed(page);
-  });
+      // The grabber on the panel's far edge: the top of a phone's sheet,
+      // the bottom of a card at the top of the screen -- once the sheet has
+      // come to rest: measured once, a busy runner caught it moving, 7.6 px
+      // off, then 2.2 and 2.9 on its retries (main's run 37340767548).
+      await expect(async () => {
+        const panelBox = (await sideDrawer(page).boundingBox())!;
+        const grabber = (await page.getByTestId("sidebar-trigger-button").boundingBox())!;
+        if (phone) expect(Math.abs(grabber.y - panelBox.y)).toBeLessThan(2);
+        else expect(Math.abs(grabber.y + grabber.height - (panelBox.y + panelBox.height))).toBeLessThan(2);
+      }).toPass({ timeout: 10_000 });
+      // Taps cycle it: on up from half, then back down to the pill. The side
+      // panel is in or out, half and all the way up one box there, so a click
+      // puts it away at once (sheet/grabberSizes; the owner's Mac, 2026-11-18).
+      for (const height of phone ? ["full", "half", "peek"] : ["peek"]) {
+        await page.getByTestId("sidebar-trigger-button").click();
+        await expect(frontSheet(page)).toHaveAttribute("data-panel", height);
+      }
+      await expectDrawerClosed(page);
+    },
+  );
 });
 
 for (const path of PAGES) {
-  test(`${path}: the map's buttons sit at the map's right edge, away from the panel, and the console's button ends the search's row on the planner, on the training page's route capsule`, async ({
-    page,
-  }) => {
-    await page.goto(`${path}?dep=C81&dest=KDLH`);
-    await settle(page);
-    const viewport = page.viewportSize();
-    if (!viewport) throw new Error("no viewport configured");
-
-    // The group's own first, not the radio's mic, which stands over it in
-    // the same column (the owner, 2026-11-06; on a phone too, 2026-11-13),
-    // nor, from md up, the compass and the 3D button, over the group at the
-    // right since the owner's 2026-11-18 compass (Apple Maps stacks them so).
-    const first = page.locator("[data-map-controls] [data-map-group] button").first();
-    const firstBox = (await first.boundingBox())!;
-    // On the map, flush with its right edge -- the same on both pages: on a
-    // phone just over the sheet's top, the search's row, riding it as the
-    // 3D and the page toggle do at the left (the owner, 2026-11-11), at the
-    // bottom under a desktop's card.
-    expect(viewport.width - (firstBox.x + firstBox.width)).toBeLessThan(20);
-    if (viewport.width < 660) {
-      await settled(page.locator("[data-slot=map-panel]"));
-      const sheet = (await page.locator("[data-slot=map-panel]").boundingBox())!;
-      const group = (await page.locator("[data-map-controls]").boundingBox())!;
-      expect(Math.round(sheet.y - (group.y + group.height))).toBe(24);
-    } else {
-      expect(firstBox.y).toBeGreaterThan(viewport.height / 2);
-    }
-    // The mic a button of its own right over the group, at the same edge.
-    const mic = (await page.locator("[data-map-controls]").getByTestId("mic-circle").boundingBox())!;
-    expect(mic.y + mic.height).toBeLessThanOrEqual(firstBox.y);
-    expect(viewport.width - (mic.x + mic.width)).toBeLessThan(20);
-    // Their first is the map's own, its card the map's settings in the
-    // sheet (a desktop's side panel too), as Apple Maps' Choose Map card is
-    // (the owner, 2026-11-10); the planner's account button is not among
-    // them: it ends the search's row in the sheet (the owner, 2026-11-20).
-    await expect(first).toHaveAttribute("data-testid", "map-settings-button");
-    await first.click();
-    await expect(sideDrawer(page).getByTestId("map-settings").getByRole("heading", { name: "Map", level: 2 })).toBeVisible();
-    await expect(page.getByTestId("map-settings").getByTestId("base-chart-select")).toBeVisible();
-    await expect(page.getByTestId("map-settings").getByTestId("aeronautical-toggle")).toBeVisible();
-    await page.keyboard.press("Escape");
-    await expect(page.getByTestId("map-settings")).toHaveCount(0);
-    if (path === "/app/dev") {
-      // At the end of the training page's route capsule, which has no
-      // search bar.
-      await showTabs(page);
-      await expect(sideDrawer(page).getByTestId("account-button")).toBeVisible();
-    } else {
-      // At the end of the search's row in the sheet, the page toggle at its
-      // start, as Apple Maps' avatar is (the owner, 2026-11-20: "move the
-      // fpl button on the left side of search and avatar to the right
-      // side"), on a phone and beside a desktop's side panel alike; never a
-      // circle over the map (MapControls' AccountCircle is gone).
-      await showTabs(page);
-      // With the route FPL is up, its own row Share and the ✕: the account
-      // button is Search's.
-      await expect(page.getByTestId("account-button")).toBeHidden();
-      // FPL's Search button opens the search as an ask (its title and ✕, no
-      // account button), so Search's own row is the route-less page's.
-      await page.goto(path);
+  test(
+    `${path}: the map's buttons sit at the map's right edge, away from the panel, and the console's button ends the search's row on the planner, on the training page's route capsule`,
+    { tag: "@layout" },
+    async ({ page }) => {
+      await page.goto(`${path}?dep=C81&dest=KDLH`);
       await settle(page);
-      await showTabs(page);
-      const row = firstRow(page);
-      await expect(row.getByTestId("account-button")).toBeVisible();
-      await expect(row.getByTestId("sheet-page-toggle")).toBeVisible();
-      await expect(page.locator("[data-map-food]").getByTestId("account-button")).toHaveCount(0);
-      await expect(page.locator("[data-map-controls]").getByTestId("account-button")).toHaveCount(0);
-      const [toggleBox, fieldBox, accountBox] = [
-        (await row.getByTestId("sheet-page-toggle").boundingBox())!,
-        (await row.getByTestId("search-airports").boundingBox())!,
-        (await row.getByTestId("account-button").boundingBox())!,
-      ];
-      expect(toggleBox.x + toggleBox.width, "the toggle before the field").toBeLessThanOrEqual(fieldBox.x);
-      expect(fieldBox.x + fieldBox.width, "the account button after the field").toBeLessThanOrEqual(accountBox.x);
-      await page.goto(path);
-      await settle(page);
-      await showTabs(page);
-      await expect(page.getByTestId("account-button")).toBeVisible();
-      await expect(sideDrawer(page).getByTestId("sheet-page-toggle")).toBeVisible();
-    }
+      const viewport = page.viewportSize();
+      if (!viewport) throw new Error("no viewport configured");
 
-    // Setup holds the cockpit's Controls, never the map's: they are the
-    // map button's.
-    await openSetup(page);
-    expect(await page.getByTestId("base-chart-select").count()).toBe(0);
-    await page.keyboard.press("Escape");
-  });
+      // The group's own first, not the radio's mic, which stands over it in
+      // the same column (the owner, 2026-11-06; on a phone too, 2026-11-13),
+      // nor, from md up, the compass and the 3D button, over the group at the
+      // right since the owner's 2026-11-18 compass (Apple Maps stacks them so).
+      const first = page.locator("[data-map-controls] [data-map-group] button").first();
+      const firstBox = (await first.boundingBox())!;
+      // On the map, flush with its right edge -- the same on both pages: on a
+      // phone just over the sheet's top, the search's row, riding it as the
+      // 3D and the page toggle do at the left (the owner, 2026-11-11), at the
+      // bottom under a desktop's card.
+      expect(viewport.width - (firstBox.x + firstBox.width)).toBeLessThan(20);
+      if (viewport.width < 660) {
+        await settled(page.locator("[data-slot=map-panel]"));
+        const sheet = (await page.locator("[data-slot=map-panel]").boundingBox())!;
+        const group = (await page.locator("[data-map-controls]").boundingBox())!;
+        expect(Math.round(sheet.y - (group.y + group.height))).toBe(24);
+      } else {
+        expect(firstBox.y).toBeGreaterThan(viewport.height / 2);
+      }
+      // The mic a button of its own right over the group, at the same edge.
+      const mic = (await page.locator("[data-map-controls]").getByTestId("mic-circle").boundingBox())!;
+      expect(mic.y + mic.height).toBeLessThanOrEqual(firstBox.y);
+      expect(viewport.width - (mic.x + mic.width)).toBeLessThan(20);
+      // Their first is the map's own, its card the map's settings in the
+      // sheet (a desktop's side panel too), as Apple Maps' Choose Map card is
+      // (the owner, 2026-11-10); the planner's account button is not among
+      // them: it ends the search's row in the sheet (the owner, 2026-11-20).
+      await expect(first).toHaveAttribute("data-testid", "map-settings-button");
+      await first.click();
+      await expect(sideDrawer(page).getByTestId("map-settings").getByRole("heading", { name: "Map", level: 2 })).toBeVisible();
+      await expect(page.getByTestId("map-settings").getByTestId("base-chart-select")).toBeVisible();
+      await expect(page.getByTestId("map-settings").getByTestId("aeronautical-toggle")).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("map-settings")).toHaveCount(0);
+      if (path === "/app/dev") {
+        // At the end of the training page's route capsule, which has no
+        // search bar.
+        await showTabs(page);
+        await expect(sideDrawer(page).getByTestId("account-button")).toBeVisible();
+      } else {
+        // At the end of the search's row in the sheet, the page toggle at its
+        // start, as Apple Maps' avatar is (the owner, 2026-11-20: "move the
+        // fpl button on the left side of search and avatar to the right
+        // side"), on a phone and beside a desktop's side panel alike; never a
+        // circle over the map (MapControls' AccountCircle is gone).
+        await showTabs(page);
+        // With the route FPL is up, its own row Share and the ✕: the account
+        // button is Search's.
+        await expect(page.getByTestId("account-button")).toBeHidden();
+        // FPL's Search button opens the search as an ask (its title and ✕, no
+        // account button), so Search's own row is the route-less page's.
+        await page.goto(path);
+        await settle(page);
+        await showTabs(page);
+        const row = firstRow(page);
+        await expect(row.getByTestId("account-button")).toBeVisible();
+        await expect(row.getByTestId("sheet-page-toggle")).toBeVisible();
+        await expect(page.locator("[data-map-food]").getByTestId("account-button")).toHaveCount(0);
+        await expect(page.locator("[data-map-controls]").getByTestId("account-button")).toHaveCount(0);
+        const [toggleBox, fieldBox, accountBox] = [
+          (await row.getByTestId("sheet-page-toggle").boundingBox())!,
+          (await row.getByTestId("search-airports").boundingBox())!,
+          (await row.getByTestId("account-button").boundingBox())!,
+        ];
+        expect(toggleBox.x + toggleBox.width, "the toggle before the field").toBeLessThanOrEqual(fieldBox.x);
+        expect(fieldBox.x + fieldBox.width, "the account button after the field").toBeLessThanOrEqual(accountBox.x);
+        await page.goto(path);
+        await settle(page);
+        await showTabs(page);
+        await expect(page.getByTestId("account-button")).toBeVisible();
+        await expect(sideDrawer(page).getByTestId("sheet-page-toggle")).toBeVisible();
+      }
+
+      // Setup holds the cockpit's Controls, never the map's: they are the
+      // map button's.
+      await openSetup(page);
+      expect(await page.getByTestId("base-chart-select").count()).toBe(0);
+      await page.keyboard.press("Escape");
+    },
+  );
 }

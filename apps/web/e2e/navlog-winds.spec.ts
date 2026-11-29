@@ -7,7 +7,7 @@ import { openProfile, openPanel, openTab, controlsInSight, settle, closeCard, op
  * flown, then the error -- so the rest of the page is the real one.
  */
 
-test("a winds outage never reads as an altitude the pilot typed", async ({ page }) => {
+test("a winds outage never reads as an altitude the pilot typed", { tag: "@layout" }, async ({ page }) => {
   // It read "0 ft · yours", with Custom pressed, for an altitude nobody
   // typed, and the reasoning said some leg had no legal altitude.
   await page.route("**/api/planner/navlog?**", async (route) => {

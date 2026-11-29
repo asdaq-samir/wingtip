@@ -40,7 +40,7 @@ const at = (page: Page, x: number, y: number) =>
 
 test(
   "the sheet in WebKit: its heads pinned, nothing over or through them, the radio and the map's buttons on its top, Settings at the pill",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     // The home list, all the way up and scrolled: nothing of it above the
     // sheet's top, and the head band its own all across (frosted over the list).

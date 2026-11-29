@@ -102,7 +102,7 @@ class FlowGridTest {
     }
 
     @Test
-    fun aFailedRuleIsAFailureNeverNone() {
+    fun aFailedSampleRuleIsAFailureNeverNoValue() {
         val grid = FlowGrid.decode(intArrayOf(pixel(0), pixel(0), pixel(0), pixel(0)), 2, 2, listOf(0.0, 0.0, 2.0, 2.0), listOf(0.0, 1.0), vector = false)
         val rules = Asked(EngineContract.FlowCellAnswer(listOf(0, 1, 2, 3), 0.0, 0.0), Result.failure(EngineException("flow_sample: no answer")))
         assertTrue(grid.valueAt(1.0, 1.0, rules).isFailure)

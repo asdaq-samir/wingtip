@@ -507,7 +507,7 @@ schemes:
     test:
       config: Debug
       targets: [WingtipTests, WingtipUITests]
-      # The planner's host, for FlowTests to see whether it answers before
+      # The planner's host, for PlannerHost to see whether it answers before
       # driving flows that need it; Xcode fills the build setting in.
       environmentVariables:
         WINGTIP_HOST: $(WINGTIP_HOST)

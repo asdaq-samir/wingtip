@@ -165,7 +165,7 @@ const SERVICES = {
 
 // The owner's pick of the trip-stops canvas ("Ok do it", 2026-10-22): the
 // stop's card a tap on it, with its figures.
-test("a suggested stop's pin opens its card with its figures", async ({ page }) => {
+test("a suggested stop's pin opens its card with its figures", { tag: "@layout" }, async ({ page }) => {
   // The route's checkpoints off, as a pilot has them at first: drawn on the
   // map's canvas now, the route's marks take a tap before a stop's pin
   // (useGlSymbols' ranks, TAP.rank.field), and one sat beside KRPD's

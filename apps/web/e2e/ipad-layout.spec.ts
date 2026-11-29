@@ -50,62 +50,69 @@ const layout = (page: Page) =>
     };
   });
 
-test("at every iPad width the panel takes the right layout, nothing is clipped or wider than the window, and the map starts at the panel's edge", async ({
-  page,
-}, testInfo) => {
-  test.setTimeout(240_000);
-  await page.goto(ROUTE);
-  await settle(page);
-  for (const size of SIZES) {
-    await page.setViewportSize({ width: size.width, height: size.height });
-    await expect.poll(async () => (await layout(page)).side, { message: `${size.name}: the side panel or the sheet` }).toBe(size.side);
-    // Out, so its column is what the map is beside.
-    if (size.side && (await sideDrawer(page).getAttribute("data-panel")) === "peek") await grabberTo(page, "half");
+test(
+  "at every iPad width the panel takes the right layout, nothing is clipped or wider than the window, and the map starts at the panel's edge",
+  { tag: "@layout" },
+  async ({ page }, testInfo) => {
+    test.setTimeout(240_000);
+    await page.goto(ROUTE);
     await settle(page);
-    const at = await layout(page);
-    expect(at.scrollWidth, `${size.name}: nothing wider than the window`).toBeLessThanOrEqual(at.width);
-    expect(at.panel.left, `${size.name}: the panel inside the window's left`).toBeGreaterThanOrEqual(0);
-    expect(at.panel.right, `${size.name}: the panel inside the window's right`).toBeLessThanOrEqual(at.width + 0.5);
-    if (size.side) {
-      expect(at.panel.bottom, `${size.name}: the panel inside the window's foot`).toBeLessThanOrEqual(at.height + 0.5);
-      // The map's room begins where the panel ends (its float, 16, and its
-      // drawn width): read off the pointer, a 13-inch iPad's map was fitted
-      // 64 px under a 448-wide panel.
-      // Polled: the room is the panel's measured width (useSheetCover's
-      // ResizeObserver), told the map a render after the window changes,
-      // which read the 13-inch half's 331 at the mini's 384 while it came.
-      await expect
-        .poll(
-          async () => {
-            const now = await layout(page);
-            return Math.abs(now.insetLeft - now.panel.right);
-          },
-          { message: `${size.name}: the map's room at the panel's edge` },
-        )
-        .toBeLessThanOrEqual(1);
-      expect(at.width - at.panel.right, `${size.name}: room for the map beside the panel`).toBeGreaterThanOrEqual(300);
-    } else {
-      // A bottom sheet is its whole height slid down to its detent (Base
-      // UI's Drawer, --drawer-snap-point-offset), its box past the foot by
-      // what is out of sight, as Maps' sheet is: its top in the window, and
-      // nothing between its foot and the window's.
-      // Polled: Base UI's Drawer measures the new window (its
-      // ResizeObserver) and eases the sheet to the detent there, half a
-      // second from 956 px down in an 834-high window to 758.
-      await expect
-        .poll(async () => (await layout(page)).panel.top, { message: `${size.name}: the sheet's top inside the window` })
-        .toBeLessThan(size.height);
-      await settled(sideDrawer(page));
-      const sheet = await layout(page);
-      expect(sheet.panel.top, `${size.name}: the sheet's top inside the window`).toBeGreaterThanOrEqual(0);
-      expect(sheet.panel.top, `${size.name}: the sheet's top inside the window`).toBeLessThan(sheet.height);
-      expect(sheet.panel.bottom, `${size.name}: the sheet down to the window's foot`).toBeGreaterThanOrEqual(sheet.height - 0.5);
+    for (const size of SIZES) {
+      await page.setViewportSize({ width: size.width, height: size.height });
+      await expect.poll(async () => (await layout(page)).side, { message: `${size.name}: the side panel or the sheet` }).toBe(size.side);
+      // Out, so its column is what the map is beside.
+      if (size.side && (await sideDrawer(page).getAttribute("data-panel")) === "peek") await grabberTo(page, "half");
+      await settle(page);
+      // Both in the page before they are read: the panel swapped between the
+      // sheet and the side column is drawn anew, and the map's room with it
+      // (WebKit read #content as gone mid-swap, 8c3de3a20's run).
+      await expect(page.locator("#content")).toBeAttached();
+      await expect(page.locator('[data-slot="map-panel"]')).toBeAttached();
+      const at = await layout(page);
+      expect(at.scrollWidth, `${size.name}: nothing wider than the window`).toBeLessThanOrEqual(at.width);
+      expect(at.panel.left, `${size.name}: the panel inside the window's left`).toBeGreaterThanOrEqual(0);
+      expect(at.panel.right, `${size.name}: the panel inside the window's right`).toBeLessThanOrEqual(at.width + 0.5);
+      if (size.side) {
+        expect(at.panel.bottom, `${size.name}: the panel inside the window's foot`).toBeLessThanOrEqual(at.height + 0.5);
+        // The map's room begins where the panel ends (its float, 16, and its
+        // drawn width): read off the pointer, a 13-inch iPad's map was fitted
+        // 64 px under a 448-wide panel.
+        // Polled: the room is the panel's measured width (useSheetCover's
+        // ResizeObserver), told the map a render after the window changes,
+        // which read the 13-inch half's 331 at the mini's 384 while it came.
+        await expect
+          .poll(
+            async () => {
+              const now = await layout(page);
+              return Math.abs(now.insetLeft - now.panel.right);
+            },
+            { message: `${size.name}: the map's room at the panel's edge` },
+          )
+          .toBeLessThanOrEqual(1);
+        expect(at.width - at.panel.right, `${size.name}: room for the map beside the panel`).toBeGreaterThanOrEqual(300);
+      } else {
+        // A bottom sheet is its whole height slid down to its detent (Base
+        // UI's Drawer, --drawer-snap-point-offset), its box past the foot by
+        // what is out of sight, as Maps' sheet is: its top in the window, and
+        // nothing between its foot and the window's.
+        // Polled: Base UI's Drawer measures the new window (its
+        // ResizeObserver) and eases the sheet to the detent there, half a
+        // second from 956 px down in an 834-high window to 758.
+        await expect
+          .poll(async () => (await layout(page)).panel.top, { message: `${size.name}: the sheet's top inside the window` })
+          .toBeLessThan(size.height);
+        await settled(sideDrawer(page));
+        const sheet = await layout(page);
+        expect(sheet.panel.top, `${size.name}: the sheet's top inside the window`).toBeGreaterThanOrEqual(0);
+        expect(sheet.panel.top, `${size.name}: the sheet's top inside the window`).toBeLessThan(sheet.height);
+        expect(sheet.panel.bottom, `${size.name}: the sheet down to the window's foot`).toBeGreaterThanOrEqual(sheet.height - 0.5);
+      }
+      await page.screenshot({ path: testInfo.outputPath(`${size.name}-${size.width}x${size.height}.png`) });
     }
-    await page.screenshot({ path: testInfo.outputPath(`${size.name}-${size.width}x${size.height}.png`) });
-  }
-});
+  },
+);
 
-test("on a kneeboard the figures at the panel's foot are the flying size, 26 points", async ({ page }) => {
+test("on a kneeboard the figures at the panel's foot are the flying size, 26 points", { tag: "@layout" }, async ({ page }) => {
   for (const size of [SIZES[4], SIZES[8], SIZES[11]]) {
     await page.setViewportSize({ width: size.width, height: size.height });
     await page.goto(ROUTE);
@@ -116,34 +123,36 @@ test("on a kneeboard the figures at the panel's foot are the flying size, 26 poi
   }
 });
 
-test("on an iPad on its side a card opens in the inspector at the map's right, the plan stays in sight, and Escape closes it", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1194, height: 834 });
-  await pick(page, "KORD", "airport");
-  const inspector = page.locator('[data-slot="map-inspector"]');
-  const card = inspector.locator("[data-sheet-card][data-open]");
-  await expect(card).toBeVisible();
-  // The side panel under it as it was: its search in sight.
-  await expect(sideDrawer(page).getByTestId("search-airports")).toBeVisible();
-  const box = (await inspector.boundingBox())!;
-  const at = await layout(page);
-  expect(box.x, "the inspector clear of the panel").toBeGreaterThan(at.panel.right);
-  expect(box.x + box.width, "and inside the window").toBeLessThanOrEqual(at.width);
-  // The map's room ends at the inspector, its buttons beside it.
-  expect(Math.abs(at.width - at.insetRight - box.x)).toBeLessThanOrEqual(1);
-  for (const button of await page.locator("[data-map-controls] button:visible").all()) {
-    const b = (await button.boundingBox())!;
-    expect(b.x + b.width, "a map button clear of the inspector").toBeLessThanOrEqual(box.x);
-  }
-  // A hardware keyboard's Escape, with the focus in the card: it closes, the room comes back.
-  await card.focus();
-  await page.keyboard.press("Escape");
-  await expect(card).toHaveCount(0);
-  await expect.poll(async () => (await layout(page)).insetRight).toBe(0);
-});
+test(
+  "on an iPad on its side a card opens in the inspector at the map's right, the plan stays in sight, and Escape closes it",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 1194, height: 834 });
+    await pick(page, "KORD", "airport");
+    const inspector = page.locator('[data-slot="map-inspector"]');
+    const card = inspector.locator("[data-sheet-card][data-open]");
+    await expect(card).toBeVisible();
+    // The side panel under it as it was: its search in sight.
+    await expect(sideDrawer(page).getByTestId("search-airports")).toBeVisible();
+    const box = (await inspector.boundingBox())!;
+    const at = await layout(page);
+    expect(box.x, "the inspector clear of the panel").toBeGreaterThan(at.panel.right);
+    expect(box.x + box.width, "and inside the window").toBeLessThanOrEqual(at.width);
+    // The map's room ends at the inspector, its buttons beside it.
+    expect(Math.abs(at.width - at.insetRight - box.x)).toBeLessThanOrEqual(1);
+    for (const button of await page.locator("[data-map-controls] button:visible").all()) {
+      const b = (await button.boundingBox())!;
+      expect(b.x + b.width, "a map button clear of the inspector").toBeLessThanOrEqual(box.x);
+    }
+    // A hardware keyboard's Escape, with the focus in the card: it closes, the room comes back.
+    await card.focus();
+    await page.keyboard.press("Escape");
+    await expect(card).toHaveCount(0);
+    await expect.poll(async () => (await layout(page)).insetRight).toBe(0);
+  },
+);
 
-test("an iPad's hardware keyboard has the shortcuts: Alt+/ the search", async ({ page }) => {
+test("an iPad's hardware keyboard has the shortcuts: Alt+/ the search", { tag: "@layout" }, async ({ page }) => {
   await page.setViewportSize({ width: 834, height: 1194 });
   await page.goto("/app/plan");
   await settle(page);
@@ -151,48 +160,50 @@ test("an iPad's hardware keyboard has the shortcuts: Alt+/ the search", async ({
   await expect(page.getByTestId("search-airports")).toBeFocused();
 });
 
-test("on an iPad the map's buttons take a finger 44 points across, and a trackpad's right click opens a route point's menu", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1032, height: 1376 });
-  await page.goto(ROUTE);
-  await settle(page);
-  // Drawn once the map is: all() reads what is there, so waited on first.
-  await expect(page.locator("[data-map-controls] button:visible").first()).toBeVisible();
-  const buttons = await page.locator("[data-map-controls] button:visible").all();
-  expect(buttons.length).toBeGreaterThan(0);
-  for (const button of buttons) {
-    const b = (await button.boundingBox())!;
-    const name = (await button.getAttribute("aria-label")) ?? "a map button";
-    // Just inside the 44-point area round the button's own box, each side
-    // (the iphone-review skill's probe: the pseudo-element's area, not the box).
-    const reach = Math.max(0, (44 - Math.min(b.width, b.height)) / 2 - 1);
-    const cx = b.x + b.width / 2,
-      cy = b.y + b.height / 2;
-    for (const [x, y] of [
-      [b.x - reach + 0.5, cy],
-      [b.x + b.width + reach - 0.5, cy],
-      [cx, b.y - reach + 0.5],
-      [cx, b.y + b.height + reach - 0.5],
-    ] as const) {
-      const hit = await page.evaluate(
-        ([px, py]) => document.elementFromPoint(px, py)?.closest("button")?.getAttribute("aria-label") ?? null,
-        [x, y] as const,
-      );
-      expect(hit, `${name} at ${Math.round(x)},${Math.round(y)}`).toBe(name);
+test(
+  "on an iPad the map's buttons take a finger 44 points across, and a trackpad's right click opens a route point's menu",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.setViewportSize({ width: 1032, height: 1376 });
+    await page.goto(ROUTE);
+    await settle(page);
+    // Drawn once the map is: all() reads what is there, so waited on first.
+    await expect(page.locator("[data-map-controls] button:visible").first()).toBeVisible();
+    const buttons = await page.locator("[data-map-controls] button:visible").all();
+    expect(buttons.length).toBeGreaterThan(0);
+    for (const button of buttons) {
+      const b = (await button.boundingBox())!;
+      const name = (await button.getAttribute("aria-label")) ?? "a map button";
+      // Just inside the 44-point area round the button's own box, each side
+      // (the iphone-review skill's probe: the pseudo-element's area, not the box).
+      const reach = Math.max(0, (44 - Math.min(b.width, b.height)) / 2 - 1);
+      const cx = b.x + b.width / 2,
+        cy = b.y + b.height / 2;
+      for (const [x, y] of [
+        [b.x - reach + 0.5, cy],
+        [b.x + b.width + reach - 0.5, cy],
+        [cx, b.y - reach + 0.5],
+        [cx, b.y + b.height + reach - 0.5],
+      ] as const) {
+        const hit = await page.evaluate(
+          ([px, py]) => document.elementFromPoint(px, py)?.closest("button")?.getAttribute("aria-label") ?? null,
+          [x, y] as const,
+        );
+        expect(hit, `${name} at ${Math.round(x)},${Math.round(y)}`).toBe(name);
+      }
     }
-  }
-  // An iPad's side panel rests at its pill (MapPage: out from the start on a
-  // desktop alone), the route in it once it is out; the route's pills are
-  // in its field, the box turned into it by its toggle (Type the route,
-  // TypeRouteButton; the owner, 2026-11-22), as airport-search.spec has it.
-  await openPanel(page);
-  await typeRoute(page);
-  await page.getByTestId("route-dest").click();
-  await expect(page.getByTestId("pill-menu-change")).toBeVisible();
-});
+    // An iPad's side panel rests at its pill (MapPage: out from the start on a
+    // desktop alone), the route in it once it is out; the route's pills are
+    // in its field, the box turned into it by its toggle (Type the route,
+    // TypeRouteButton; the owner, 2026-11-22), as airport-search.spec has it.
+    await openPanel(page);
+    await typeRoute(page);
+    await page.getByTestId("route-dest").click();
+    await expect(page.getByTestId("pill-menu-change")).toBeVisible();
+  },
+);
 
-test("a PDF dragged in from Files beside the app is added to Your Documents", async ({ page }) => {
+test("a PDF dragged in from Files beside the app is added to Your Documents", { tag: "@layout" }, async ({ page }) => {
   await page.setViewportSize({ width: 834, height: 1194 });
   await page.route(
     (url) => url.pathname === "/api/planner/library",

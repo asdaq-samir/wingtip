@@ -92,7 +92,7 @@ test.describe("signed out", () => {
   });
 });
 
-test("at 320 points wide, Settings and the logbook reflow: nothing sideways (WCAG 1.4.10)", async ({ page }) => {
+test("at 320 points wide, Settings and the logbook reflow: nothing sideways (WCAG 1.4.10)", { tag: "@layout" }, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   for (const address of ["/app/plan?open=setup", "/app/plan?open=logbook"]) {
     await page.goto(address);

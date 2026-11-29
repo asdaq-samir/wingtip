@@ -93,85 +93,91 @@ const DRAWN = {
   ],
 };
 
-test("a picked approach is taught: briefed a step at a time, flown fix by fix with coaching, and asked back", async ({ page }) => {
-  await page.route(
-    (url) => /\/airport\/[^/]+\/procedures/.test(url.pathname),
-    (route) => {
-      const url = new URL(route.request().url());
-      if (url.pathname.endsWith("/KDLH/procedures")) return route.fulfill({ json: LIST });
-      if (url.pathname.endsWith("/plate")) return route.fulfill({ status: 404, json: { detail: "none" } });
-      if (url.pathname.endsWith("/KDLH/procedures/I09"))
-        return route.fulfill({ json: { ...DRAWN, transition: url.searchParams.get("transition") } });
-      return route.fulfill({ json: { airport: "C81", cycle: "261029", procedures: [] } });
-    },
-  );
-  await page.goto("/app/plan?dep=C81&dest=KDLH&procs=KDLH:I09:DLH");
-  await settle(page);
-  await openTab(page, "Nav Log");
-  await openRoute(page);
-  const kdlh = page.getByTestId("procedures").getByRole("region", { name: "KDLH · Arrive" });
-  // A procedure picked, its fixes on the route's line before the field's, its head row the button to pick another (the owner's option D, 2026-11-21).
-  // Folded to its pill on the field's line, unfolded by a tap (the owner, 2026-11-23).
-  await unfoldProcedure(kdlh, "approach");
-  const approach = kdlh.locator("[data-testid=procedure-rows][data-kind=approach]");
-  await expect(approach.getByTestId("procedure-name").locator(":scope > span").first()).toHaveText(/\bILS\b/, { timeout: slow(20000) });
-  await kdlh.locator("[data-testid=procedure-kind][data-kind=approach]").click();
-  await page.getByTestId("procedure-menu").getByTestId("procedure-menu-learn").click();
+test(
+  "a picked approach is taught: briefed a step at a time, flown fix by fix with coaching, and asked back",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.route(
+      (url) => /\/airport\/[^/]+\/procedures/.test(url.pathname),
+      (route) => {
+        const url = new URL(route.request().url());
+        if (url.pathname.endsWith("/KDLH/procedures")) return route.fulfill({ json: LIST });
+        if (url.pathname.endsWith("/plate")) return route.fulfill({ status: 404, json: { detail: "none" } });
+        if (url.pathname.endsWith("/KDLH/procedures/I09"))
+          return route.fulfill({ json: { ...DRAWN, transition: url.searchParams.get("transition") } });
+        return route.fulfill({ json: { airport: "C81", cycle: "261029", procedures: [] } });
+      },
+    );
+    await page.goto("/app/plan?dep=C81&dest=KDLH&procs=KDLH:I09:DLH");
+    await settle(page);
+    await openTab(page, "Nav Log");
+    await openRoute(page);
+    const kdlh = page.getByTestId("procedures").getByRole("region", { name: "KDLH · Arrive" });
+    // A procedure picked, its fixes on the route's line before the field's, its head row the button to pick another (the owner's option D, 2026-11-21).
+    // Folded to its pill on the field's line, unfolded by a tap (the owner, 2026-11-23).
+    await unfoldProcedure(kdlh, "approach");
+    const approach = kdlh.locator("[data-testid=procedure-rows][data-kind=approach]");
+    await expect(approach.getByTestId("procedure-name").locator(":scope > span").first()).toHaveText(/\bILS\b/, { timeout: slow(20000) });
+    await kdlh.locator("[data-testid=procedure-kind][data-kind=approach]").click();
+    await page.getByTestId("procedure-menu").getByTestId("procedure-menu-learn").click();
 
-  const lesson = page.getByTestId("approach-lesson");
-  await expect(lesson).toBeVisible({ timeout: slow(10000) });
-  // Its one safety line, the card's subtitle on a phone, its first line beside a desktop's.
-  await expect(lesson.getByText("Training aid — fly the FAA plate")).toBeVisible();
+    const lesson = page.getByTestId("approach-lesson");
+    await expect(lesson).toBeVisible({ timeout: slow(10000) });
+    // Its one safety line, the card's subtitle on a phone, its first line beside a desktop's.
+    await expect(lesson.getByText("Training aid — fly the FAA plate")).toBeVisible();
 
-  // The brief, a Got It a step: the approach, the radio, the course...
-  const brief = lesson.getByTestId("approach-brief");
-  await expect(brief).toContainText("ILS RWY 09 at KDLH");
-  await brief.getByTestId("approach-brief-next").click();
-  await expect(brief).toContainText("Frequencies");
-  await brief.getByTestId("approach-brief-next").click();
-  await expect(brief).toContainText("093° magnetic");
-  await expect(brief).toContainText("Glidepath 3.00°");
-  // ...the fixes, each ringed on the map.
-  await brief.getByTestId("approach-brief-next").click();
-  await brief.getByTestId("approach-brief-next").click();
-  await expect(brief).toContainText("Initial Approach Fix");
-  await expect(brief).toContainText("Cross at or above 3,300 ft");
-  // The step's fix, DL, ringed on the chart (LessonGl's ring).
-  await expect.poll(async () => (await drawn(page, "lesson-ring")).map((r) => r.ident)).toEqual(["DL"]);
+    // The brief, a Got It a step: the approach, the radio, the course...
+    const brief = lesson.getByTestId("approach-brief");
+    await expect(brief).toContainText("ILS RWY 09 at KDLH");
+    await brief.getByTestId("approach-brief-next").click();
+    await expect(brief).toContainText("Frequencies");
+    await brief.getByTestId("approach-brief-next").click();
+    await expect(brief).toContainText("093° magnetic");
+    await expect(brief).toContainText("Glidepath 3.00°");
+    // ...the fixes, each ringed on the map.
+    await brief.getByTestId("approach-brief-next").click();
+    await brief.getByTestId("approach-brief-next").click();
+    await expect(brief).toContainText("Initial Approach Fix");
+    await expect(brief).toContainText("Cross at or above 3,300 ft");
+    // The step's fix, DL, ringed on the chart (LessonGl's ring).
+    await expect.poll(async () => (await drawn(page, "lesson-ring")).map((r) => r.ident)).toEqual(["DL"]);
 
-  // Fly: the airplane taken fix by fix, a coaching word at each.
-  await lesson.getByTestId("approach-lesson-steps").getByRole("button", { name: "Fly" }).click();
-  const fly = lesson.getByTestId("approach-fly");
-  await expect(fly.getByTestId("approach-coach")).toBeVisible();
-  // The card opens at half, as every card does (rules.md): its coaching,
-  // profile and Next run past the half on a phone, so it is pulled all the
-  // way up, as a pilot would, the body not scrolling at half.
-  await grabberTo(page, "full");
-  for (let i = 0; i < 3; i++) await fly.getByTestId("approach-fly-next").click();
-  await expect(fly.getByTestId("approach-coach")).toHaveText("Descend on the 3.00° path, about 480 ft/min at 90 kt, and start the timer.");
-  await expect(fly.getByTestId("approach-profile-airplane")).toBeVisible();
-  // At 120 kt, the rate for it.
-  await fly.getByTestId("approach-fly-speed").getByRole("button", { name: "120 kt" }).click();
-  await expect(fly.getByTestId("approach-coach")).toContainText("about 640 ft/min at 120 kt");
-  await fly.getByTestId("approach-fly-next").click();
-  await expect(fly.getByTestId("approach-coach")).toContainText(
-    "Runway in sight? Land. Otherwise go missed: climb to 3,000 on course 093°",
-  );
+    // Fly: the airplane taken fix by fix, a coaching word at each.
+    await lesson.getByTestId("approach-lesson-steps").getByRole("button", { name: "Fly" }).click();
+    const fly = lesson.getByTestId("approach-fly");
+    await expect(fly.getByTestId("approach-coach")).toBeVisible();
+    // The card opens at half, as every card does (rules.md): its coaching,
+    // profile and Next run past the half on a phone, so it is pulled all the
+    // way up, as a pilot would, the body not scrolling at half.
+    await grabberTo(page, "full");
+    for (let i = 0; i < 3; i++) await fly.getByTestId("approach-fly-next").click();
+    await expect(fly.getByTestId("approach-coach")).toHaveText(
+      "Descend on the 3.00° path, about 480 ft/min at 90 kt, and start the timer.",
+    );
+    await expect(fly.getByTestId("approach-profile-airplane")).toBeVisible();
+    // At 120 kt, the rate for it.
+    await fly.getByTestId("approach-fly-speed").getByRole("button", { name: "120 kt" }).click();
+    await expect(fly.getByTestId("approach-coach")).toContainText("about 640 ft/min at 120 kt");
+    await fly.getByTestId("approach-fly-next").click();
+    await expect(fly.getByTestId("approach-coach")).toContainText(
+      "Runway in sight? Land. Otherwise go missed: climb to 3,000 on course 093°",
+    );
 
-  // Quiz: one question answered, and what it says after.
-  await lesson.getByTestId("approach-lesson-steps").getByRole("button", { name: "Quiz" }).click();
-  const quiz = lesson.getByTestId("approach-quiz");
-  await expect(quiz.getByTestId("approach-quiz-question")).toHaveText("What's the minimum altitude at DL?");
-  await quiz.getByTestId("approach-quiz-choice").filter({ hasText: "3,300 ft" }).click();
-  await expect(quiz.getByTestId("approach-quiz-result")).toContainText("Right");
-  await quiz.getByTestId("approach-quiz-next").click();
-  await expect(quiz.getByTestId("approach-lesson-progress")).toHaveText("2 of 8");
+    // Quiz: one question answered, and what it says after.
+    await lesson.getByTestId("approach-lesson-steps").getByRole("button", { name: "Quiz" }).click();
+    const quiz = lesson.getByTestId("approach-quiz");
+    await expect(quiz.getByTestId("approach-quiz-question")).toHaveText("What's the minimum altitude at DL?");
+    await quiz.getByTestId("approach-quiz-choice").filter({ hasText: "3,300 ft" }).click();
+    await expect(quiz.getByTestId("approach-quiz-result")).toContainText("Right");
+    await quiz.getByTestId("approach-quiz-next").click();
+    await expect(quiz.getByTestId("approach-lesson-progress")).toHaveText("2 of 8");
 
-  // Closed, nothing of it left on the chart.
-  // On a phone the tab bar's close, the card drawing none of its own
-  // under it (SheetCard); its own from md up.
-  await closeCard(page, "approach-lesson-close");
-  await expect(lesson).toHaveCount(0);
-  await expect.poll(async () => (await drawn(page, "lesson")).length).toBe(0);
-  await expect.poll(async () => (await drawn(page, "lesson-ring")).length).toBe(0);
-});
+    // Closed, nothing of it left on the chart.
+    // On a phone the tab bar's close, the card drawing none of its own
+    // under it (SheetCard); its own from md up.
+    await closeCard(page, "approach-lesson-close");
+    await expect(lesson).toHaveCount(0);
+    await expect.poll(async () => (await drawn(page, "lesson")).length).toBe(0);
+    await expect.poll(async () => (await drawn(page, "lesson-ring")).length).toBe(0);
+  },
+);

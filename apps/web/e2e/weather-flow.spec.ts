@@ -143,119 +143,123 @@ async function stubFlow(page: Page) {
   return asked;
 }
 
-test("model weather is off by default, turned on from the Map menu, and its legend and timeline say what it is", async ({ page }) => {
-  const asked = await stubFlow(page);
-  await page.goto("/app/plan");
-  await settle(page);
-  // Off until asked for: no legend, nothing asked of the planner.
-  await expect(page.getByTestId("weather-flow-legend")).toHaveCount(0);
-  expect(asked).toHaveLength(0);
+test(
+  "model weather is off by default, turned on from the Map menu, and its legend and timeline say what it is",
+  { tag: "@layout" },
+  async ({ page }) => {
+    const asked = await stubFlow(page);
+    await page.goto("/app/plan");
+    await settle(page);
+    // Off until asked for: no legend, nothing asked of the planner.
+    await expect(page.getByTestId("weather-flow-legend")).toHaveCount(0);
+    expect(asked).toHaveLength(0);
 
-  await openMapSettings(page);
-  // The Map card opens half way, as every card does (e7bb15ec8): pulled all the way up, its rows in reach.
-  await grabberTo(page, "full");
-  // A submenu of the Weather tile's ••• menu (the four layers, 2026-11-14).
-  await page.getByTestId("weather-more").click();
-  await page.getByTestId("weather-flow").click();
-  await page.getByTestId("weather-flow-wind").click();
-  await expect(async () => {
-    await page.keyboard.press("Escape");
-    await expect(page.getByTestId("map-settings")).toHaveCount(0, { timeout: 1000 });
-  }).toPass({ timeout: slow(10000) });
+    await openMapSettings(page);
+    // The Map card opens half way, as every card does (e7bb15ec8): pulled all the way up, its rows in reach.
+    await grabberTo(page, "full");
+    // A submenu of the Weather tile's ••• menu (the four layers, 2026-11-14).
+    await page.getByTestId("weather-more").click();
+    await page.getByTestId("weather-flow").click();
+    await page.getByTestId("weather-flow-wind").click();
+    await expect(async () => {
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("map-settings")).toHaveCount(0, { timeout: 1000 });
+    }).toPass({ timeout: slow(10000) });
 
-  // Its own chunk loaded and drawing: the legend, the timeline, deck.gl's
-  // layers inside the map's own canvas, the wind's picture asked for.
-  const legend = page.getByTestId("weather-flow-legend");
-  await expect(legend).toBeVisible({ timeout: slow(15000) });
-  await expect(legend).toContainText("Wind (kt)");
-  // Whose it is, the Aviation Weather Center's, and its cycle's hour: no
-  // "not an observation" caveat (the owner, 2026-11-12). The timeline has
-  // the world's wind too (world_bounds), drawn past AWC's box from the GFS,
-  // and the line says so (flowSource's sourceLine, 8d941d4e0).
-  await expect(page.getByTestId("weather-flow-source")).toHaveText("AWC winds, 12Z; NOAA GFS beyond");
-  await expect(legend).not.toContainText("not an observation");
-  await expect(page.getByTestId("weather-flow-time")).toContainText(/\d{4}Z/);
-  await expect(page.getByTestId("weather-flow-bar")).toContainText("Now");
-  await expect(page.getByTestId("weather-flow-bar")).toContainText("Wind Speed");
-  await expect(page.locator("[data-testid=gl-map] canvas")).toHaveCount(1);
-  await expect.poll(() => asked.some((p) => p.endsWith("/wind.png"))).toBe(true);
-  // The G-AIRMETs asked for the hour shown.
-  await expect.poll(() => asked.some((p) => p.includes("at="))).toBe(true);
+    // Its own chunk loaded and drawing: the legend, the timeline, deck.gl's
+    // layers inside the map's own canvas, the wind's picture asked for.
+    const legend = page.getByTestId("weather-flow-legend");
+    await expect(legend).toBeVisible({ timeout: slow(15000) });
+    await expect(legend).toContainText("Wind (kt)");
+    // Whose it is, the Aviation Weather Center's, and its cycle's hour: no
+    // "not an observation" caveat (the owner, 2026-11-12). The timeline has
+    // the world's wind too (world_bounds), drawn past AWC's box from the GFS,
+    // and the line says so (flowSource's sourceLine, 8d941d4e0).
+    await expect(page.getByTestId("weather-flow-source")).toHaveText("AWC winds, 12Z; NOAA GFS beyond");
+    await expect(legend).not.toContainText("not an observation");
+    await expect(page.getByTestId("weather-flow-time")).toContainText(/\d{4}Z/);
+    await expect(page.getByTestId("weather-flow-bar")).toContainText("Now");
+    await expect(page.getByTestId("weather-flow-bar")).toContainText("Wind Speed");
+    await expect(page.locator("[data-testid=gl-map] canvas")).toHaveCount(1);
+    await expect.poll(() => asked.some((p) => p.endsWith("/wind.png"))).toBe(true);
+    // The G-AIRMETs asked for the hour shown.
+    await expect.poll(() => asked.some((p) => p.includes("at="))).toBe(true);
 
-  // The level menu: AWC's levels, a menu, not a slider; FL060's picture asked.
-  await page.getByTestId("weather-flow-level").click();
-  await page.getByTestId("weather-flow-level-060").click();
-  await expect(page.getByTestId("weather-flow-level")).toContainText("FL060");
-  await expect.poll(() => asked.some((p) => p.endsWith("/wind-060.png"))).toBe(true);
-  await page.getByTestId("weather-flow-level").click();
-  await page.getByTestId("weather-flow-level-sfc").click();
+    // The level menu: AWC's levels, a menu, not a slider; FL060's picture asked.
+    await page.getByTestId("weather-flow-level").click();
+    await page.getByTestId("weather-flow-level-060").click();
+    await expect(page.getByTestId("weather-flow-level")).toContainText("FL060");
+    await expect.poll(() => asked.some((p) => p.endsWith("/wind-060.png"))).toBe(true);
+    await page.getByTestId("weather-flow-level").click();
+    await page.getByTestId("weather-flow-level-sfc").click();
 
-  // AWC's icing and turbulence, in its words.
-  await page.getByTestId("weather-flow-legend-field").click();
-  await page.getByTestId("weather-flow-legend-field-icing").click();
-  await expect(legend).toContainText("Moderate");
-  await expect(page.getByTestId("weather-flow-source")).toHaveText("AWC icing, 12Z");
-  await expect.poll(() => asked.some((p) => p.endsWith("/icing-060.png"))).toBe(true);
-  await page.getByTestId("weather-flow-legend-field").click();
-  await page.getByTestId("weather-flow-legend-field-turb").click();
-  await expect(legend).toContainText("Severe");
-  await expect.poll(() => asked.some((p) => p.endsWith("/turb-max.png"))).toBe(true);
+    // AWC's icing and turbulence, in its words.
+    await page.getByTestId("weather-flow-legend-field").click();
+    await page.getByTestId("weather-flow-legend-field-icing").click();
+    await expect(legend).toContainText("Moderate");
+    await expect(page.getByTestId("weather-flow-source")).toHaveText("AWC icing, 12Z");
+    await expect.poll(() => asked.some((p) => p.endsWith("/icing-060.png"))).toBe(true);
+    await page.getByTestId("weather-flow-legend-field").click();
+    await page.getByTestId("weather-flow-legend-field-turb").click();
+    await expect(legend).toContainText("Severe");
+    await expect.poll(() => asked.some((p) => p.endsWith("/turb-max.png"))).toBe(true);
 
-  // The legend's menu changes the field; precipitation is said in words.
-  await page.getByTestId("weather-flow-legend-field").click();
-  await page.getByTestId("weather-flow-legend-field-precip").click();
-  await expect(legend).toContainText("Moderate");
-  await expect.poll(() => asked.some((p) => p.endsWith("/precip.png"))).toBe(true);
+    // The legend's menu changes the field; precipitation is said in words.
+    await page.getByTestId("weather-flow-legend-field").click();
+    await page.getByTestId("weather-flow-legend-field-precip").click();
+    await expect(legend).toContainText("Moderate");
+    await expect.poll(() => asked.some((p) => p.endsWith("/precip.png"))).toBe(true);
 
-  // The ceiling in AIM 7-1-7's bands, CAPE in the NWS's categories.
-  await page.getByTestId("weather-flow-legend-field").click();
-  await page.getByTestId("weather-flow-legend-field-ceiling").click();
-  await expect(legend).toContainText("MVFR 1,000");
-  await page.getByTestId("weather-flow-legend-field").click();
-  await page.getByTestId("weather-flow-legend-field-cape").click();
-  await expect(legend).toContainText("Strong 2,500");
-  await expect.poll(() => asked.some((p) => p.endsWith("/cape.png"))).toBe(true);
-  await page.getByTestId("weather-flow-legend-field").click();
-  await page.getByTestId("weather-flow-legend-field-precip").click();
+    // The ceiling in AIM 7-1-7's bands, CAPE in the NWS's categories.
+    await page.getByTestId("weather-flow-legend-field").click();
+    await page.getByTestId("weather-flow-legend-field-ceiling").click();
+    await expect(legend).toContainText("MVFR 1,000");
+    await page.getByTestId("weather-flow-legend-field").click();
+    await page.getByTestId("weather-flow-legend-field-cape").click();
+    await expect(legend).toContainText("Strong 2,500");
+    await expect.poll(() => asked.some((p) => p.endsWith("/cape.png"))).toBe(true);
+    await page.getByTestId("weather-flow-legend-field").click();
+    await page.getByTestId("weather-flow-legend-field-precip").click();
 
-  // A forecast hour scrubbed to says so; its title is "Forecast", and the
-  // 1h span runs over the hour past alone, ending at now.
-  const bar = page.getByTestId("weather-flow-bar");
-  await expect(bar).toContainText("Forecast");
-  await page.getByRole("slider", { name: "Precipitation hour" }).focus();
-  await page.keyboard.press("End");
-  await expect(bar).toContainText("Forecast +6 h");
-  await page.getByTestId("weather-flow-span").getByRole("button", { name: "1h" }).click();
-  // The stock Slider's thumb is a range input: its bounds are its own
-  // min and max, read by a screen reader as the input's.
-  await expect(page.getByRole("slider", { name: "Precipitation hour" })).toHaveAttribute("max", "1");
-  // An hour past is still the model's forecast (the radar's mosaic, held
-  // by the stub, would say "Observed"), not a forecast ahead.
-  await expect(page.getByTestId("weather-flow-time")).not.toContainText("Forecast +");
-  await page.getByTestId("weather-flow-span").getByRole("button", { name: "12h" }).click();
+    // A forecast hour scrubbed to says so; its title is "Forecast", and the
+    // 1h span runs over the hour past alone, ending at now.
+    const bar = page.getByTestId("weather-flow-bar");
+    await expect(bar).toContainText("Forecast");
+    await page.getByRole("slider", { name: "Precipitation hour" }).focus();
+    await page.keyboard.press("End");
+    await expect(bar).toContainText("Forecast +6 h");
+    await page.getByTestId("weather-flow-span").getByRole("button", { name: "1h" }).click();
+    // The stock Slider's thumb is a range input: its bounds are its own
+    // min and max, read by a screen reader as the input's.
+    await expect(page.getByRole("slider", { name: "Precipitation hour" })).toHaveAttribute("max", "1");
+    // An hour past is still the model's forecast (the radar's mosaic, held
+    // by the stub, would say "Observed"), not a forecast ahead.
+    await expect(page.getByTestId("weather-flow-time")).not.toContainText("Forecast +");
+    await page.getByTestId("weather-flow-span").getByRole("button", { name: "12h" }).click();
 
-  // A tap on an hour's label goes to it.
-  await page.getByTestId("weather-flow-now").click();
-  await expect(page.getByTestId("weather-flow-time")).not.toContainText("Forecast +");
+    // A tap on an hour's label goes to it.
+    await page.getByTestId("weather-flow-now").click();
+    await expect(page.getByTestId("weather-flow-time")).not.toContainText("Forecast +");
 
-  // The temperature carries no bubble's unit: its pill is the figure alone,
-  // and only where the pilot taps (FlowBubble: at the map's middle it
-  // stood on own ship's pill).
-  await page.getByTestId("weather-flow-legend-field").click();
-  await page.getByTestId("weather-flow-legend-field-temp").click();
-  await expect(legend).toContainText("-15");
-  await expect(page.getByTestId("weather-flow-bubble")).toHaveCount(0);
-  await tapTheChart(page);
-  await expect(page.getByTestId("weather-flow-bubble").first()).toBeVisible();
-  await expect(page.getByTestId("weather-flow-bubble").first()).not.toContainText("°C");
-  await page.getByTestId("weather-flow-legend-field").click();
-  await page.getByTestId("weather-flow-legend-field-precip").click();
+    // The temperature carries no bubble's unit: its pill is the figure alone,
+    // and only where the pilot taps (FlowBubble: at the map's middle it
+    // stood on own ship's pill).
+    await page.getByTestId("weather-flow-legend-field").click();
+    await page.getByTestId("weather-flow-legend-field-temp").click();
+    await expect(legend).toContainText("-15");
+    await expect(page.getByTestId("weather-flow-bubble")).toHaveCount(0);
+    await tapTheChart(page);
+    await expect(page.getByTestId("weather-flow-bubble").first()).toBeVisible();
+    await expect(page.getByTestId("weather-flow-bubble").first()).not.toContainText("°C");
+    await page.getByTestId("weather-flow-legend-field").click();
+    await page.getByTestId("weather-flow-legend-field-precip").click();
 
-  // Close turns it off.
-  await page.getByTestId("weather-flow-close").click();
-  await expect(legend).toHaveCount(0);
-  await expect(page.getByTestId("weather-flow-bar")).toHaveCount(0);
-});
+    // Close turns it off.
+    await page.getByTestId("weather-flow-close").click();
+    await expect(legend).toHaveCount(0);
+    await expect(page.getByTestId("weather-flow-bar")).toHaveCount(0);
+  },
+);
 
 test("under Reduce Motion the timeline does not play by itself", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });

@@ -20,7 +20,7 @@ const DAYS = [
   { day: "2026-10-11", source: "lab", metric: "open_app", device: "phone", p50: 1060, p75: 1060, count: 1, version: "2cafd50" },
 ];
 
-test("the Speed page, under System, charts pilots' figures beside the lab's, by device", async ({ page }) => {
+test("the Speed page, under System, charts pilots' figures beside the lab's, by device", { tag: "@layout" }, async ({ page }) => {
   await page.route(
     (url) => url.pathname === "/api/speed",
     (route) => route.fulfill({ contentType: "application/json", body: JSON.stringify(DAYS) }),
@@ -48,44 +48,48 @@ test("the Speed page, under System, charts pilots' figures beside the lab's, by 
   await expect(consoleSheet(page).getByText("Pilots 900 ms · lab 1.8 s · good within 2.5 s")).toBeVisible();
 });
 
-test("a pilot's browser reports its Web Vitals as the page is put away, and nothing of the pilot's", async ({ page }) => {
-  // A browser driven by tests reports nothing (lib/speed), so this one
-  // says it is not.
-  await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
-  // And that this load is one of the quarter that report (lib/helpImprove's
-  // SPEED_SAMPLE, drawn once a load): every draw still random, in [0, 0.25).
-  await page.addInitScript(() => {
-    const draw = Math.random.bind(Math);
-    Math.random = () => draw() * 0.25;
-  });
-  await page.addInitScript(noTips);
-  const sent: string[] = [];
-  await page.route(
-    (url) => url.pathname === "/api/speed/field",
-    (route) => {
-      sent.push(route.request().postData() ?? "");
-      return route.fulfill({ status: 204 });
-    },
-  );
-  await page.goto("/app/plan?dep=C81&dest=KDLH");
-  await page.locator('[data-slot="map-panel"]').waitFor();
-  // The library loads once the page is idle, so the page is put away
-  // until it has listened and sent, not after a fixed wait for it.
-  await page.evaluate(() => Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }));
-  await expect
-    .poll(
-      async () => {
-        await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
-        return sent.length;
+test(
+  "a pilot's browser reports its Web Vitals as the page is put away, and nothing of the pilot's",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // A browser driven by tests reports nothing (lib/speed), so this one
+    // says it is not.
+    await page.addInitScript(() => Object.defineProperty(Navigator.prototype, "webdriver", { get: () => false }));
+    // And that this load is one of the quarter that report (lib/helpImprove's
+    // SPEED_SAMPLE, drawn once a load): every draw still random, in [0, 0.25).
+    await page.addInitScript(() => {
+      const draw = Math.random.bind(Math);
+      Math.random = () => draw() * 0.25;
+    });
+    await page.addInitScript(noTips);
+    const sent: string[] = [];
+    await page.route(
+      (url) => url.pathname === "/api/speed/field",
+      (route) => {
+        sent.push(route.request().postData() ?? "");
+        return route.fulfill({ status: 204 });
       },
-      { timeout: slow(20_000) },
-    )
-    .toBeGreaterThan(0);
-  const report = JSON.parse(sent[0]!) as { page: string; device: string; version: string; metrics: Record<string, number> };
-  expect(report.page).toBe("plan");
-  expect(["phone", "tablet", "desktop"]).toContain(report.device);
-  expect(Object.keys(report.metrics).every((m) => ["LCP", "INP", "CLS", "FCP", "TTFB"].includes(m))).toBe(true);
-  expect(report.metrics.TTFB).toBeGreaterThanOrEqual(0);
-  // The route's airports are in the address; none of it goes.
-  expect(sent[0]).not.toMatch(/C81|KDLH|dep=|lat|lon/);
-});
+    );
+    await page.goto("/app/plan?dep=C81&dest=KDLH");
+    await page.locator('[data-slot="map-panel"]').waitFor();
+    // The library loads once the page is idle, so the page is put away
+    // until it has listened and sent, not after a fixed wait for it.
+    await page.evaluate(() => Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true }));
+    await expect
+      .poll(
+        async () => {
+          await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+          return sent.length;
+        },
+        { timeout: slow(20_000) },
+      )
+      .toBeGreaterThan(0);
+    const report = JSON.parse(sent[0]!) as { page: string; device: string; version: string; metrics: Record<string, number> };
+    expect(report.page).toBe("plan");
+    expect(["phone", "tablet", "desktop"]).toContain(report.device);
+    expect(Object.keys(report.metrics).every((m) => ["LCP", "INP", "CLS", "FCP", "TTFB"].includes(m))).toBe(true);
+    expect(report.metrics.TTFB).toBeGreaterThanOrEqual(0);
+    // The route's airports are in the address; none of it goes.
+    expect(sent[0]).not.toMatch(/C81|KDLH|dep=|lat|lon/);
+  },
+);

@@ -15,7 +15,7 @@ import { steady, watchFor } from "./pacing";
 const LONG = "/app/plan?dep=C81&dest=KATW&stops=KUGN,KENW,BAE,OSH,KMKE,KRAC,KJVL,KMSN,KDLL";
 
 for (const size of ["half", "full"] as const)
-  test(`scrolled up past the plan's end at ${size}, FPL's title row does not move`, async ({ page }) => {
+  test(`scrolled up past the plan's end at ${size}, FPL's title row does not move`, { tag: "@layout" }, async ({ page }) => {
     await page.goto(LONG);
     await settle(page);
     await grabberTo(page, size);
@@ -39,62 +39,68 @@ for (const size of ["half", "full"] as const)
     expect(await scroller.evaluate((el) => getComputedStyle(el).overscrollBehaviorY)).toBe("contain");
   });
 
-test("the plan's two fields behave as fields: the cruise altitude can be emptied and left empty goes back to the figure flown, the N-number is one width with five places", async ({
-  page,
-}) => {
-  await page.goto("/app/plan?dep=C81&dest=KMSN");
-  await settle(page);
-  await grabberTo(page, "half");
-  const altitude = page.getByTestId("altitude-input");
-  await expect(altitude).not.toHaveValue("", { timeout: slow(60_000) });
-  const flown = await altitude.inputValue();
-  await altitude.click();
-  for (let i = 0; i < 4; i++) await page.keyboard.press("Backspace");
-  await expect(altitude).toHaveValue("");
-  await watchFor(page, 400);
-  await expect(altitude, "still empty while it is typed in").toHaveValue("");
-  await page.keyboard.type("08");
-  await expect(altitude).toHaveValue("08");
-  for (let i = 0; i < 2; i++) await page.keyboard.press("Backspace");
-  await expect(altitude).toHaveValue("");
-  await altitude.blur();
-  await expect(altitude).toHaveValue(flown);
-  const field = page.getByTestId("aircraft-input");
-  await expect(field).toBeVisible({ timeout: slow(60_000) });
-  await field.click();
-  await field.fill("");
-  const empty = (await field.boundingBox())!.width;
-  await expect(field).toHaveAttribute("placeholder", "_____");
-  for (const typed of ["1", "12", "123M", "123MM"]) {
-    await field.fill(typed);
-    expect(Math.abs((await field.boundingBox())!.width - empty), `${typed}: one width`).toBeLessThan(1);
-    // The whole of what is typed in sight, none cut off.
-    expect(await field.evaluate((el: HTMLInputElement) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-  }
-  await field.fill("123456");
-  await expect(field).toHaveValue("12345");
-});
+test(
+  "the plan's two fields behave as fields: the cruise altitude can be emptied and left empty goes back to the figure flown, the N-number is one width with five places",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.goto("/app/plan?dep=C81&dest=KMSN");
+    await settle(page);
+    await grabberTo(page, "half");
+    const altitude = page.getByTestId("altitude-input");
+    await expect(altitude).not.toHaveValue("", { timeout: slow(60_000) });
+    const flown = await altitude.inputValue();
+    await altitude.click();
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Backspace");
+    await expect(altitude).toHaveValue("");
+    await watchFor(page, 400);
+    await expect(altitude, "still empty while it is typed in").toHaveValue("");
+    await page.keyboard.type("08");
+    await expect(altitude).toHaveValue("08");
+    for (let i = 0; i < 2; i++) await page.keyboard.press("Backspace");
+    await expect(altitude).toHaveValue("");
+    await altitude.blur();
+    await expect(altitude).toHaveValue(flown);
+    const field = page.getByTestId("aircraft-input");
+    await expect(field).toBeVisible({ timeout: slow(60_000) });
+    await field.click();
+    await field.fill("");
+    const empty = (await field.boundingBox())!.width;
+    await expect(field).toHaveAttribute("placeholder", "_____");
+    for (const typed of ["1", "12", "123M", "123MM"]) {
+      await field.fill(typed);
+      expect(Math.abs((await field.boundingBox())!.width - empty), `${typed}: one width`).toBeLessThan(1);
+      // The whole of what is typed in sight, none cut off.
+      expect(await field.evaluate((el: HTMLInputElement) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    }
+    await field.fill("123456");
+    await expect(field).toHaveValue("12345");
+  },
+);
 
-test("the Profile's FL field at a waypoint empties with Backspace, and is written in three figures once left", async ({ page }) => {
-  // Padded as it was typed, "025" Backspaced read "99", then "9" (the
-  // owner, 2026-11-22: "FL input is not letting me clear it").
-  await pickAirplane(page);
-  await page.goto("/app/plan?dep=C81&stops=VPBNG&dest=KDLH");
-  await settle(page);
-  await controlsInSight(page);
-  await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/\d,\d{3} feet|FL\d{3}/, { timeout: slow(60000) });
-  await openProfile(page);
-  await page.getByTestId("profile-card").getByRole("button", { name: "VPBNG: set the altitude at it" }).click();
-  const field = page.getByTestId("leg-altitude-input");
-  await field.click();
-  await page.keyboard.press("End");
-  for (let i = 0; i < 4; i++) await page.keyboard.press("Backspace");
-  await expect(field).toHaveValue("");
-  await page.keyboard.type("45");
-  await expect(field).toHaveValue("45");
-  await field.blur();
-  await expect(field).toHaveValue("045");
-});
+test(
+  "the Profile's FL field at a waypoint empties with Backspace, and is written in three figures once left",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // Padded as it was typed, "025" Backspaced read "99", then "9" (the
+    // owner, 2026-11-22: "FL input is not letting me clear it").
+    await pickAirplane(page);
+    await page.goto("/app/plan?dep=C81&stops=VPBNG&dest=KDLH");
+    await settle(page);
+    await controlsInSight(page);
+    await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/\d,\d{3} feet|FL\d{3}/, { timeout: slow(60000) });
+    await openProfile(page);
+    await page.getByTestId("profile-card").getByRole("button", { name: "VPBNG: set the altitude at it" }).click();
+    const field = page.getByTestId("leg-altitude-input");
+    await field.click();
+    await page.keyboard.press("End");
+    for (let i = 0; i < 4; i++) await page.keyboard.press("Backspace");
+    await expect(field).toHaveValue("");
+    await page.keyboard.type("45");
+    await expect(field).toHaveValue("45");
+    await field.blur();
+    await expect(field).toHaveValue("045");
+  },
+);
 
 test.describe("at 375 points", () => {
   test.use({ viewport: { width: 375, height: 812 } });

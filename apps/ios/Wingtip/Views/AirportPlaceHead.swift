@@ -103,7 +103,7 @@ struct AirportPlaceHead: View {
                 .font(expanded ? WingtipType.hero : WingtipType.card)
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
-                // The UI tests' sign the card is up (WingtipUITests/FlowTests).
+                // The UI tests' sign the card is up (WingtipUITests).
                 .accessibilityIdentifier("airport-card-head")
                 .appEntityIdentifier(SiriSaw.airport(place.ident))
             // What it is and where, a tap from Apple's Maps, as Maps'

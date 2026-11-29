@@ -1,8 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Briefing } from "../../lib/api/types";
-import { callEngine } from "../../lib/engine/engine";
-import fixture from "../../lib/fixtures/readyToFly.json";
-import { downloadMb, editionDay, readyInput, type ReadyInput, type ReadyParts } from "./readyFacts";
+import { downloadMb, editionDay, readyInput, type ReadyParts } from "./readyFacts";
 
 const NOW_MS = 1_794_247_200_000;
 
@@ -70,14 +68,5 @@ describe("ready to fly's facts", () => {
     const kept = { on_board: ["briefing" as const], missing: ["plates" as const], size_mb: 2 };
     expect(readyInput(parts({ kept })).kept).toEqual(kept);
     expect(readyInput(parts()).kept).toBeNull();
-  });
-});
-
-describe("the engine's answer, as the phones get it", () => {
-  test.each(fixture.cases)("$why", (c) => {
-    const answer = callEngine("ready_to_fly", c.input as ReadyInput);
-    expect(answer.finding).toBe(c.expected.finding);
-    expect(answer.actions.map((a) => a.key)).toEqual(c.expected.actions);
-    expect(answer.actions.length).toBeLessThanOrEqual(3);
   });
 });

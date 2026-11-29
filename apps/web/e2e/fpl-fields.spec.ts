@@ -9,25 +9,29 @@ import { controlsInSight, grabberTo, settle, sheetFoot } from "./helpers";
  * is (B1, undone by the owner on 2026-11-18).
  */
 
-test("the N-number field takes an N typed first as its own, and says in red what no registration can be", async ({ page }) => {
-  await page.goto("/app/plan?dep=C81&dest=KDLH");
-  await settle(page);
-  await controlsInSight(page);
-  const picker = page.getByTestId("aircraft-input");
-  // Empty with no airplane: the stock field's placeholder, "N-_____".
-  await expect(picker).toHaveValue("");
-  // "N12" after the fixed "N-" read "N-N12", which no list matched.
-  await picker.fill("N-N12");
-  await expect(picker).toHaveValue("12");
-  await expect(picker).not.toHaveAttribute("aria-invalid");
-  // An airport's ident is no registration: said as it is typed.
-  await picker.fill("N-KOSH");
-  await expect(picker).toHaveAttribute("aria-invalid", "true");
-  // Escape lets go of what was typed.
-  await picker.press("Escape");
-  await expect(picker).toHaveValue("");
-  await expect(picker).not.toHaveAttribute("aria-invalid");
-});
+test(
+  "the N-number field takes an N typed first as its own, and says in red what no registration can be",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.goto("/app/plan?dep=C81&dest=KDLH");
+    await settle(page);
+    await controlsInSight(page);
+    const picker = page.getByTestId("aircraft-input");
+    // Empty with no airplane: the stock field's placeholder, "N-_____".
+    await expect(picker).toHaveValue("");
+    // "N12" after the fixed "N-" read "N-N12", which no list matched.
+    await picker.fill("N-N12");
+    await expect(picker).toHaveValue("12");
+    await expect(picker).not.toHaveAttribute("aria-invalid");
+    // An airport's ident is no registration: said as it is typed.
+    await picker.fill("N-KOSH");
+    await expect(picker).toHaveAttribute("aria-invalid", "true");
+    // Escape lets go of what was typed.
+    await picker.press("Escape");
+    await expect(picker).toHaveValue("");
+    await expect(picker).not.toHaveAttribute("aria-invalid");
+  },
+);
 
 test("the departure's picker on a phone has its close and its pick in sight at half", async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 660, "a popover beside its button from md up");
@@ -49,21 +53,23 @@ test("the departure's picker on a phone has its close and its pick in sight at h
   await expect(page.getByTestId("depart-date").locator("svg")).toHaveCount(0);
 });
 
-test("FPL's actions float see-through over the route, as the airport card's bar does, taking taps on the capsule alone", async ({
-  page,
-}) => {
-  // The owner, 2026-11-18: "tabs bar is not see through? Is it different
-  // then airport card?" The fade to the sheet's colour behind the capsule
-  // (the UI audit's B1) read as a white band and is gone; the route runs on
-  // under the capsule's own glass (FloatingBar).
-  await page.goto("/app/plan?dep=C81&dest=KDLH");
-  await settle(page);
-  await grabberTo(page, "half");
-  const bar = sheetFoot(page).getByTestId("fpl-actions");
-  await expect(bar).toBeVisible();
-  await expect(bar).toHaveCSS("background-image", "none");
-  await expect(bar).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
-  await expect(bar).toHaveCSS("pointer-events", "none");
-  await expect(bar.getByRole("toolbar", { name: "Route" })).toHaveCSS("pointer-events", "auto");
-  await expect(bar.getByTestId("route-navlog")).toBeEnabled();
-});
+test(
+  "FPL's actions float see-through over the route, as the airport card's bar does, taking taps on the capsule alone",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The owner, 2026-11-18: "tabs bar is not see through? Is it different
+    // then airport card?" The fade to the sheet's colour behind the capsule
+    // (the UI audit's B1) read as a white band and is gone; the route runs on
+    // under the capsule's own glass (FloatingBar).
+    await page.goto("/app/plan?dep=C81&dest=KDLH");
+    await settle(page);
+    await grabberTo(page, "half");
+    const bar = sheetFoot(page).getByTestId("fpl-actions");
+    await expect(bar).toBeVisible();
+    await expect(bar).toHaveCSS("background-image", "none");
+    await expect(bar).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+    await expect(bar).toHaveCSS("pointer-events", "none");
+    await expect(bar.getByRole("toolbar", { name: "Route" })).toHaveCSS("pointer-events", "auto");
+    await expect(bar.getByTestId("route-navlog")).toBeEnabled();
+  },
+);

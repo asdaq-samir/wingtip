@@ -94,97 +94,101 @@ async function stubs(page: Page) {
   });
 }
 
-test("the Radio card finds the inputs, listens through the one picked with its level shown, and says when it is lost", async ({ page }) => {
-  await stubs(page);
-  await page.goto("/app/plan?dep=C81&dest=KDLH");
-  await settle(page);
-  const mic = page.getByTestId("mic-circle");
-  await expect(mic).toBeVisible({ timeout: slow(30000) });
-  const placed = (await mic.boundingBox())!;
+test(
+  "the Radio card finds the inputs, listens through the one picked with its level shown, and says when it is lost",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await stubs(page);
+    await page.goto("/app/plan?dep=C81&dest=KDLH");
+    await settle(page);
+    const mic = page.getByTestId("mic-circle");
+    await expect(mic).toBeVisible({ timeout: slow(30000) });
+    const placed = (await mic.boundingBox())!;
 
-  // With a recognizer the mic listens once; stopped, its pill opens the
-  // card. The page's first tap can land before its handlers are in, so it
-  // is tapped again while the button is not pressed -- not while the pill
-  // is not drawn: the pill is a chunk of its own, and on a loaded runner a
-  // tap that had started listening was tapped again before it came, which
-  // stopped it, and the mic, put away beside a pill done, could not be
-  // tapped to stop it (a local run of four, 2026-11-19).
-  const pill = page.getByTestId("radio-pill");
-  const radio = page.getByTestId("radio-button");
-  await expect(async () => {
-    if ((await radio.getAttribute("aria-pressed")) !== "true") await radio.click();
-    await expect(radio).toHaveAttribute("aria-pressed", "true", { timeout: 2000 });
-  }).toPass({ timeout: slow(20_000) });
-  await expect(pill).toBeVisible({ timeout: slow(10_000) });
-  await radio.click();
-  await expect(pill).toContainText("Nothing was heard", { timeout: slow(10_000) });
-  await page.getByTestId("radio-pill-text").click();
-  const card = page.getByTestId("clearance-card");
-  await expect(card).toBeVisible({ timeout: slow(10_000) });
+    // With a recognizer the mic listens once; stopped, its pill opens the
+    // card. The page's first tap can land before its handlers are in, so it
+    // is tapped again while the button is not pressed -- not while the pill
+    // is not drawn: the pill is a chunk of its own, and on a loaded runner a
+    // tap that had started listening was tapped again before it came, which
+    // stopped it, and the mic, put away beside a pill done, could not be
+    // tapped to stop it (a local run of four, 2026-11-19).
+    const pill = page.getByTestId("radio-pill");
+    const radio = page.getByTestId("radio-button");
+    await expect(async () => {
+      if ((await radio.getAttribute("aria-pressed")) !== "true") await radio.click();
+      await expect(radio).toHaveAttribute("aria-pressed", "true", { timeout: 2000 });
+    }).toPass({ timeout: slow(20_000) });
+    await expect(pill).toBeVisible({ timeout: slow(10_000) });
+    await radio.click();
+    await expect(pill).toContainText("Nothing was heard", { timeout: slow(10_000) });
+    await page.getByTestId("radio-pill-text").click();
+    const card = page.getByTestId("clearance-card");
+    await expect(card).toBeVisible({ timeout: slow(10_000) });
 
-  // Hear is open with nothing heard: Find Inputs, its 44-point area
-  // meeting the Hear row's foot, not lying over it (index.css's rule).
-  const find = card.getByTestId("listen-find");
-  await expect(find).toBeVisible();
-  // Measured once the card's drawer has come to rest at half: it rises for
-  // about 400 ms after it shows, and the row's box and the point tested a
-  // moment apart were taken at two places on the way (nights of 2026-11).
-  await settled(frontSheet(page));
-  const row = (await card.getByTestId("clearance-row-hear").boundingBox())!;
-  const findBox = (await find.boundingBox())!;
-  const atRowFoot = await page.evaluate(
-    ([x, y]) => {
-      const hit = document.elementFromPoint(x!, y!);
-      return !!hit?.closest("[data-testid=clearance-row-hear]") && !hit.closest("[data-testid=listen-find]");
-    },
-    [findBox.x + findBox.width / 2, row.y + row.height - 2],
-  );
-  expect(atRowFoot).toBe(true);
-  // Its name on one line, not broken over two in a column too narrow.
-  const name = (await card.getByTestId("listen-through").getByText("Listen through", { exact: true }).boundingBox())!;
-  expect(name.height).toBeLessThan(findBox.height * 1.5);
-  await find.click();
-  const menu = card.getByTestId("listen-input");
-  await expect(menu).toBeVisible({ timeout: slow(10_000) });
-  await menu.click();
-  await page.getByTestId("listen-input-option").filter({ hasText: "GMA 350c" }).click();
-  const hearing = card.getByTestId("listen-hearing");
-  await expect(hearing).toContainText("GMA 350c");
-  // The guide under it (InputGuide, components/audioGear): Garmin documents the
-  // GMA 350c sending the radio over Bluetooth, so one line and no steps.
-  const guide = card.getByTestId("input-guide");
-  await expect(guide).toHaveText("Hears the radio");
-  await expect(guide).toHaveAttribute("data-hears", "radio");
-  await expect(card.getByTestId("input-guide-how")).toHaveCount(0);
-  // The bars are the sound: their heights change as it swings.
-  const middle = hearing.getByTestId("waveform").locator("span").nth(2);
-  const heights = new Set<string>();
-  await expect
-    .poll(
-      async () => {
-        heights.add(await middle.evaluate((el) => (el as HTMLElement).style.transform));
-        return [...heights].filter((h) => h !== "scaleY(0.4)").length;
+    // Hear is open with nothing heard: Find Inputs, its 44-point area
+    // meeting the Hear row's foot, not lying over it (index.css's rule).
+    const find = card.getByTestId("listen-find");
+    await expect(find).toBeVisible();
+    // Measured once the card's drawer has come to rest at half: it rises for
+    // about 400 ms after it shows, and the row's box and the point tested a
+    // moment apart were taken at two places on the way (nights of 2026-11).
+    await settled(frontSheet(page));
+    const row = (await card.getByTestId("clearance-row-hear").boundingBox())!;
+    const findBox = (await find.boundingBox())!;
+    const atRowFoot = await page.evaluate(
+      ([x, y]) => {
+        const hit = document.elementFromPoint(x!, y!);
+        return !!hit?.closest("[data-testid=clearance-row-hear]") && !hit.closest("[data-testid=listen-find]");
       },
-      { timeout: slow(10_000), intervals: [250] },
-    )
-    .toBeGreaterThan(2);
+      [findBox.x + findBox.width / 2, row.y + row.height - 2],
+    );
+    expect(atRowFoot).toBe(true);
+    // Its name on one line, not broken over two in a column too narrow.
+    const name = (await card.getByTestId("listen-through").getByText("Listen through", { exact: true }).boundingBox())!;
+    expect(name.height).toBeLessThan(findBox.height * 1.5);
+    await find.click();
+    const menu = card.getByTestId("listen-input");
+    await expect(menu).toBeVisible({ timeout: slow(10_000) });
+    await menu.click();
+    await page.getByTestId("listen-input-option").filter({ hasText: "GMA 350c" }).click();
+    const hearing = card.getByTestId("listen-hearing");
+    await expect(hearing).toContainText("GMA 350c");
+    // The guide under it (InputGuide, components/audioGear): Garmin documents the
+    // GMA 350c sending the radio over Bluetooth, so one line and no steps.
+    const guide = card.getByTestId("input-guide");
+    await expect(guide).toHaveText("Hears the radio");
+    await expect(guide).toHaveAttribute("data-hears", "radio");
+    await expect(card.getByTestId("input-guide-how")).toHaveCount(0);
+    // The bars are the sound: their heights change as it swings.
+    const middle = hearing.getByTestId("waveform").locator("span").nth(2);
+    const heights = new Set<string>();
+    await expect
+      .poll(
+        async () => {
+          heights.add(await middle.evaluate((el) => (el as HTMLElement).style.transform));
+          return [...heights].filter((h) => h !== "scaleY(0.4)").length;
+        },
+        { timeout: slow(10_000), intervals: [250] },
+      )
+      .toBeGreaterThan(2);
 
-  // Listen: the captions name the input, and the recognizer was handed it.
-  await card.getByTestId("clearance-toggle").click();
-  const captions = page.getByTestId("radio-captions");
-  await expect(captions).toContainText("Listening to the radio through GMA 350c…", { timeout: slow(10_000) });
-  expect(await page.evaluate(() => (window as unknown as { __starts: (string | null)[] }).__starts.at(-1))).toBe("GMA 350c");
+    // Listen: the captions name the input, and the recognizer was handed it.
+    await card.getByTestId("clearance-toggle").click();
+    const captions = page.getByTestId("radio-captions");
+    await expect(captions).toContainText("Listening to the radio through GMA 350c…", { timeout: slow(10_000) });
+    expect(await page.evaluate(() => (window as unknown as { __starts: (string | null)[] }).__starts.at(-1))).toBe("GMA 350c");
 
-  // The panel switched off: the captions and the card, under the picker, say so.
-  await page.evaluate(() => (window as unknown as { __panelGone: () => void }).__panelGone());
-  const lost = "GMA 350c disconnected; hearing the default microphone";
-  await expect(captions).toContainText(lost, { timeout: slow(10_000) });
-  await expect(card.getByTestId("listen-problem")).toHaveText(lost);
+    // The panel switched off: the captions and the card, under the picker, say so.
+    await page.evaluate(() => (window as unknown as { __panelGone: () => void }).__panelGone());
+    const lost = "GMA 350c disconnected; hearing the default microphone";
+    await expect(captions).toContainText(lost, { timeout: slow(10_000) });
+    await expect(card.getByTestId("listen-problem")).toHaveText(lost);
 
-  // Nothing moved: the mic is where it was, over the map's buttons at the
-  // right edge (the owner, 2026-11-06; on a phone too since 2026-11-13,
-  // map-mic.spec), its pill grown to the left of it; on a phone its height
-  // following the sheet's, which the Radio card raised.
-  const box = (await mic.boundingBox())!;
-  expect(Math.abs(box.x + box.width - (placed.x + placed.width))).toBeLessThanOrEqual(1);
-});
+    // Nothing moved: the mic is where it was, over the map's buttons at the
+    // right edge (the owner, 2026-11-06; on a phone too since 2026-11-13,
+    // map-mic.spec), its pill grown to the left of it; on a phone its height
+    // following the sheet's, which the Radio card raised.
+    const box = (await mic.boundingBox())!;
+    expect(Math.abs(box.x + box.width - (placed.x + placed.width))).toBeLessThanOrEqual(1);
+  },
+);

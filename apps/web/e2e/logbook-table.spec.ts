@@ -41,7 +41,7 @@ const flight = (id: number, flownOn: string, route: string, totalHours: number) 
   flightId: null,
 });
 
-test("a desktop's logbook is a table sorted by its headers, a row opening as a card", async ({ page }) => {
+test("a desktop's logbook is a table sorted by its headers, a row opening as a card", { tag: "@layout" }, async ({ page }) => {
   const flights = [flight(1, "2026-10-01", "KMSN-KDLH", 2.3), flight(2, "2026-11-03", "C81-KJVL", 0.8)];
   await page.route("**/api/me", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(A_PILOT) }));
   await page.route(

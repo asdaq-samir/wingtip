@@ -9,7 +9,7 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
  * it. The browser's print is stubbed to record what the page was when it
  * was asked; the card's own layout is seen in a PDF, not here.
  */
-test("Print offers the kneeboard card, and prints it alone on half-letter paper", async ({ page }) => {
+test("Print offers the kneeboard card, and prints it alone on half-letter paper", { tag: "@layout" }, async ({ page }) => {
   await page.addInitScript(() => {
     window.print = () => {
       (window as unknown as { printed: string }).printed =
