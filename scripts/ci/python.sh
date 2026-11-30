@@ -47,6 +47,7 @@ if [ -n "$req" ]; then
   select=(-n auto --dist loadfile --testmon-noselect)
   if [ -n "$BASE" ] && [ -f "$TESTMON_DATAFILE" ] && ! changed | grep -E "^$dir/" | grep -qvE '\.py$'; then
     select=(-n auto --dist loadfile --testmon)
+    python3 scripts/ci/testmon_report.py "$TESTMON_DATAFILE" || true
   fi
 fi
 # testmon with nothing to select exits 5: no test reached, a pass.
