@@ -53,7 +53,7 @@ if [ -n "${PLAN:-}" ]; then
       exit 1
     }
     tests=$(sed -nE 's/^Total: ([0-9]+) tests?.*/\1/p' <<< "$list")
-    n=$(((${tests:-48} + 2) / 3))
+    n=$(((${tests:-48} * ${REPEAT:-1} + 2) / 3))
     [ "$n" -le 16 ] || n=16
   fi
   echo "specs=$specs"
@@ -128,6 +128,9 @@ for _ in $(seq 240); do
 done
 warmed
 echo "e2e: gateway $(compose logs gateway 2> /dev/null | grep -om1 'Started [A-Za-z]* in [0-9.]* seconds' || true)"
+# A failure reproduced by hand runs each spec REPEAT times (ci.yml's `repeat`).
+repeat=""
+[ "${REPEAT:-1}" -le 1 ] || repeat="--repeat-each=$REPEAT"
 # shellcheck disable=SC2086  # the specs are a word list
 run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -v "$PWD/apps/web:/w" -w /w "$PW" \
-  npx playwright test $specs ${SHARD:+--shard="$SHARD"} --reporter=list,github
+  npx playwright test $specs ${SHARD:+--shard="$SHARD"} --reporter=list,github $repeat

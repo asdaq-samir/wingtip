@@ -19,6 +19,11 @@ on:
   workflow_dispatch:
     inputs:
       full: { description: Every test of every area, type: boolean, default: true }
+      # A CI failure reproduced where it happened, in minutes: these browser
+      # specs alone ("undo.spec.ts:53 tfr-card.spec.ts"), each `repeat`
+      # times, on CI's own built page and fresh stack, nothing else run.
+      specs: { description: "Browser specs alone (file or file:line, space-separated)", type: string, default: "" }
+      repeat: { description: Times each of those specs runs, type: number, default: 1 }
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
@@ -28,7 +33,7 @@ permissions:
   contents: read
 
 env:
-  FULL: ${{ github.event_name == 'schedule' || inputs.full == true }}
+  FULL: ${{ github.event_name == 'schedule' || (inputs.full == true && !inputs.specs) }}
   PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.0-noble
   WINGTIP_URL: ${{ vars.WINGTIP_URL || 'https://wingtipmaps.app/app/plan' }}
 
@@ -50,10 +55,12 @@ jobs:
         id: filter
         with: { filters: .github/filters.yml }
       - id: areas
-        env: { CHANGES: "${{ steps.filter.outputs.changes }}", EVENT: "${{ github.event_name }}" }
+        env: { CHANGES: "${{ steps.filter.outputs.changes }}", EVENT: "${{ github.event_name }}", SPECS: "${{ inputs.specs }}" }
         run: |
           every='["web","e2e","engine","gateway","planner","wingtip","ingest","weather","jobs","xplane","sim","ios","android"]'
-          if [ "$FULL" = true ] || { [ "$EVENT" = pull_request ] && jq -e 'index("ci")' <<< "$CHANGES" > /dev/null; }; then
+          if [ -n "$SPECS" ]; then
+            areas='["e2e"]'
+          elif [ "$FULL" = true ] || { [ "$EVENT" = pull_request ] && jq -e 'index("ci")' <<< "$CHANGES" > /dev/null; }; then
             areas=$every
           elif [ "$EVENT" = pull_request ]; then
             areas=$CHANGES
@@ -108,7 +115,7 @@ jobs:
   # 2026-11-29); its failures are the night's one issue.
   e2e-plan:
     needs: changes
-    if: (github.event_name == 'schedule' || inputs.full == true) && contains(fromJSON(needs.changes.outputs.areas), 'e2e')
+    if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs) || inputs.specs) && contains(fromJSON(needs.changes.outputs.areas), 'e2e')
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
@@ -125,7 +132,7 @@ jobs:
       - id: plan
         # pipefail: a plan that fails fails the job, not tee's success.
         run: set -o pipefail; PLAN=1 scripts/ci/e2e.sh | tee -a "$GITHUB_OUTPUT"
-        env: { BASE: "${{ needs.changes.outputs.base }}" }
+        env: { BASE: "${{ needs.changes.outputs.base }}", SPECS: "${{ inputs.specs }}", REPEAT: "${{ inputs.repeat }}" }
 
   e2e:
     needs: [changes, e2e-plan]
@@ -160,6 +167,7 @@ jobs:
         env:
           BASE: ${{ needs.changes.outputs.base }}
           SPECS: ${{ needs.e2e-plan.outputs.specs }}
+          REPEAT: ${{ inputs.repeat }}
           SHARD: ${{ matrix.shard }}
           PAGE: ${{ needs.e2e-plan.outputs.page }}
           REGISTRY: ghcr.io/${{ github.repository }}
@@ -238,13 +246,13 @@ jobs:
   # phone build or simulator; a red night is fixed first.
   ios:
     needs: changes
-    if: (github.event_name == 'schedule' || inputs.full == true) && contains(fromJSON(needs.changes.outputs.areas), 'ios')
+    if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'ios')
     runs-on: xcode-27
-    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.full == true) && 100 || 30 }}
+    timeout-minutes: ${{ (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && 100 || 30 }}
     strategy:
       fail-fast: false
       matrix:
-        device: ${{ fromJSON((github.event_name == 'schedule' || inputs.full == true) && '["iPhone","iPad"]' || '["iPhone"]') }}
+        device: ${{ fromJSON((github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && '["iPhone","iPad"]' || '["iPhone"]') }}
     env:
       DERIVED: ${{ github.workspace }}/../derived
       DEVICE: ${{ matrix.device }}
@@ -307,9 +315,9 @@ jobs:
   # phone build or simulator; a red night is fixed first.
   android:
     needs: changes
-    if: (github.event_name == 'schedule' || inputs.full == true) && contains(fromJSON(needs.changes.outputs.areas), 'android')
+    if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'android')
     runs-on: ubuntu-26.04
-    timeout-minutes: ${{ (github.event_name == 'schedule' || inputs.full == true) && 60 || 30 }}
+    timeout-minutes: ${{ (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && 60 || 30 }}
     env: { WINGTIP_ENGINE_ABIS: x86_64, WINGTIP_HOST: wingtipmaps.app }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -436,7 +444,7 @@ jobs:
   # "Night CI" (scripts/ci/night_issue.sh).
   night-issue:
     needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios, ios-logic, android]
-    if: always() && (github.event_name == 'schedule' || inputs.full == true) && github.ref == 'refs/heads/main'
+    if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: { contents: read, actions: read, checks: read, issues: write }

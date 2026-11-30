@@ -132,6 +132,10 @@ export default defineConfig({
     // flow spent 1,380 s so).
     // As `expect` waits.
     actionTimeout: ci ? 30_000 : 15_000,
+    // On CI a failed test keeps its trace (each step's page, the network,
+    // the console and the timings), uploaded with the shard's results, so
+    // a failure is read from what happened, not reproduced to be seen.
+    trace: ci ? "retain-on-failure" : "off",
     baseURL: process.env.BASE_URL ?? "http://localhost:8080",
     // The app registers a service worker that answers API calls itself
     // (vite.config.ts) and takes over an open page as soon as it is
