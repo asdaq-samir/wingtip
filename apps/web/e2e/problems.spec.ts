@@ -1,13 +1,9 @@
 import { test, expect, type Page, type Route } from "./test";
 import { clearTheRoute, settled as settledLocator, grabberTo, inSheet, openPanel, openRoute, typeRoute } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
-// Not for the idents the planner does not know or places abroad: its error
-// answers are the stack's own.
-const ON_THE_STACK = ["an ident the planner does not know", "an ident only a field abroad goes by", "a real field abroad is said"];
-test.beforeEach(async ({ planner }, info) => {
-  if (ON_THE_STACK.some((title) => info.title.startsWith(title))) return;
-  await planner.routes();
-});
+// The planner's errors for an ident it does not know or a field abroad are
+// recorded as it sent them (recorded/sent.json).
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * What a pilot meets when things go wrong, and the toasts that are left.
