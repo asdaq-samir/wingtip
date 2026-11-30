@@ -100,19 +100,68 @@ type HitMiss = { control: string; box: string; lost: number; by: string };
  *  into view it would be judged: a row half under the panel's sheet's
  *  clipped foot, the tab bar under it), and a probe that lands on a toast, which is gone in a
  *  moment and is not the layout, or on a sticky heading a row has
- *  scrolled under. */
+ *  scrolled under.
+ *
+ *  A row resting under a floating glass bar (FloatingBar's
+ *  data-floating-bar: a card's tab bar) over its scroller is not yet
+ *  scrolled into view, as a row below the fold is not: glass floats over
+ *  the content and lets it show through (the owner, 2026-11-30, keeping
+ *  the glass look of 2026-11-10; Apple's HIG, Materials: content scrolls
+ *  under a bar of glass). So it is scrolled clear of the bar and judged
+ *  there in full, its centre too, and one that cannot be scrolled clear
+ *  fails: stricter than leaving it out, every such row passes or fails,
+ *  with no list of exemptions. A solid bar keeps its rule: the scroll
+ *  area ends at its top (sheet/SheetScroller's BAR_END). */
 export function hitAreaMisses(page: Page, scope = "body", size = 44): Promise<HitMiss[]> {
   return page.evaluate(
     ({ scope, size, tappable, exempt }) => {
       const half = size / 2 - 1;
-      const misses: { control: string; box: string; lost: number; by: string }[] = [];
+      const misses: HitMiss[] = [];
       const root = document.querySelector(scope);
       if (!root) return misses;
-      for (const el of root.querySelectorAll<HTMLElement>(tappable)) {
-        // A tab list is focusable for its arrow keys; its tabs are what is tapped.
-        if (el.getAttribute("role") === "tablist" || el.matches(exempt)) continue;
+      const probes: [number, number][] = [
+        [-1, 0],
+        [1, 0],
+        [0, -1],
+        [0, 1],
+        [-1, -1],
+        [1, -1],
+        [-1, 1],
+        [1, 1],
+      ];
+      const nameOf = (hit: Element) =>
+        `${hit.tagName.toLowerCase()}${(hit as HTMLElement).dataset.testid ? `[${(hit as HTMLElement).dataset.testid}]` : ""} "${(hit.getAttribute("aria-label") ?? hit.textContent ?? "").trim().slice(0, 20)}"`;
+      const missOf = (el: HTMLElement, r: DOMRect, lost: number, by: string): HitMiss => {
+        const name = (el.getAttribute("aria-label") ?? el.getAttribute("title") ?? el.textContent ?? "")
+          .trim()
+          .replace(/\s+/g, " ")
+          .slice(0, 40);
+        const id = el.dataset.testid ?? el.dataset.slot ?? [...el.classList].find((c) => c.startsWith("maplibregl-")) ?? "";
+        return {
+          control: `${el.tagName.toLowerCase()}${id ? `[${id}]` : ""} "${name}"`,
+          box: `${Math.round(r.width)}×${Math.round(r.height)}`,
+          lost,
+          by,
+        };
+      };
+      /** The glass bar floating over the control's scroller at `hit`, if that is what `hit` is. */
+      const glassAt = (el: HTMLElement, hit: Element | null) => {
+        const bar = hit?.closest<HTMLElement>("[data-floating-bar]");
+        return bar && !bar.contains(el) ? bar : null;
+      };
+      /** The scroller the control moves in, under the bar, not one holding
+       *  the bar too: a scrolling one, or a sheet's at half, which the one
+       *  scrolling rule holds still (index.css) but a script scrolls. */
+      const scrollerOf = (el: HTMLElement, bar: HTMLElement) => {
+        for (let a = el.parentElement; a; a = a.parentElement)
+          if (a.matches("[data-sheet-scroll], .overflow-y-auto, .overflow-auto") || /auto|scroll/.test(getComputedStyle(a).overflowY))
+            return a.contains(bar) ? null : a;
+        return null;
+      };
+      /** Its miss, if any, and the glass bar it rests under, if it does. */
+      type Judged = { miss: HitMiss | null; glass: HTMLElement | null };
+      const judge = (el: HTMLElement): Judged => {
         const r = el.getBoundingClientRect();
-        if (r.width < 2 || r.height < 2 || getComputedStyle(el).visibility !== "visible") continue;
         const own = (hit: Element | null) =>
           !!hit && (hit === el || el.contains(hit) || (hit.closest("label") as HTMLLabelElement | null)?.control === el);
         const toast = (hit: Element | null) => !!hit?.closest("[data-slot=toast-viewport]");
@@ -134,7 +183,8 @@ export function hitAreaMisses(page: Page, scope = "body", size = 44): Promise<Hi
         };
         const cx = r.left + r.width / 2,
           cy = r.top + r.height / 2;
-        if (!own(document.elementFromPoint(cx, cy))) continue;
+        const centre = document.elementFromPoint(cx, cy);
+        if (!own(centre)) return { miss: null, glass: glassAt(el, centre) };
         let port = { l: 0, t: 0, r: innerWidth, b: innerHeight };
         for (let a = el.parentElement; a; a = a.parentElement) {
           const o = getComputedStyle(a);
@@ -147,21 +197,12 @@ export function hitAreaMisses(page: Page, scope = "body", size = 44): Promise<Hi
         // A port's right and bottom edges are past it: a probe on one
         // finds what is beyond (a row cut off at 992 by its list, probed
         // at 992, found the panel's foot under it).
-        if (cx - half < port.l || cx + half >= port.r || cy - half < port.t || cy + half >= port.b) continue;
+        if (cx - half < port.l || cx + half >= port.r || cy - half < port.t || cy + half >= port.b) return { miss: null, glass: null };
         // Nor one cut off by that edge itself: a row half scrolled under the
         // sheet's foot, its square a point short of crossing it.
-        if (r.top < port.t - 0.5 || r.bottom > port.b + 0.5) continue;
-        const probes: [number, number][] = [
-          [-1, 0],
-          [1, 0],
-          [0, -1],
-          [0, 1],
-          [-1, -1],
-          [1, -1],
-          [-1, 1],
-          [1, 1],
-        ];
+        if (r.top < port.t - 0.5 || r.bottom > port.b + 0.5) return { miss: null, glass: null };
         const takers: string[] = [];
+        const bars: HTMLElement[] = [];
         const lost = probes.filter(([dx, dy]) => {
           const hit = document.elementFromPoint(cx + dx * half, cy + dy * half);
           // A field's disclosure (its arrow, data-disclosure) is tapped
@@ -177,24 +218,44 @@ export function hitAreaMisses(page: Page, scope = "body", size = 44): Promise<Hi
           const pill = el.closest('[data-testid="aircraft-select"], [data-testid="altitude-group"]');
           const field = !!hit && !!pill && pill.contains(hit);
           const taken = !own(hit) && !toast(hit) && !pinned(hit) && !over(hit) && !mark && !field;
-          if (taken && hit)
-            takers.push(
-              `${hit.tagName.toLowerCase()}${(hit as HTMLElement).dataset.testid ? `[${(hit as HTMLElement).dataset.testid}]` : ""} "${(hit.getAttribute("aria-label") ?? hit.textContent ?? "").trim().slice(0, 20)}"`,
-            );
+          if (taken && hit) {
+            takers.push(nameOf(hit));
+            const bar = glassAt(el, hit);
+            if (bar) bars.push(bar);
+          }
           return taken;
         }).length;
-        if (!lost) continue;
-        const name = (el.getAttribute("aria-label") ?? el.getAttribute("title") ?? el.textContent ?? "")
-          .trim()
-          .replace(/\s+/g, " ")
-          .slice(0, 40);
-        const id = el.dataset.testid ?? el.dataset.slot ?? [...el.classList].find((c) => c.startsWith("maplibregl-")) ?? "";
-        misses.push({
-          control: `${el.tagName.toLowerCase()}${id ? `[${id}]` : ""} "${name}"`,
-          box: `${Math.round(r.width)}×${Math.round(r.height)}`,
-          lost,
-          by: [...new Set(takers)].join(", "),
-        });
+        return { miss: lost ? missOf(el, r, lost, [...new Set(takers)].join(", ")) : null, glass: bars[0] ?? null };
+      };
+      const under: [HTMLElement, HTMLElement][] = [];
+      for (const el of root.querySelectorAll<HTMLElement>(tappable)) {
+        // A tab list is focusable for its arrow keys; its tabs are what is tapped.
+        if (el.getAttribute("role") === "tablist" || el.matches(exempt)) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width < 2 || r.height < 2 || getComputedStyle(el).visibility !== "visible") continue;
+        const { miss, glass } = judge(el);
+        // Under glass in a scroller that moves it: judged scrolled clear,
+        // below. In none (a map button by a glass bar): as it is.
+        if (glass && scrollerOf(el, glass)) under.push([el, glass]);
+        else if (miss) misses.push(miss);
+      }
+      // Each row under glass scrolled clear of it (its square over the
+      // bar's top) and judged there, its scroller put back after.
+      for (const [el, bar] of under) {
+        const scroller = scrollerOf(el, bar)!;
+        const was = scroller.scrollTop;
+        const r = el.getBoundingClientRect();
+        scroller.scrollTop += r.top + r.height / 2 + half + 1 - bar.getBoundingClientRect().top;
+        const now = el.getBoundingClientRect();
+        const clear = now.top + now.height / 2 + half < bar.getBoundingClientRect().top;
+        const { miss, glass } = judge(el);
+        if (!clear || glass)
+          misses.push({
+            ...(miss ?? missOf(el, now, 1, "")),
+            by: `${nameOf(glass ?? bar)}: not clear of the glass bar at its scroller's end`,
+          });
+        else if (miss) misses.push(miss);
+        scroller.scrollTop = was;
       }
       return misses;
     },
