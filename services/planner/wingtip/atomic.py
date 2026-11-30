@@ -60,8 +60,8 @@ def atomic_path(path: str | os.PathLike, *, suffix: str = ".part", mode: int = 0
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     fd, name = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=suffix)
-    os.close(fd)
     part = Path(name)
+    os.close(fd)
     try:
         yield part
         if durable:
