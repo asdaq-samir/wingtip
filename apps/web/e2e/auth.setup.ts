@@ -1,4 +1,5 @@
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { availableParallelism } from "node:os";
 import { dirname } from "node:path";
 import { test as setup } from "@playwright/test";
 import { DEVELOPER, DEVELOPER_STATE, blankHomeBase, signInByApi } from "./emailSignIn";
@@ -30,7 +31,7 @@ function storageAfter(fill: () => void): { name: string; value: string }[] {
  * as a pilot makes it, and the developer's landing in dev mode, are
  * signin.spec's.
  */
-setup("the developer's session, signed in by its emailed link", async ({ request, baseURL, playwright }) => {
+setup("the developer's session, signed in by its emailed link", async ({ request, baseURL, playwright, browser }) => {
   // On the Mac a session still good from the last run is kept: each run
   // asked a new link, and a day's runs met the gateway's 60 links an hour
   // (429s, 2026-11-30). CI's stack is new each run, so it always signs in.
@@ -67,4 +68,16 @@ setup("the developer's session, signed in by its emailed link", async ({ request
   // picks it itself (helpers' pickAirplane).
   mkdirSync(dirname(DEVELOPER_STATE), { recursive: true });
   writeFileSync(DEVELOPER_STATE, JSON.stringify({ ...state, origins: [{ origin: new URL(baseURL!).origin, localStorage }] }));
+  // What draws the run's WebGL, and on how many cores, in its log: a map
+  // or 3D spec's pace is SwiftShader's on CI's runner and in the Mac's
+  // containers alike, its cores what differ (scripts/dev/branch-specs.sh's
+  // --cpu-gl; docs/LOCAL-DEV.md, "Browser specs like CI's").
+  const blank = await browser.newPage();
+  const gl = await blank.evaluate(() => {
+    const context = document.createElement("canvas").getContext("webgl");
+    const info = context?.getExtension("WEBGL_debug_renderer_info");
+    return info ? String(context!.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "no WebGL";
+  });
+  await blank.close();
+  console.log(`e2e: WebGL by ${gl}, on ${availableParallelism()} cores`);
 });
