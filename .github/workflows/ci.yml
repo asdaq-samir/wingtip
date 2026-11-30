@@ -254,7 +254,6 @@ jobs:
       matrix:
         device: ${{ fromJSON((github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && '["iPhone","iPad"]' || '["iPhone"]') }}
     env:
-      DERIVED: ${{ github.workspace }}/../derived
       DEVICE: ${{ matrix.device }}
       WINGTIP_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'app.wingtipmaps.ios' }}
     steps:
@@ -265,7 +264,11 @@ jobs:
           # The XCFramework and the Swift over it, WingtipKit's WingtipEngine.
           path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine"
           key: engine-ios-sim-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
-      # DerivedData, gigabytes: saved by the night, read by a pull request.
+      # DerivedData, gigabytes: saved by the night, read by the next. In the
+      # runner's temp folder, ios.sh's default: actions/cache refuses a path
+      # with "..", and the workspace's ../derived was never saved ("Invalid
+      # pattern", run 46405346682), so every night built from nothing.
+      - run: echo "DERIVED=$RUNNER_TEMP/derived" >> "$GITHUB_ENV"
       - id: derived
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
@@ -278,9 +281,11 @@ jobs:
       - if: always() && env.FULL == 'true' && steps.derived.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs", key: "${{ steps.derived.outputs.cache-primary-key }}" }
+      # A red run's result bundle, and the tests as built (ios.sh's
+      # ios-products.zip) for scripts/dev/repro-ios.sh to run one on the Mac.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "ios-${{ matrix.device }}", path: "${{ runner.temp }}/Wingtip.xcresult", if-no-files-found: ignore, retention-days: 7 }
+        with: { name: "ios-${{ matrix.device }}", path: "${{ runner.temp }}/Wingtip.xcresult\n${{ runner.temp }}/ios-products.zip", if-no-files-found: ignore, retention-days: 7 }
 
   # The iPhone's logic on every run that reaches the app (PR #597's ask,
   # docs/NATIVE.md, "WingtipKit"): the view models' tests with `swift test`
@@ -318,7 +323,9 @@ jobs:
     if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'android')
     runs-on: ubuntu-26.04
     timeout-minutes: ${{ (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && 60 || 30 }}
-    env: { WINGTIP_ENGINE_ABIS: x86_64, WINGTIP_HOST: wingtipmaps.app }
+    # The engine for the emulator's x86_64 and the Mac's arm64 emulator, so
+    # a red run's APKs install there (scripts/dev/repro-android.sh).
+    env: { WINGTIP_ENGINE_ABIS: "x86_64 arm64-v8a", WINGTIP_HOST: wingtipmaps.app }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
@@ -330,7 +337,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: apps/android/app/engine
-          key: engine-android-x86_64-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
+          key: engine-android-x86_64-arm64-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
       # The app's build folder and configuration cache, saved by the night:
       # a pull request's Kotlin compiles incrementally against them.
       - id: build
@@ -350,9 +357,16 @@ jobs:
       - if: always() && env.FULL == 'true' && steps.build.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "apps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle", key: "${{ steps.build.outputs.cache-primary-key }}" }
+      # A red run's reports and the emulator's results, and the debug and
+      # test APKs it ran, for scripts/dev/repro-android.sh to run one test
+      # on the Mac.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: android-reports, path: apps/android/app/build/reports, if-no-files-found: ignore, retention-days: 7 }
+        with:
+          name: android-reports
+          path: "apps/android/app/build/reports\napps/android/app/build/outputs/androidTest-results\napps/android/app/build/outputs/apk/debug/*.apk\napps/android/app/build/outputs/apk/androidTest/debug/*.apk"
+          if-no-files-found: ignore
+          retention-days: 7
 
   # Main's push: the deploy images whose inputs changed, as the commit's tag
   # and as :latest (once promote.yml's job).
@@ -425,6 +439,10 @@ jobs:
         uses: ./.github/actions/hub-mirror
       - if: steps.raw.outputs.cache-hit != 'true'
         run: WARM_ONLY=1 scripts/ci/e2e.sh
+      # And pushed as an image once per key, as a cache cannot be
+      # downloaded: scripts/dev/ci-data.sh fetches a run's to the Mac.
+      - run: scripts/ci/e2e_raw_image.sh
+        env: { KEY: "e2e-raw-v2-${{ steps.week.outputs.week }}" }
 
   # The one check main's ruleset requires: every area that ran passed, the
   # phones and the browser specs among them; one not reached is skipped and
