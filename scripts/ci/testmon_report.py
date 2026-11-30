@@ -1,25 +1,26 @@
 #!/usr/bin/env python3
-"""Why testmon will, or will not, select: what the recorded data holds against
-this runner. Prints the recorded environment's Python and package list against
-the installed one (testmon re-runs every test when they differ: it opens a
-fresh environment with no tests under it), and how many tests are recorded.
-  python3 scripts/ci/testmon_report.py .testmon/wingtip
+"""Why testmon selects what it does: run from a service's folder, it asks
+testmon (on a copy of the recorded data, which it would otherwise rewrite)
+what pytest will ask it, and says whether the installed packages or Python
+differ from the recorded ones (testmon then re-runs every test), how many
+tests are recorded and which files it finds changed.
+  TESTMON_DATAFILE=.testmon/wingtip python3 scripts/ci/testmon_report.py
 """
 
-import sqlite3
-import sys
-import sysconfig
+import os
+import shutil
+import tempfile
 
-from testmon.common import drop_patch_version, get_system_packages
+from testmon.common import get_system_packages
+from testmon.testmon_core import TestmonData
 
-path = sys.argv[1]
-con = sqlite3.connect(path)
-now = drop_patch_version(get_system_packages())
-for env_id, name, packages, python in con.execute("select id, environment_name, system_packages, python_version from environment"):
-    old = set((packages or "").split(", "))
-    new = set(now.split(", "))
-    print(f"testmon env {env_id} '{name}': recorded python {python!r}, here {sysconfig.get_python_version()!r}")
-    print(
-        f"testmon packages: {len(old)} recorded, {len(new)} here; only recorded: {sorted(old - new)[:20]}; only here: {sorted(new - old)[:20]}"
-    )
-    print("testmon tests recorded:", con.execute("select count(*) from test_execution where environment_id = ?", (env_id,)).fetchone()[0])
+copy = os.path.join(tempfile.mkdtemp(), "data")
+shutil.copy(os.environ["TESTMON_DATAFILE"], copy)
+os.environ["TESTMON_DATAFILE"] = copy
+data = TestmonData.for_local_run(os.getcwd(), system_packages=get_system_packages())
+data.determine_stable()
+print(
+    f"testmon: packages changed: {data.system_packages_change}; {len(data.all_tests)} tests recorded, {len(data.unstable_test_names)} affected"
+)
+files = sorted(data.unstable_files)
+print(f"testmon: files it finds changed ({len(files)}): {', '.join(files[:25])}")
