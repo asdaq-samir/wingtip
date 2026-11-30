@@ -22,6 +22,8 @@ import { otherRunway, runwayOf } from "./procedureStubs";
 import { markWith } from "./marks";
 import { pickAirplane } from "./startState";
 import { departTime, fillTime } from "./ariaFields";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 

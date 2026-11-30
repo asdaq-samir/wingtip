@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import type { paths } from "../../src/lib/api/schema";
-import { answerRoutes, briefingAs, recordedAt } from "./routes";
+import { answerRoutes, answerSent, briefingAs, recordedAt } from "./routes";
 
 /*
  * The planner's answers from recordings (e2e/recorded), for the specs of
@@ -242,6 +242,7 @@ export class Planner {
    *  airports nearest. */
   async routes() {
     await answerRoutes(this, this.page);
+    await answerSent(this.page);
     await this.answer("/api/live/itws", recording("c81-kdlh/itws.json"));
     await this.answer("/api/live/saa", recording("c81-kdlh/saa.json"));
     await this.answer("/api/tfrs", recording("tfrs.json"));

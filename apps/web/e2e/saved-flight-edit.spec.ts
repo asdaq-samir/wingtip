@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "./test";
 import { consoleSheet, library, openConsole, showTabs } from "./helpers";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * A saved flight's name and notes, changed in its row (Setup's Flights,

@@ -156,3 +156,22 @@ export const briefingAs = (planner: Planner, change: (json: Record<string, unkno
     },
     { when: has("briefing") },
   );
+
+/** An answer as the planner sent it (e2e/recorded/sent.json, record-route.py
+ *  --sent): its status, type and body, for an error the other tables cannot
+ *  hold or a nav log asked with more than its route. Keyed by the ask as the
+ *  page sends it, "GET /path?query" or "POST /path {body}"; answered ahead of
+ *  the routes' bundles, so the exact ask wins. */
+type Sent = { status: number; type: string; body: string };
+export async function answerSent(page: Page) {
+  const sentFor = (method: string, url: URL, body: string | null) =>
+    table<Sent>("sent.json")[`${method} ${url.pathname.slice("/api/planner".length)}${url.search}${body ? ` ${body}` : ""}`];
+  await page.route(
+    (url) => url.pathname.startsWith("/api/planner/"),
+    (route) => {
+      const ask = route.request();
+      const sent = sentFor(ask.method(), new URL(ask.url()), ask.postData());
+      return sent ? route.fulfill({ status: sent.status, contentType: sent.type, body: sent.body }) : route.fallback();
+    },
+  );
+}
