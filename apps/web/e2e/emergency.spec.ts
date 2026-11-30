@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { cardHost, consoleSheet, grabberTo, inSheet, openPanel, openProfile, settle, sideDrawer, slow, pressDryRunStart } from "./helpers";
 import { pickAirplane } from "./startState";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
@@ -40,7 +40,7 @@ async function flying(page: Page) {
   await expect(play).toHaveAttribute("aria-pressed", "false");
 }
 
-test("in flight, Emergency opens the best fields, the squawk and the MAYDAY", { tag: "@smoke" }, async ({ page }) => {
+test("in flight, Emergency opens the best fields, the squawk and the MAYDAY", { tag: ["@smoke", "@e2e", "@layout"] }, async ({ page }) => {
   await flying(page);
   const entry = page.getByTestId("flying-emergency");
   await expect(entry).toHaveText("Emergency");
@@ -195,7 +195,7 @@ test.describe("from the search, where the pilot is", () => {
   // the mobile and desktop projects have none of their own.
   test.use({ geolocation: { latitude: 42.3246, longitude: -88.0741 }, permissions: ["geolocation"], hasTouch: true });
 
-  test("Emergency opens at its size: Direct To and the fields come into the room held for them", async ({ page }) => {
+  test("Emergency opens at its size: Direct To and the fields come into the room held for them", { tag: "@layout" }, async ({ page }) => {
     await installFrameRecorder(page);
     await page.goto("/app/plan");
     await settle(page);

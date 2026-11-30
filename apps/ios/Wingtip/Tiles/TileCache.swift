@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import WingtipKit
 
 /// The decoded tiles drawn, in memory, so a tile scrolled back into view
 /// is drawn at once rather than read from disk and decoded again: the

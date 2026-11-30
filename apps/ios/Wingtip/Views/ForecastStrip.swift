@@ -1,5 +1,6 @@
 import Charts
 import SwiftUI
+import WingtipKit
 
 /// The dry run's forecast strip, under its controls while forecast mode
 /// is on (ForecastRun): each leg as flown in the category's colour, as

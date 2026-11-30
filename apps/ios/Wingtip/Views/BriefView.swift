@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The Brief: the planner's briefing for the route in a flight service
 /// briefer's order (AIM 7-1-5), each report as sent. "VFR flight not
@@ -247,7 +248,7 @@ struct BriefView: View {
         .navigationBarMinimizesOnScroll()
         // The flight started from the Brief's foot (its Live Activity).
         .glassFoot { if plan.routed { StartFlightBar() } }
-        // The UI tests' sign the Brief is up (WingtipUITests/FlowTests).
+        // The UI tests' sign the Brief is up (WingtipUITests).
         .accessibilityIdentifier("brief")
         // No pull to refresh in a sheet, where the drag down lowers it
         // (rules.md §2.2, IOS-3): the Brief's Refresh is in its ••• menu

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The pilot's personal minimums: the weather they will not take off or
 /// land in, each a menu, Off until picked (the web's MinimumsPanel). Kept

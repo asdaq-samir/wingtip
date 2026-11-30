@@ -1,6 +1,7 @@
 import Foundation
 import os
 import Valet
+import WingtipKit
 
 /// The gateway's cookies -- the 30-day session among them -- kept in the
 /// Keychain through Valet, readable after the phone's first unlock and

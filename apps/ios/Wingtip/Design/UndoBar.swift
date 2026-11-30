@@ -1,24 +1,5 @@
 import SwiftUI
-
-/// A step the pilot can take back, offered for a moment after it is made
-/// (the web's per-edit Undo toast, e401f646d): what it took away in the
-/// UndoManager's own words ("KMSN removed", "Route cleared", "Route
-/// replaced"), each offer its own so the same words twice are two. The
-/// step is in the plan's one history (Plan.undoManager), every window's.
-struct UndoOffer: Equatable, Identifiable, Sendable {
-    let id: UUID
-    let words: String
-
-    init(_ words: String, id: UUID = UUID()) {
-        self.id = id
-        self.words = words
-    }
-
-    /// How long it stays in sight before it goes by itself: long enough to
-    /// read and reach, as Mail's and Photos' undo offers stay; shake, ⌘Z
-    /// and the Edit menu still take the step back after it has gone.
-    static let shown: Duration = .seconds(6)
-}
+import WingtipKit
 
 /// The undo bar at the plan's foot, over the figures strip: the change's
 /// words and Undo, in the glass that floats over the map, as iOS offers

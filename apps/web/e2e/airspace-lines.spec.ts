@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { airportMark, drawn, openMapSettings, slow } from "./helpers";
 import { mapStill } from "./mapHelpers";
 import { wheelIn } from "./mapZoom";
@@ -23,7 +23,7 @@ const labels = async (page: Page): Promise<{ id: string; text: string; angle: nu
 const vors = async (page: Page): Promise<string[]> =>
   (await drawn(page, "navaid-marks")).filter((m) => m.kind === "vor").map((m) => String(m.ident));
 
-test("Chicago's airspace is drawn over the chart with its altitudes, and the switch takes it off", async ({ page }) => {
+test("Chicago's airspace is drawn over the chart with its altitudes, and the switch takes it off", { tag: "@layout" }, async ({ page }) => {
   // The planner's overlay tiles, through the gateway: the cycle's archive
   // and its airspace layer (in CI the suite's own, round Chicago).
   const answer = await page.request.get("/api/planner/overlay-tiles");
@@ -73,7 +73,7 @@ test("Chicago's airspace is drawn over the chart with its altitudes, and the swi
   await expect.poll(() => vors(page)).toEqual([]);
 });
 
-test("a tap on a Class D ring opens its card, with its ceiling and hours", async ({ page }) => {
+test("a tap on a Class D ring opens its card, with its ceiling and hours", { tag: "@layout" }, async ({ page }) => {
   // Wheeling's, under O'Hare's 3,000 ft shelf: up to but not including it.
   // O'Hare's card brings the map in on Chicago, Wheeling's ring in sight
   // (KPWK's own card left the map where it was).
@@ -181,7 +181,7 @@ test("a tap on a Class D ring opens its card, with its ceiling and hours", async
   }
 });
 
-test("a tap on a field's mark opens the field, over an airspace ring or a VOR beside it", async ({ page }) => {
+test("a tap on a field's mark opens the field, over an airspace ring or a VOR beside it", { tag: "@layout" }, async ({ page }) => {
   // KDPA: its Class D ring through its mark and the DPA VOR on the field
   // (the owner, 2026-10-30: the airspace or the VOR took the tap).
   await page.goto("/app/plan?place=KORD");

@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// A clearance typed in a pilot's shorthand, or as the recognizer wrote
 /// it, said in full as the controller would say it, figures as digits, by

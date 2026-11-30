@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The Altitude Advisor, how the pilot chooses the cruise (the owner's spec
 /// of 2026-11-10, ForeFlight's own): one row per altitude, highest first,

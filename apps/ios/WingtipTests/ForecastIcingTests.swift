@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The Brief's forecast icing: the question /api/icing/route is asked
 /// (the web's useIcingForecast) and each leg's row in words.

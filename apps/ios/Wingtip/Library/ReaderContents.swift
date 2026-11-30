@@ -1,5 +1,6 @@
 import PDFKit
 import SwiftUI
+import WingtipKit
 
 /// The reader's Contents, in the inspector beside the page on an iPad and
 /// a sheet on an iPhone: the document's outline, the pilot's bookmarks

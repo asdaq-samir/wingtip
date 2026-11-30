@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// The Shared Flight preview's state and its calls (docs/navigation.md,
 /// the `shared` screen): a flight another pilot sent, shown before anything

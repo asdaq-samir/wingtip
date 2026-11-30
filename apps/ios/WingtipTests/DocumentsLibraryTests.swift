@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The documents library's addresses, finding and the CFR text's search
 /// (Library/DocPlace, ReaderFinding), the web's docPlace, pdfPlaces and

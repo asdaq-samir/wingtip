@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The ATC copilot's card under a call to us (AtcCopilot): each item the
 /// engine read, in the words ATC uses, then the readback's result once

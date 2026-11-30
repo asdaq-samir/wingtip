@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// The marks on the map reachable without finding them by touch: VoiceOver's
 /// rotor on the map lists the airports, the checkpoints and the traffic in

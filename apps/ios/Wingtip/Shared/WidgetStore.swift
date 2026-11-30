@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// What the app leaves in the App Group for the configurable widgets'
 /// settings (WingtipWidgets: Next Flight, Home Airport Weather, Currency

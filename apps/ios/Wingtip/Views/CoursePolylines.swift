@@ -1,4 +1,5 @@
 import MapKit
+import WingtipKit
 
 /// A procedure's path, told from the course line by its class.
 final nonisolated class ProcedurePolyline: MKPolyline {}

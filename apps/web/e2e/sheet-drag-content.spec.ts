@@ -1,5 +1,8 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { frontSheet, grabberTo, settle, settled, sideDrawer, slow } from "./helpers";
+
+// About motion: the page's transitions and animations as a pilot sees them (test.ts).
+test.use({ motion: true });
 
 /**
  * A card or the sheet dragged up from its pill shows its content as it
@@ -58,7 +61,7 @@ test.beforeEach(({ page }) => {
   test.skip(page.viewportSize()!.width >= 660, "a phone's sheet; the desktop's side panel has no detents");
 });
 
-test("an airport card dragged up from its pill shows its content before it is let go", async ({ page }) => {
+test("an airport card dragged up from its pill shows its content before it is let go", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan?place=KORD");
   await expect(page.getByTestId("place-card")).toBeVisible({ timeout: slow(20_000) });
   await grabberTo(page, "peek");
@@ -70,7 +73,7 @@ test("an airport card dragged up from its pill shows its content before it is le
   });
 });
 
-test("the sheet dragged up from its pill shows its content before it is let go", async ({ page }) => {
+test("the sheet dragged up from its pill shows its content before it is let go", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   await grabberTo(page, "peek");

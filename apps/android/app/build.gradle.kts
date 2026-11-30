@@ -152,7 +152,7 @@ android {
     sourceSets {
         // The shared fixtures of the rules the engine runs
         // (apps/web/src/lib/fixtures): the web's own files, read by its vitest
-        // tests, by the iOS tests (apps/ios/project.yml) and by EngineTest here
+        // tests, by the iOS tests (apps/ios/project.yml) and by EngineFixturesTest here
         // from the instrumented tests' assets, so the engine on an Android
         // phone is held to the same examples as everywhere else, and a
         // copy cannot drift.

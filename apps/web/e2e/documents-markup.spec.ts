@@ -1,4 +1,4 @@
-import { test, expect, type Locator, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "./test";
 import { noTips } from "./helpers";
 import { tinyPdf } from "./tinyPdf";
 
@@ -109,13 +109,13 @@ const twoFingerSwipe = (pdf: Locator) =>
     }
     send("pointerup", 11, x - 40, y - 120);
     send("pointerup", 12, x + 40, y - 120);
-    await new Promise((done) => setTimeout(done, 100));
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
     return { scrollable: box.scrollHeight > box.clientHeight + 1, by: box.scrollTop - before };
   });
 
 test(
   "a passage highlighted with a note, a stroke drawn, undone and erased, the notes listed, the page shared, and the marks back after a reload from this device alone",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     const sent: string[] = [];
     page.on("request", (r) => {

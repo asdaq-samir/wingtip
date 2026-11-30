@@ -1,7 +1,10 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { consolePage, grabberTo, openConsole, settled, sideDrawer, slow, withFoot } from "./helpers";
 import { go, pick } from "./cardEntries";
 import { extrasOn } from "./extras";
+
+// About motion: the page's transitions and animations as a pilot sees them (test.ts).
+test.use({ motion: true });
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 test.beforeEach(({ page }) => extrasOn(page, "atcCopilot", "threeD"));
 
@@ -40,7 +43,7 @@ const at = (page: Page, x: number, y: number) =>
 
 test(
   "the sheet in WebKit: its heads pinned, nothing over or through them, the radio and the map's buttons on its top, Settings at the pill",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     // The home list, all the way up and scrolled: nothing of it above the
     // sheet's top, and the head band its own all across (frosted over the list).

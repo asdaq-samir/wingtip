@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The briefing's hazards placed on the legs (OnRoute) as the planner's
 /// document spells them, and their words as the web app's lib/onRoute

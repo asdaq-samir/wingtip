@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { grabberTo, settle, sideDrawer, slow, withFoot } from "./helpers";
 
 /**
@@ -81,7 +81,7 @@ async function onRunway(page: Page) {
 test.describe("on the runway", () => {
   test.use({ permissions: ["geolocation"] });
 
-  test("the diagram has own ship on it and says the runway it is on", async ({ page }) => {
+  test("the diagram has own ship on it and says the runway it is on", { tag: "@layout" }, async ({ page }) => {
     await onRunway(page);
     await page.goto("/app/plan?place=KDLH");
     await settle(page);

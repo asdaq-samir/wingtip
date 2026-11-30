@@ -1,5 +1,6 @@
 import MapKit
 import Observation
+import WingtipKit
 
 /// How much of the chart shows at a zoom (the web map's closeZoom
 /// chartFade, in the app's levels as MapExtras.zoom gives them): all of it

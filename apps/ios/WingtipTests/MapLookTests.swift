@@ -4,6 +4,7 @@ import MapKit
 import Testing
 import UIKit
 @testable import Wingtip
+import WingtipKit
 
 /// The map's look brought over from the web map (#510, #539, #541-#543):
 /// the chart's day lift, the sectional's airport inks, the
@@ -187,7 +188,7 @@ struct MapLookTests {
 
     @Test func aSpecialUseTabShowsTheEnginesWordsAndTurnsUpright() throws {
         // Brady Low, as the engine writes and places it (sua_tab): the tab
-        // draws its `text` as given (the shared cases are FlowFixturesTests').
+        // draws its `text` as given (the shared cases are the engine's Rust tests').
         let tab = ChartMarks.Area.Tab(text: "M-BRADY LOW:\n500AGL-5999", at: [31, -99], angle: 10, side: 1)
         let area = ChartMarks.Area(type: "MOA", name: "BRADY LOW MOA", floorFt: 500, ceilingFt: 5999, rings: [], label: [31, -99], tab: tab)
         #expect(SpecialUseTabAnnotation(area)?.text == "M-BRADY LOW:\n500AGL-5999")

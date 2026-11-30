@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// Draft a Remark, under a logbook entry's Remarks field (Android's
 /// AiDraftButton): a tap writes a remark from the entry's facts

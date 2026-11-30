@@ -1,5 +1,6 @@
 import Foundation
 import SwiftData
+import WingtipKit
 
 /// The pilot's own records on the device -- the airplanes kept as
 /// Favorites and Recents, the watches set on them, the routes planned --

@@ -1,4 +1,4 @@
-import { test, expect, type Route } from "@playwright/test";
+import { test, expect, type Route, NOON } from "./test";
 import { frontSheet, inSheet, library, openConsole, settled, showTabs } from "./helpers";
 
 /**
@@ -8,9 +8,9 @@ import { frontSheet, inSheet, library, openConsole, settled, showTabs } from "./
  */
 
 const A_PILOT = { id: 1, email: "pilot@example.com", displayName: "A Pilot", developer: false };
-const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
+const inDays = (n: number) => new Date(NOON.getTime() + n * 86_400_000).toISOString().slice(0, 10);
 
-test("the logbook says where the pilot stands, and a flight logged is posted as typed", async ({ page }) => {
+test("the logbook says where the pilot stands, and a flight logged is posted as typed", { tag: "@layout" }, async ({ page }) => {
   await page.route("**/api/me", (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(A_PILOT) }));
   await page.route("**/api/logbook/currency", (route) =>
     route.fulfill({

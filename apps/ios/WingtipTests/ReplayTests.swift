@@ -3,6 +3,7 @@ import Foundation
 import SwiftUI
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// A flown track replayed, as the web app's lib/map/pastFlight.test.ts
 /// replays one, and the iPad's layout chosen by the size class.

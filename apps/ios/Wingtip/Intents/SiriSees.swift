@@ -1,6 +1,7 @@
 import AppIntents
 import MapKit
 import SwiftUI
+import WingtipKit
 
 /// What Siri sees on the screen (App Intents' View Annotations: a view
 /// mapped to the App Entity it shows with `appEntityIdentifier(_:)`,

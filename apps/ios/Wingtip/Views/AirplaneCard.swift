@@ -1,6 +1,7 @@
 import CoreLocation
 import MapKit
 import SwiftUI
+import WingtipKit
 
 /// An airplane being tracked, as FlightAware's flight page and the web
 /// app's FlightCard show one, laid out as the airport card is (the owner's
@@ -237,11 +238,6 @@ struct AirplaneCard: View {
             ProblemLine(model.problem)
         }
     }
-}
-
-extension String {
-    /// Nil for an empty string, for a "—" in its place.
-    var nonEmpty: String? { isEmpty ? nil : self }
 }
 
 /// The flight it is on now, laid out as FlightAware's entry for a flight

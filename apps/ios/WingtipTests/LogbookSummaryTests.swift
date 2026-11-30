@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The logbook's summary (LogbookSummary: this month's highlights, the
 /// trend's bars from zero, the flights by month and the search) and the

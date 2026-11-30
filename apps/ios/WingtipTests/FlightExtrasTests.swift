@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The traffic, route-editing and in-flight answers as the documents spell
 /// them, and what the app makes of them.

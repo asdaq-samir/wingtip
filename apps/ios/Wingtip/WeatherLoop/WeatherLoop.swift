@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import UIKit
+import WingtipKit
 
 /// The radar and satellite loop's five, as the owner listed them
 /// (2026-11-09): off, the radar, the GOES infrared or visible picture, or

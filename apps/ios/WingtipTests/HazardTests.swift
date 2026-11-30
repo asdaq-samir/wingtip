@@ -3,6 +3,7 @@ import ImageIO
 import Testing
 import UniformTypeIdentifiers
 @testable import Wingtip
+import WingtipKit
 
 /// Terrain Hazards on the iPhone against the shared fixture the engine's
 /// and the web's tests read too (apps/web/src/lib/fixtures/hazardView.json,

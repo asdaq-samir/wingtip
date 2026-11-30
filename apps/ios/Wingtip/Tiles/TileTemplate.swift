@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// Where a chart kind's tiles come from, as the web app has it
 /// (apps/web/src/lib/map/tiles.ts): published to a CDN they come straight from

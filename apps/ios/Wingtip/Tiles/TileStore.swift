@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The chart's tiles on disk, by cycle and kind, so the chart a pilot has
 /// looked at is there in the air with no connection -- what the web app's

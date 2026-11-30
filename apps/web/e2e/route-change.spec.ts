@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import {
   closeSidebarWithTheStockKey,
   expectDrawerClosed,
@@ -36,36 +36,38 @@ async function centredAboveSheet(page: Page) {
   }).toPass({ timeout: slow(10_000) });
 }
 
-test("the route box's pills read left to right with no arrows, each the same gap from the next, a three-letter departure too", async ({
-  page,
-}) => {
-  await page.goto("/app/plan?dep=C81&stops=KUGN&dest=KPWK");
-  await settle(page);
-  await openPanel(page);
-  await typeRoute(page);
-  const slide = sideDrawer(page).getByTestId("route-slide");
-  await expect(slide.locator("[data-point]")).toHaveCount(3);
-  // ForeFlight's route editor (the owner, 2026-11-23): no arrow between two
-  // pills, the gap between each two the same, gap-2's 8; and each ident as
-  // far in from its pill's edge as the others are (C81 sat 14 points short
-  // once). The pill is its ident alone, no mark (b1ebeeb1b, "Keep it simple
-  // pills"): its text first, a caution's "!" after it.
-  await expect(slide.getByTestId("route-arrow")).toHaveCount(0);
-  const pills = await slide.evaluate((el) =>
-    [...el.querySelectorAll<HTMLElement>("[data-point]")].map((pill) => {
-      const box = pill.getBoundingClientRect();
-      const range = document.createRange();
-      range.selectNodeContents(pill.firstChild!);
-      return { left: box.left, right: box.right, top: box.top, before: range.getBoundingClientRect().left - box.left };
-    }),
-  );
-  const befores = pills.map((p) => p.before);
-  expect(Math.max(...befores) - Math.min(...befores), JSON.stringify(pills)).toBeLessThan(1.5);
-  const gaps = pills.slice(1).map((p, i) => p.left - pills[i]!.right);
-  for (const gap of gaps) expect(Math.abs(gap - 8), JSON.stringify(pills)).toBeLessThan(1.5);
-});
+test(
+  "the route box's pills read left to right with no arrows, each the same gap from the next, a three-letter departure too",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.goto("/app/plan?dep=C81&stops=KUGN&dest=KPWK");
+    await settle(page);
+    await openPanel(page);
+    await typeRoute(page);
+    const slide = sideDrawer(page).getByTestId("route-slide");
+    await expect(slide.locator("[data-point]")).toHaveCount(3);
+    // ForeFlight's route editor (the owner, 2026-11-23): no arrow between two
+    // pills, the gap between each two the same, gap-2's 8; and each ident as
+    // far in from its pill's edge as the others are (C81 sat 14 points short
+    // once). The pill is its ident alone, no mark (b1ebeeb1b, "Keep it simple
+    // pills"): its text first, a caution's "!" after it.
+    await expect(slide.getByTestId("route-arrow")).toHaveCount(0);
+    const pills = await slide.evaluate((el) =>
+      [...el.querySelectorAll<HTMLElement>("[data-point]")].map((pill) => {
+        const box = pill.getBoundingClientRect();
+        const range = document.createRange();
+        range.selectNodeContents(pill.firstChild!);
+        return { left: box.left, right: box.right, top: box.top, before: range.getBoundingClientRect().left - box.left };
+      }),
+    );
+    const befores = pills.map((p) => p.before);
+    expect(Math.max(...befores) - Math.min(...befores), JSON.stringify(pills)).toBeLessThan(1.5);
+    const gaps = pills.slice(1).map((p, i) => p.left - pills[i]!.right);
+    for (const gap of gaps) expect(Math.abs(gap - 8), JSON.stringify(pills)).toBeLessThan(1.5);
+  },
+);
 
-test("a stop taken out fits the map to the course again, above the half sheet", async ({ page }) => {
+test("a stop taken out fits the map to the course again, above the half sheet", { tag: "@layout" }, async ({ page }) => {
   test.skip(page.viewportSize()!.width >= 660, "a phone's sheet; from md up the card is at the side");
   await page.goto("/app/plan?dep=C81&stops=KDPA&dest=KPWK");
   await settle(page);
@@ -84,24 +86,28 @@ test("a stop taken out fits the map to the course again, above the half sheet", 
   await centredAboveSheet(page);
 });
 
-test("a destination typed as the sheet goes down is fitted to the room the sheet leaves, not left half way", async ({ page }) => {
-  test.skip(page.viewportSize()!.width >= 660, "a phone's sheet; from md up the card is at the side");
-  await page.goto("/app/plan?dep=C81&dest=KUGN");
-  await settle(page);
-  await openPanel(page);
-  await typeRoute(page);
-  await settled(sideDrawer(page));
-  await mapStill(page);
-  const field = sideDrawer(page).getByTestId("route-type");
-  await field.fill("KPWK");
-  await field.press("Enter");
-  await expect(page).toHaveURL(/[?&]dest=KPWK(&|$)/);
-  // Lowered while the fit flies, as the keyboard going or a flick of the
-  // grabber turns it: the sheet's own ease of the padding stopped the
-  // fit where it was, the course off the middle and part under the sheet.
-  await expect(page.getByTestId("gl-map")).toHaveAttribute("data-moving", "", { timeout: slow(10_000) });
-  await closeSidebarWithTheStockKey(page);
-  await expectDrawerClosed(page);
-  await mapStill(page);
-  await centredAboveSheet(page);
-});
+test(
+  "a destination typed as the sheet goes down is fitted to the room the sheet leaves, not left half way",
+  { tag: "@layout" },
+  async ({ page }) => {
+    test.skip(page.viewportSize()!.width >= 660, "a phone's sheet; from md up the card is at the side");
+    await page.goto("/app/plan?dep=C81&dest=KUGN");
+    await settle(page);
+    await openPanel(page);
+    await typeRoute(page);
+    await settled(sideDrawer(page));
+    await mapStill(page);
+    const field = sideDrawer(page).getByTestId("route-type");
+    await field.fill("KPWK");
+    await field.press("Enter");
+    await expect(page).toHaveURL(/[?&]dest=KPWK(&|$)/);
+    // Lowered while the fit flies, as the keyboard going or a flick of the
+    // grabber turns it: the sheet's own ease of the padding stopped the
+    // fit where it was, the course off the middle and part under the sheet.
+    await expect(page.getByTestId("gl-map")).toHaveAttribute("data-moving", "", { timeout: slow(10_000) });
+    await closeSidebarWithTheStockKey(page);
+    await expectDrawerClosed(page);
+    await mapStill(page);
+    await centredAboveSheet(page);
+  },
+);

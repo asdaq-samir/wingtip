@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The SF Symbol for each concept of the shared icon table
 /// (docs/design/icons.md): one concept, one shape on every app, the web's

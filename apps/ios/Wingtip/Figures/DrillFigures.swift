@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 extension HoldingAnswer {
     /// A hold's entry by AIM 5-3-8 and, given the true airspeed, the wind

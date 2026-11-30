@@ -1288,6 +1288,13 @@ export interface EngineContract {
     answer: AirplaneNeedsAnswer;
   };
   /**
+   * What an airplane's own figures mean for flying it, for the airplane card's Seats, Engines and Weight facts: a few lines each, every one a few plain words and its 14 CFR section, said only where the figures decide it. Seats (ACFTREF NO-SEATS, the pilots' among them): BasicMed's 7 occupants (61.113(i)(1), 61.23(c)(3)); Part 135's second in command at 10 passenger seats (135.99(b)); a flight attendant over 19 (135.107, 121.391(a)). Engines, an airplane's only: its single-engine or multiengine class rating (61.31(d), 61.5(b)(2)); a type rating for a turbojet or turbofan (61.31(a)(2)); the high-performance endorsement over 200 hp an engine (61.31(f)). Weight, by ACFTREF's class, which has some wrong (the Learjet 60, 5170707, CLASS 1): a large aircraft over 12,500 lb (1.1) needs a type rating (61.31(a)(1)) and is over BasicMed's 12,500 lb (61.113(i)(1)); ACFTREF's CLASS 2 (12,500 to 19,999 lb) decides neither, so its lines say what they turn on; a turbojet or turbofan's weight never says no type rating or BasicMed by its class, as 61.31(a)(2) types every jet.
+   */
+  airplane_requirements: {
+    input: AirplaneRequirementsInput;
+    answer: AirplaneRequirementsAnswer;
+  };
+  /**
    * What an airplane is in a few words, from the aircraft registry's maker and model (ACFTREF): its maker without the words that say what kind of company it is ("AIRBUS S A S" Airbus, "PIPER AIRCRAFT INC" Piper) and its model without the variant ("A321-271NX" A321; one starting with letters alone keeps its number, "PA-28-140" PA-28). The owner's "Maybe just Airbus A321" (2026-11-27). A name's shortening, no aviation rule.
    */
   airplane_short_type: {
@@ -4523,6 +4530,53 @@ export interface AirplaneNeedsAnswer {
    * The inputs' names in order: a figure's key (taxi_fuel_gal, glide_ratio ...), a table (loading, takeoff, landing), or airplane.
    */
   missing: string[];
+}
+export interface AirplaneRequirementsInput {
+  /**
+   * Every seat, the pilots' among them (ACFTREF NO-SEATS).
+   */
+  seats?: number | null;
+  engines?: number | null;
+  /**
+   * ACFTREF's TYPE-ACFT in the FAA's words ("Fixed wing multi engine", "Rotorcraft").
+   */
+  aircraft_type?: string | null;
+  /**
+   * TYPE-ENG in the FAA's words as the planner sends them ("Reciprocating", "Turbo-prop", "Turbo-fan").
+   */
+  engine_type?: string | null;
+  /**
+   * One engine's (ENGINE.txt).
+   */
+  horsepower?: number | null;
+  /**
+   * ACFTREF's AC-WEIGHT in the FAA's words as the planner sends them ("Up to 12,499 lb", "12,500 to 19,999 lb", "20,000 lb and over").
+   */
+  weight_class?: string | null;
+}
+export interface AirplaneRequirementsAnswer {
+  seats: AirplaneRequirementLine[];
+  engines: AirplaneRequirementLine[];
+  weight: AirplaneRequirementLine[];
+  /**
+   * TYPE-ENG in one plain word for the strip beside the count ("Piston", "Turboprop", "Jet" for Turbo-jet and Turbo-fan, "Turboshaft", "Electric"); null where it has none.
+   */
+  engine_kind: string | null;
+}
+/**
+ * This interface was referenced by `EngineContract`'s JSON-Schema
+ * via the `definition` "AirplaneRequirementLine".
+ */
+export interface AirplaneRequirementLine {
+  /**
+   * A few plain words; "{lb}" where `lb` goes, in the app's own writing of a weight.
+   */
+  text: string;
+  /**
+   * Its section, "§61.31(d)".
+   */
+  cite: string;
+  lb: number | null;
 }
 export interface AirplaneShortTypeInput {
   manufacturer?: string | null;

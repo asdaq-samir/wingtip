@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 extension AircraftForm {
     /// The altitude an airplane's cruise figures are given at, standard

@@ -1,0 +1,65 @@
+# The live stack's dev mode, over docker-compose.yml (scripts/dev/go-live.sh
+# --dev; docs/LOCAL-DEV.md, "Going live for the owner"). Every service runs
+# the tree's own source, already mounted at /workspace, and reloads it when
+# a file changes, so a saved file, or a `git checkout` of the live tree,
+# shows on the phone in seconds with no image built. The images keep only
+# the dependencies; go-live.sh builds one again when its Dockerfile or
+# lockfiles change. The production build (go-live.sh --up) is without this
+# file, for the service worker and for speed checks.
+services:
+  # The page from Vite's dev server with hot reload, on the phone's HTTPS
+  # port with the gateway's certificate; it forwards every path outside
+  # /app/ to the gateway (apps/web/vite-plugins/devServer.ts).
+  web-dev:
+    image: node:26-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc
+    restart: unless-stopped
+    working_dir: /w
+    volumes:
+      - ./apps/web:/w
+      - ./engine/licences:/engine/licences:ro
+      - ./infra/local-https/certs:/certs:ro
+    environment:
+      DEV_GATEWAY: http://gateway:8080
+      DEV_HTTPS_CERT: /certs/gateway.pem
+      DEV_HTTPS_KEY: /certs/gateway.key
+    command: ["npx", "--no-install", "vite"]
+    ports:
+      - "${PUBLISH_ADDRESS:-127.0.0.1}:${LIVE_HTTPS_PORT:-8443}:8443"
+
+  # The watching build is the production page's; the dev server replaces it.
+  web-build:
+    profiles: !override ["never"]
+
+  # The API, sign-in and records only: its image builds no bundle
+  # (WEB_STAGE, services/gateway/Dockerfile), and the HTTPS port is the
+  # dev server's. A Java change is still an image build and a restart.
+  gateway:
+    build:
+      args:
+        WEB_STAGE: no-web
+    # The dev server's X-Forwarded-Proto is believed (it comes from the
+    # compose network), so the gateway's own port stays on the Mac: from
+    # the LAN a caller could otherwise name its own scheme and address. The
+    # phone reaches the API only through the dev server's HTTPS port.
+    ports: !override
+      - "127.0.0.1:${LIVE_HTTP_PORT:-8080}:8080"
+    environment:
+      GATEWAY_TRUSTED_PROXIES: "127.0.0.0/8, ::1/128, 172.16.0.0/12"
+
+  # The engine's Python extension, where scripts/dev/live-engine.sh built
+  # it from this tree's engine/, ahead of the one in the image.
+  planner:
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000",
+              "--reload", "--reload-dir", "app", "--reload-dir", "wingtip"]
+    environment:
+      PYTHONPATH: /workspace/.live/engine:/workspace/services/planner
+  ingest:
+    command: ["python", "/workspace/scripts/dev/reload.py", "ingest", "/workspace/services/planner/wingtip",
+              "--", "python", "-m", "ingest.main"]
+    environment:
+      PYTHONPATH: /workspace/.live/engine:/workspace/services/ingest:/workspace/services/planner
+  weather:
+    command: ["python", "/workspace/scripts/dev/reload.py", "app", "/workspace/services/planner/wingtip",
+              "--", "python", "-m", "app.main"]
+    environment:
+      PYTHONPATH: /workspace/.live/engine:/workspace/services/weather:/workspace/services/planner

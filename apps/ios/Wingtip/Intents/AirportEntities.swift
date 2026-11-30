@@ -1,5 +1,6 @@
 import AppIntents
 import Foundation
+import WingtipKit
 
 /// A field's frequency as Siri takes one -- "what's the tower here",
 /// "that frequency" -- from the card it is shown on. The id carries the

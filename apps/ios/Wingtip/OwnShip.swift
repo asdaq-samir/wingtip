@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import Observation
+import WingtipKit
 
 /// Own ship: where the phone is, which way it is going and how fast, from
 /// Core Location, as the web app's useOwnShip keeps it: at its best
@@ -23,16 +24,8 @@ import Observation
 @MainActor
 @Observable
 final class OwnShip {
-    struct Fix: Equatable, Sendable {
-        let coordinate: CLLocationCoordinate2D
-        let altitudeFt: Double?
-        let trackDeg: Double?
-        let groundspeedKt: Double?
-        let accuracyM: Double
-        let at: Date
-
-        static func == (a: Fix, b: Fix) -> Bool { a.at == b.at }
-    }
+    /// A position fix, WingtipKit's (OwnFix), which the route's edits take.
+    typealias Fix = OwnFix
 
     /// Own ship as the hazard colouring reads it (hazardFix): the speed is
     /// the fix's when the band last changed, equal while `underway` is.

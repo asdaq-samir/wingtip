@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The Brief's Adverse Conditions (the web's adverse.ts and AdverseRows,
 /// the owner's pick, 2026-11-21): the

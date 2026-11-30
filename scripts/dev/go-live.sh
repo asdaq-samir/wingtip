@@ -7,18 +7,28 @@
 # checkout, and the compose project is the same (wingtip), so the
 # phone's address and the saved data don't change.
 #
-#   scripts/dev/go-live.sh [--up]          claude/integration, else main
-#   scripts/dev/go-live.sh [--up] <branch> another branch
+#   scripts/dev/go-live.sh [--dev|--up]          claude/integration, else main
+#   scripts/dev/go-live.sh [--dev|--up] <branch> another branch
 #
 # By default the live tree moves to the branch and the stack stays down:
 # the owner is assumed not to be testing, and asks for the stack when he
 # is (the owner, 2026-11-12). The test guard reads only the live tree's
 # commit, so the wave's tests may run. --up (or GO_LIVE_UP=1) also
 # rebuilds and starts the stack, for the owner's phone or an agent's
-# screenshots.
+# screenshots. --dev (or GO_LIVE_DEV=1), the one to use while the owner
+# tests, starts it in dev mode instead (live-dev.sh, docker-compose.dev.yml):
+# the tree's source mounted and reloaded on each change, no image built
+# unless a Dockerfile or lockfile changed, so a later go-live --dev to
+# another commit shows in seconds. --up stays the production build, for
+# the service worker and speed checks.
 set -euo pipefail
 up=${GO_LIVE_UP:-0}
-if [ "${1:-}" = --up ]; then up=1; shift; fi
+dev=${GO_LIVE_DEV:-0}
+case ${1:-} in
+  --up) up=1; shift ;;
+  --dev) dev=1; shift ;;
+esac
+[ "$dev" = 1 ] && up=1
 branch=${1:-}
 # The main checkout: from the script's own repo, or the current
 # directory's when the script is run from a copy.
@@ -89,7 +99,7 @@ echo "go-live: $(git log --oneline -1 | cut -c1-72)"
 # or two), else compiled (about a minute each), in a turn of the queue.
 # shellcheck source=scripts/build/shared-cache.sh
 . scripts/build/shared-cache.sh
-for phone in "apps/ios/Frameworks/WingtipEngine build-xcframework.sh" "apps/android/app/engine build-android.sh"; do
+for phone in "apps/ios/WingtipKit/Engine/apple build-xcframework.sh" "apps/android/app/engine build-android.sh"; do
   read -r dir script <<< "$phone"
   if [ -d "$dir" ] && ! engine_stamp_check "$dir" "engine/bindings/ffi/$script" 2>/dev/null; then
     echo "go-live: $dir is from an older engine; building it again"
@@ -102,12 +112,6 @@ if [ "$up" != 1 ]; then
   echo "go-live: the live tree is on the branch; the stack is down (go-live.sh --up starts it)"
   exit 0
 fi
-# The web build's packages for this tree, then every service rebuilt
-# and restarted where its image or settings changed.
-# The packages are installed with the web build stopped: an install
-# beside a running build left half-written packages (2026-11-08).
-docker compose -p wingtip stop web-build >/dev/null 2>&1 || true
-docker compose -p wingtip run --rm --no-deps --entrypoint sh web-build -c "npm ci --no-audit --no-fund" 2>&1 | grep -iE "^npm (error|err)" || true
 # The Mac's address can change (DHCP): the phone's address in .env and
 # the gateway's certificate follow it; the phone keeps trusting the same
 # authority, so it needs nothing new.
@@ -117,6 +121,17 @@ if [ -n "$ip" ] && ! grep -q "^PHONE_BASE_URL=https://$ip:8443" "$main/.env" 2>/
   sh "$main/infra/local-https/make-certs.sh" "$ip" >/dev/null
   sed -i '' -E "s#^PHONE_BASE_URL=.*#PHONE_BASE_URL=https://$ip:8443#" "$main/.env"
 fi
+if [ "$dev" = 1 ]; then
+  scripts/dev/live-dev.sh wingtip
+else
+# The web build's packages for this tree, then every service rebuilt
+# and restarted where its image or settings changed.
+# The packages are installed with the web build stopped: an install
+# beside a running build left half-written packages (2026-11-08).
+docker compose -p wingtip stop web-build >/dev/null 2>&1 || true
+docker compose -p wingtip run --rm --no-deps --entrypoint sh web-build -c "npm ci --no-audit --no-fund" 2>&1 | grep -iE "^npm (error|err)" || true
+# Dev mode's page server holds the HTTPS port the gateway takes back.
+docker rm -f wingtip-web-dev-1 >/dev/null 2>&1 || true
 # The build's own log from this start on: a "built in" from an earlier
 # go-live, within the window, was once taken as this build's, and the
 # build was stopped before it had written the new bundle (the owner,
@@ -132,9 +147,6 @@ for _ in $(seq 1 40); do
   case $health in *starting*) ;; *) break ;; esac
   sleep 15
 done
-# A volume made under the bookworm image warns on every connection until
-# its collation version is refreshed; once, then a no-op.
-scripts/dev/pg-refresh-collation.sh
 # The web build, once its first build is out, stops: only go-live.sh
 # changes this tree, so a watching build only holds about 1.4 GB (the
 # owner's efficiency rules, 2026-11-12). GO_LIVE_KEEP_WEB_BUILD=1 keeps it.
@@ -150,6 +162,11 @@ if [ "${GO_LIVE_KEEP_WEB_BUILD:-0}" != 1 ]; then
   done
   docker compose -p wingtip stop web-build >/dev/null 2>&1 || true
 fi
+mkdir -p .live && git rev-parse HEAD > .live/images  # what live-dev.sh builds from
+fi
+# A volume made under the bookworm image warns on every connection until
+# its collation version is refreshed; once, then a no-op.
+scripts/dev/pg-refresh-collation.sh
 docker compose -p wingtip ps --format '{{.Service}}: {{.Status}}'
 host=$(grep -E '^PHONE_BASE_URL=' .env 2>/dev/null | cut -d= -f2-)
 echo "go-live: live at ${host:-https://localhost:8443}/app"

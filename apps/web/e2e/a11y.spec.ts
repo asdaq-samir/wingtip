@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { openConsole, openTab, settle, settled, showTabs, slow, consolePage, mapStill } from "./helpers";
 import { atRest, violations } from "./a11yAxe";
 import { pickAirplane } from "./startState";
@@ -115,7 +115,7 @@ test("asked for more contrast, the glass is solid", async ({ page }) => {
   expect(await violations(page)).toEqual([]);
 });
 
-test("at twice the text size the route's panel reflows: nothing sideways, the figures whole", async ({ page }) => {
+test("at twice the text size the route's panel reflows: nothing sideways, the figures whole", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });

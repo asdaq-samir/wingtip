@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The airport card's head, as the place card of Apple's Maps on iOS 27
 /// lays one out (the owner's screenshot of 2026-11-09: a screenshot means
@@ -103,7 +104,7 @@ struct AirportPlaceHead: View {
                 .font(expanded ? WingtipType.hero : WingtipType.card)
                 .multilineTextAlignment(.center)
                 .accessibilityAddTraits(.isHeader)
-                // The UI tests' sign the card is up (WingtipUITests/FlowTests).
+                // The UI tests' sign the card is up (WingtipUITests).
                 .accessibilityIdentifier("airport-card-head")
                 .appEntityIdentifier(SiriSaw.airport(place.ident))
             // What it is and where, a tap from Apple's Maps, as Maps'

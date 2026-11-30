@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A row of facts, a grey caption over each value, as Maps' place card
 /// and Apple's own summaries lay theirs out (docs/design/ios.md §0, §2a):

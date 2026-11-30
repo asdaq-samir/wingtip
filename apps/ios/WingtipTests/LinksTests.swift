@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// A link opened in the app read into its command (Links), as the web
 /// app writes the links it shares: ShareMenu's route, AirportCard's place,

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 extension View {
     /// The card over this sheet (Navigator's), and the app's alerts

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// How much of the screen's foot the sheets cover on the iPhone: the
 /// plan's sheet and the card over it, each measured by its own content

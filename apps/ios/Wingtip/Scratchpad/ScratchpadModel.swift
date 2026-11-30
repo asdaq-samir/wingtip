@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// The scratchpad's model: the flight's pages, the one in sight, and each
 /// change kept on this device as it is made (ScratchStore). The flight is

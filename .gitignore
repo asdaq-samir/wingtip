@@ -84,8 +84,12 @@ apps/ios/Wingtip/Wingtip.entitlements
 apps/ios/WingtipWatch/Info.plist
 apps/ios/WingtipWidgets/Info.plist
 apps/ios/WingtipWidgets/WingtipWidgets.entitlements
-# The engine for the app, built on the runner (engine/bindings/ffi/build-xcframework.sh).
-apps/ios/Frameworks/
+# The engine for the app and its logic package, built on the runner and the
+# Mac (engine/bindings/ffi/build-xcframework.sh, build-linux.sh), and the
+# package's build.
+apps/ios/WingtipKit/Engine/
+apps/ios/WingtipKit/Sources/WingtipEngine/
+apps/ios/WingtipKit/.build/
 
 # The Rust extension's build output (engine/, built by maturin)
 engine/target/
@@ -105,3 +109,6 @@ apps/android/local.properties
 apps/android/.idea/
 docker-compose.live.local.yml
 docker-compose.override.yml
+# The live stack's dev mode (scripts/dev/live-dev.sh): the commit its
+# images were made for, and the engine's extension built from the tree.
+.live/

@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// What a line typed or said into the one search means (OneSearch): a
 /// route of idents, a place by name, one of the app's screens by its

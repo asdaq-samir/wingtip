@@ -8,8 +8,8 @@ import { usePickScope } from "./usePickScope";
 import { pickRefusal } from "../../../lib/pickRefusal";
 import { useOwnShip } from "../../../lib/map/position/ownShip";
 import { searchWords } from "./searchPlaceholder";
-import type { AirportSearchRow } from "../../../lib/airportIndex";
-import { useAirportIndex } from "../../../lib/airportIndex";
+import type { AirportIndex, AirportSearchRow } from "../../../lib/airportIndex";
+import { airportIndexRead, useAirportIndex } from "../../../lib/airportIndex";
 import { readQuery, nearOf, useSearchResults } from "../../search";
 import { useEngineReady } from "../../../lib/engine/useEngineReady";
 import type { PlanSlices } from "../vm/planSlices";
@@ -116,10 +116,20 @@ export function useOneSearch(vm: PlanSlices<"cards" | "map" | "plan" | "route" |
 
   // Sent: round the place it names, else own ship or Nearest's place, else
   // the departure (nearOf); the field let go, what was typed kept in it.
-  const send = (text: string) => {
+  // A field named before the airport index is in (a send in the first
+  // second, search-results.spec) waits for it in this event, rather than
+  // saying "Name a field" for a field it names.
+  const send = (text: string, read: AirportIndex | null = index, waited = false) => {
+    if (!read && !waited && readQuery(text).near) {
+      void airportIndexRead().then(
+        (got) => send(text, got, true),
+        () => send(text, null, true),
+      );
+      return;
+    }
     const near = nearOf(
       text,
-      index,
+      read,
       vm.map.nearOrigin ? { label: vm.cards.nearFrom?.label ?? "your position", ...vm.map.nearOrigin } : null,
       vm.route.planned.dep,
     );

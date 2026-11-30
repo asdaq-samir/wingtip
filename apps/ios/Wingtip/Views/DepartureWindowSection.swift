@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// "When should I go?" in the Brief, under the Go / No-Go: an hour-by-hour
 /// strip across as far as the forecasts reach, each hour go, caution,

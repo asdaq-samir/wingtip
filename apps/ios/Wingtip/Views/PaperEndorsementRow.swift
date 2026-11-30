@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// An endorsement signed on paper, recorded here (the student's Training,
 /// AC 61-65K): the day it was signed, and for a kind whose words name the

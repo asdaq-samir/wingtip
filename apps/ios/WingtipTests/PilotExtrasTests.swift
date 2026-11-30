@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The gateway's pilot records as services/gateway/openapi.json spells
 /// them, read into the app's models, and the words and files the pilot's

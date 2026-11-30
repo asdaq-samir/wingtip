@@ -176,12 +176,33 @@ checkout stays on `main`; links the main checkout's `.env`, certificates
 and `data/`; follows the Mac's address if DHCP moved it (a new
 certificate and `PHONE_BASE_URL`); rebuilds what changed; and prints the
 address when every service is healthy. Where the live tree holds a
-phone's engine built before (`apps/ios/Frameworks/WingtipEngine`,
+phone's engine built before (`apps/ios/WingtipKit/Engine/apple`,
 `apps/android/app/engine`) from an older engine than the branch's, it
 builds it again (`build-xcframework.sh`, `build-android.sh`, in a turn;
 from the shared store in a second or two when another worktree built
 that engine, else about a minute), so a phone build from the live tree
 never links an engine that lacks the branch's rules.
+
+#### Dev mode: changes live in seconds
+
+`go-live.sh --dev [branch]` is the way to start the stack while the owner
+tests. It runs `scripts/dev/live-dev.sh`, which adds
+`docker-compose.dev.yml` over the stack (same project `wingtip`, same
+address, data and certificates):
+
+| Part | How a change reaches the phone | Measured on the Mac mini |
+|---|---|---|
+| The page | Vite's dev server (`web-dev`) with hot reload, itself on `:8443` with the gateway's certificate, forwarding everything outside `/app/` to the gateway (`apps/web/vite-plugins/devServer.ts`). A phone that had the production build gets a service worker that empties its caches and unregisters itself; the dev build registers none | a saved `.tsx` to the hot update on the page's socket in about 0.03 s, the module fetched again in 0.05 s |
+| planner | `uvicorn --reload` on the mounted `app/` and `wingtip/` | 2.4 s from a saved `app/main.py` to answering again (a scratch stack without the FAA data) |
+| ingest, weather | `scripts/dev/reload.py`, which starts the service again when a `.py` file changes | not measured |
+| gateway | an image build (no bundle in dev: `WEB_STAGE=no-web`) and a restart, made by `live-dev.sh` when the gateway's Java or `pom.xml` changed | about 21 s: 12 s image build, 9 s to healthy |
+| engine | `scripts/dev/live-engine.sh`: the `.wasm` (only for an engine edited in the tree; a commit carries its own) and the Python extension, built incrementally on a Cargo target volume into `.live/engine`, ahead of the image's on the services' `PYTHONPATH`, then the three Python services restarted | 83 s for a one-line change in a crate: 33 s for the `.wasm` (built for x86-64 under emulation), 27 s for the extension; the extension cold, 46 s |
+| a go-live to a new commit | the checkout, and the reloaders above; an image is built again only where its Dockerfile, requirements, the gateway's Java or `dev-services` changed since `.live/images`, and `npm ci` only when `package-lock.json` changed | not measured yet; a first dev start, from the build cache and with `npm ci`, took 2 min 25 s |
+
+`go-live.sh --up` stays the production build: the bundle in the gateway's
+image, the service worker and the PWA, for speed checks. Moving between the
+two modes is a go-live with the other flag. In dev mode `:8080` on the Mac
+serves the API but no page; the page is on `:8443`.
 
 ### The phone simulators
 
@@ -291,7 +312,8 @@ All in `scripts/dev/`, each with its usage at its top.
 | `branch-specs.sh [--list] [--from-base]` | The browser specs reached (`apps/web/scripts/reached-specs.mjs`) by what changed since the branch's last pass (the first run, or `--from-base`: since the branch it builds on), run on its own page, served on a free port, beside the live stack before its push, the pass recorded as its commit and tree for the pre-push hook (decision 0048 and its amendment); over 30, the `@smoke` ones and the specs changed, and the pull request runs all |
 | `ci-stack.sh up\|page\|run [--cpus N] <args>\|port\|logs\|down` | A local copy of CI's e2e stack from this worktree: a compose project of the worktree's own (`wingtip-ci-<worktree>`) on free ports Docker picks (`up` and `port` print them), `infra/docker-compose.ci.yml` (`CHARTS_AUTO_REFRESH=0`, no cycle pack), no FAA registry (none seeded, a seeded one moved aside: CI has none), the cut Chicago overlay tiles, the images and page built from the checkout; `run` passes Playwright's arguments, on the phone project with `CI=1` and no retries, the browsers in the gateway's network so the page is `http://localhost:8080` as on CI (a secure origin: geolocation and adding a document work) and with `--ipc=host` (Chromium's tabs crashed on Docker's 64 MB `/dev/shm`), `--cpus N` holding them to N CPUs; `down` removes it all, images and page too |
 | `validate-wave.sh <wave>` | A wave's validation, on GitHub (decision 0054): pushes this checkout's commit, the wave's tip, to `claude/validate-<wave>`, whose run (`validate-wave.yml`) is every area, the whole browser suite over 16 shards and both phones; prints the run's link ([CI.md](CI.md#validating-a-wave)) |
-| `go-live.sh [branch]` | A branch on the owner's stack for the phone (above) |
+| `go-live.sh [--dev\|--up] [branch]` | A branch on the owner's stack for the phone (above); `--dev` reloads on each change, `--up` is the production build |
+| `live-dev.sh`, `live-engine.sh`, `reload.py` | Dev mode's parts (above): the stack over `docker-compose.dev.yml`, the engine built into `.live/engine`, the Python services' reloader |
 | `simulators.sh [ios\|android\|both] [--tree <dir>]` | The iPhone simulator and the Android emulator, each with the app built for the live stack and launched ([above](#the-phone-simulators)) |
 | `tidy-local.sh [--dry-run]` | Removes merged, clean worktrees and branches and stopped scratch containers; never volumes, never a running agent's worktree |
 | `tidy-branches.sh [--dry-run]` | The `claude/*` (and `worktree-agent-*`) branches whose work is on `origin/main` (the tip there, or no `+` in `git cherry`), here and on origin in one pass, with their worktrees (`~/Developer/wingtip-*`, `.claude/worktrees/*`), and `claude/check-*`/`validate-*` whose run finished and source is gone; keeps a branch or worktree changed or used in the last six hours, locked, with an open pull request, `android-wave3` and `backup/*`. First a verified bundle of every deleted ref and each worktree's uncommitted diff to `~/wingtip-archive/<date>/`; the remote ones go in one push. Run at the end of `go-live.sh` and `after-merge.sh`; GitHub runs it with `--github` (`tidy-branches.yml`) |

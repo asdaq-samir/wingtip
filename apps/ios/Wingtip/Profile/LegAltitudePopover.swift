@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A waypoint's altitude, from a tap on it in the profile, as ForeFlight's
 /// profile sets one (the owner's spec of 2026-11-10): the altitude for the

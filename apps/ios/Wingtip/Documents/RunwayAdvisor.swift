@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// The runway proximity advisor on the own-ship diagram: "Approaching
 /// runway 9-27", "On runway 27", the hold short line's distance and the

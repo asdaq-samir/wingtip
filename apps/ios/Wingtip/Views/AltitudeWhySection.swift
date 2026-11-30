@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// "Why This Altitude?" under the profile's altitude wheel: a tap has
 /// Apple's on-device model explain the altitude flown from the engine's

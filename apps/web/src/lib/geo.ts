@@ -57,6 +57,10 @@ export const M_PER_SM = FT_PER_SM * M_PER_FT;
  *  miles at the pilot's tap. */
 export const SM_PER_NM = M_PER_NM / M_PER_SM;
 
+/** Pounds in a short ton, the US ton: 2,000 lb exactly (NIST SP 811 B.9),
+ *  an airliner's weight written short ("250 tons"). */
+export const LB_PER_SHORT_TON = 2000;
+
 /** Nautical miles in a degree of latitude, as the nautical mile was first
  *  defined (a minute of arc, 60 to the degree; today's 1,852 m is within
  *  a percent of it everywhere): the scale of the flat sums below. */

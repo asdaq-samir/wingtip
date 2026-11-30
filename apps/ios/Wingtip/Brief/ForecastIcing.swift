@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// The AWC's forecast icing (CIP and FIP, as its GFA draws them) on each
 /// leg at the altitude it is flown (/api/icing/route,

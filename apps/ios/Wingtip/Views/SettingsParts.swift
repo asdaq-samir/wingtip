@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// You's and Settings' row parts, laid out as iOS's own Settings app and
 /// Apple Maps' account card (docs/design/ios.md §13): each row led by a

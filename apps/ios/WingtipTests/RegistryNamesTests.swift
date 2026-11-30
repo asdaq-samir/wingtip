@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The App Store app names an FAA registrant only on the pilot's own
 /// airplane or where the registry types it as an organisation; anyone else

@@ -1,17 +1,6 @@
 import Foundation
 import FoundationModels
-
-/// Where Apple's model answers: on this iPhone, or on Apple's Private
-/// Cloud Compute (iOS 27's PrivateCloudComputeLanguageModel, WWDC26
-/// "Build with the new Apple Foundation Model on Private Cloud Compute").
-nonisolated enum ModelPlace: String, Equatable, Sendable {
-    case device, cloud
-
-    /// The model's name on the words it writes (Words.model).
-    var model: String { self == .device ? "apple-on-device" : "apple-pcc" }
-
-    static func of(model: String) -> ModelPlace { model == ModelPlace.cloud.model ? .cloud : .device }
-}
+import WingtipKit
 
 /// Apple's models in the owner's order (2026-11-09, "Yes to AI cloud"):
 /// the on-device model first; Apple's Private Cloud Compute where the

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "cn";
 import { TEXT } from "../lib/text";
 import { Button } from "./ui/button";
+import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
 
 /** One fact: its name small and grey over its value, as Maps' Hours,
  *  Yelp, Accepts and Distance are, and a `note` small and grey under it
@@ -9,7 +10,13 @@ import { Button } from "./ui/button";
  *  may be capped to a width with `className`, the whole of it in the
  *  card's Info. With `onPick` the value is in the tint and a tap on the
  *  fact opens what it sums up (the airport's Airspace, its hours), as
- *  Maps' Hours fact does, a 44-point area round it. */
+ *  Maps' Hours fact does, a 44-point area round it. With `tip` its name is
+ *  in the tint and a tap on the fact opens the tip in a popover over it
+ *  (the airplane card's Seats, Engines and Weight, the owner, 2026-11-28),
+ *  the value as wide as the fact's column and a 44-point band over it
+ *  taking in the name above, never past the column's sides (the last
+ *  fact's would overflow the strip, which never scrolls), so nothing grows
+ *  and no ⓘ is added. */
 export function CardFact({
   label,
   testId,
@@ -17,6 +24,7 @@ export function CardFact({
   note,
   onPick,
   shrink = false,
+  tip,
   children,
 }: {
   label: string;
@@ -24,6 +32,8 @@ export function CardFact({
   className?: string;
   note?: string | null;
   onPick?: () => void;
+  /** What the fact means, shown in a popover at a tap on it. */
+  tip?: ReactNode;
   /** The one fact that gives way in a row that never wraps (CardFacts'
    *  `oneRow`): only the room the others leave, its name cut short with
    *  an ellipsis and its value on two lines at the most. */
@@ -32,7 +42,7 @@ export function CardFact({
 }) {
   return (
     <div className={cn("flex flex-col gap-0.5", shrink ? "min-w-0 shrink" : "shrink-0")} data-testid={testId}>
-      <dt className={cn("text-muted-foreground", shrink && "truncate", TEXT.note)}>{label}</dt>
+      <dt className={cn(tip ? "text-tint" : "text-muted-foreground", shrink && "truncate", TEXT.note)}>{label}</dt>
       <dd
         className={cn(
           "font-semibold text-foreground tabular-nums",
@@ -41,7 +51,25 @@ export function CardFact({
           className,
         )}
       >
-        {onPick ? (
+        {tip ? (
+          <Popover>
+            <PopoverTrigger
+              render={
+                <Button
+                  variant="link"
+                  size="inline"
+                  className="relative w-full justify-start font-semibold text-foreground no-underline hit-y-5"
+                  data-testid={`${testId}-open`}
+                />
+              }
+            >
+              {children}
+            </PopoverTrigger>
+            <PopoverContent className="w-auto max-w-72 gap-1.5 p-3" data-testid={`${testId}-tip`}>
+              {tip}
+            </PopoverContent>
+          </Popover>
+        ) : onPick ? (
           <Button
             variant="link"
             size="inline"

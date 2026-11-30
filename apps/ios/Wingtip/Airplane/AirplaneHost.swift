@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The airplanes' figures kept in step with who is signed in, on the root
 /// view: the types' books once a launch, the pilot's records as they sign

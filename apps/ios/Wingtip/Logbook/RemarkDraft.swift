@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// A logbook entry's remark drafted on the phone, as Android's Draft a
 /// Remark does it (AiSources.logbook): Apple's on-device model words the

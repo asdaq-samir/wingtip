@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// Whether a weather timeline on the map is in sight, for the radar loop
 /// and the model weather alike: out of sight with the app put away or

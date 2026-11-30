@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The route line's chips and what tapping them flies, from an answer
 /// shaped as /api/route-options sends it (RouteOptions, the planner's

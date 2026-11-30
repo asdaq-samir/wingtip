@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Own ship from each supported receiver as the phone asks the engine
 /// (`receiver_position`), against the shared fixture

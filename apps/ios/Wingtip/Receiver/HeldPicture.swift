@@ -1,5 +1,6 @@
 import Foundation
 import WingtipEngine
+import WingtipKit
 
 /// A receiver's picture held by the engine between reads (the engine's
 /// ReceiverSession, engine/bindings/ffi): each second only the bytes heard

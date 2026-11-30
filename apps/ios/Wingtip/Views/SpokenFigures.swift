@@ -1,6 +1,7 @@
 import Accessibility
 import Foundation
 import UIKit
+import WingtipKit
 
 /// A figure as VoiceOver should say it to a pilot: the number in words
 /// with its unit, as the figure is read over the radio -- "four thousand
@@ -76,9 +77,9 @@ enum MapMotion {
 /// priority alone says so since iOS 17, which deprecated the queue flag).
 /// The Accessibility framework's own AccessibilityNotification, in place
 /// of UIKit's untyped post with an attributes dictionary.
-enum Announce {
-    @MainActor
-    static func alert(_ words: String, urgent: Bool = false) {
+/// WingtipKit's Announce says them through this, named at launch.
+struct VoiceOverAnnouncer: Announcer {
+    func alert(_ words: String, urgent: Bool) {
         var said = AttributedString(words)
         said.accessibilitySpeechAnnouncementPriority = urgent ? .high : .default
         AccessibilityNotification.Announcement(said).post()

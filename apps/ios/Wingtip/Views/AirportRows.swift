@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// The rows an airport's card is made of, as the web app's are
 /// (FrequencyRow, RunwayRow, StopServices): a glyph on a coloured badge,

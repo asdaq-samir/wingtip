@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import { settle, sideDrawer, slow, withFoot } from "./helpers";
 
 /**
@@ -15,8 +15,8 @@ const two = (n: number) => String(n).padStart(2, "0");
 
 test("a TAF kept past its valid period says it has expired, in the caution colour", async ({ page }) => {
   // A TAF issued three days ago and valid for a day: long run out.
-  const issued = new Date(Date.now() - 3 * 86_400_000);
-  const ended = new Date(Date.now() - 2 * 86_400_000);
+  const issued = new Date(NOON.getTime() - 3 * 86_400_000);
+  const ended = new Date(NOON.getTime() - 2 * 86_400_000);
   const taf = `TAF KDLH ${two(issued.getUTCDate())}0530Z ${two(issued.getUTCDate())}06/${two(ended.getUTCDate())}06 18010KT P6SM SKC`;
   await page.route(
     (url) => url.pathname === "/api/planner/airport/KDLH",

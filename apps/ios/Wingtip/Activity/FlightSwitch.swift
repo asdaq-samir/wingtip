@@ -1,5 +1,6 @@
 #if canImport(ActivityKit)
 import Foundation
+import WingtipKit
 
 /// The control's work in the app (FlightControlIntent): the flight's Live
 /// Activity started by the pilot from the route kept on the phone, or

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The airplane card's head in the owner's P1 layout (2026-11-14, the
 /// canvas XFZoWyJWzov7RCwRRPH253; the web's AirplaneProfileSheet), built as

@@ -16,7 +16,7 @@ import org.junit.Test
  *  drawing read as the engine's contract has it, the track's points as
  *  the engine reads them, and an approach's debrief trimmed to what
  *  proficiency_plan reads, as the web's coachDebriefs. The engine's
- *  approach_find itself is held on a phone (CoachApproachesEngineTest). */
+ *  approach_find itself is held on a phone by the engine's Rust tests. */
 class CoachApproachesTest {
     private val json = Json { ignoreUnknownKeys = true }
 

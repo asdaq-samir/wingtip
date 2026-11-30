@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { DEVELOPER, openLinkFor, signInByEmail } from "./emailSignIn";
 import {
   closeConsole,
@@ -38,7 +38,7 @@ async function devSwitchInSettings(page: Page) {
  *  desktop's runs never read each other's link. */
 const pilotAddress = (test: string, project: string) => `pilot-${test}-${project}@example.com`;
 
-test("signed out, the planner opens on the map, and the sign-in is in the pilot console", { tag: "@smoke" }, async ({ page }) => {
+test("signed out, the planner opens on the map, and the sign-in is in the pilot console", { tag: ["@smoke", "@e2e"] }, async ({ page }) => {
   // The console used to come down by itself for anyone signed out,
   // over the map a pilot came to look at. It opens when asked.
   await page.goto("/app/plan");

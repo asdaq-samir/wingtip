@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import WingtipKit
 
 /// The one search's state (the owner's one-search design, 2026-11-09):
 /// what is typed and whether the search is up, and what it found as it

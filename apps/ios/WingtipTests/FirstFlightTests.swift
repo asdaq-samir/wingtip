@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The first flight's welcome (FirstFlightModel), the web's useFirstFlight:
 /// shown with no route until put away, back from the Guide's Show the

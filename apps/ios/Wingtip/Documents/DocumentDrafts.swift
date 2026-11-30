@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import WingtipKit
 
 /// The shapes Apple's on-device model fills in when it reads a photographed
 /// page on the phone (OnDeviceDocumentReader): member for member the

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The loop's bar over the map, in the banners' column, only while a loop
 /// is on: play or pause, the scrubber -- a time scrubber is the one place

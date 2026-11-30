@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import Observation
+import WingtipKit
 
 /// The alerts ahead said aloud, at the pilot's ask, as a cockpit's aural
 /// alerts are and the web app's lib/map/speak says them: the pilot's eyes

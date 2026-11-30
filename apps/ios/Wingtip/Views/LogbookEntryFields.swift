@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A flight's columns, a part at a time, as a paper logbook has them
 /// (with the ones a student's 61.109 experience and instrument currency,

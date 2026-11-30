@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The field's D-ATIS on the card's Weather tab, where the tower's data
 /// link sends one (wingtip.datis, STDDS's TDES): each broadcast, arrival

@@ -1,0 +1,309 @@
+{
+  "_note": "airplane_requirements' figures and boundaries, written down from 14 CFR 1.1, 61.31(a), (d) and (f), 61.5(b), 61.113(i), 61.23(c)(3), 135.99(b), 135.107 and 121.391(a) and ACFTREF's codes (ardata.pdf), never from the code. Shape and checks as engine/facade/tests/common/cases.rs says; asked by engine/facade/tests/rule_cases.rs.",
+  "cases": [
+    {
+      "name": "7 seats: within BasicMed's 7 occupants",
+      "rule": "airplane_requirements",
+      "input": {
+        "seats": 7
+      },
+      "expect": [
+        {
+          "path": "seats.0.text",
+          "equals": "BasicMed allows its seats"
+        },
+        {
+          "path": "seats.0.cite",
+          "equals": "§61.113(i)"
+        }
+      ],
+      "source": "14 CFR 61.113(i)(1): the aircraft \"is authorized to carry not more than 7 occupants, has a maximum takeoff weight of not more than 12,500 pounds\" (eCFR, current 2026-11-25); 61.23(c)(3) the pilot's side."
+    },
+    {
+      "name": "8 seats: more than BasicMed's 7 occupants",
+      "rule": "airplane_requirements",
+      "input": {
+        "seats": 8
+      },
+      "expect": [
+        {
+          "path": "seats.0.text",
+          "equals": "Too many seats for BasicMed"
+        }
+      ],
+      "source": "14 CFR 61.113(i)(1): the aircraft \"is authorized to carry not more than 7 occupants, has a maximum takeoff weight of not more than 12,500 pounds\" (eCFR, current 2026-11-25); 61.23(c)(3) the pilot's side."
+    },
+    {
+      "name": "10 seats: 9 passenger seats at most, one pilot",
+      "rule": "airplane_requirements",
+      "input": {
+        "seats": 10
+      },
+      "expect": [
+        {
+          "path": "seats.1.text",
+          "equals": "Part 135: one pilot by its seats"
+        },
+        {
+          "path": "seats",
+          "length": 2
+        }
+      ],
+      "source": "14 CFR 135.99(b): \"No certificate holder may operate an aircraft without a second in command if that aircraft has a passenger seating configuration, excluding any pilot seat, of ten seats or more.\" ACFTREF NO-SEATS counts the pilots' seats too, so 10 seats is 9 passenger seats at most and 12 is 10 at least."
+    },
+    {
+      "name": "11 seats: 9 or 10 passenger seats, nothing said",
+      "rule": "airplane_requirements",
+      "input": {
+        "seats": 11
+      },
+      "expect": [
+        {
+          "path": "seats",
+          "length": 1
+        }
+      ],
+      "source": "14 CFR 135.99(b): \"No certificate holder may operate an aircraft without a second in command if that aircraft has a passenger seating configuration, excluding any pilot seat, of ten seats or more.\" ACFTREF NO-SEATS counts the pilots' seats too, so 10 seats is 9 passenger seats at most and 12 is 10 at least."
+    },
+    {
+      "name": "12 seats: 10 passenger seats at least, a second in command",
+      "rule": "airplane_requirements",
+      "input": {
+        "seats": 12
+      },
+      "expect": [
+        {
+          "path": "seats.1.text",
+          "equals": "Part 135: a second pilot"
+        },
+        {
+          "path": "seats.1.cite",
+          "equals": "§135.99(b)"
+        }
+      ],
+      "source": "14 CFR 135.99(b): \"No certificate holder may operate an aircraft without a second in command if that aircraft has a passenger seating configuration, excluding any pilot seat, of ten seats or more.\" ACFTREF NO-SEATS counts the pilots' seats too, so 10 seats is 9 passenger seats at most and 12 is 10 at least."
+    },
+    {
+      "name": "21 seats: perhaps 19 passenger seats, no attendant said",
+      "rule": "airplane_requirements",
+      "input": {
+        "seats": 21
+      },
+      "expect": [
+        {
+          "path": "seats",
+          "length": 2
+        }
+      ],
+      "source": "14 CFR 135.107: a flight attendant where \"a passenger seating configuration, excluding any pilot seat, of more than 19\"; 121.391(a)(1)-(2) one from 20 to 50 passengers. 22 seats less two pilots' is 20."
+    },
+    {
+      "name": "22 seats: 20 passenger seats at least, a flight attendant",
+      "rule": "airplane_requirements",
+      "input": {
+        "seats": 22
+      },
+      "expect": [
+        {
+          "path": "seats.2.text",
+          "equals": "A flight attendant for passengers"
+        },
+        {
+          "path": "seats.2.cite",
+          "equals": "§135.107, §121.391"
+        }
+      ],
+      "source": "14 CFR 135.107: a flight attendant where \"a passenger seating configuration, excluding any pilot seat, of more than 19\"; 121.391(a)(1)-(2) one from 20 to 50 passengers. 22 seats less two pilots' is 20."
+    },
+    {
+      "name": "Two engines on an airplane: multiengine class",
+      "rule": "airplane_requirements",
+      "input": {
+        "engines": 2,
+        "aircraft_type": "Fixed wing multi engine"
+      },
+      "expect": [
+        {
+          "path": "engines.0.text",
+          "equals": "Multi-engine rating to fly it"
+        },
+        {
+          "path": "engines.0.cite",
+          "equals": "§61.31(d)"
+        }
+      ],
+      "source": "14 CFR 61.31(d)(1): \"Hold the appropriate category, class, and type rating (if a class or type rating is required) for the aircraft to be flown\"; 61.5(b)(2): airplane class ratings single-engine and multiengine."
+    },
+    {
+      "name": "Two engines on a rotorcraft: no airplane class",
+      "rule": "airplane_requirements",
+      "input": {
+        "engines": 2,
+        "aircraft_type": "Rotorcraft"
+      },
+      "expect": [
+        {
+          "path": "engines",
+          "length": 0
+        }
+      ],
+      "source": "14 CFR 61.31(d)(1): \"Hold the appropriate category, class, and type rating (if a class or type rating is required) for the aircraft to be flown\"; 61.5(b)(2): airplane class ratings single-engine and multiengine."
+    },
+    {
+      "name": "A turbofan airplane: typed as turbojet-powered",
+      "rule": "airplane_requirements",
+      "input": {
+        "engines": 2,
+        "aircraft_type": "Fixed wing multi engine",
+        "engine_type": "Turbo-fan"
+      },
+      "expect": [
+        {
+          "path": "engines.1.cite",
+          "equals": "§61.31(a)(2)"
+        }
+      ],
+      "source": "14 CFR 61.31(a)(2): a type rating for \"Turbojet-powered airplanes\"."
+    },
+    {
+      "name": "A turboprop: no type rating for its engines",
+      "rule": "airplane_requirements",
+      "input": {
+        "engines": 1,
+        "aircraft_type": "Fixed wing single engine",
+        "engine_type": "Turbo-prop"
+      },
+      "expect": [
+        {
+          "path": "engines",
+          "length": 1
+        }
+      ],
+      "source": "14 CFR 61.31(a)(2): a type rating for \"Turbojet-powered airplanes\"."
+    },
+    {
+      "name": "200 hp: not high performance",
+      "rule": "airplane_requirements",
+      "input": {
+        "engines": 1,
+        "aircraft_type": "Fixed wing single engine",
+        "horsepower": 200
+      },
+      "expect": [
+        {
+          "path": "engines",
+          "length": 1
+        }
+      ],
+      "source": "14 CFR 61.31(f)(1): \"a high-performance airplane (an airplane with an engine of more than 200 horsepower)\"."
+    },
+    {
+      "name": "201 hp: high performance",
+      "rule": "airplane_requirements",
+      "input": {
+        "engines": 1,
+        "aircraft_type": "Fixed wing single engine",
+        "horsepower": 201
+      },
+      "expect": [
+        {
+          "path": "engines.1.text",
+          "equals": "High-performance endorsement"
+        },
+        {
+          "path": "engines.1.cite",
+          "equals": "§61.31(f)"
+        }
+      ],
+      "source": "14 CFR 61.31(f)(1): \"a high-performance airplane (an airplane with an engine of more than 200 horsepower)\"."
+    },
+    {
+      "name": "CLASS 1: not large",
+      "rule": "airplane_requirements",
+      "input": {
+        "weight_class": "Up to 12,499 lb"
+      },
+      "expect": [
+        {
+          "path": "weight.0.text",
+          "equals": "No type rating for its weight"
+        }
+      ],
+      "source": "14 CFR 1.1: \"Large aircraft means aircraft of more than 12,500 pounds, maximum certificated takeoff weight\"; 61.31(a)(1) types it. ACFTREF AC-WEIGHT CLASS 1 is up to 12,499 lb, CLASS 2 12,500 to 19,999 lb, CLASS 3 20,000 lb and over."
+    },
+    {
+      "name": "CLASS 2: says what it turns on",
+      "rule": "airplane_requirements",
+      "input": {
+        "weight_class": "12,500 to 19,999 lb"
+      },
+      "expect": [
+        {
+          "path": "weight.0.text",
+          "equals": "Type rating if over {lb}"
+        },
+        {
+          "path": "weight.1.text",
+          "equals": "BasicMed only if its max weight is {lb} or less"
+        },
+        {
+          "path": "weight.1.lb",
+          "equals": 12500
+        }
+      ],
+      "source": "14 CFR 1.1: \"Large aircraft means aircraft of more than 12,500 pounds, maximum certificated takeoff weight\"; 61.31(a)(1) types it. ACFTREF AC-WEIGHT CLASS 1 is up to 12,499 lb, CLASS 2 12,500 to 19,999 lb, CLASS 3 20,000 lb and over."
+    },
+    {
+      "name": "CLASS 3: large",
+      "rule": "airplane_requirements",
+      "input": {
+        "weight_class": "20,000 lb and over"
+      },
+      "expect": [
+        {
+          "path": "weight.0.text",
+          "equals": "Large aircraft: a type rating"
+        }
+      ],
+      "source": "14 CFR 1.1: \"Large aircraft means aircraft of more than 12,500 pounds, maximum certificated takeoff weight\"; 61.31(a)(1) types it. ACFTREF AC-WEIGHT CLASS 1 is up to 12,499 lb, CLASS 2 12,500 to 19,999 lb, CLASS 3 20,000 lb and over."
+    },
+    {
+      "name": "Learjet 60 (N722BD): a turbofan ACFTREF puts in CLASS 1 still needs its type rating",
+      "rule": "airplane_requirements",
+      "input": {
+        "seats": 11,
+        "engines": 2,
+        "aircraft_type": "Fixed wing multi engine",
+        "engine_type": "Turbo-fan",
+        "weight_class": "Up to 12,499 lb"
+      },
+      "expect": [
+        {
+          "path": "engines.1.text",
+          "equals": "Type rating: it is a jet"
+        },
+        {
+          "path": "weight.0.text",
+          "equals": "Type rating: it is a jet"
+        },
+        {
+          "path": "weight.0.cite",
+          "equals": "§61.31(a)(2)"
+        },
+        {
+          "path": "weight.1.text",
+          "equals": "BasicMed only if its max weight is {lb} or less"
+        },
+        {
+          "path": "weight",
+          "length": 2
+        },
+        {
+          "path": "engine_kind",
+          "equals": "Jet"
+        }
+      ],
+      "source": "ACFTREF model 5170707 (Learjet 60) is AC-WEIGHT CLASS 1, \"Up to 12,499 lb\", though the airplane's maximum takeoff weight is about 23,500 lb (the 60 XR, 5170710, is CLASS 3): the FAA's data is wrong for it. 14 CFR 61.31(a)(2): a type rating to act as pilot in command of a turbojet-powered airplane, whatever its weight; 61.113(i)(1): BasicMed's \"maximum takeoff weight of not more than 12,500 pounds\", which a class alone does not decide."
+    }
+  ]
+}

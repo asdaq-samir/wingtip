@@ -14,6 +14,8 @@ that is missing, and wingtip.faa_editions a newer edition of one there.
 import csv
 import io
 import logging
+import os
+import tempfile
 import zipfile
 from collections.abc import Iterable, Iterator
 from datetime import date
@@ -66,7 +68,17 @@ def download_and_extract(url: str, dest_dir: Path, retries: int = 3, only: Itera
         resp.raise_for_status()
         with zipfile.ZipFile(io.BytesIO(resp.content)) as zf:
             members = zf.namelist() if wanted is None else [m for m in zf.namelist() if Path(m).name in wanted]
-            zf.extractall(dest_dir, members=members)
+            # Into a folder beside it, then each file moved into place whole:
+            # another process reading the cache (a parallel test worker on a
+            # cold cache, the planner beside ingest) never sees a file half
+            # written (CI's "No columns to parse from file", 2026-11-29).
+            with tempfile.TemporaryDirectory(dir=dest_dir, prefix=".extract-") as tmp:
+                zf.extractall(tmp, members=members)
+                for m in members:
+                    if not m.endswith("/"):
+                        target = dest_dir / m
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        os.replace(Path(tmp) / m, target)
 
     # outside's session asks again on a refused or dropped connection and
     # a 429 or 5xx; this loop only on what it does not: a body cut off.

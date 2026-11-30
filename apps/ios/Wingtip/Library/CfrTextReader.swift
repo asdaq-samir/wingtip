@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A CFR part read as text in the app's own type, as the web's TextBody
 /// reads it: each subpart a section of the list, each section's heading

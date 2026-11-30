@@ -4,6 +4,7 @@ import PDFKit
 import Testing
 import UIKit
 @testable import Wingtip
+import WingtipKit
 
 /// The flight's instruments in the air (#218): the engine's in_flight,
 /// vertical_speed, glide_ring and the diagram's own ship as the phone

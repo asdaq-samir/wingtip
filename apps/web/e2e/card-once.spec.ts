@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { showPage } from "./oneSearch";
 import {
   closeCard,
@@ -66,7 +66,7 @@ async function openKugn(page: Page) {
   return card;
 }
 
-test("Fly Here closes the airport's card once, to the route, and it never comes back", async ({ page }) => {
+test("Fly Here closes the airport's card once, to the route, and it never comes back", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
   const card = await openKugn(page);
@@ -92,7 +92,7 @@ for (const [how, start] of [
   ["no route", "/app/plan"],
   ["a route", "/app/plan?dep=C81&dest=KUGN"],
 ] as const) {
-  test(`the account button opens You once, at half with its content, with ${how}`, async ({ page }) => {
+  test(`the account button opens You once, at half with its content, with ${how}`, { tag: "@layout" }, async ({ page }) => {
     await page.goto(start);
     await settle(page);
     // From the pill, the search's row alone, as the owner had it.
@@ -145,7 +145,7 @@ test.describe("by a pointer's drag", () => {
       "a phone's detents; the owner, 2026-11-19, desktop cards keep one height",
     );
   });
-  test("a swipe down from half closes You and an airport's card alike", async ({ page }) => {
+  test("a swipe down from half closes You and an airport's card alike", { tag: "@layout" }, async ({ page }) => {
     await page.goto("/app/plan");
     await settle(page);
     await showPage(page, 0);
@@ -167,7 +167,7 @@ test.describe("by a pointer's drag", () => {
   // the swipe brings it to half and it stays open (the owner, 2026-11-14:
   // "Settings cards should only close from a swipe down when in medium
   // detents").
-  test("a swipe down brings You from all the way up to half, open, and from half closes it", async ({ page }) => {
+  test("a swipe down brings You from all the way up to half, open, and from half closes it", { tag: "@layout" }, async ({ page }) => {
     await page.goto("/app/plan");
     await settle(page);
     await showPage(page, 0);
@@ -184,7 +184,7 @@ test.describe("by a pointer's drag", () => {
   });
 });
 
-test("the Map card's gear opens Settings on top of it, and its close goes back to the Map card", async ({ page }) => {
+test("the Map card's gear opens Settings on top of it, and its close goes back to the Map card", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
   await showPage(page, 0);
@@ -239,7 +239,7 @@ async function otherField(page: Page, not: string) {
   };
 }
 
-test("a field tapped on the chart over another's card comes up at half from its first frame", async ({ page }) => {
+test("a field tapped on the chart over another's card comes up at half from its first frame", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan?place=KUGN");
   await settle(page);
   const name = page.getByTestId("place-card").getByTestId("place-name");
@@ -266,7 +266,7 @@ test("a field tapped on the chart over another's card comes up at half from its 
  * anew under it (the flicker audit's you-to-airport-map, FL-2: the map's
  * buttons thrown off the screen's top as You's drawer was drawn again).
  */
-test("a field tapped on the chart with You open comes up once over it", async ({ page }) => {
+test("a field tapped on the chart with You open comes up once over it", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
   await showPage(page, 0);

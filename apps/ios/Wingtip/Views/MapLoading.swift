@@ -1,5 +1,6 @@
 import CoreLocation
 import SwiftUI
+import WingtipKit
 
 /// The system's spinner in the middle of what the sheet leaves while the
 /// map loads (the owner, 2026-11-10: the stock ProgressView, the Wingtip

@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// A damaged offline region (a download cut short, a flipped bit) read by
 /// the PMTiles reader on the map's tile-load path: every case throws or

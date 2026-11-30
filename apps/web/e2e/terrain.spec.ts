@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { closeProfile, openPanel, openProfile, pressDryRunStart, settle, sideDrawer, slow } from "./helpers";
 import { setMap3d } from "./mapCard";
 import { pickAirplane } from "./startState";
@@ -20,7 +20,7 @@ test.beforeEach(({ page }) => extrasOn(page, "threeD"));
 const map = (page: Page) => page.getByTestId("gl-map");
 const layers = (page: Page) => map(page).getAttribute("data-layers");
 
-test("the relief is shaded over the chart, and stood up in 3D with the route at its altitudes", async ({ page }) => {
+test("the relief is shaded over the chart, and stood up in 3D with the route at its altitudes", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   await expect.poll(() => layers(page), { timeout: slow(20_000) }).toContain("terrain-hillshade");

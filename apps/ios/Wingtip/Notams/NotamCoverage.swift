@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The NOTAM list's coverage, said wherever NOTAMs are listed (the Brief's
 /// NOTAMs, the route's and a field's NOTAM list, the airport card's), as

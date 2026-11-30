@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { closeCard, grabberTo, inSheet, settle, settled, sideDrawer, slow, mapStill, withFoot } from "./helpers";
 import { drawnMarks, markWith } from "./marks";
 import { installFrameRecorder } from "./drawnOnce";

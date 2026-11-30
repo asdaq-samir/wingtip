@@ -1,5 +1,6 @@
 import Observation
 import SwiftUI
+import WingtipKit
 
 /// Where every card and page opens, the one way (the owner's card rule,
 /// 2026-11-10): a thing -- a field, an airplane, a leg, a hold, the Map

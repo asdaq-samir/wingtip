@@ -58,7 +58,7 @@ class MapDimTest {
     @Test
     fun theNightInksAreTheTokens() {
         // The words' light is the engine's map_dim_words, which the JVM
-        // cannot load: MapDimEngineTest holds it to the "words" cases.
+        // cannot load: the engine's map_dim.rs holds it to the "words" cases.
         for ((day, night) in shared.getValue("nightInks").jsonObject.getValue("inks").jsonObject) assertEquals(day, night.jsonPrimitive.content, MapDim.nightWord(day))
     }
 

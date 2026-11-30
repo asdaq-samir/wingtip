@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./test";
 import { settle, sideDrawer } from "./helpers";
 
 /**
@@ -7,7 +7,7 @@ import { settle, sideDrawer } from "./helpers";
  * app already running; and the shortcuts on its icon, the same screens as
  * Android's, from design/screens.json. Each shortcut opens its screen.
  */
-test("the manifest names the app, keeps one window and lists the screens' shortcuts", async ({ page, request }) => {
+test("the manifest names the app, keeps one window and lists the screens' shortcuts", { tag: "@layout" }, async ({ page, request }) => {
   const answer = await request.get("/app/manifest.webmanifest");
   expect(answer.ok()).toBe(true);
   const manifest = await answer.json();

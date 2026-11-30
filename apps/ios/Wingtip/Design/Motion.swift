@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// Movement on the screen with Reduce Motion honoured: a pilot who has it
 /// on is spared things sliding and growing (Apple's Human Interface

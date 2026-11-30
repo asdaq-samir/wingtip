@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// What floats over the chart, in the system's own Liquid Glass
 /// (glassEffect, the sheet's own presentation). The sheet was once painted over with .regularMaterial and a

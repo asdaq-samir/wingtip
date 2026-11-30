@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The Web Mercator (EPSG:3857) tile grid every XYZ server cuts its tiles
 /// on, the iPhone's one copy of its maths. MapKit's own map points are not

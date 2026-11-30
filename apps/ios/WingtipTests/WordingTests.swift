@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The words every app says the same (design/wording.json, generated into
 /// Wording; docs/design/rules.md, section 18): the planning aid is

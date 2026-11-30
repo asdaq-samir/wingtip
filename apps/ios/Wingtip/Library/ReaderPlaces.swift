@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// A page the pilot marked, named as they named it.
 struct Bookmark: Codable, Hashable, Sendable {

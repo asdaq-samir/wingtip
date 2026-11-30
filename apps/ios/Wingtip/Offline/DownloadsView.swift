@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// Setup → Downloads: the chart of a sectional sheet's coverage, a state
 /// or a box on the map kept on the phone for flying with no signal, as

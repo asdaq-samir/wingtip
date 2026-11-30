@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { openConsole, openMapSettings, settle, slow, consoleSheet, noTips } from "./helpers";
 import { violations } from "./a11yAxe";
 import { pickAirplane } from "./startState";
@@ -92,7 +92,7 @@ test.describe("signed out", () => {
   });
 });
 
-test("at 320 points wide, Settings and the logbook reflow: nothing sideways (WCAG 1.4.10)", async ({ page }) => {
+test("at 320 points wide, Settings and the logbook reflow: nothing sideways (WCAG 1.4.10)", { tag: "@layout" }, async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   for (const address of ["/app/plan?open=setup", "/app/plan?open=logbook"]) {
     await page.goto(address);

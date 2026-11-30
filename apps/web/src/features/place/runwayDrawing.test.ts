@@ -1,7 +1,5 @@
 import { describe, expect, test } from "vitest";
 import type { Runway } from "../../lib/api/types";
-import { callEngine, type EngineInput } from "../../lib/engine/engine";
-import fixture from "../../lib/fixtures/runwaySketch.json";
 import { sketchOf } from "./runwayDrawing";
 
 const stripsOf = (runways: Runway[], lat: number, lon: number) => sketchOf(runways, lat, lon).strips;
@@ -19,12 +17,6 @@ const runway = (ends: [string, number | null, number | null, number | null][], e
 });
 
 describe("the runways' sketch", () => {
-  test("is the engine's layout of the shared cases (runway_sketch)", () => {
-    for (const c of fixture.cases) {
-      expect(callEngine("runway_sketch", c.input as EngineInput<"runway_sketch">), c.about).toEqual(c.answer);
-    }
-  });
-
   test("draws the engine's strips with each runway's ends, closures and the count left out", () => {
     const known = runway([
       ["18", 180, 43.01, -89],

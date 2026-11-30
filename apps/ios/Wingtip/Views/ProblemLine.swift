@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// A problem said where it happened, as the web app's lib/problems says
 /// it: the call's own words in the tokens' problem ink at the note's size

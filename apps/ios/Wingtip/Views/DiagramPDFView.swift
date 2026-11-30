@@ -1,5 +1,6 @@
 import PDFKit
 import SwiftUI
+import WingtipKit
 
 /// Own ship on the diagram's page, where DiagramOwnShipView places it: the
 /// point in PDFKit's page space and the turn of its glyph.

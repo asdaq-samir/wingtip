@@ -1,5 +1,6 @@
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// You, Settings and the Map card (docs/design/rules.md §8): Settings is a
 /// page pushed inside the card it was opened from, kept by a scene as the

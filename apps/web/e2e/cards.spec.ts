@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { firstRow, frontSheet, grabberTo, settled, slow } from "./helpers";
 import { CARDS, type CardRow, type Entry } from "./cardTable";
 import { expectBack, hittable, nestedOverSheet, scrollOf } from "./cardEntries";
@@ -146,7 +146,7 @@ for (const row of CARDS) {
       });
 
     if (row.fullHeight)
-      test("it is the one full-height card, its ✕ at the top right, the map not dimmed", async ({ page }) => {
+      test("it is the one full-height card, its ✕ at the top right, the map not dimmed", { tag: "@layout" }, async ({ page }) => {
         await open(page, row, row.entries[0]!);
         if (phone(page)) await expect(frontSheet(page)).toHaveAttribute("data-panel", "full");
         const close = (await page.getByTestId(row.close).filter({ visible: true }).first().boundingBox())!;
@@ -171,7 +171,7 @@ for (const row of CARDS) {
 
 test(
   "the airport card from the search: opened, scrolled, closed back to the search with its query",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@e2e", "@layout"] },
   async ({ page }) => {
     const row = CARDS.find((r) => r.name === "airport")!;
     const entry = row.entries.find((e) => e.name === "search pick")!;

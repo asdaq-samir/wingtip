@@ -6,6 +6,7 @@ airborne_now
 aircraft_problems
 airplane_figures
 airplane_needs
+airplane_requirements
 airport_data_words
 airport_notams_none
 airport_use_words
@@ -188,7 +189,6 @@ ready_to_fly
 registered_profile
 route_headwind
 route_position
-route_procedures
 route_typed
 route_typed_picks
 route_way_warning

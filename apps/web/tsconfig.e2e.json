@@ -1,0 +1,12 @@
+{
+  // The browser specs' shared start and the planner's recorded answers,
+  // type-checked against the planner's document (scripts/ci/web.sh): a
+  // recording that no longer fits it fails here, not as a blank page.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "resolveJsonModule": true,
+    "tsBuildInfoFile": "node_modules/.cache/tsc/tsconfig.e2e.tsbuildinfo"
+  },
+  "include": ["e2e/test.ts", "e2e/fixtures/planner.ts"]
+}

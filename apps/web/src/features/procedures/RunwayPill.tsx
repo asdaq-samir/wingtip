@@ -60,7 +60,9 @@ export function RunwayPill({
 }) {
   // Room on its line, as measured (PhaseSection's useLineRoom).
   const roomy = useContext(LineRoom);
-  if (a.runways === null) return <Skeleton aria-label="Fetching the runways" className="h-6 w-20 rounded-full" />;
+  // A role of its own, as a name on a bare div is one axe refuses
+  // (aria-prohibited-attr): a status, so "Fetching the runways" is read.
+  if (a.runways === null) return <Skeleton role="status" aria-label="Fetching the runways" className="h-6 w-20 rounded-full" />;
   const ends = runwayEnds(a);
   if (!ends.length) return null;
   const into = wind && !wind.calm ? wind.ident : null;

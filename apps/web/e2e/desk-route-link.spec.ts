@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { settle, sideDrawer, slow } from "./helpers";
 import { courseBox } from "./mapProbes";
 import { origin } from "./routeFitProbes";
@@ -36,26 +36,27 @@ async function fittedBesidePanel(page: Page) {
 }
 
 for (const late of [false, true]) {
-  test(`a route opened by link from a present position is fitted clear of the side panel${late ? ", the first fix coming after the fit, from elsewhere" : ""}`, async ({
-    page,
-    context,
-  }) => {
-    await context.grantPermissions(["geolocation"], { origin });
-    // Late, the desktop's own position comes some way off, as a Wi-Fi fix may, seconds after the route.
-    await context.setGeolocation(late ? { latitude: 42.87, longitude: -88.93 } : { latitude: 42.2338, longitude: -87.988 });
-    if (late)
-      await page.addInitScript(() => {
-        localStorage.setItem("wingtip.ownship", JSON.stringify({ state: { enabled: true, follow: true, lastFix: null }, version: 0 }));
-        const geo = navigator.geolocation;
-        const watch = geo.watchPosition.bind(geo);
-        geo.watchPosition = (ok, bad, o) => watch((p) => setTimeout(() => ok(p), 3_000), bad, o);
-      });
-    await page.goto(LINK);
-    await settle(page);
-    await expect(() => fittedBesidePanel(page)).toPass({ timeout: slow(20_000) });
-    // And kept there past the first fix.
-    await watchFor(page, 5_000);
-    if (late) await expect(page.locator('[data-own-ship="on"]')).toHaveCount(1);
-    await fittedBesidePanel(page);
-  });
+  test(
+    `a route opened by link from a present position is fitted clear of the side panel${late ? ", the first fix coming after the fit, from elsewhere" : ""}`,
+    { tag: "@layout" },
+    async ({ page, context }) => {
+      await context.grantPermissions(["geolocation"], { origin });
+      // Late, the desktop's own position comes some way off, as a Wi-Fi fix may, seconds after the route.
+      await context.setGeolocation(late ? { latitude: 42.87, longitude: -88.93 } : { latitude: 42.2338, longitude: -87.988 });
+      if (late)
+        await page.addInitScript(() => {
+          localStorage.setItem("wingtip.ownship", JSON.stringify({ state: { enabled: true, follow: true, lastFix: null }, version: 0 }));
+          const geo = navigator.geolocation;
+          const watch = geo.watchPosition.bind(geo);
+          geo.watchPosition = (ok, bad, o) => watch((p) => setTimeout(() => ok(p), 3_000), bad, o);
+        });
+      await page.goto(LINK);
+      await settle(page);
+      await expect(() => fittedBesidePanel(page)).toPass({ timeout: slow(20_000) });
+      // And kept there past the first fix.
+      await watchFor(page, 5_000);
+      if (late) await expect(page.locator('[data-own-ship="on"]')).toHaveCount(1);
+      await fittedBesidePanel(page);
+    },
+  );
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// A chart's pages drawn full screen and beside the map (ZoomablePictures)
 /// under the page's night look (PageLook, NightPage), as the plate on the

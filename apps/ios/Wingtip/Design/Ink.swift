@@ -1,6 +1,7 @@
 import SwiftUI
 import Synchronization
 import UIKit
+import WingtipKit
 
 /// The tokens' states as SwiftUI colours that follow the appearance: the
 /// light palette by day, the dark at night (design/tokens.json color.theme,

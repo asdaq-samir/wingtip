@@ -56,7 +56,7 @@ describe("a logbook whose columns are not ForeFlight's", () => {
 
 // The import's column names are names, in Title Case (docs/design/rules.md, section 18).
 describe("the columns' names", () => {
-  it("are in Title Case", () => {
+  it("are the logbook's own, in Title Case", () => {
     expect(COLUMN_TARGETS.map((c) => c.label).filter((name) => !isTitleCase(name))).toEqual([]);
   });
 });

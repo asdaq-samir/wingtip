@@ -28,7 +28,7 @@ import org.junit.Test
  * not (`wind_arrow`), red or not, the barb and calm (`wind_barb`), and the ↓ at a plan's
  * field (`weather_worse`). The engine itself does not load on the JVM, so
  * the rules here answer from the fixture, and each checks it was asked
- * what the fixture asks; AirportWeatherEngineTest runs the engine itself
+ * what the fixture asks; the engine's Rust tests run it
  * through the generated bindings on the same file.
  */
 class StationMarksTest {

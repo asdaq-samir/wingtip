@@ -1,0 +1,26 @@
+{
+  "title": "AirplaneRequirementLine",
+  "type": "object",
+  "properties": {
+    "text": {
+      "description": "A few plain words; \"{lb}\" where `lb` goes, in the app's own writing of a weight.",
+      "type": "string"
+    },
+    "cite": {
+      "description": "Its section, \"§61.31(d)\".",
+      "type": "string"
+    },
+    "lb": {
+      "type": [
+        "number",
+        "null"
+      ]
+    }
+  },
+  "required": [
+    "text",
+    "cite",
+    "lb"
+  ],
+  "additionalProperties": false
+}

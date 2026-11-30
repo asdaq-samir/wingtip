@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The clocks FPL's timeline says its times in (TimelineClock): no zone
 /// along one zone's route, every point's own once one keeps another, and

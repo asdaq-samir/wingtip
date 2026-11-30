@@ -1,5 +1,6 @@
 import AVFoundation
 import SwiftUI
+import WingtipKit
 
 /// The Brief at a glance on this iPhone (BriefSummary), shown over the
 /// Go / No-Go when the planner's words cannot be had: the verdict, at

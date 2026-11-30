@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { settle, slow } from "./helpers";
 import { setMap3d } from "./mapCard";
 import { extrasOn } from "./extras";
@@ -51,42 +51,46 @@ const VOLUMES = {
   ],
 };
 
-test("in 3D the airspace stands between its floors and ceilings, and flat again it lies on the chart", async ({ page }) => {
-  await page.route(
-    (url) => url.pathname.endsWith("/airspace/volumes"),
-    (route) => route.fulfill({ json: VOLUMES }),
-  );
-  await setMap3d(page, true);
-  // Over Chicago: O'Hare's Class B and Midway's Class C.
-  await page.goto("/app/plan?dep=KDPA&dest=KPWK");
-  await settle(page);
-  await expect(map(page)).toHaveAttribute("data-terrain", "3d", { timeout: slow(20_000) });
-  await expect.poll(() => map(page).getAttribute("data-layers"), { timeout: slow(20_000) }).toContain("airspace-3d-labels");
-  // Each shelf's altitudes at its top, as the sectional writes them ("100" over "SFC").
-  await expect.poll(() => map(page).getAttribute("data-layers")).toContain("airspace-3d-shelves");
-  await expect
-    .poll(async () => Number((await map(page).getAttribute("data-airspace3d")) ?? 0), { timeout: slow(60_000) })
-    .toBeGreaterThan(0);
+test(
+  "in 3D the airspace stands between its floors and ceilings, and flat again it lies on the chart",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.route(
+      (url) => url.pathname.endsWith("/airspace/volumes"),
+      (route) => route.fulfill({ json: VOLUMES }),
+    );
+    await setMap3d(page, true);
+    // Over Chicago: O'Hare's Class B and Midway's Class C.
+    await page.goto("/app/plan?dep=KDPA&dest=KPWK");
+    await settle(page);
+    await expect(map(page)).toHaveAttribute("data-terrain", "3d", { timeout: slow(20_000) });
+    await expect.poll(() => map(page).getAttribute("data-layers"), { timeout: slow(20_000) }).toContain("airspace-3d-labels");
+    // Each shelf's altitudes at its top, as the sectional writes them ("100" over "SFC").
+    await expect.poll(() => map(page).getAttribute("data-layers")).toContain("airspace-3d-shelves");
+    await expect
+      .poll(async () => Number((await map(page).getAttribute("data-airspace3d")) ?? 0), { timeout: slow(60_000) })
+      .toBeGreaterThan(0);
 
-  // Panned, the volumes stand on through the terrain's tiles coming in:
-  // none dropped while the ground under them loads (airspaceHeights'
-  // keptGround, the owner's flicker of 2026-11-14).
-  // TODO(claude/stack-root): count the deck.gl overlay's rebuilds and the
-  // volumes' layer changes per pan with e2e/drawnOnce.ts once it lands.
-  const standing = Number(await map(page).getAttribute("data-airspace3d"));
-  const box = (await map(page).boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2 + 30, { steps: 10 });
-  await page.mouse.up();
-  for (let i = 0; i < 10; i++) {
-    expect(Number(await map(page).getAttribute("data-airspace3d"))).toBe(standing);
-    await watchFor(page, 200);
-  }
+    // Panned, the volumes stand on through the terrain's tiles coming in:
+    // none dropped while the ground under them loads (airspaceHeights'
+    // keptGround, the owner's flicker of 2026-11-14).
+    // TODO(claude/stack-root): count the deck.gl overlay's rebuilds and the
+    // volumes' layer changes per pan with e2e/drawnOnce.ts once it lands.
+    const standing = Number(await map(page).getAttribute("data-airspace3d"));
+    const box = (await map(page).boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2 + 30, { steps: 10 });
+    await page.mouse.up();
+    for (let i = 0; i < 10; i++) {
+      expect(Number(await map(page).getAttribute("data-airspace3d"))).toBe(standing);
+      await watchFor(page, 200);
+    }
 
-  await setMap3d(page, false);
-  await page.goto("/app/plan?dep=KDPA&dest=KPWK");
-  await settle(page);
-  await expect.poll(() => map(page).getAttribute("data-layers")).not.toContain("airspace-3d-labels");
-  await expect(map(page)).not.toHaveAttribute("data-airspace3d");
-});
+    await setMap3d(page, false);
+    await page.goto("/app/plan?dep=KDPA&dest=KPWK");
+    await settle(page);
+    await expect.poll(() => map(page).getAttribute("data-layers")).not.toContain("airspace-3d-labels");
+    await expect(map(page)).not.toHaveAttribute("data-airspace3d");
+  },
+);

@@ -16,7 +16,7 @@
     "**/node_modules/**",
     "**/generated/**",
     "**/Generated/**",
-    "**/apps/ios/WingtipAPI/**",
+    "**/apps/ios/WingtipKit/API/**",
     "**/*.test.*",
     "**/*.spec.*",
     "**/tests/**",

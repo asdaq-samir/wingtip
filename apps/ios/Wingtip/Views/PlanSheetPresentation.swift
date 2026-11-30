@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// How the plan's sheet is presented on the iPhone (RootView): the
 /// system's own sheet at the pill, half and full, with the map under it

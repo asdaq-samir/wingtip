@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// Each field's weather mark put together from what the planner sent and
 /// what the engine says of it, through its call: the barb (wind_barb, calm

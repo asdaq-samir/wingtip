@@ -1,5 +1,5 @@
 import { writeFileSync } from "node:fs";
-import { test, type Page } from "@playwright/test";
+import { test, type Page } from "./test";
 import { controlsInSight, noTips, openPanel } from "./helpers";
 import { pickAirplane } from "./startState";
 import { watchFor } from "./pacing";

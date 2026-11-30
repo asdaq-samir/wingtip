@@ -1,5 +1,6 @@
 import Charts
 import SwiftUI
+import WingtipKit
 
 /// The POH's centre-of-gravity envelope -- weight up, arm across -- with
 /// the takeoff and landing points on it and the line the fuel burnt takes

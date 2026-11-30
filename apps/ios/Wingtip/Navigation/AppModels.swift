@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The app's models, handed down the views in the environment (SwiftUI's
 /// Observation): each screen reads the one it draws and is drawn again

@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// One point of FPL's timeline as the plan gives it (the web's
 /// TimelinePoint): its place among the route's points, what it is, and

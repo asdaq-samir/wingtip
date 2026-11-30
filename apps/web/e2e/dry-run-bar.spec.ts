@@ -1,6 +1,9 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { openPanel, openProfile, settle, sideDrawer, slow, pressDryRunStart } from "./helpers";
 import { pickAirplane } from "./startState";
+
+// About motion: the page's transitions and animations as a pilot sees them (test.ts).
+test.use({ motion: true });
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 test("the dry run's bar is the map's playback bar: Play a toggle, Space on the chart, the speed a menu", async ({ page }) => {

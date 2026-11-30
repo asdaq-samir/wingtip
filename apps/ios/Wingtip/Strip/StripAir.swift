@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The strip in the air: the ribbon with the airplane on it, the flown
 /// part grey and the way ahead magenta; the next point large with the

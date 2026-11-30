@@ -4,6 +4,7 @@ import Foundation
 import Observation
 import SwiftData
 import UIKit
+import WingtipKit
 
 /// A point of a flown path: when (s since 1970), where, how high (feet;
 /// nil on the ground or where it was not sent).

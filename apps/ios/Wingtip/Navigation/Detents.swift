@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 extension PresentationDetent {
     /// Half height: the plan's sheet and every card that opens half way,

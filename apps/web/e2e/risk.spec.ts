@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import { settle, sideDrawer, slow, openTab, openSection, controlsInSight, openBriefMenu } from "./helpers";
 import { pickAirplane } from "./startState";
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
@@ -10,7 +10,7 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
  * are pinned so the points have one answer; the flight is not filed for
  * real.
  */
-test("a quiet day is low, what the pilot ticks raises it, and Save files it with the flight", async ({ page }) => {
+test("a quiet day is low, what the pilot ticks raises it, and Save files it with the flight", { tag: "@layout" }, async ({ page }) => {
   await page.route("**/api/planner/briefing?*", async (route) => {
     const response = await route.fetch();
     const json = await response.json();
@@ -48,7 +48,7 @@ test("a quiet day is low, what the pilot ticks raises it, and Save files it with
         totalEteMin: null,
         totalFuelGal: null,
         plannedFor: null,
-        createdAt: new Date().toISOString(),
+        createdAt: new Date(NOON).toISOString(),
         risk: null,
         checkpoints: [],
       }),

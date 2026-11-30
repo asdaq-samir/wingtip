@@ -4,12 +4,13 @@ import ImageIO
 import Testing
 import UniformTypeIdentifiers
 @testable import Wingtip
+import WingtipKit
 
 /// The model weather's pictures read and coloured as the web's
 /// weatherlayers-gl reads and colours them (features/weather-flow): a
 /// channel's 0 to 255 as its field's unscale range, alpha 0 as no value,
 /// the reading at a point the engine's (flow_cell, flow_sample; the
-/// shared cases are FlowFixturesTests'), and the ramps from the engine's
+/// shared cases are the engine's Rust tests'), and the ramps from the engine's
 /// bands (model_weather_bands, aviation_grid_bands) in the tokens' colours.
 @MainActor
 @Suite struct ModelWeatherTests {

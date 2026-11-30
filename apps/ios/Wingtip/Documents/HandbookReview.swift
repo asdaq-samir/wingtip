@@ -1,5 +1,6 @@
 import Foundation
 import OpenAPIRuntime
+import WingtipKit
 
 /// A handbook page's read as the pilot confirms it, item by item: a figure
 /// edited, the read cut to the confirmed items, and the engine's own

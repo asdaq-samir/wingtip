@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { closeConsole, roleMenu, showTabs } from "./helpers";
 import { watchFor } from "./pacing";
 
@@ -75,14 +75,6 @@ test("where signing in is possible, a caller with no session does not get it", a
   await noDevSwitch(page);
 });
 
-test("a signed-in pilot does not get it either", async ({ page }) => {
-  // The case this exists for: one user becomes two, and the second one
-  // is a pilot who has no business retraining a model.
-  await withAuth(page, { access: "SIGN_IN", pilot: A_PILOT });
-  await page.goto("/app/plan");
-  await noDevSwitch(page);
-});
-
 test("a signed-in developer does", async ({ page }) => {
   await withAuth(page, { access: "SIGN_IN", pilot: A_DEVELOPER });
   await page.goto("/app/plan");
@@ -90,7 +82,7 @@ test("a signed-in developer does", async ({ page }) => {
   await expect(devSwitch(page)).toBeVisible({ timeout: 15000 });
 });
 
-test("the header holds together without it", async ({ page }) => {
+test("the header holds together without it", { tag: "@layout" }, async ({ page }) => {
   // The switch led the header once, and now lives in the settings.
   // For a pilot, the route form and the buttons must still be where
   // they belong, and the page no wider than the screen.

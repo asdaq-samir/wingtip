@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// A currency's line as the Currency Status widget says it, in the
 /// Logbook's words (UntilText): "To 3 Dec 2026" while the last good day

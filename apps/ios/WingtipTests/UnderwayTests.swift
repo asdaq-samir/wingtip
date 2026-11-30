@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The phone's flying-speed line and the variation's side, held to the
 /// engine's 40 kt (motion/glide.rs) and the planner's east-positive sign.

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import { drawn, frontSheet, grabberTo, inSheet, openSection, openTab, settle, sideDrawer, slow } from "./helpers";
 import { openSettingsPage } from "./mapCard";
 
@@ -9,8 +9,8 @@ import { openSettingsPage } from "./mapCard";
  * the map, a second puts them away. And the map's settings say how old
  * its weather layers' data is.
  */
-test("a SIGMET says its legs and times, and a tap shows the legs on the map", async ({ page }) => {
-  const now = Date.now();
+test("a SIGMET says its legs and times, and a tap shows the legs on the map", { tag: "@layout" }, async ({ page }) => {
+  const now = NOON.getTime();
   const iso = (minutes: number) => new Date(now + minutes * 60_000).toISOString();
   await page.route("**/api/planner/briefing?*", async (route) => {
     const response = await route.fetch();
@@ -84,7 +84,7 @@ test("the map's settings say when the METARs and TFRs were fetched", async ({ pa
   // Fetched some minutes before it is asked, worked out as it is asked.
   await page.route(
     (url) => url.pathname.endsWith("/api/planner/map/ages"),
-    (route) => route.fulfill({ json: { metars_at: new Date(Date.now() - 4.5 * 60_000).toISOString(), tfrs_at: null } }),
+    (route) => route.fulfill({ json: { metars_at: new Date(NOON.getTime() - 4.5 * 60_000).toISOString(), tfrs_at: null } }),
   );
   await page.goto("/app/plan");
   await settle(page);

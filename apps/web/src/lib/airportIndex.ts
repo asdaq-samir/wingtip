@@ -248,6 +248,12 @@ async function read(): Promise<AirportIndex> {
   return reading;
 }
 
+/** The index once it is read: the read in flight, else a new one. For an
+ *  event that needs it before the page has it (a search sent round a
+ *  field named while the index was still coming), awaited there rather
+ *  than held in state for an effect to send. */
+export const airportIndexRead = (): Promise<AirportIndex> => reading ?? read();
+
 function warm(): Promise<boolean> {
   if (reading)
     return reading.then(

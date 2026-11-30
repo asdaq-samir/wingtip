@@ -1,5 +1,6 @@
 import AppIntents
 import CoreSpotlight
+import WingtipKit
 
 /// The fields Siri and Spotlight know without asking: the kept route's,
 /// the Favorites and the Recents (AirportEntityQuery.suggestedEntities),

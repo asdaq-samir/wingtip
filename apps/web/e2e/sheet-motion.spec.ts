@@ -1,6 +1,9 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { showPage } from "./oneSearch";
 import { closeCard, frontSheet, grabberTo, searchAirports, settle, settled, sheetUpToType, showTabs, slow } from "./helpers";
+
+// About motion: the page's transitions and animations as a pilot sees them (test.ts).
+test.use({ motion: true });
 
 /**
  * How the phone's sheet and its cards move when no finger has them (the
@@ -130,7 +133,7 @@ test.describe("by a pointer's drag", () => {
   });
 });
 
-test("an airport's card closed by its ✕ goes with its face on it, fading, not cut in one frame", async ({ page }) => {
+test("an airport's card closed by its ✕ goes with its face on it, fading, not cut in one frame", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
   await grabberTo(page, "peek");

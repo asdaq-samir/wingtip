@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The clearance step's two checks, each a plain function on what the
 /// engine says, so the sheet (ClearanceSheet) lays them out and nothing
@@ -12,10 +13,6 @@ import Foundation
 /// fixture (readbacks.json): what was missed or said differently, and
 /// the engine's line for it.
 typealias ReadbackCheck = EngineContract.ReadbackCheckAnswer
-
-extension EngineContract.ReadbackCheckAnswerItemsItem: Identifiable {
-    var id: String { item + cleared }
-}
 
 extension ReadbackCheck {
     /// One part checked: "limit", "route", "altitude", "expect", "frequency"

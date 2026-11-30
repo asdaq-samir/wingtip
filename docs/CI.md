@@ -11,7 +11,7 @@ the night is this workflow with `FULL`.
 
 | Event | What runs |
 |---|---|
-| Pull request | `guards`, and each area its paths reach (`.github/filters.yml`), each running only what the change touches |
+| Pull request | `guards`, and each area its paths reach (`.github/filters.yml`), each running only what the change touches; no browser spec (the owner, 2026-11-29: the suite needs the whole stack, about 20 minutes, and gated merges for weeks), so a pull request is about 3 minutes |
 | Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`), `e2e-images` the browser suite's three by key, and `e2e-images` also the planner's warmed data/raw once a week (`WARM_ONLY=1 e2e.sh`, the shards' cache), `caches` the exact-key caches a pull request reads (the web's packages and the engine's wheel), since a pull request's own caches are its own |
 | The night (09:17 UTC), or by hand with `full` | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
 
@@ -28,11 +28,12 @@ passed"; `claude-review.yml` reviews on its label; `codeql.yml` runs weekly.
 | `guards` | `guards.sh` | the repository's rules, below |
 | `web` | `web.sh` | the API types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build (beside the checks) within its first-load budget, the generated files touched; tsc's, ESLint's and Prettier's caches kept between runs |
 | `e2e-plan` | `PLAN=1 e2e.sh` | the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches (and the @smoke set when the suite's machinery changed), once, and a shard for each three of their tests as Playwright lists them (about 20 s of a runner, at most 16; `--shard` splits by test), and the page's key; none reached, no shard |
-| `e2e (<i/n>)` | `e2e.sh` | the three images pulled by key (`.github/e2e-keys.sh`; built only on a key no commit pushed), the page (cached by key), the stack, all side by side, the gateway's class-data archive from the last run, then its specs |
+| `e2e (<i/n>)` | `e2e.sh` | the three images pulled by key (`.github/e2e-keys.sh`; built only on a key no commit pushed), the page (cached by key), the stack, all side by side, the gateway's class-data archive from the last run, then its specs. The iOS audit (`e2e/ios`, its iPhone and iPad projects) runs only in a full run, the night's or one asked for in full (`E2E_FULL`), never a pull request's even when reached: main's own findings are #601 |
 | `engine` | `engine.sh` | the layers, rustfmt, clippy, cargo-machete, the WebAssembly and its size when a crate changed, nextest over `rdeps()` of the changed crates |
 | `python (<service>)` | `python.sh <service>` | ruff, import-linter, pytest with testmon (the night records its data) |
 | `gateway` | `gateway.sh` | Spotless and the JUnit classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource, migration or the pom, all; none, compiled only), `-ff`, one shared Postgres |
-| `ios (<device>)` | `ios.sh` | the night only (the owner, 2026-11-28; a pull request waits on no phone build until the view models are a Swift package tested on Linux): SwiftFormat when Swift changed, SwiftLint on what changed, the simulator booted meanwhile, one build-for-testing (DerivedData from the night), the strings and licences, then the tests reached (`test_reach.py`): the unit tests, and a UI test class only when it, its support or a screen file whose accessibility identifiers it asks for changed |
+| `ios-logic` | `ios_logic.sh` | every run reaching the iPhone: the engine built for Linux (cached by its hash), then WingtipKit's `swift test` in the `swift` image, its `.build` from the night (docs/NATIVE.md, "WingtipKit") |
+| `ios (<device>)` | `ios.sh` | the night only (the owner, 2026-11-28; a pull request checks the view models with `ios-logic`, WingtipKit's `swift test` on Linux): SwiftFormat when Swift changed, SwiftLint on what changed, the simulator booted meanwhile, one build-for-testing (DerivedData from the night), the strings and licences, then the tests reached (`test_reach.py`): the unit tests, and a UI test class only when it, its support or a screen file whose accessibility identifiers it asks for changed |
 | `android` | `android.sh` | the night only (the owner, 2026-11-28): ktlint when Kotlin changed, detekt on what changed, Gradle (build and configuration caches, the app's build folder from the night) with the unit test classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource or the build, all; none, compiled only), lint when a resource, manifest or the build changed, the debug build when the build changed; one ABI (x86_64) |
 | `CI passed` | | every area that ran passed; one not reached is skipped and does not count |
 
@@ -98,6 +99,27 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
   `all-changed` runs the guards and every area the branch reaches; the
   pre-push hook runs the guards and the changed areas against the branch's
   base, leaving the browser specs and the phones to the pull request.
+- **Each journey walked once** (the owner, 2026-11-28): a browser test
+  is unique, targeted and under 60 s, setting up its own state. Mobile
+  runs every test; desktop only those tagged `@layout` (positions,
+  sizes, overlaps, detents, a branch on the viewport, a desktop's own);
+  the iPad's WebKit only the layout-sensitive journeys; and no test
+  runs an engine fixture's cases again where the Rust tests own them
+  (`test_dupes.py`). Two Playwright workers a shard on the four-core
+  runner: at three the stack on the same cores answered late (#598).
+- **Calm browser specs** (the calm wave, 2026-11-29): every spec imports
+  `test` from `e2e/test.ts`, which opens each on the same day (page.clock
+  at `NOON`, 2026-11-27 12:00 UTC, a spec's own times made from it), the
+  same FAA cycle (`CYCLE`, pinned in `/api/planner/chart`'s answer) and
+  a page that does not move (`reducedMotion` and a CSS kill switch); a
+  spec about motion says `test.use({ motion: true })`, one that runs the
+  clock itself `test.use({ clock: "own" })`. No sleep: ESLint refuses
+  `waitForTimeout` outside `e2e/pacing.ts` and a `setTimeout` promise
+  anywhere; a slow answer is held with pacing's `heldAnswer` and let go
+  when the spec has seen what it is about. About twenty journeys, one a
+  core flow, are tagged `@e2e`: they walk the real stack end to end
+  (`--grep @e2e`); the specs of taps and data take the planner's answers
+  from recordings (below).
 - **Actions pinned** to a commit, its tag in a comment; permissions read
   only unless a job says otherwise; actionlint and zizmor hold both.
 
@@ -115,6 +137,7 @@ defect, held against `BASE`:
 | A card's head, section title and close drawn by the shared component | `shared_parts_guard.py` | `shared_parts_guard_allow.txt` |
 | No new copy-paste over 100 tokens | jscpd (`jscpd_check.py`) | `jscpd_baseline.json` |
 | The simplicity ratchet's counts never rise | `simplicity_ratchet.py` | `simplicity_baseline.json` |
+| No duplicated test or journey: one title a layer (browser, vitest, pytest, JUnit, XCTest, Android), no browser test walking another's path (from the same start: pages, routes mocked and their answers, init scripts, `test.use`, width skips and the helpers' arguments; the same actions with their values, or one walk wholly inside the other) unless it says `// unique: <why>`, no engine fixture's cases run again outside each platform's one wiring test | `test_dupes.py`, the walks `dupe_journeys.py` (`--list` prints every pair; its cases `test_test_dupes.py`) | `test_dupes_baseline.json` |
 | One version of each toolchain; the legal pages; the Python's layout; shellcheck; actionlint; zizmor | `toolchain.sh --check`, `legal_pages.py`, `format.sh`, `tool.sh` | none |
 | When an OpenAPI document changed: no break a released phone would meet | oasdiff `breaking` | `.github/api-breaks.txt` |
 | When `infra/` or `apps/site/` changed: cfn-lint and `health.sh`, the site built and checked | cfn-lint, `apps/site/check.py` | none |
@@ -138,3 +161,32 @@ or for one test the tool's own filter (`vitest <file>`, `pytest
 scripts/dev/check.sh gateway`, xcodebuild `-only-testing:`, Gradle
 `--tests`). A browser spec needs the stack: `scripts/dev/ci-stack.sh up|run
 <spec>|down`.
+
+## Recorded planner answers
+
+`e2e/fixtures/planner.ts` (the `planner` fixture of `e2e/test.ts`)
+answers a spec's `/api/planner/*` asks from JSON under `e2e/recorded/`:
+`planner.answer(path, body)` for one path of the planner's document,
+`planner.direct()` and `planner.throughMadison()` for C81 to KDLH's
+course, checkpoints and nav log. Each recording is listed in the
+fixture's `Recordings` with the path it answers, and `tsc -p
+tsconfig.e2e.json` (the web area) checks it against the generated
+`src/lib/api/schema.d.ts`: a field the planner renames or adds as
+required fails there, not as a blank page. What a spec does not answer
+still goes to the stack.
+
+To record one again, against the live stack (`go-live.sh --up`), on
+the day and cycle of `e2e/test.ts`:
+
+1. Ask the gateway for the answer as the page does, signed in as the
+   developer: `curl -s -b "<name>=<value>"
+   'http://localhost:8080/api/planner/course?dep=C81&dest=KDLH' >
+   apps/web/e2e/recorded/c81-kdlh/course.json` (the nav log is a stream:
+   `navlog?...` into `navlog.ndjson` as sent). The cookie is the setup's
+   session, in `apps/web/e2e/.auth/developer.json`'s `cookies`.
+2. Bump `NOON` and `CYCLE` in `e2e/test.ts` together when the stack's
+   cycle has moved on, so the recordings, the page's clock and the chart's
+   edition agree.
+3. `npx tsc --noEmit -p tsconfig.e2e.json`: a recording the document no
+   longer fits names its field.
+4. Commit the recordings with the change that needed them.

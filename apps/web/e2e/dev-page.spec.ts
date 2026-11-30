@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import {
   closeSidebarWithTheStockKey,
   consolePage,
@@ -22,7 +22,7 @@ import { steady } from "./pacing";
 
 test(
   "dev page: the dev console opens on training, and the waypoint drawer opens once it is closed",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     await page.goto("/app/dev");
     await settle(page);
@@ -88,48 +88,50 @@ test(
   },
 );
 
-test("dev page: the waypoint drawer is a worklist -- every candidate in flight order, walked with the keys, rated from the rating card", async ({
-  page,
-}) => {
-  await page.goto("/app/dev?dep=C81&dest=KDLH");
-  await settle(page);
-  await grabberTo(page, "full");
-  const drawer = sideDrawer(page);
-  await expect(drawer.getByTestId("drawer-title")).toHaveText("Model Training");
-  const list = drawer.getByRole("list", { name: /Waypoints from/i });
-  const rows = list.locator("[data-waypoint-row]");
-  // Detections stream in: far more rows than the two endpoints, the
-  // unrated ones included -- the old list showed only rated points.
-  await expect.poll(() => rows.count(), { timeout: slow(30000) }).toBeGreaterThan(10);
-  // And then wait for the stream to *stop*. The walk below steps from
-  // whichever row is selected, and rows arriving between the click and
-  // the keypress shift what nth(3) refers to -- which is what made this
-  // test fail about one run in ten, on mobile, where the drawer is a
-  // Sheet and everything happens a little later.
-  await steady(() => rows.count(), { gap: 1200, timeout: slow(40000) });
-  await expect(sheetFoot(page).getByTestId("train-figures")).toBeVisible();
-  await expect(rows.first()).toContainText("C81");
+test(
+  "dev page: the waypoint drawer is a worklist -- every candidate in flight order, walked with the keys, rated from the rating card",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.goto("/app/dev?dep=C81&dest=KDLH");
+    await settle(page);
+    await grabberTo(page, "full");
+    const drawer = sideDrawer(page);
+    await expect(drawer.getByTestId("drawer-title")).toHaveText("Model Training");
+    const list = drawer.getByRole("list", { name: /Waypoints from/i });
+    const rows = list.locator("[data-waypoint-row]");
+    // Detections stream in: far more rows than the two endpoints, the
+    // unrated ones included -- the old list showed only rated points.
+    await expect.poll(() => rows.count(), { timeout: slow(30000) }).toBeGreaterThan(10);
+    // And then wait for the stream to *stop*. The walk below steps from
+    // whichever row is selected, and rows arriving between the click and
+    // the keypress shift what nth(3) refers to -- which is what made this
+    // test fail about one run in ten, on mobile, where the drawer is a
+    // Sheet and everything happens a little later.
+    await steady(() => rows.count(), { gap: 1200, timeout: slow(40000) });
+    await expect(sheetFoot(page).getByTestId("train-figures")).toBeVisible();
+    await expect(rows.first()).toContainText("C81");
 
-  // A click selects the row and puts its point in the rating card under
-  // the route (RatingCard).
-  await rows.nth(2).click();
-  await expect(rows.nth(2)).toHaveAttribute("data-selected", "true");
-  await expect(drawer.getByTestId("rating-card").getByRole("button", { name: "Rate 5" })).toBeVisible();
+    // A click selects the row and puts its point in the rating card under
+    // the route (RatingCard).
+    await rows.nth(2).click();
+    await expect(rows.nth(2)).toHaveAttribute("data-selected", "true");
+    await expect(drawer.getByTestId("rating-card").getByRole("button", { name: "Rate 5" })).toBeVisible();
 
-  // Down, with focus in the list, walks the list top to bottom.
-  await page.keyboard.press("ArrowDown");
-  await expect(list.locator("[data-waypoint-row][data-selected]")).toHaveCount(1);
-  await expect(rows.nth(3)).toHaveAttribute("data-selected", "true");
+    // Down, with focus in the list, walks the list top to bottom.
+    await page.keyboard.press("ArrowDown");
+    await expect(list.locator("[data-waypoint-row][data-selected]")).toHaveCount(1);
+    await expect(rows.nth(3)).toHaveAttribute("data-selected", "true");
 
-  // The filters live in a popover (a sheet on a phone) from the
-  // drawer's header, one named group per axis.
-  await drawer.getByTestId("waypoint-filters-button").click();
-  for (const axis of ["Role", "Source", "Status"]) {
-    await expect(page.getByText(axis, { exact: true })).toBeVisible();
-  }
-});
+    // The filters live in a popover (a sheet on a phone) from the
+    // drawer's header, one named group per axis.
+    await drawer.getByTestId("waypoint-filters-button").click();
+    for (const axis of ["Role", "Source", "Status"]) {
+      await expect(page.getByText(axis, { exact: true })).toBeVisible();
+    }
+  },
+);
 
-test("a retrain confirmed from the panel's More opens Perf, to follow it", async ({ page }) => {
+test("a retrain confirmed from the panel's More opens Perf, to follow it", { tag: "@layout" }, async ({ page }) => {
   // The run's progress is on the page's Perf tab: the tab is where a
   // retrain takes you.
   await page.route("**/api/planner/status", async (route) => {
@@ -172,57 +174,59 @@ test("a retrain confirmed from the panel's More opens Perf, to follow it", async
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
-test("Performance: Retrain says why it is off in the planner's words, and the chart model is weighed against the palette", async ({
-  page,
-}) => {
-  await page.route("**/api/planner/status", async (route) => {
-    const response = await route.fetch();
-    const json = await response.json();
-    json.pipeline = {
-      ...json.pipeline,
-      startable: true,
-      last_run: null,
-      training: {
-        usable: 28,
-        needed: 30,
-        ready: false,
-        rated: 32,
-        off_detection: 4,
-        reading: [],
-        message: "28 of the 30 ratings training needs. 4 of your 32 are on points the chart reader no longer finds. Rate 2 more.",
-      },
-    };
-    json.model = {
-      ...json.model,
-      chart: {
-        model_type: "Ridge",
-        trained_at: new Date().toISOString(),
-        held_out_mae: 1.2,
-        palette_held_out_mae: 2.2,
-        dummy_held_out_mae: 1.8,
-        n_labeled: 40,
-        n_test: 8,
-      },
-    };
-    await route.fulfill({ response, json });
-  });
-  await page.goto("/app/dev?dep=C81&dest=KDLH");
-  await settle(page);
-  await showTabs(page);
-  await page.getByTestId("tab-perf").click();
-  await grabberTo(page, "full");
-  const sheet = sideDrawer(page).getByTestId("perf-panel");
+test(
+  "Performance: Retrain says why it is off in the planner's words, and the chart model is weighed against the palette",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.route("**/api/planner/status", async (route) => {
+      const response = await route.fetch();
+      const json = await response.json();
+      json.pipeline = {
+        ...json.pipeline,
+        startable: true,
+        last_run: null,
+        training: {
+          usable: 28,
+          needed: 30,
+          ready: false,
+          rated: 32,
+          off_detection: 4,
+          reading: [],
+          message: "28 of the 30 ratings training needs. 4 of your 32 are on points the chart reader no longer finds. Rate 2 more.",
+        },
+      };
+      json.model = {
+        ...json.model,
+        chart: {
+          model_type: "Ridge",
+          trained_at: new Date(NOON).toISOString(),
+          held_out_mae: 1.2,
+          palette_held_out_mae: 2.2,
+          dummy_held_out_mae: 1.8,
+          n_labeled: 40,
+          n_test: 8,
+        },
+      };
+      await route.fulfill({ response, json });
+    });
+    await page.goto("/app/dev?dep=C81&dest=KDLH");
+    await settle(page);
+    await showTabs(page);
+    await page.getByTestId("tab-perf").click();
+    await grabberTo(page, "full");
+    const sheet = sideDrawer(page).getByTestId("perf-panel");
 
-  // Retrain the head's, over the sections (PerfHead), its reason under it.
-  await expect(sideDrawer(page).getByTestId("retrain-row")).toBeDisabled();
-  await expect(sideDrawer(page).getByTestId("perf-head").getByText("Rate 2 more.", { exact: false })).toBeVisible();
-  await expect(sheet.getByText("Chart model", { exact: true })).toBeVisible();
-  await expect(sheet.getByText("Beats the palette", { exact: true })).toBeVisible();
-  await expect(sheet.getByText("Palette constants", { exact: true })).toBeVisible();
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
+    // Retrain the head's, over the sections (PerfHead), its reason under it.
+    await expect(sideDrawer(page).getByTestId("retrain-row")).toBeDisabled();
+    await expect(sideDrawer(page).getByTestId("perf-head").getByText("Rate 2 more.", { exact: false })).toBeVisible();
+    await expect(sheet.getByText("Chart model", { exact: true })).toBeVisible();
+    await expect(sheet.getByText("Beats the palette", { exact: true })).toBeVisible();
+    await expect(sheet.getByText("Palette constants", { exact: true })).toBeVisible();
+    await page.unrouteAll({ behavior: "ignoreErrors" });
+  },
+);
 
-test("dev page: a detection the chart model has scored says so in its row, beside where it is", async ({ page }) => {
+test("dev page: a detection the chart model has scored says so in its row, beside where it is", { tag: "@layout" }, async ({ page }) => {
   // Every detection given the model's score on its way in, as the
   // planner sends it once a chart model is promoted.
   await page.route("**/api/planner/detect/stream?*", async (route) => {

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The airport card's NOTAMs drawn (FieldNotams is their view model), as
 /// the web's PlaceNotams, NotamBadge and TfrDetails: rows of four lines in

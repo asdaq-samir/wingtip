@@ -1,3 +1,4 @@
+import { NOON } from "./test";
 import { expect, type Page } from "@playwright/test";
 import { airportMarks, mapStill, settle, sideDrawer, slow } from "./helpers";
 import { mapZoom, wheelIn } from "./mapZoom";
@@ -34,7 +35,7 @@ export async function cardWeather(
  *  three hours brings a broken layer at 2,500 ft, 5 sm in rain and gusts
  *  to 22 kt (MVFR), and another three hours on fair again. Its times are
  *  day and hour in UTC, as a TAF's are. */
-export function tafFromNow(now = new Date()): string {
+export function tafFromNow(now = new Date(NOON)): string {
   const two = (n: number) => String(n).padStart(2, "0");
   const hour = Math.floor(now.getTime() / 3_600_000) * 3_600_000;
   const at = (h: number) => {

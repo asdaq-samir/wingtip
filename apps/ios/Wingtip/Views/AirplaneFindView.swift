@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// An airplane kept on this device (the web app's favoriteAircraft): its
 /// ICAO address, what it is called and its type, for its row before

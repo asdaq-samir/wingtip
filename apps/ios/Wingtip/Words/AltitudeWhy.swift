@@ -1,5 +1,6 @@
 import Foundation
 import FoundationModels
+import WingtipKit
 
 /// "Why this altitude?" in plain words beside the altitude wheel: Apple's
 /// on-device model explains the altitude the plan flies from the engine's

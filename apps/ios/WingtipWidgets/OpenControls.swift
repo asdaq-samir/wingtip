@@ -1,6 +1,7 @@
 import AppIntents
 import SwiftUI
 import WidgetKit
+import WingtipKit
 
 /// Nearest Airport in Control Center, on the Lock Screen or on the Action
 /// button (an iOS 18 control): one tap opens the app on the fields nearest

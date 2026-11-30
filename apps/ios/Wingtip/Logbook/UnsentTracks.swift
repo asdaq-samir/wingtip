@@ -1,6 +1,7 @@
 import Foundation
 import Network
 import Observation
+import WingtipKit
 
 /// The flown tracks logged whose upload to their saved flight has not yet
 /// gone through (no signal after landing is common), kept on the phone

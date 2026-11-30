@@ -1,0 +1,19 @@
+{
+  "engine": {
+    "android": 0,
+    "ios": 0,
+    "python": 0,
+    "web": 0
+  },
+  "journeys": {
+    "e2e": 0
+  },
+  "titles": {
+    "android": 0,
+    "e2e": 0,
+    "junit": 8,
+    "pytest": 1,
+    "vitest": 0,
+    "xctest": 0
+  }
+}

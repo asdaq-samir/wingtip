@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# The iPhone's logic on Linux (apps/ios/WingtipKit; docs/NATIVE.md,
+# "WingtipKit"): the engine built as a Linux library for the package's
+# binding (engine/bindings/ffi/build-linux.sh, kept by CI's cache and the
+# Mac's engine store), then `swift test`, the view models' and their
+# logic's tests, in seconds where the app's build and simulator take a
+# runner of their own at night (ios.sh). Swift is .tool-versions' (the
+# swift image); where this shell has none (the Mac, CI's runner), the
+# package is tested in that image, its .build in a volume or $SWIFT_BUILD.
+# shellcheck source=scripts/ci/lib.sh
+. "$(dirname "$0")/lib.sh"
+run engine/bindings/ffi/build-linux.sh
+kit=apps/ios/WingtipKit
+if command -v swift > /dev/null && [ "$(uname -s)" = Linux ]; then
+  run_in "$kit" swift test --parallel
+else
+  image="swift:$(scripts/build/toolchain.sh get swift)-noble"
+  build=${SWIFT_BUILD:-wingtipkit-build}
+  case "$build" in /*) mkdir -p "$build" ;; esac
+  run docker run --rm -v "$PWD/$kit:/w" -v "$build:/w/.build" -w /w "$image" swift test --parallel
+fi

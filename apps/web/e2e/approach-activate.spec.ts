@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { openRoute, openTab, settle, settled, sideDrawer, slow } from "./helpers";
 import { pickAirplane } from "./startState";
 import { DRAWN, LIST, pickTransition, unfoldProcedure } from "./procedureStubs";

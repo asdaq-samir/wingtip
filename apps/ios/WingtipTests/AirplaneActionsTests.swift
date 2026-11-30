@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The airplane card's four actions (AirplaneActionState), as the web's
 /// AirplaneCard Actions has them: the row's kind by its state from the

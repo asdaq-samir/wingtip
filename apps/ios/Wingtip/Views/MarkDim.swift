@@ -1,4 +1,5 @@
 import MapKit
+import WingtipKit
 
 /// The Dimmer over the map's marks, not the chart's tiles alone, as the
 /// web's mapDim (at night the

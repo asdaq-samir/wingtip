@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Ready to fly's facts as the phone gathers them, and its answer drawn
 /// as the engine gives it: no airplane is passed as none, never a type

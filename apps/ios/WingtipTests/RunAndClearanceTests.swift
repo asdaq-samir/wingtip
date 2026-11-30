@@ -1,5 +1,6 @@
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The dry run's playback bar and the clearance's checks (docs/design/
 /// ios.md §11, §12): the scrubber's leg ticks, the run's clock said in

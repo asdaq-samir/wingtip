@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// What a row of the one search picks, done by the sheet (PlanSheet, or
 /// the strip): a field's card or a list of fields, the plan, a fix flown
@@ -54,7 +55,7 @@ struct SearchSuggestions: View {
                         .foregroundStyle(.primary)
                         .disabled(refusal != nil)
                         .airportPreview(field.ident, closed: field.closed != nil) { pick(.plan) }
-                        // The UI tests' handle on a result (WingtipUITests/FlowTests).
+                        // The UI tests' handle on a result (WingtipUITests).
                         .accessibilityIdentifier("airport-result-\(field.ident)")
                 }
                 // A town or a street address: the fields nearest it, as

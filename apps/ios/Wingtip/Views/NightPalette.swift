@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// Night: the cockpit palette the owner picked (26 October 2026), the
 /// web app's dark theme (design/tokens.json color.theme.dark, generated

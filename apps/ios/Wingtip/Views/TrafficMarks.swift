@@ -1,5 +1,6 @@
 import MapKit
 import UIKit
+import WingtipKit
 
 /// One airplane heard about the map, kept by its ICAO address so a new
 /// report moves the mark rather than drawing another.

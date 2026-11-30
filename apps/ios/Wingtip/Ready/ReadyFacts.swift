@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import UIKit
+import WingtipKit
 
 /// The facts Ready to fly is asked with, gathered from what the phone
 /// holds: the plan, the chart kept along the route, the cycle packs, the

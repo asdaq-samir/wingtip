@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// What the App Store reads of the app: the privacy manifest bundled with
 /// it, against docs/privacy-inventory.md's list (the store audit's P3, B1

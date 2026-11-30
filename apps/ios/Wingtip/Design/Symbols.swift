@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The app's glyphs move when what they stand for changes, as iOS's own
 /// do (Apple's Human Interface Guidelines, SF Symbols: Animations): the

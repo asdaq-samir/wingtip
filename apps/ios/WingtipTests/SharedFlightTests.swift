@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// A flight another pilot sent: its link read into a preview, never a plan
 /// by itself; the link the app sends; and the preview's Use This Plan and

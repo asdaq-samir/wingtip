@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The pilot's marks on a picture as the viewer holds them (PlateMarkup):
 /// which chart's, whether Markup is on, and how many times Clear Markup

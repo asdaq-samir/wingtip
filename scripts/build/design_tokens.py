@@ -313,7 +313,7 @@ IOS_DEFAULT_SIZE = {"title": 28, "title2": 22, "title3": 20, "headline": 17, "bo
 
 def gen_swift(tree, sch):
     names = all_names(sch)
-    L = ["// %s" % BANNER, "", "import SwiftUI", "import UIKit", ""]
+    L = ["// %s" % BANNER, "", "import SwiftUI", "import UIKit", "import WingtipKit", ""]
     L += [
         "/// A colour from its 0xRRGGBB and an alpha.",
         "nonisolated private func rgb(_ hex: UInt32, _ alpha: CGFloat = 1) -> UIColor {",

@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { noTips, settle, slow } from "./helpers";
 
 /**
@@ -13,7 +13,7 @@ test.beforeEach(async ({ page }) => {
 
 const LINK = "/app/plan?open=shared&dep=C81&dest=KDLH&altitude_ft=5500&type=C172&rules=vfr";
 
-test("a shared plan opens as a preview, and Use This Plan plans it", { tag: "@smoke" }, async ({ page }) => {
+test("a shared plan opens as a preview, and Use This Plan plans it", { tag: ["@smoke", "@e2e"] }, async ({ page }) => {
   await page.goto(LINK);
   await settle(page);
   const sheet = page.getByTestId("shared-flight");

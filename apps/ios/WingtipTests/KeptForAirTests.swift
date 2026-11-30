@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// What Keep for the Air keeps and how its age is said: the engine's
 /// `kept_age` against the shared fixture the web and Android read too

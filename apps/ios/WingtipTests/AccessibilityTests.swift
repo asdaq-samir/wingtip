@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// What VoiceOver says for the figures and rows the accessibility pass
 /// labelled: the words, not the written forms, so "FL-045" and "1h 5m"

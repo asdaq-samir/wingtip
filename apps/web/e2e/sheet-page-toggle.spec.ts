@@ -1,8 +1,11 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { consoleSheet, grabberTo, settle, settled, sideDrawer, sheetFoot, frontSheet } from "./helpers";
 import { expectPage, expectSearchInUse, expectShown, openAirport, showPage, toggle } from "./sheetPages";
 import { extrasOn } from "./extras";
 import { hold } from "./pacing";
+
+// About motion: the page's transitions and animations as a pilot sees them (test.ts).
+test.use({ motion: true });
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 test.beforeEach(({ page }) => extrasOn(page, "threeD"));
 
@@ -27,33 +30,37 @@ test.beforeEach(({ page }) => extrasOn(page, "threeD"));
  * Cancel bring it back. The cards over the pages: sheet-pages-cards.spec.
  */
 
-test("Search to FPL by the toggle and back by FPL's Search button, the sheet's size kept", { tag: "@smoke" }, async ({ page }) => {
-  await page.goto("/app/plan");
-  await settle(page);
-  await grabberTo(page, "half");
-  // With no route the sheet opens on Search, the toggle offering FPL.
-  await expectPage(page, 0);
-  await expect(toggle(page)).toBeVisible();
+test(
+  "Search to FPL by the toggle and back by FPL's Search button, the sheet's size kept",
+  { tag: ["@smoke", "@layout"] },
+  async ({ page }) => {
+    await page.goto("/app/plan");
+    await settle(page);
+    await grabberTo(page, "half");
+    // With no route the sheet opens on Search, the toggle offering FPL.
+    await expectPage(page, 0);
+    await expect(toggle(page)).toBeVisible();
 
-  await toggle(page).click();
-  await expectPage(page, 1);
-  await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
-  // FPL with no route: its empty route's card, no "Plan a flight" (96463ab51).
-  await expect(sideDrawer(page).getByTestId("route-empty")).toBeVisible();
-  await expect(sideDrawer(page).getByText("Plan a flight")).toHaveCount(0);
+    await toggle(page).click();
+    await expectPage(page, 1);
+    await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
+    // FPL with no route: its empty route's card, no "Plan a flight" (96463ab51).
+    await expect(sideDrawer(page).getByTestId("route-empty")).toBeVisible();
+    await expect(sideDrawer(page).getByText("Plan a flight")).toHaveCount(0);
 
-  // FPL's Search button is the way back, the sheet's size kept, Search at rest.
-  await showPage(page, 0);
-  await expectPage(page, 0);
-  await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
-  // The keyboard: a real button, Enter turns the page.
-  await page.goto("/app/plan?open=search");
-  await settle(page);
-  await grabberTo(page, "half");
-  await toggle(page).focus();
-  await page.keyboard.press("Enter");
-  await expectPage(page, 1);
-});
+    // FPL's Search button is the way back, the sheet's size kept, Search at rest.
+    await showPage(page, 0);
+    await expectPage(page, 0);
+    await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
+    // The keyboard: a real button, Enter turns the page.
+    await page.goto("/app/plan?open=search");
+    await settle(page);
+    await grabberTo(page, "half");
+    await toggle(page).focus();
+    await page.keyboard.press("Enter");
+    await expectPage(page, 1);
+  },
+);
 
 test("on Search the toggle starts the first row and the account button ends it, on FPL its Search button starts it and the ✕ ends it, the bars one size", async ({
   page,
@@ -220,7 +227,7 @@ test("all the way up the toggle and the account button stay in the row, and the 
   await expectPage(page, 0);
 });
 
-test("a route made goes to FPL; Search puts FPL's figures away with its page", async ({ page }) => {
+test("a route made goes to FPL; Search puts FPL's figures away with its page", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
   await grabberTo(page, "half");
@@ -291,7 +298,7 @@ test("a drag up or down still sizes the sheet on either page", async ({ page, br
   }
 });
 
-test("a sideways drag on the Nearest row is the row's, and no page turns", async ({ page }) => {
+test("a sideways drag on the Nearest row is the row's, and no page turns", { tag: "@layout" }, async ({ page }) => {
   // The clash with the pager's swipe that the pages' own picker ended (the
   // owner, 2026-11-11: "I am not able to scroll the nearest because it
   // swipes to the fpl").
@@ -312,49 +319,51 @@ test("a sideways drag on the Nearest row is the row's, and no page turns", async
   await expectPage(page, 0);
 });
 
-test("a card open covers the row, its toggle and account button, and its close and the search's Cancel bring them back", async ({
-  page,
-}) => {
-  // The toggle and the account button are the sheet's own row's (the
-  // owner, 2026-11-20); the 3D's circle rides the front card's top, as the
-  // map's buttons do.
-  const phone = page.viewportSize()!.width < 660;
-  const openCards = page.locator("[data-sheet-card][data-open]");
-  await page.goto("/app/plan");
-  await settle(page);
-  await grabberTo(page, "half");
-  await expectPage(page, 0);
+test(
+  "a card open covers the row, its toggle and account button, and its close and the search's Cancel bring them back",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The toggle and the account button are the sheet's own row's (the
+    // owner, 2026-11-20); the 3D's circle rides the front card's top, as the
+    // map's buttons do.
+    const phone = page.viewportSize()!.width < 660;
+    const openCards = page.locator("[data-sheet-card][data-open]");
+    await page.goto("/app/plan");
+    await settle(page);
+    await grabberTo(page, "half");
+    await expectPage(page, 0);
 
-  await openAirport(page, "KOSH");
-  // The sheet's row is put away under the card, the toggle and the
-  // account button with it.
-  await expect(toggle(page)).toBeHidden();
-  await expect(page.getByTestId("account-button")).toBeHidden();
-  if (phone) {
-    const card = (await frontSheet(page).boundingBox())!;
-    const glass = (await page.getByTestId("map-3d-button").locator("..").boundingBox())!;
-    expect(glass.y + glass.height).toBeLessThanOrEqual(card.y + 1);
-    expect(card.y - (glass.y + glass.height)).toBeLessThanOrEqual(32);
-  }
-  await page.getByTestId("place-close").last().click();
-  await expect(openCards).toHaveCount(0);
-  // Back to the search with its query kept (docs/design/rules.md, the
-  // card's row), its Cancel where the toggle rides; Cancel lets the search
-  // go and the toggle and the account button are back.
-  await expectSearchInUse(page, "KOSH");
-  await expect(page.getByTestId("account-button")).toBeHidden();
-  await page.getByTestId("one-search-cancel").click();
-  await expect(toggle(page)).toBeVisible();
-  await expect(page.getByTestId("account-button")).toBeVisible();
+    await openAirport(page, "KOSH");
+    // The sheet's row is put away under the card, the toggle and the
+    // account button with it.
+    await expect(toggle(page)).toBeHidden();
+    await expect(page.getByTestId("account-button")).toBeHidden();
+    if (phone) {
+      const card = (await frontSheet(page).boundingBox())!;
+      const glass = (await page.getByTestId("map-3d-button").locator("..").boundingBox())!;
+      expect(glass.y + glass.height).toBeLessThanOrEqual(card.y + 1);
+      expect(card.y - (glass.y + glass.height)).toBeLessThanOrEqual(32);
+    }
+    await page.getByTestId("place-close").last().click();
+    await expect(openCards).toHaveCount(0);
+    // Back to the search with its query kept (docs/design/rules.md, the
+    // card's row), its Cancel where the toggle rides; Cancel lets the search
+    // go and the toggle and the account button are back.
+    await expectSearchInUse(page, "KOSH");
+    await expect(page.getByTestId("account-button")).toBeHidden();
+    await page.getByTestId("one-search-cancel").click();
+    await expect(toggle(page)).toBeVisible();
+    await expect(page.getByTestId("account-button")).toBeVisible();
 
-  // You, from the account button, over Search: put away, Search is as it was.
-  await page.getByTestId("account-button").click();
-  await expect(consoleSheet(page)).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(consoleSheet(page)).toHaveCount(0);
-  await expectShown(page, 0);
-  // On FPL the row is its own, Share and the ✕: no account button.
-  await toggle(page).click();
-  await expectShown(page, 1);
-  await expect(page.getByTestId("account-button")).toBeHidden();
-});
+    // You, from the account button, over Search: put away, Search is as it was.
+    await page.getByTestId("account-button").click();
+    await expect(consoleSheet(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(consoleSheet(page)).toHaveCount(0);
+    await expectShown(page, 0);
+    // On FPL the row is its own, Share and the ✕: no account button.
+    await toggle(page).click();
+    await expectShown(page, 1);
+    await expect(page.getByTestId("account-button")).toBeHidden();
+  },
+);

@@ -117,14 +117,14 @@ step "engine contract (cargo run -p wingtip-contract-gen)" 1 "engine/crates engi
 step "web types (npm run types)" 0 "services/planner/openapi.json services/gateway/openapi.json engine/contract/engine.schema.json" "" \
   "in_web 'npm run -s types'"
 step "phones' engine calls (engine-contract-apps.sh)" 0 "engine/contract/engine.schema.json scripts/build/engine-contract-apps.*" \
-  "apps/ios/Wingtip/Engine/Generated $A/engine/generated" "turn 'regen-all engine-contract-apps' scripts/build/engine-contract-apps.sh"
+  "apps/ios/WingtipKit/Sources/WingtipKit/Engine/Generated $A/engine/generated" "turn 'regen-all engine-contract-apps' scripts/build/engine-contract-apps.sh"
 step "planner OpenAPI (python -m app.openapi)" 1 "services/planner/app services/planner/wingtip" services/planner/openapi.json \
   "in_planner -m app.openapi"
 step "MCP connector's calls (planner-calls.sh)" 0 "services/planner/openapi.json scripts/build/planner*calls*" services/planner/app/generated \
   scripts/build/planner-calls.sh "scripts/build/planner-calls.sh --check"
 step "gateway OpenAPI (WRITE_OPENAPI=1 mvn test)" 1 services/gateway/src/main services/gateway/openapi.json gateway_openapi
 step "phones' API models (api-models-apps.sh)" 1 "services/planner/openapi.json services/gateway/openapi.json scripts/build/api-models-apps.* .tool-versions" \
-  "apps/ios/Wingtip/API/Generated apps/ios/WingtipAPI $A/api/generated" \
+  "apps/ios/WingtipKit/Sources/WingtipKit/API/Generated apps/ios/WingtipKit/API $A/api/generated" \
   "turn 'regen-all api-models-apps' scripts/build/api-models-apps.sh" "turn 'regen-all api-models-apps' scripts/build/api-models-apps.sh --check"
 # The design generators, from scripts/areas.yml's `generators` table.
 while IFS=$'\t' read -r _ title script sources outputs; do

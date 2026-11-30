@@ -1,6 +1,7 @@
 import AppIntents
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Siri's entities and what its intents say: ids that find the same thing
 /// again with no planner, the approach Siri hears in "brief the ILS 27 at

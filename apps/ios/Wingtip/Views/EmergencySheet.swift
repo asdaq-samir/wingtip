@@ -1,5 +1,6 @@
 import MapKit
 import SwiftUI
+import WingtipKit
 
 /// The emergency assistant's card, the airplane's own checklist picked
 /// for it: opened by its model (Emergency.open, CardTriggers) as every

@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The instructor's side (the web app's InstructorPage): their
 /// certificate as endorsements carry it, the students asking them in --
@@ -158,8 +159,7 @@ struct CertificateSection: View {
 
 /// One student, as their instructor reads them: the solo cross-countries
 /// waiting, each AC 61-65K endorsement -- signed here, recorded from paper,
-/// or not yet, with a tap to sign one -- 61.109's experience from their
-/// logbook and their knowledge test codes.
+/// or not yet, with a tap to sign one -- 61.109's experience from their logbook and their knowledge test codes.
 struct StudentView: View {
     let row: StudentRow
     let instructor: Instructor

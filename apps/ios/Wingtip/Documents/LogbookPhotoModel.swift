@@ -1,5 +1,6 @@
 import Observation
 import UIKit
+import WingtipKit
 
 /// The logbook's "Add from a Photo": a paper logbook page read, a row for
 /// each flight on it with the engine's flags (logbook_read_check, 14 CFR

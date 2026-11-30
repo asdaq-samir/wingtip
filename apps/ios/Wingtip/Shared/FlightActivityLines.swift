@@ -1,5 +1,6 @@
 #if canImport(ActivityKit)
 import Foundation
+import WingtipKit
 
 /// The Live Activity's words, each figure written by Format as the app
 /// writes it everywhere else (formats.json): the widget extension draws

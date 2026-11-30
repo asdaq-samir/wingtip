@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page, NOON } from "./test";
 import { controlsInSight, grabberTo, settle, sideDrawer, slow, withFoot } from "./helpers";
 import { NO_OWN_FIGURES } from "./airplaneMocks";
 import { showSearch } from "./oneSearch";
@@ -30,7 +30,7 @@ const PIPER = {
   city: "Meridian",
   state: "ID",
 };
-const OFF = Math.floor(Date.now() / 1000 - 30 * 3600);
+const OFF = Math.floor(NOON.getTime() / 1000 - 30 * 3600);
 const LCI = { ident: "LCI", name: "Laconia Municipal Airport", city: "Laconia", region: "US-NH" };
 const LWM = { ident: "LWM", name: "Lawrence Municipal Airport", city: "Lawrence", region: "US-MA" };
 
@@ -320,55 +320,57 @@ test("an airliner the map's traffic does not carry, opened by its address, can b
   await expect(trackButton).toHaveAttribute("aria-pressed", "true");
 });
 
-test("the FPL's airplane field suggests as it is typed: the pilot's own, the type-the-rest row, the registry's, and a pick flies it", async ({
-  page,
-}) => {
-  const answer = await stubbed(page);
-  answer({ aircraft: [], checked: true, source: "adsb.lol", license: "ODbL 1.0" });
-  // Signed in with one airplane of their own, N65AB.
-  await page.route("**/api/me", (route) =>
-    route.fulfill({ json: { id: 1, email: "pilot@example.com", displayName: "A Pilot", developer: false } }),
-  );
-  await page.route("**/api/aircraft", (route) =>
-    route.fulfill({
-      json: [
-        {
-          id: 7,
-          tailNumber: "N65AB",
-          typeDesignator: "C172",
-          figures: NO_OWN_FIGURES,
-          cruiseTasKt: 110,
-          fuelBurnGph: 8,
-          usableFuelGal: 53,
-        },
-      ],
-    }),
-  );
-  await page.goto("/app/plan?dep=C81&dest=KDLH");
-  await settle(page);
-  await grabberTo(page, "full");
-  await controlsInSight(page);
-  const field = page.getByTestId("aircraft-input");
-  await field.click();
-  await field.pressSequentially("65");
-  // Typed "N65": the pilot's own airplane, and the registry's row asking for the rest.
-  const list = page.getByTestId("aircraft-suggestions");
-  await expect(list.getByTestId("aircraft-suggestions-your")).toContainText("N65AB", { timeout: slow(15_000) });
-  await expect(list.getByTestId("aircraft-suggestions-faa")).toContainText("Type the rest to look it up");
-  // The whole N-number: the registry's record, its type and year.
-  await field.pressSequentially("4FL");
-  await expect(list.getByTestId("aircraft-suggestions-faa")).toContainText("Piper PA-28-140, 1971 · FAA registry", {
-    timeout: slow(15_000),
-  });
-  await list.getByTestId("aircraft-suggestions-faa").getByTestId("aircraft-suggestion").click();
-  // Picked: the FPL flies it, the list gone.
-  await expect(field).toHaveValue("654FL");
-  await expect(list).toHaveCount(0);
-  // Escape closes the list, what is typed kept.
-  await field.click();
-  await field.press("End");
-  await field.press("Backspace");
-  await expect(list.getByTestId("aircraft-suggestions-faa")).toBeVisible({ timeout: slow(15_000) });
-  await field.press("Escape");
-  await expect(list).toHaveCount(0);
-});
+test(
+  "the FPL's airplane field suggests as it is typed: the pilot's own, the type-the-rest row, the registry's, and a pick flies it",
+  { tag: "@layout" },
+  async ({ page }) => {
+    const answer = await stubbed(page);
+    answer({ aircraft: [], checked: true, source: "adsb.lol", license: "ODbL 1.0" });
+    // Signed in with one airplane of their own, N65AB.
+    await page.route("**/api/me", (route) =>
+      route.fulfill({ json: { id: 1, email: "pilot@example.com", displayName: "A Pilot", developer: false } }),
+    );
+    await page.route("**/api/aircraft", (route) =>
+      route.fulfill({
+        json: [
+          {
+            id: 7,
+            tailNumber: "N65AB",
+            typeDesignator: "C172",
+            figures: NO_OWN_FIGURES,
+            cruiseTasKt: 110,
+            fuelBurnGph: 8,
+            usableFuelGal: 53,
+          },
+        ],
+      }),
+    );
+    await page.goto("/app/plan?dep=C81&dest=KDLH");
+    await settle(page);
+    await grabberTo(page, "full");
+    await controlsInSight(page);
+    const field = page.getByTestId("aircraft-input");
+    await field.click();
+    await field.pressSequentially("65");
+    // Typed "N65": the pilot's own airplane, and the registry's row asking for the rest.
+    const list = page.getByTestId("aircraft-suggestions");
+    await expect(list.getByTestId("aircraft-suggestions-your")).toContainText("N65AB", { timeout: slow(15_000) });
+    await expect(list.getByTestId("aircraft-suggestions-faa")).toContainText("Type the rest to look it up");
+    // The whole N-number: the registry's record, its type and year.
+    await field.pressSequentially("4FL");
+    await expect(list.getByTestId("aircraft-suggestions-faa")).toContainText("Piper PA-28-140, 1971 · FAA registry", {
+      timeout: slow(15_000),
+    });
+    await list.getByTestId("aircraft-suggestions-faa").getByTestId("aircraft-suggestion").click();
+    // Picked: the FPL flies it, the list gone.
+    await expect(field).toHaveValue("654FL");
+    await expect(list).toHaveCount(0);
+    // Escape closes the list, what is typed kept.
+    await field.click();
+    await field.press("End");
+    await field.press("Backspace");
+    await expect(list.getByTestId("aircraft-suggestions-faa")).toBeVisible({ timeout: slow(15_000) });
+    await field.press("Escape");
+    await expect(list).toHaveCount(0);
+  },
+);

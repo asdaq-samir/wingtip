@@ -2,6 +2,7 @@ import Foundation
 import Testing
 import UniformTypeIdentifiers
 @testable import Wingtip
+import WingtipKit
 
 /// A flight saved as a Wingtip flight file (FlightFile): written and read
 /// back as the same plan, opened into the Shared Flight preview with its

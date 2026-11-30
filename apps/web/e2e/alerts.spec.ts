@@ -1,7 +1,10 @@
-import { test, expect, type Page, type Route } from "@playwright/test";
+import { test, expect, type Page, type Route, NOON } from "./test";
 import { drawn, settle, slow } from "./helpers";
 import { closeMapSettings, openSettingsPage } from "./mapCard";
 import { watchFor } from "./pacing";
+
+// Its own clock, run ahead by the spec (page.clock), from NOON.
+test.use({ clock: "own" });
 
 /**
  * What is ahead of own ship in the air (lib/map/position/ahead), said over the map
@@ -225,23 +228,27 @@ test("spoken, each alert ahead is said once as it comes, and turned on it says s
     .toEqual(["Alerts will be spoken.", "Chicago Class B, in 2 minutes.", "Tower 2,700 feet, 300 feet below you, in 40 seconds."]);
 });
 
-test("a position that is the phone's approximate one, Precise Location off, is said so, once, and a GPS's is not", async ({ page }) => {
-  await ahead(page, (route) => route.fulfill({ json: { alerts: [], unavailable: [] } }));
-  await flying(page, 120, 3000);
-  // The page's own clock, run ahead past the fixes that would say it again
-  // rather than seconds of real time slept (CI audit 2026-11-23, M5).
-  await page.clock.install();
-  await page.goto("/app/plan");
-  await settle(page);
-  const alert = page.getByTestId("error-alert");
-  await expect(alert).toContainText("Approximate position");
-  await expect(alert).toContainText("Precise Location is off");
-  // OK from md up; on a phone the sheet's close in its title row.
-  await alert.getByRole("button", { name: /^(OK|Close)$/ }).click();
-  // Not again at each second's fix: five more of them.
-  await page.clock.runFor(5_000);
-  await expect(alert).toHaveCount(0);
-});
+test(
+  "a position that is the phone's approximate one, Precise Location off, is said so, once, and a GPS's is not",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await ahead(page, (route) => route.fulfill({ json: { alerts: [], unavailable: [] } }));
+    await flying(page, 120, 3000);
+    // The page's own clock, run ahead past the fixes that would say it again
+    // rather than seconds of real time slept (CI audit 2026-11-23, M5).
+    await page.clock.install({ time: NOON });
+    await page.goto("/app/plan");
+    await settle(page);
+    const alert = page.getByTestId("error-alert");
+    await expect(alert).toContainText("Approximate position");
+    await expect(alert).toContainText("Precise Location is off");
+    // OK from md up; on a phone the sheet's close in its title row.
+    await alert.getByRole("button", { name: /^(OK|Close)$/ }).click();
+    // Not again at each second's fix: five more of them.
+    await page.clock.runFor(5_000);
+    await expect(alert).toHaveCount(0);
+  },
+);
 
 test("a GPS's position says nothing of its accuracy", async ({ page }) => {
   await ahead(page, (route) => route.fulfill({ json: { alerts: [], unavailable: [] } }));

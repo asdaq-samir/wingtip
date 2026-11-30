@@ -2,6 +2,7 @@ import Evaluations
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The on-device AI added after the NOTAMs and the clearance, scored with
 /// Apple's Evaluations framework on the shared fixtures as AIEvaluations

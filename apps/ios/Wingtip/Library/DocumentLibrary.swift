@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// What the reader shows: a PDF on the device (the pilot's own, kept for
 /// the air, or fetched to read), or a CFR part's text.

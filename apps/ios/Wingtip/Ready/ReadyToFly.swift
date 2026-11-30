@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Observation
 import UIKit
+import WingtipKit
 
 /// Ready to fly: whether the phone holds what the flight needs before it
 /// leaves the signal behind, and the fixes done in place while there is

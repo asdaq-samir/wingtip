@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// "Pick an airplane", where a figure would be that only an airplane has
 /// (its glide, its time, its fuel, its weight and balance): the Airplane

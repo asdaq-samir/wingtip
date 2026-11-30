@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The engine through this app's own bridge (Engine.callText: the input
 /// written by Engine.written, the engine's call, the answer taken back as a Swift

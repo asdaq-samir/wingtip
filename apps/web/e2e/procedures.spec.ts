@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import { openTab, settle, slow, openRoute } from "./helpers";
 import { pickAirplane } from "./startState";
 import { circuitsOf, openRunways, otherRunway, runwayOf, runwayOptions } from "./procedureStubs";
@@ -35,7 +35,7 @@ test("a field's traffic pattern is picked by its runway, kept in the address and
 
 test(
   "the field left from is drawn off its runway and out of the pattern, not round it, and both runways are sent to the planner",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@e2e"] },
   async ({ page }) => {
     // The owner, 2026-10-27: "why is c81 also drawing a visual pattern?" and
     // "is it not flying that and landing?".
@@ -70,7 +70,7 @@ test("the destination's runway into the wind is picked as the route comes in, an
         json: { ident: "KDLH", distance_nm: 0, dir_true_deg: 90, speed_kt: 14, gust_kt: null, valid_from: 0, valid_to: 4_000_000_000 },
       }),
   );
-  const depart = encodeURIComponent(new Date(Date.now() + 3 * 60 * 60_000).toISOString());
+  const depart = encodeURIComponent(new Date(NOON.getTime() + 3 * 60 * 60_000).toISOString());
   await page.goto(`/app/plan?dep=C81&dest=KDLH&depart=${depart}&pattern=KDLH:NONE`);
   await settle(page);
   await openTab(page, "Nav Log");
@@ -119,7 +119,7 @@ test("a field typed as ORD is KORD, its arrivals offered and its runways in its 
  * arrival's and approach's do, at the owner's ask ("Departure selection
  * should also be before runways just like arrival/approach").
  */
-test("a field's departure is picked after its runways, as its arrival and approach are", async ({ page }) => {
+test("a field's departure is picked after its runways, as its arrival and approach are", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan?dep=KORD&dest=C81");
   await settle(page);
   await openTab(page, "Nav Log");

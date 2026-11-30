@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { consolePage, openSetup, settle } from "./helpers";
 import { openSettingsPage } from "./mapCard";
 
@@ -7,7 +7,7 @@ import { openSettingsPage } from "./mapCard";
  * briefing's foot, not in a dialog to accept before the map, at the
  * owner's ask ("no aviation app does that").
  */
-test("a fresh device opens straight onto the map, and About says what the planner is not", async ({ page }) => {
+test("a fresh device opens straight onto the map, and About says what the planner is not", { tag: "@layout" }, async ({ page }) => {
   // A device that has been here before carries the acknowledgement the
   // first-launch dialog kept (vfr.limits); this one has none.
   await page.addInitScript(() => {

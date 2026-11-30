@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import Observation
+import WingtipKit
 
 /// Who is signed in, and the ways in: Sign in with Apple through iOS's
 /// own sheet, or the emailed link, which opens the app. The gateway's

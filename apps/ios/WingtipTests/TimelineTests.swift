@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// FPL's timeline's points (Timeline): their roles, what is a field, the
 /// minutes to each from the planner's legs, and the list's edits kept off

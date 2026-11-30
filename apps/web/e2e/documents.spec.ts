@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { consoleSheet, noTips, openConsole, showTabs } from "./helpers";
 import { tinyPdf } from "./tinyPdf";
 
@@ -75,34 +75,38 @@ test.beforeEach(async ({ page }) => {
   await stubLibrary(page);
 });
 
-test("a cited section opens the reader at it, a search finds its words, a bookmark is kept, and the close goes back", async ({ page }) => {
-  await page.goto("/app/plan?doc=cfr-14-91%4091.159");
-  const reader = page.getByTestId("document-reader");
-  await expect(reader).toBeVisible();
-  await expect(reader.getByRole("heading", { name: "14 CFR Part 91: General Operating and Flight Rules" })).toBeVisible();
-  // At the section the link names, its heading at the top of the text.
-  const heading = reader.getByRole("heading", { name: "§ 91.159 VFR cruising altitude or flight level." });
-  await expect(heading).toBeInViewport();
+test(
+  "a cited section opens the reader at it, a search finds its words, a bookmark is kept, and the close goes back",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.goto("/app/plan?doc=cfr-14-91%4091.159");
+    const reader = page.getByTestId("document-reader");
+    await expect(reader).toBeVisible();
+    await expect(reader.getByRole("heading", { name: "14 CFR Part 91: General Operating and Flight Rules" })).toBeVisible();
+    // At the section the link names, its heading at the top of the text.
+    const heading = reader.getByRole("heading", { name: "§ 91.159 VFR cruising altitude or flight level." });
+    await expect(heading).toBeInViewport();
 
-  // A search lists where it is found; a tap goes there.
-  await reader.getByTestId("document-search").fill("fuel requirements");
-  await reader.getByTestId("document-search").press("Enter");
-  const hits = reader.getByTestId("document-text-hits");
-  await expect(hits).toContainText("1 Found");
-  await hits.getByRole("button", { name: /§ 91\.151/ }).click();
-  await expect(reader.getByRole("heading", { name: /§ 91\.151 Fuel requirements/ })).toBeInViewport();
+    // A search lists where it is found; a tap goes there.
+    await reader.getByTestId("document-search").fill("fuel requirements");
+    await reader.getByTestId("document-search").press("Enter");
+    const hits = reader.getByTestId("document-text-hits");
+    await expect(hits).toContainText("1 Found");
+    await hits.getByRole("button", { name: /§ 91\.151/ }).click();
+    await expect(reader.getByRole("heading", { name: /§ 91\.151 Fuel requirements/ })).toBeInViewport();
 
-  // The section bookmarked, and listed in the contents by its heading.
-  await reader.getByTestId("document-bookmark-button").click();
-  await expect(reader.getByTestId("document-bookmark-button")).toHaveAttribute("aria-pressed", "true");
-  await reader.getByTestId("document-contents-button").click();
-  await reader.getByTestId("document-contents-half").getByText("Bookmarks").click();
-  await expect(reader.getByTestId("document-bookmark")).toHaveCount(1);
+    // The section bookmarked, and listed in the contents by its heading.
+    await reader.getByTestId("document-bookmark-button").click();
+    await expect(reader.getByTestId("document-bookmark-button")).toHaveAttribute("aria-pressed", "true");
+    await reader.getByTestId("document-contents-button").click();
+    await reader.getByTestId("document-contents-half").getByText("Bookmarks").click();
+    await expect(reader.getByTestId("document-bookmark")).toHaveCount(1);
 
-  await reader.getByTestId("document-reader-close").click();
-  await expect(reader).toHaveCount(0);
-  await expect(page).not.toHaveURL(/[?&]doc=/);
-});
+    await reader.getByTestId("document-reader-close").click();
+    await expect(reader).toHaveCount(0);
+    await expect(page).not.toHaveURL(/[?&]doc=/);
+  },
+);
 
 test("You's Documents lists the shelf with its editions, and a PDF added stays on this device", async ({ page }) => {
   await page.goto("/app/plan");

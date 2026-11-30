@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The flight's figures in one line -- To, Dist, ETE, Trk, and GPS Alt
 /// whenever the airplane's position is known -- what the web app's strip

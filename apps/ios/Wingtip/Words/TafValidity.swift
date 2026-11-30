@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// A TAF's own times, and whether it speaks for now (the web's
 /// features/place/tafValidity.ts): the engine's `taf_validity`

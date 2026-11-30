@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// A portable ADS-B receiver in the cockpit that sends GDL 90 over its
 /// Wi-Fi (Stratux, Sentry, uAvionix's SkyEcho, a Stratus in its open

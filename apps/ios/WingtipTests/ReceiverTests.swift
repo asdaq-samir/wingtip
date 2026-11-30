@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The cockpit receiver's GDL 90 read on the phone as the engine reads it,
 /// against the shared fixture (apps/web/src/lib/fixtures/gdl90.json): the

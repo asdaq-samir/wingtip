@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The Profile card's foot: the altitude flown's cautions, how the planner
 /// chose it, and the same reasons in plain words (AltitudeWhy). Each figure

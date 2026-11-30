@@ -2,6 +2,7 @@ import Foundation
 import FoundationModels
 import os
 import Synchronization
+import WingtipKit
 
 /// Who wrote an answer the pilot reads, for the caption over it.
 nonisolated enum AskOrigin: String, Equatable, Sendable {

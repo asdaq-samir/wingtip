@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// What went wrong, in the app's words rather than the system's (the web's describeError and
 /// lib/problems' NO_CONNECTION):

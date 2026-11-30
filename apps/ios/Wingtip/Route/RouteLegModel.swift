@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// The Route Leg card's model: the leg by its index on the map's line
 /// (SheetPage.leg, from the map's course or a nav log row), its contents

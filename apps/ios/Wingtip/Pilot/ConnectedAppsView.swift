@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// You's Connected Apps: each AI app the pilot connected to Wingtip
 /// through its connector, one row a connection with Disconnect at its

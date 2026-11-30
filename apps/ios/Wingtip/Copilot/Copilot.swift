@@ -2,6 +2,7 @@ import CoreLocation
 import Foundation
 import Observation
 import PlannerAPI
+import WingtipKit
 
 /// The in-flight copilot (the web's features/copilot): while flying with
 /// a route, the one message that matters most now from the engine's

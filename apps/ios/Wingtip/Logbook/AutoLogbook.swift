@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// The flight logged with no typing, "Flight Logged"'s model (the web's
 /// features/logbook-auto/useAutoLogbook). When the engine, reading the

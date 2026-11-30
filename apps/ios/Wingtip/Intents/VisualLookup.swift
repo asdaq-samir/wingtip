@@ -3,6 +3,7 @@ import Foundation
 import Vision
 #if canImport(VisualIntelligence)
 import VisualIntelligence
+import WingtipKit
 #endif
 
 /// The fields a camera look-up shows (Siri's camera mode, Visual

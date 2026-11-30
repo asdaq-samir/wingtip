@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The parked features' switches, Settings' Extras group (the feature
 /// review, docs/store/feature-review.md, taken by the owner 2026-11-21;

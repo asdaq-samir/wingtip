@@ -1,6 +1,7 @@
 import CoreLocation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// What the app says where a figure, a yes or no or a list couldn't be
 /// had: unknown said as unknown, never a made-up value in its place

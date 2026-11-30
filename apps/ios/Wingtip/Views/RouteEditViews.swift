@@ -1,5 +1,6 @@
 import CoreLocation
 import SwiftUI
+import WingtipKit
 
 /// The alerts of the flight's extras: a fix off a point, a procedure's
 /// fix's crossing altitude, and what the engine refused of one; and the

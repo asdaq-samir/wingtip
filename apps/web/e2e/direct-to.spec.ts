@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { grabberTo, typeRoute, searchAirports, settle, sheetUpToType, showTabs } from "./helpers";
 import { ownHomeBase } from "./oneSearch";
 
@@ -10,7 +10,7 @@ import { ownHomeBase } from "./oneSearch";
  */
 test.use({ geolocation: { latitude: 42.3246, longitude: -88.0741 }, permissions: ["geolocation"] });
 
-test("Fly Here goes direct from the present position, not from Home", async ({ page }) => {
+test("Fly Here goes direct from the present position, not from Home", { tag: "@layout" }, async ({ page }) => {
   // Home is the account's (lib/homeAirport): Madison, kept to this page,
   // never written to the suite's shared account.
   await ownHomeBase(page, "KMSN");

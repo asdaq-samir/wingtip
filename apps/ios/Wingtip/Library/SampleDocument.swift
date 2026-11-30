@@ -1,5 +1,6 @@
 #if DEBUG
 import UIKit
+import WingtipKit
 
 /// A small PDF made on the device for the UI tests (`-sample-document`,
 /// DocumentsIPadTests): three pages, each headed as the AIM heads a

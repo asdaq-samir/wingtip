@@ -1,6 +1,7 @@
 import MapKit
 import OpenAPIRuntime
 import UIKit
+import WingtipKit
 
 /// A runway's extended centreline on the ground (approach_scene).
 final nonisolated class CentrelinePolyline: MKPolyline {}

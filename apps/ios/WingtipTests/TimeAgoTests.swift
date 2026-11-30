@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The engine's one "... ago" (Format.ago) and the SIDs and STARs typed
 /// among a route's words (TypedRoute), held to the shared fixtures the

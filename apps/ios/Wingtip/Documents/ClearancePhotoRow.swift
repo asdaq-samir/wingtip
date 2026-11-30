@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The clearance card's "From a Photo" (ClearanceSheet): a clearance or
 /// ATIS copied down in shorthand, photographed and read back as written

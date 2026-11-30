@@ -1,5 +1,6 @@
 import Foundation
 import MapKit
+import WingtipKit
 
 /// The reporting fields' weather about the view, for their marks (the
 /// web's AirportsGl TileAirports, Android's MapWeather): the planner's

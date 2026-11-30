@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import WingtipKit
 
 /// What a VOR's card says of it, each the engine's rule (the web's
 /// lib/navaid), asked here so the card (NavaidCard) only draws: the radial

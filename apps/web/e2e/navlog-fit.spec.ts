@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import {
   controlsInSight,
   settle,
@@ -69,7 +69,7 @@ test("the nav log fits a phone's panel with long names, five-figure altitudes an
       await route.fulfill({ response, body });
     },
   );
-  const depart = new Date(Date.now() + 26 * 3600_000).toISOString().slice(0, 16);
+  const depart = new Date(NOON.getTime() + 26 * 3600_000).toISOString().slice(0, 16);
   await page.goto(`/app/plan?dep=C81&dest=KDLH&depart=${encodeURIComponent(depart)}&view=full`);
   await settle(page);
   await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });

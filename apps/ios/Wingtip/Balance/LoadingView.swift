@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// Weight & Balance, on the iPhone and the iPad alike: the airplane's own
 /// empty weight and arm, each station's pounds and the fuel aboard (the

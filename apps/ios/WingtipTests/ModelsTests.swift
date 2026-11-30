@@ -3,6 +3,7 @@ import MapKit
 import Testing
 import UIKit
 @testable import Wingtip
+import WingtipKit
 
 /// The planner's answers as the document spells them, read into the
 /// app's models: snake case, nullables, and `private`, which Swift keeps

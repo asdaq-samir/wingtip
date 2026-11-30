@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// From which Leaflet zoom each class and the tabs are drawn: design/tokens.json's map.zoom, the web's AIRSPACE_FROM.
 enum AirspaceZoom {

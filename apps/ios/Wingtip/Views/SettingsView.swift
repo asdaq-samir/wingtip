@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The app's Settings, one page (the owner's pick of option A of the
 /// account canvas, 2026-11-13; docs/design/rules.md §8): how the app

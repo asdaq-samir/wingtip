@@ -9,6 +9,7 @@
 #   every card head and section title its shared component    shared_parts_guard.py
 #   no new copy-paste                                         jscpd
 #   no count above its baseline                               simplicity_ratchet.py
+#   no duplicated test or journey                             test_dupes.py
 #   one version of each toolchain                             toolchain.sh --check
 #   the legal pages, the Python's layout, the shell and the workflows
 #   and, when they changed: no API break a released phone would meet
@@ -24,6 +25,8 @@ run python3 scripts/ci/brand_guard.py
 run python3 scripts/ci/shared_parts_guard.py
 run python3 scripts/ci/jscpd_check.py --base "$base"
 run python3 scripts/ci/simplicity_ratchet.py --base "$base"
+run python3 scripts/ci/test_test_dupes.py
+run python3 scripts/ci/test_dupes.py --base "$base"
 run scripts/build/toolchain.sh --check
 run scripts/build/legal_pages.py --check
 run scripts/dev/format.sh --check python

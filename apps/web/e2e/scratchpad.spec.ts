@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { consoleSheet, openConsole, showTabs } from "./helpers";
 
 /**
@@ -9,7 +9,7 @@ import { consoleSheet, openConsole, showTabs } from "./helpers";
  * device with its flight.
  */
 
-test("a CRAFT page is typed and written on, and is kept with its flight on this device", async ({ page }) => {
+test("a CRAFT page is typed and written on, and is kept with its flight on this device", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan?dep=C81&dest=KOSH");
   await showTabs(page);
   await openConsole(page);

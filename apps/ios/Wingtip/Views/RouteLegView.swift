@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The Route Leg card, the one view of a leg wherever it is opened (the
 /// owner's card rule, 2026-11-10): a tap on the map's course opens it as

@@ -1,5 +1,6 @@
 import Charts
 import SwiftUI
+import WingtipKit
 
 /// A flight's height against time and its ground speed where known,
 /// Swift Charts: the replay's moment a cursor across it, with a dot on

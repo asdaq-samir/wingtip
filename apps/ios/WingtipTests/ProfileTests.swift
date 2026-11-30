@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The Profile card's slider, waypoints and Altitude Advisor (the owner's
 /// spec of 2026-11-10): what the model previews and when Set has work, the

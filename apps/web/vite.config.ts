@@ -24,6 +24,7 @@ import { compressed } from "./vite-plugins/compression.ts";
 import { claudeView } from "./vite-plugins/claudeView.ts";
 import { firstFrame } from "./vite-plugins/firstFrame.ts";
 import { TEST_SETUP } from "./vite-plugins/testSetup.ts";
+import { devServer, retireServiceWorker } from "./vite-plugins/devServer.ts";
 
 // The page reader's files (features/airplane/lib/readPage), from node_modules into the
 // build's tesseract/ under their own names, where tesseract.js asks for
@@ -64,6 +65,7 @@ export default defineConfig({
     firstFrame(),
     preloadEngine,
     themeColor,
+    retireServiceWorker,
     react(),
     // The React Compiler, memoising each component and hook as it builds
     // them, at the owner's pick: only its
@@ -360,12 +362,8 @@ export default defineConfig({
       },
     },
   },
-  server: {
-    port: 5173,
-    // The API is not in this process. Proxying in dev means the same
-    // relative URLs work in both, so nothing has to know where it runs.
-    proxy: { "/api": { target: "http://localhost:8080", changeOrigin: true } },
-  },
+  // The API is not in this process (vite-plugins/devServer.ts).
+  server: devServer(),
   // e2e/ is Playwright's own suite (`npm run test:e2e`), a real browser
   // against the actually-running app -- vitest's default globs would
   // otherwise also pick up its *.spec.ts files and fail them here for

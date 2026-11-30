@@ -1,10 +1,10 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { drawn, openPanel, settle, sheetFoot, sideDrawer, slow, suggestedRoutes } from "./helpers";
-import { recordedDirect } from "./recordedStops";
 import { stopsAre } from "./stopsParam";
 import { pickAirplane } from "./startState";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { watchFor } from "./pacing";
+import { heldAnswer } from "./pacing";
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**
@@ -108,63 +108,67 @@ test.afterEach(async ({ page }) => {
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
-test("FPL's Routes are one row of chips, As typed at first, and a chip tapped is the route at once", async ({ page }) => {
+test(
+  "FPL's Routes are one row of chips, As typed at first, and a chip tapped is the route at once",
+  { tag: "@layout" },
+  async ({ page, planner }) => {
+    await ways(page);
+    // The plan under them from its recording: the Routes wait for it, and
+    // planned cold on CI it took over their minute (the planner fixture's direct).
+    await planner.direct();
+    const planned: string[] = [];
+    page.on("request", (request) => {
+      if (new URL(request.url()).pathname.endsWith("/navlog")) planned.push(new URL(request.url()).searchParams.get("stops") ?? "");
+    });
+    await page.goto("/app/plan?dep=C81&dest=KDLH");
+    await settle(page);
+    await openPanel(page);
+    // No Routes button: the chips do its job.
+    await expect(sideDrawer(page).getByTestId("route-routes")).toHaveCount(0);
+    const line = await suggestedRoutes(page);
+    const chips = line.getByTestId("route-line-chip");
+    // One row of chips, each its name and time (the owner's pick of the
+    // routes canvas, 2026-11-16): None, the route as typed, planned at once
+    // and filled; its miles, fuel and what it meets said in its name (WCAG
+    // 2.5.3, Label in Name: RouteLine's label).
+    await expect(chips).toHaveText([/^As typed/, /^Avoid Weather/, /^Fastest/], { timeout: slow(30_000) });
+    await expect(chips.first()).toHaveAttribute("data-pressed", "");
+    await expect(chips.first()).toHaveAccessibleName(/^As typed, the route as typed, .*\d+ nm.*crosses storms/);
+    await expect(chips.nth(1)).toHaveAccessibleName(/^Avoid Weather, .*\d+ nm, \d+\.\d gal/);
+    // In the foot strip, in the figures' place below the route's one folded
+    // line (the owner, 2026-11-23, 730d03aa8), with no airport cards among
+    // them: the cards are the route's editor, which hides the chips while open.
+    await expect(sheetFoot(page).locator("[data-foot-strip]").getByTestId("route-line")).toBeVisible();
+    // Below the route's lines: the summary's box runs on behind the fixed bar
+    // (its Add a Stop scrolls clear of it, sheet/FootBar), its lines do not.
+    const lineBox = (await line.boundingBox())!,
+      last = (await sideDrawer(page).getByTestId("route-summary").getByTestId("timeline-line").last().boundingBox())!;
+    expect(lineBox.y, "below the route's line").toBeGreaterThanOrEqual(last.y + last.height - 1);
+    await expect(sideDrawer(page).getByTestId("route-field")).toHaveCount(0);
+    await expect.poll(() => planned.length, { timeout: slow(15_000) }).toBeGreaterThan(0);
+    // Every way drawn on the chart beside the course, as the chips' probe says (WaysGl).
+    await expect.poll(async () => (await drawn(page, "route-way-chips")).length).toBe(2);
+    // Named on the chart in the map's sentence case, the sheet's chip in
+    // Title Case (docs/design/rules.md, the map's words).
+    expect((await drawn(page, "route-way-chips")).map((c) => c.name)).toContain("Avoid weather");
+
+    // A chip tapped: the route at once, its fuel stop named, and planned.
+    await chips.filter({ hasText: "Avoid Weather" }).click();
+    await expect(page).toHaveURL(stopsAre("KEAU"));
+    await expect(page).toHaveURL(/[?&]fuel=KEAU(&|$)/);
+    await expect.poll(() => planned.some((stops) => stops.includes("KEAU")), { timeout: slow(15_000) }).toBe(true);
+    await expect(chips.filter({ hasText: "Avoid Weather" })).toHaveAttribute("data-pressed", "");
+
+    // As typed: the route as typed again.
+    await chips.filter({ hasText: "As typed" }).click();
+    await expect(page).not.toHaveURL(/[?&]stops=/);
+    await expect(chips.filter({ hasText: "As typed" })).toHaveAttribute("data-pressed", "");
+  },
+);
+
+test("the routes' chips and their ways stay, whichever is picked", async ({ page, planner }) => {
   await ways(page);
-  // The plan under them from its recording: the Routes wait for it, and
-  // planned cold on CI it took over their minute (recordedDirect).
-  await recordedDirect(page);
-  const planned: string[] = [];
-  page.on("request", (request) => {
-    if (new URL(request.url()).pathname.endsWith("/navlog")) planned.push(new URL(request.url()).searchParams.get("stops") ?? "");
-  });
-  await page.goto("/app/plan?dep=C81&dest=KDLH");
-  await settle(page);
-  await openPanel(page);
-  // No Routes button: the chips do its job.
-  await expect(sideDrawer(page).getByTestId("route-routes")).toHaveCount(0);
-  const line = await suggestedRoutes(page);
-  const chips = line.getByTestId("route-line-chip");
-  // One row of chips, each its name and time (the owner's pick of the
-  // routes canvas, 2026-11-16): None, the route as typed, planned at once
-  // and filled; its miles, fuel and what it meets said in its name (WCAG
-  // 2.5.3, Label in Name: RouteLine's label).
-  await expect(chips).toHaveText([/^As typed/, /^Avoid Weather/, /^Fastest/], { timeout: slow(30_000) });
-  await expect(chips.first()).toHaveAttribute("data-pressed", "");
-  await expect(chips.first()).toHaveAccessibleName(/^As typed, the route as typed, .*\d+ nm.*crosses storms/);
-  await expect(chips.nth(1)).toHaveAccessibleName(/^Avoid Weather, .*\d+ nm, \d+\.\d gal/);
-  // In the foot strip, in the figures' place below the route's one folded
-  // line (the owner, 2026-11-23, 730d03aa8), with no airport cards among
-  // them: the cards are the route's editor, which hides the chips while open.
-  await expect(sheetFoot(page).locator("[data-foot-strip]").getByTestId("route-line")).toBeVisible();
-  // Below the route's lines: the summary's box runs on behind the fixed bar
-  // (its Add a Stop scrolls clear of it, sheet/FootBar), its lines do not.
-  const lineBox = (await line.boundingBox())!,
-    last = (await sideDrawer(page).getByTestId("route-summary").getByTestId("timeline-line").last().boundingBox())!;
-  expect(lineBox.y, "below the route's line").toBeGreaterThanOrEqual(last.y + last.height - 1);
-  await expect(sideDrawer(page).getByTestId("route-field")).toHaveCount(0);
-  await expect.poll(() => planned.length, { timeout: slow(15_000) }).toBeGreaterThan(0);
-  // Every way drawn on the chart beside the course, as the chips' probe says (WaysGl).
-  await expect.poll(async () => (await drawn(page, "route-way-chips")).length).toBe(2);
-  // Named on the chart in the map's sentence case, the sheet's chip in
-  // Title Case (docs/design/rules.md, the map's words).
-  expect((await drawn(page, "route-way-chips")).map((c) => c.name)).toContain("Avoid weather");
-
-  // A chip tapped: the route at once, its fuel stop named, and planned.
-  await chips.filter({ hasText: "Avoid Weather" }).click();
-  await expect(page).toHaveURL(stopsAre("KEAU"));
-  await expect(page).toHaveURL(/[?&]fuel=KEAU(&|$)/);
-  await expect.poll(() => planned.some((stops) => stops.includes("KEAU")), { timeout: slow(15_000) }).toBe(true);
-  await expect(chips.filter({ hasText: "Avoid Weather" })).toHaveAttribute("data-pressed", "");
-
-  // As typed: the route as typed again.
-  await chips.filter({ hasText: "As typed" }).click();
-  await expect(page).not.toHaveURL(/[?&]stops=/);
-  await expect(chips.filter({ hasText: "As typed" })).toHaveAttribute("data-pressed", "");
-});
-
-test("the routes' chips and their ways stay, whichever is picked", async ({ page }) => {
-  await ways(page);
-  await recordedDirect(page);
+  await planner.direct();
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   await openPanel(page);
@@ -183,12 +187,12 @@ test("the routes' chips and their ways stay, whichever is picked", async ({ page
 
 test.describe("on a phone", () => {
   test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
-  test("Routes swaps the foot's figures for the routes' chips in the same place, and back", async ({ page }) => {
+  test("Routes swaps the foot's figures for the routes' chips in the same place, and back", async ({ page, planner }) => {
     // The owner, 2026-11-23: "When routes is tapped, show the routes instead
     // of the figures strip." One slot over the tab bar (FlightFoot's
     // GroundFoot): the tabs do not move, a chip picked keeps them out.
     await ways(page);
-    await recordedDirect(page);
+    await planner.direct();
     await page.goto("/app/plan?dep=C81&dest=KDLH");
     await settle(page);
     await openPanel(page);
@@ -214,14 +218,15 @@ test.describe("on a phone", () => {
   });
 });
 
-test("another airplane picked keeps the Routes row in its place, dimmed, till its own ways come", async ({ page }) => {
+test("another airplane picked keeps the Routes row in its place, dimmed, till its own ways come", { tag: "@layout" }, async ({ page }) => {
   // The first airplane's ways at once, the next one's a second late, as the
   // planner's grid is for an airplane it has not planned.
   let asked = 0;
+  const next = heldAnswer();
   await page.route(
     (url) => url.pathname.endsWith("/route-options"),
     async (route) => {
-      if (asked++ > 0) await new Promise((done) => setTimeout(done, 1200));
+      if (asked++ > 0) await next.until;
       await route.fulfill({ json: WAYS });
     },
   );
@@ -256,6 +261,7 @@ test("another airplane picked keeps the Routes row in its place, dimmed, till it
       await picker.press("Enter");
       // Kept, dimmed and not to be picked, while the new airplane's come.
       await expect(line).toHaveAttribute("data-stale", "");
+      next.release();
       await expect(line).not.toHaveAttribute("data-stale", { timeout: slow(10_000) });
     },
     // Nothing moves but the figures' own widths as the plan comes in.

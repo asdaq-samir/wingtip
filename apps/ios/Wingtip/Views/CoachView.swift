@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The pilot's own proficiency plan (the web app's Logbook Coach). On the
 /// pilot's ask: what is due and when (14 CFR 61.56, 61.57), what their

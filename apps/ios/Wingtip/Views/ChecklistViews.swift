@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// An airplane's checklist, as its pilot writes it from the flight
 /// manual and keeps it on this device (LocalChecklists): run, each item

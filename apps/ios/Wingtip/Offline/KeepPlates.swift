@@ -1,6 +1,7 @@
 import CoreLocation
 import Foundation
 import PlannerAPI
+import WingtipKit
 
 /// The FAA's charts kept on the phone as the airport card's Charts tab
 /// shows them: a chart's pages from the planner (/api/faa-chart, of a

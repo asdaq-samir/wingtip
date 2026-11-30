@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import WingtipKit
 
 /// How the airplane cards write things, as the web app's pastFlightFormat
 /// and FlightCard do.

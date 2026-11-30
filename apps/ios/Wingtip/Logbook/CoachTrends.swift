@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// The coach's trends, as Apple's Fitness compares the last 90 days with
 /// the last 365 (docs/design/ios.md §10): for hours, landings and

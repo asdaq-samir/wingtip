@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The wave's links and the one search's airplanes: a TFR's and a VOR's
 /// card by their links (`tfr=`, `navaid=`, the web's address), a VOR's

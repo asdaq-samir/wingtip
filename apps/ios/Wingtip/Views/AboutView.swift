@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// About, as Settings > General > About has it: the app and its build, the
 /// editions of the FAA data in use, what the app is and is not (the

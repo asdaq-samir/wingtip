@@ -1,5 +1,6 @@
 import AppIntents
 import WidgetKit
+import WingtipKit
 
 // The configurable widgets' settings, App Intents' widget configuration
 // (WidgetConfigurationIntent with AppIntentConfiguration, iOS 17 and up):

@@ -1,4 +1,5 @@
 import AppIntents
+import WingtipKit
 
 /// "Weather at KMKE" to Siri, in one breath: the field's METAR said as a
 /// briefer says it (IntentLookups.metarWords, the web's lib/metarWords

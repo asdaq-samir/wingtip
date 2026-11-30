@@ -1,6 +1,7 @@
 import MapKit
 import OpenAPIRuntime
 import UIKit
+import WingtipKit
 
 /// A fix of the approach picked as the engine tags it (its
 /// `approach_fix_tags` rule): what the app draws, never works out. The

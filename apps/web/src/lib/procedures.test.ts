@@ -1,7 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { ProcedureList } from "./api/types";
-import { callEngine } from "./engine/engine";
-import routeProcedures from "./fixtures/routeProcedures.json";
 import {
   altitudeLines,
   approachRunway,
@@ -125,10 +123,6 @@ describe("a SID or a STAR typed in the route", () => {
   };
   const list = async (ident: string) => lists[ident] ?? Promise.reject(new Error("none"));
   const route = { dep: "C81", dest: "KATW" };
-
-  it.each(routeProcedures.cases)("is told from an airport and a fix by the engine, as the iPhone tells it: $why", (c) => {
-    expect(callEngine("route_procedures", c.input)).toEqual(c.expected);
-  });
 
   it("is the departure's, by the fix after it, or the destination's, by the fix before it", async () => {
     const both = [

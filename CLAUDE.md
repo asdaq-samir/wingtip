@@ -79,6 +79,10 @@ Hard rules, checked as you write (the edit-time hook), at the push and in
 - **Feature boundaries**: a web feature only through its `index.ts`
   (dependency-cruiser); the Python services' `.importlinter` contracts.
 - **No copy-paste** over 100 tokens (jscpd).
+- **No duplicated test or journey**, on any platform: no two tests of a
+  layer with one title, no browser test walking another's path (or `//
+  unique: <what it alone checks>`), no engine fixture's cases run again
+  outside the one wiring test a platform keeps (`test_dupes.py`).
 - **New files ≤300 lines**, old ones ≤400 (`file_sizes.py`).
 - **The ratchet only goes down**: `scripts/ci/simplicity_ratchet.py`'s
   counts (`.shared`, root-screen lines, gateway HTTP clients …) never rise.
@@ -102,7 +106,12 @@ integration branch"):
   `vitest <files>` or `--changed`, `pytest <paths>`, `cargo test -p
   <crate>`, `gradlew … --tests <class>`, `xcodebuild … -only-testing:<class>`.
   A few minutes, never a whole suite. No browser run while coding (the
-  owner, 2026-11-14): a spec is written with the code. The browser specs a change
+  owner, 2026-11-14): a spec is written with the code. **The specs a
+  branch adds or edits pass before its push** (the calm wave, 2026-11-29):
+  `scripts/dev/branch-specs.sh` runs only those, three minutes at most, on
+  the branch's own page over the owner's live stack (a ci-stack only when
+  it is down), the one browser run the guard lets through while coding.
+  The browser specs a change
   reaches run on its pull request and gate the merge (decision 0068); one
   red there is run on `scripts/dev/ci-stack.sh up|run <spec>|down`, a copy
   of CI's stack, and fixed, never skipped, loosened or moved to the night.
@@ -124,7 +133,10 @@ integration branch"):
   `~/Developer/wingtip-live`) tidies the Mac and moves the live tree to it,
   before any lengthy test or CI. The stack stays down: the owner is assumed
   not to be testing and asks for it when he is (2026-11-12); then, or for an
-  agent's screenshots, `go-live.sh --up` rebuilds and starts it. The owner
+  agent's screenshots, `go-live.sh --dev` starts it in dev mode (the
+  source mounted and reloaded on save, a move to a new commit in seconds,
+  no image built unless a Dockerfile or lockfile changed); `--up` is the
+  production build, for the service worker and speed checks. The owner
   is told what to try.
 - **Web first (decision 0038):** a change a pilot sees is made on the web
   as the proof of concept; the iPhone and Android follow only on the
@@ -209,6 +221,9 @@ reaches, read by CI's `changes` job, check.sh and the pre-push hook. Every
 worktree's builds share the engine store, sccache, Xcode's and Gradle's
 caches (docs/LOCAL-DEV.md, "Shared build caches").
 
+**One stack on the Mac, the owner's live stack** (2026-11-29): no session
+starts its own; a ci-stack only to reproduce a CI failure, then down.
+
 | Area | Script | What it runs on a pull request (the night: everything) |
 |---|---|---|
 | `guards` | `guards.sh` | file sizes, Semgrep, the rules boundary, the brand and shared-parts guards, jscpd, the ratchet, the toolchain, shellcheck, actionlint, zizmor; oasdiff, cfn-lint, the site when changed |
@@ -241,7 +256,9 @@ caches (docs/LOCAL-DEV.md, "Shared build caches").
   commit them all.
 - **Browser tests** (`apps/web/e2e`) need the whole stack: write or update
   the spec for a change a pilot sees, with the code; its run is the pull
-  request's (the owner, 2026-11-14).
+  request's (the owner, 2026-11-14). Mobile runs every test, desktop only
+  those tagged `@layout`: tag a test that measures positions, sizes,
+  overlaps or detents, branches on the viewport, or is a desktop's own.
 - **CI stays lean** (decision 0068): one job per area, run only when its
   paths change, each running only what the change touches with its tools'
   own selection; caches keyed by content; nothing tested twice on the same

@@ -37,7 +37,7 @@ from emit import write_or_check
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT / "design" / "wording.json"
 WEB_TS = ROOT / "apps/web/src/lib/wording/generated/wording.ts"
-IOS_SWIFT = ROOT / "apps/ios/Wingtip/Design/Generated/Wording.swift"
+IOS_SWIFT = ROOT / "apps/ios/WingtipKit/Sources/WingtipKit/Design/Generated/Wording.swift"
 ANDROID_XML = ROOT / "apps/android/app/src/main/res/values/wording_strings.xml"
 DOC = ROOT / "docs" / "design" / "rules.md"
 DOC_BEGIN = "<!-- BEGIN generated from design/wording.json by scripts/build/wording.sh -->"
@@ -124,14 +124,16 @@ export const WORDING = {{
 
 
 def ios(words):
-    rows = "\n".join(f"    /// {w['about']}\n    static let {camel(k)} = String(localized: {quoted(w['text'])})" for k, w in words.items())
+    rows = "\n".join(
+        f"    /// {w['about']}\n    public static let {camel(k)} = String(localized: {quoted(w['text'])})" for k, w in words.items()
+    )
     return f"""// {BANNER}
 
 import Foundation
 
 /// The words every app says the same (design/wording.json;
 /// docs/design/rules.md, section 18), each kept by the string catalog.
-nonisolated enum Wording {{
+public nonisolated enum Wording {{
 {rows}
 }}
 """

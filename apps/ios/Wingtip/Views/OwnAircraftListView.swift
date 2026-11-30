@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The pilot's own airplanes (the web app's AircraftPanel): a row each,
 /// the one the nav log flies ticked, a tap opening its figures to edit,

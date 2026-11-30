@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// An airport card's live reports, its one model: the field's D-ATIS read
 /// by the engine (read_datis), each runway's RVR judged against the

@@ -1,4 +1,5 @@
 import Foundation
+import WingtipKit
 
 /// A file kept by the app and written off the main actor: each write
 /// encoded and put on disk by a task of its own, in the order asked (each

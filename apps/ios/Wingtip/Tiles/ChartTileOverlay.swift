@@ -5,6 +5,7 @@ import MapKit
 import OSLog
 import Synchronization
 import UIKit
+import WingtipKit
 
 /// The FAA chart as the map's ground: an overlay over Apple's map, drawn
 /// by a renderer of the app's own (ChartTileRenderer) rather than

@@ -1,5 +1,6 @@
 import CoreLocation
 import Foundation
+import WingtipKit
 
 /// The chart along a route kept for the air, as the web app's KeepRoute
 /// does through the service worker: every tile a corridor round the

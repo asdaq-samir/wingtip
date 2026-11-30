@@ -1,5 +1,6 @@
 import MapKit
 import SwiftUI
+import WingtipKit
 
 /// Settings' Airport Weather as the map reads it: the one menu's pick,
 /// none while the Map card's Weather layer is off.

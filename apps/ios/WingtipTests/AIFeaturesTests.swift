@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The on-device AI added beside the clearance, the logbook and the
 /// altitude wheel, with a fake model where the simulator has none: what

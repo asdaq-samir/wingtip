@@ -2,6 +2,7 @@ import Foundation
 import FoundationModels
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// Ask answered on this iPhone (AskRouter), the Foundation Models tools'
 /// wiring to the engine, and the Brief's glance from the model's guided

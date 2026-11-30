@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import {
   consolePage,
   consoleSheet,
@@ -51,7 +51,7 @@ test("the console's role menu flips to the dev page, the console staying out, an
   await page.waitForURL(/\/app\/plan(\?view=full)?$/);
 });
 
-test("the panel's head looks the same on both pages: the console's role says which one this is", async ({ page }) => {
+test("the panel's head looks the same on both pages: the console's role says which one this is", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
   // At rest, as the dev page opens: the planner opens half way up.
@@ -69,7 +69,7 @@ test("the panel's head looks the same on both pages: the console's role says whi
   expect(devBg).toBe(pilotBg);
 });
 
-test("the route box leads the pill's head the same, signed in or out", async ({ page, browser }) => {
+test("the route box leads the pill's head the same, signed in or out", { tag: "@layout" }, async ({ page, browser }) => {
   // Where the box starts in its row: the same for someone signed out,
   // whose actions differ. (The dev page's form has no pill to set it
   // against: its pill is the tabs.) From the panel's edge: at the pill's

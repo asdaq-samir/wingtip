@@ -116,6 +116,8 @@ def ios(spec):
     )
     return f"""// {BANNER}
 
+import WingtipKit
+
 /// The screens a link opens on the iPhone and iPad, by the id the link
 /// names (`{link['path']}?{link['key']}=<id>`, or `{link['scheme']}://{link['schemeHost']}?{link['key']}=<id>`).
 enum Screen: String, CaseIterable, Sendable {{

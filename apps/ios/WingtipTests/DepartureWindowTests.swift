@@ -1,6 +1,7 @@
 import Foundation
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// "When should I go?": its question from the Go / No-Go's and its
 /// hours in words, as the web's hourWords writes them.

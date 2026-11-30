@@ -2,6 +2,7 @@ import Foundation
 import SwiftData
 import Testing
 @testable import Wingtip
+import WingtipKit
 
 /// The pilot's records in the store (Records): each list kept and read back through the store
 /// as the Aircraft tab keeps them, and the routes planned, newest first.

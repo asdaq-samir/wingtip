@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// Whether a view's window is the key one: the one window of all the
 /// app's (two maps side by side, Stage Manager's) that takes the keyboard

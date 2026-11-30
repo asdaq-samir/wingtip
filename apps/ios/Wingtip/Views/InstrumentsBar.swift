@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// The flight's instruments over the map while the airplane is at flying
 /// speed (#218): the groundspeed, track, GPS altitude and vertical speed;

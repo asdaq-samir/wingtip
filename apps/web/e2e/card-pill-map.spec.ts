@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { frontSheet, grabberTo, settle, settled, sideDrawer } from "./helpers";
 import { airportToTap, card, withPrivateFields } from "./placeCard";
 import { showPlan } from "./oneSearch";

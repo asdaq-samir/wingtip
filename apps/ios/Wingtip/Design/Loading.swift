@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 extension View {
     /// Rows still on their way, drawn in their own layout with placeholder

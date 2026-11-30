@@ -3,6 +3,7 @@ import MapKit
 import Testing
 @testable import Wingtip
 import WingtipEngine
+import WingtipKit
 
 private final class MarksBundle {}
 

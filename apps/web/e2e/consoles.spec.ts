@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import {
   closeSidebarWithTheStockKey,
   consoleSheet,
@@ -23,38 +23,42 @@ import {
  * holding still as its tabs change, and the theme.
  */
 
-test("signed in, each console fits the screen's width: nothing but a table's own scroller runs past its edge", async ({ page }) => {
-  // The address is the settings' first row, and wraps there (once
-  // "Signed in as <address>" and Log out shared the tab row with the
-  // developer's buttons, and on a phone ran off the right edge). Wide
-  // tables scroll inside their own container, which is the one thing
-  // allowed past the edge.
-  for (const path of ["/app/plan", "/app/dev"]) {
-    await page.goto(path);
-    await openConsole(page);
-    await openAccount(page);
-    // Who is signed in, the role menu's title.
-    await consoleSheet(page).getByTestId("role-menu").click();
-    await expect(page.getByTestId("pilot-address")).toHaveText("developer@example.com");
-    await page.keyboard.press("Escape");
-    await expect(page.getByRole("menu")).toHaveCount(0);
-    const past = await consoleSheet(page).evaluate((sheet) => {
-      const edge = document.documentElement.clientWidth + 1;
-      return [...sheet.querySelectorAll("*")]
-        .filter((el) => !el.closest('[data-slot="table-container"]'))
-        .filter((el) => {
-          const r = el.getBoundingClientRect();
-          return r.width > 0 && r.right > edge;
-        })
-        .map((el) => (el.textContent ?? "").trim().slice(0, 40));
-    });
-    expect(past, `${path}: past the right edge`).toEqual([]);
-  }
-});
+test(
+  "signed in, each console fits the screen's width: nothing but a table's own scroller runs past its edge",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The address is the settings' first row, and wraps there (once
+    // "Signed in as <address>" and Log out shared the tab row with the
+    // developer's buttons, and on a phone ran off the right edge). Wide
+    // tables scroll inside their own container, which is the one thing
+    // allowed past the edge.
+    for (const path of ["/app/plan", "/app/dev"]) {
+      await page.goto(path);
+      await openConsole(page);
+      await openAccount(page);
+      // Who is signed in, the role menu's title.
+      await consoleSheet(page).getByTestId("role-menu").click();
+      await expect(page.getByTestId("pilot-address")).toHaveText("developer@example.com");
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("menu")).toHaveCount(0);
+      const past = await consoleSheet(page).evaluate((sheet) => {
+        const edge = document.documentElement.clientWidth + 1;
+        return [...sheet.querySelectorAll("*")]
+          .filter((el) => !el.closest('[data-slot="table-container"]'))
+          .filter((el) => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.right > edge;
+          })
+          .map((el) => (el.textContent ?? "").trim().slice(0, 40));
+      });
+      expect(past, `${path}: past the right edge`).toEqual([]);
+    }
+  },
+);
 
 test(
   "plan page: the pilot console holds the account, airplanes and flights, and the drawer opens once it is closed",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     await page.goto("/app/plan");
     await settle(page);
@@ -128,54 +132,56 @@ test(
   },
 );
 
-test("You is a card over the map's sheet as every card is: its nested drawer, half as it opens, the sheet under it left as it was", async ({
-  page,
-}) => {
-  // The stock Drawer's nested drawer over the sheet (ConsoleLayer's
-  // CardLayer; the owner, 2026-11-13: "For webapp, why don't we make
-  // everything a nested drawer except the welcome one?"): the sheet's
-  // sizes, half as it opens, its one head row the gear and the ✕.
-  await page.goto("/app/plan");
-  await settle(page);
-  const panel = page.locator('[data-slot="map-panel"]');
-  await grabberTo(page, "half");
-  await settled(panel);
-  const before = (await panel.boundingBox())!;
-  await page.getByTestId("account-button").click();
-  const pilot = consoleSheet(page);
-  await expect(pilot.getByTestId("setup-page")).toBeVisible();
-  const card = page.locator("[data-sheet-card]").filter({ has: pilot });
-  await expect(card).toHaveCount(1);
-  expect(await card.evaluate((el) => !!el.closest('[data-slot="map-panel"]'))).toBe(true);
-  const viewport = page.viewportSize()!;
-  if (viewport.width < 660) await expect(card).toHaveAttribute("data-panel", "half");
-  // The sheet under it where it was.
-  await expect(panel).toHaveAttribute("data-panel", "half");
-  const now = (await panel.boundingBox())!;
-  expect(Math.abs(now.y - before.y)).toBeLessThan(1);
-  // Its one head row: the gear at the left, level with the ✕ at the right.
-  const gear = (await pilot.getByTestId("settings-row").boundingBox())!;
-  const close = (await pilot.getByTestId("console-close").boundingBox())!;
-  expect(Math.abs(gear.y - close.y)).toBeLessThan(2);
-  expect(gear.x).toBeLessThan(close.x);
-  // The name large and the address smaller under it, as Apple's card
-  // (the owner, 2026-11-13); an address is never the large line -- with
-  // no name given it asks for one.
-  const name = pilot.getByTestId("you-name");
-  const address = pilot.getByTestId("you-address");
-  await expect(address).toContainText("@");
-  await expect(name).not.toContainText("@");
-  const size = (el: typeof name) => el.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
-  expect(await size(name)).toBeGreaterThan(await size(address));
-  // With no name, Add Your Name opens Pilot Details and its close goes
-  // back to You, as the row's does, not out of the card.
-  if ((await name.textContent()) === "Add Your Name") {
-    await name.click();
-    await expect(pilot.getByTestId("pilot-name")).toBeVisible();
-    await pilot.getByTestId("console-page-close").first().click();
-    await expect(pilot.getByTestId("you-name")).toBeVisible();
-  }
-});
+test(
+  "You is a card over the map's sheet as every card is: its nested drawer, half as it opens, the sheet under it left as it was",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The stock Drawer's nested drawer over the sheet (ConsoleLayer's
+    // CardLayer; the owner, 2026-11-13: "For webapp, why don't we make
+    // everything a nested drawer except the welcome one?"): the sheet's
+    // sizes, half as it opens, its one head row the gear and the ✕.
+    await page.goto("/app/plan");
+    await settle(page);
+    const panel = page.locator('[data-slot="map-panel"]');
+    await grabberTo(page, "half");
+    await settled(panel);
+    const before = (await panel.boundingBox())!;
+    await page.getByTestId("account-button").click();
+    const pilot = consoleSheet(page);
+    await expect(pilot.getByTestId("setup-page")).toBeVisible();
+    const card = page.locator("[data-sheet-card]").filter({ has: pilot });
+    await expect(card).toHaveCount(1);
+    expect(await card.evaluate((el) => !!el.closest('[data-slot="map-panel"]'))).toBe(true);
+    const viewport = page.viewportSize()!;
+    if (viewport.width < 660) await expect(card).toHaveAttribute("data-panel", "half");
+    // The sheet under it where it was.
+    await expect(panel).toHaveAttribute("data-panel", "half");
+    const now = (await panel.boundingBox())!;
+    expect(Math.abs(now.y - before.y)).toBeLessThan(1);
+    // Its one head row: the gear at the left, level with the ✕ at the right.
+    const gear = (await pilot.getByTestId("settings-row").boundingBox())!;
+    const close = (await pilot.getByTestId("console-close").boundingBox())!;
+    expect(Math.abs(gear.y - close.y)).toBeLessThan(2);
+    expect(gear.x).toBeLessThan(close.x);
+    // The name large and the address smaller under it, as Apple's card
+    // (the owner, 2026-11-13); an address is never the large line -- with
+    // no name given it asks for one.
+    const name = pilot.getByTestId("you-name");
+    const address = pilot.getByTestId("you-address");
+    await expect(address).toContainText("@");
+    await expect(name).not.toContainText("@");
+    const size = (el: typeof name) => el.evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+    expect(await size(name)).toBeGreaterThan(await size(address));
+    // With no name, Add Your Name opens Pilot Details and its close goes
+    // back to You, as the row's does, not out of the card.
+    if ((await name.textContent()) === "Add Your Name") {
+      await name.click();
+      await expect(pilot.getByTestId("pilot-name")).toBeVisible();
+      await pilot.getByTestId("console-page-close").first().click();
+      await expect(pilot.getByTestId("you-name")).toBeVisible();
+    }
+  },
+);
 
 test("The Map card's Appearance control is system, light, dark or dark with the chart bright, a menu of all four, and the choice survives a reload", async ({
   page,

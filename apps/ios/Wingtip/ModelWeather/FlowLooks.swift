@@ -1,4 +1,5 @@
 import UIKit
+import WingtipKit
 
 /// The model weather's fields, in the web's menu order (the owner's pick,
 /// 2026-11-12: the wind and what it carries, the sky, the air, then the

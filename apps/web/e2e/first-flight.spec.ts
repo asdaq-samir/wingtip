@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect } from "./test";
 import { frontSheet, grabberTo, searchAirports, settle, slow } from "./helpers";
 import { expectPage, expectSearchInUse, showPage, toggle } from "./sheetPages";
 import { watchFor } from "./pacing";
@@ -54,131 +54,135 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test("a new pilot is welcomed, Later leaves the one search ready, the pick is planned from where the airplane is and the FPL toggle is pointed out once", async ({
-  page,
-}) => {
-  test.setTimeout(slow(90_000));
-  await page.goto("/app/plan");
-  await settle(page);
-  const welcome = page.getByTestId("first-flight");
-  await expect(welcome).toBeVisible({ timeout: slow(15_000) });
-  await expect(welcome.getByRole("heading", { name: "Welcome to Wingtip Maps" })).toBeVisible();
-  for (const row of ["Search, Like Maps", "FPL, Like Your EFB", "FAA Charts That Move Like Maps"])
-    await expect(welcome.getByText(row)).toBeVisible();
-  // Its search row in the search field's own words (UI audit C17).
-  await expect(welcome).toContainText("Search airports and airplanes the way you would in Apple or Google Maps.");
-  // Theme and Appearance on the Map card's own look tiles (lookPicks'
-  // LayerMenuTile), two side by side and one size, each its value under
-  // its name and a tap its menu.
-  const [theme, appearance] = [welcome.getByTestId("brand-select"), welcome.getByTestId("theme-select")];
-  await expect(theme).toHaveAccessibleName(/^Theme: /);
-  await expect(appearance).toHaveAccessibleName(/^Appearance: /);
-  const [themeBox, appearanceBox] = [await theme.boundingBox(), await appearance.boundingBox()];
-  expect(Math.abs(themeBox!.y - appearanceBox!.y)).toBeLessThan(1);
-  expect(Math.abs(themeBox!.height - appearanceBox!.height)).toBeLessThan(1);
-  expect(themeBox!.height).toBeGreaterThanOrEqual(80);
-  // The position not yet allowed: Turn On Location and Later at its foot
-  // (Apple's permission priming, the owner, 2026-11-13), Later going on
-  // without asking.
-  await expect(welcome.getByTestId("first-flight-location")).toBeVisible();
+test(
+  "a new pilot is welcomed, Later leaves the one search ready, the pick is planned from where the airplane is and the FPL toggle is pointed out once",
+  { tag: "@layout" },
+  async ({ page }) => {
+    test.setTimeout(slow(90_000));
+    await page.goto("/app/plan");
+    await settle(page);
+    const welcome = page.getByTestId("first-flight");
+    await expect(welcome).toBeVisible({ timeout: slow(15_000) });
+    await expect(welcome.getByRole("heading", { name: "Welcome to Wingtip Maps" })).toBeVisible();
+    for (const row of ["Search, Like Maps", "FPL, Like Your EFB", "FAA Charts That Move Like Maps"])
+      await expect(welcome.getByText(row)).toBeVisible();
+    // Its search row in the search field's own words (UI audit C17).
+    await expect(welcome).toContainText("Search airports and airplanes the way you would in Apple or Google Maps.");
+    // Theme and Appearance on the Map card's own look tiles (lookPicks'
+    // LayerMenuTile), two side by side and one size, each its value under
+    // its name and a tap its menu.
+    const [theme, appearance] = [welcome.getByTestId("brand-select"), welcome.getByTestId("theme-select")];
+    await expect(theme).toHaveAccessibleName(/^Theme: /);
+    await expect(appearance).toHaveAccessibleName(/^Appearance: /);
+    const [themeBox, appearanceBox] = [await theme.boundingBox(), await appearance.boundingBox()];
+    expect(Math.abs(themeBox!.y - appearanceBox!.y)).toBeLessThan(1);
+    expect(Math.abs(themeBox!.height - appearanceBox!.height)).toBeLessThan(1);
+    expect(themeBox!.height).toBeGreaterThanOrEqual(80);
+    // The position not yet allowed: Turn On Location and Later at its foot
+    // (Apple's permission priming, the owner, 2026-11-13), Later going on
+    // without asking.
+    await expect(welcome.getByTestId("first-flight-location")).toBeVisible();
 
-  // Later: the sheet gone, Search up and its field asking for the
-  // destination -- not focused, so no keyboard jumps up. The field says
-  // the one word Search, what it asks for its name to a screen reader
-  // (the owner, 2026-11-21, 07b501762).
-  await welcome.getByTestId("first-flight-later").click();
-  await expect(welcome).toHaveCount(0);
-  // Risen from the pill to half, so the search's page is seen (rule 11).
-  await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
-  const search = page.getByTestId("search-airports");
-  await expect(search).not.toBeFocused();
-  await expect(search).toHaveAttribute("placeholder", "Search");
-  // The destination asked once the field is used (lib/oneSearch's
-  // pickInUse, the owner's iPhone, 2026-11-23): at rest it is the one
-  // search, and a tile tapped opens its card.
-  await expect(search).toHaveAccessibleName("Search airports and airplanes");
-  // At rest until it is tapped: the page toggle, no Cancel (the owner,
-  // 2026-11-19: "I see cancel on fresh load").
-  await expect(page.getByTestId("one-search-cancel")).toHaveCount(0);
-  await expect(toggle(page)).toBeVisible();
+    // Later: the sheet gone, Search up and its field asking for the
+    // destination -- not focused, so no keyboard jumps up. The field says
+    // the one word Search, what it asks for its name to a screen reader
+    // (the owner, 2026-11-21, 07b501762).
+    await welcome.getByTestId("first-flight-later").click();
+    await expect(welcome).toHaveCount(0);
+    // Risen from the pill to half, so the search's page is seen (rule 11).
+    await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
+    const search = page.getByTestId("search-airports");
+    await expect(search).not.toBeFocused();
+    await expect(search).toHaveAttribute("placeholder", "Search");
+    // The destination asked once the field is used (lib/oneSearch's
+    // pickInUse, the owner's iPhone, 2026-11-23): at rest it is the one
+    // search, and a tile tapped opens its card.
+    await expect(search).toHaveAccessibleName("Search airports and airplanes");
+    // At rest until it is tapped: the page toggle, no Cancel (the owner,
+    // 2026-11-19: "I see cancel on fresh load").
+    await expect(page.getByTestId("one-search-cancel")).toHaveCount(0);
+    await expect(toggle(page)).toBeVisible();
 
-  // Oshkosh picked: planned from the nearest field to the fix (Campbell),
-  // FPL up with the route; the tip on the toggle once it shows FPL.
-  await search.click();
-  // Tapped, the field in use: its Cancel where the toggle rode, and the
-  // destination asked.
-  await expectSearchInUse(page);
-  await expect(search).toHaveAccessibleName(/destination/i);
-  await search.fill("KOSH");
-  await searchAirports(page)
-    .filter({ hasText: "KOSH" })
-    .first()
-    .click({ timeout: slow(15_000) });
-  await expect(page).toHaveURL(/dest=KOSH/, { timeout: slow(30_000) });
-  await expectPage(page, 1);
-  // The tip waits for the toggle, which Search alone has: none on FPL. Search
-  // at rest again by its deep link (FPL's Search button goes there too).
-  const tip = page.getByTestId("fpl-tip");
-  await expect(tip).toHaveCount(0);
-  await page.goto(`${page.url()}&open=search`);
-  await settle(page);
-  await expectPage(page, 0);
-  await expect(tip).toBeVisible();
-  await expect(tip).toContainText("Your Flight Plan Is One Tap Away");
-  await expect(tip).toContainText("Tap FPL any time");
-  // Over the toggle on a phone, its arrow at it, the tip's edge reaching
-  // over it, on the screen. In a desktop's side panel the toggle is at the
-  // window's top, with no room over it: the tip hangs under it (FplTip).
-  const [tipBox, toggleBox] = [await tip.boundingBox(), await toggle(page).boundingBox()];
-  if (page.viewportSize()!.width >= 768) expect(tipBox!.y).toBeGreaterThanOrEqual(toggleBox!.y + toggleBox!.height);
-  else expect(tipBox!.y + tipBox!.height).toBeLessThanOrEqual(toggleBox!.y);
-  expect(tipBox!.x).toBeLessThanOrEqual(toggleBox!.x + toggleBox!.width / 2);
-  expect(tipBox!.x + tipBox!.width).toBeGreaterThanOrEqual(toggleBox!.x + toggleBox!.width / 2);
-  expect(tipBox!.x).toBeGreaterThanOrEqual(0);
-  expect(tipBox!.x + tipBox!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-  await tip.getByTestId("fpl-tip-close").click();
-  await expect(tip).toHaveCount(0);
+    // Oshkosh picked: planned from the nearest field to the fix (Campbell),
+    // FPL up with the route; the tip on the toggle once it shows FPL.
+    await search.click();
+    // Tapped, the field in use: its Cancel where the toggle rode, and the
+    // destination asked.
+    await expectSearchInUse(page);
+    await expect(search).toHaveAccessibleName(/destination/i);
+    await search.fill("KOSH");
+    await searchAirports(page)
+      .filter({ hasText: "KOSH" })
+      .first()
+      .click({ timeout: slow(15_000) });
+    await expect(page).toHaveURL(/dest=KOSH/, { timeout: slow(30_000) });
+    await expectPage(page, 1);
+    // The tip waits for the toggle, which Search alone has: none on FPL. Search
+    // at rest again by its deep link (FPL's Search button goes there too).
+    const tip = page.getByTestId("fpl-tip");
+    await expect(tip).toHaveCount(0);
+    await page.goto(`${page.url()}&open=search`);
+    await settle(page);
+    await expectPage(page, 0);
+    await expect(tip).toBeVisible();
+    await expect(tip).toContainText("Your Flight Plan Is One Tap Away");
+    await expect(tip).toContainText("Tap FPL any time");
+    // Over the toggle on a phone, its arrow at it, the tip's edge reaching
+    // over it, on the screen. In a desktop's side panel the toggle is at the
+    // window's top, with no room over it: the tip hangs under it (FplTip).
+    const [tipBox, toggleBox] = [await tip.boundingBox(), await toggle(page).boundingBox()];
+    if (page.viewportSize()!.width >= 768) expect(tipBox!.y).toBeGreaterThanOrEqual(toggleBox!.y + toggleBox!.height);
+    else expect(tipBox!.y + tipBox!.height).toBeLessThanOrEqual(toggleBox!.y);
+    expect(tipBox!.x).toBeLessThanOrEqual(toggleBox!.x + toggleBox!.width / 2);
+    expect(tipBox!.x + tipBox!.width).toBeGreaterThanOrEqual(toggleBox!.x + toggleBox!.width / 2);
+    expect(tipBox!.x).toBeGreaterThanOrEqual(0);
+    expect(tipBox!.x + tipBox!.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    await tip.getByTestId("fpl-tip-close").click();
+    await expect(tip).toHaveCount(0);
 
-  // Seen, both: neither offered again on this device, even with no route.
-  // Each looked for over the time it took to come the first time: what is
-  // claimed is that it does not, which only a window of time shows.
-  await page.goto("/app/plan");
-  await settle(page);
-  await watchFor(page, 1500);
-  await expect(welcome).toHaveCount(0);
-  await page.goto("/app/plan?dep=C81&dest=KMSN");
-  await settle(page);
-  await watchFor(page, 1500);
-  await expect(tip).toHaveCount(0);
-});
+    // Seen, both: neither offered again on this device, even with no route.
+    // Each looked for over the time it took to come the first time: what is
+    // claimed is that it does not, which only a window of time shows.
+    await page.goto("/app/plan");
+    await settle(page);
+    await watchFor(page, 1500);
+    await expect(welcome).toHaveCount(0);
+    await page.goto("/app/plan?dep=C81&dest=KMSN");
+    await settle(page);
+    await watchFor(page, 1500);
+    await expect(tip).toHaveCount(0);
+  },
+);
 
-test("the FPL tip stays off the sheet all the way up, and once the toggle has been tapped to FPL it is not shown again", async ({
-  page,
-}) => {
-  // The welcome seen, the tip not (lib/firstRunTips' store).
-  await page.addInitScript(() => localStorage.setItem("wingtip.tips", JSON.stringify({ state: { seen: ["first-flight"] }, version: 0 })));
-  await page.goto("/app/plan?dep=C81&dest=KMSN&open=search");
-  await settle(page);
-  const tip = page.getByTestId("fpl-tip");
-  // A route's link opens at the pill, FPL's figures in its row: half way
-  // the first row, and the toggle at its end, are in sight.
-  await grabberTo(page, "half");
-  await expectPage(page, 0);
-  await expect(tip).toBeVisible({ timeout: slow(15_000) });
-  // All the way up the toggle is at the screen's top, with no room over it:
-  // the tip is not drawn there, over Nearest (the UI audit's B5).
-  await grabberTo(page, "full");
-  await expect(tip).toHaveCount(0);
-  await grabberTo(page, "half");
-  await expect(tip).toBeVisible();
-  // The toggle tapped to FPL: the tip has done its work.
-  await toggle(page).click();
-  await expectPage(page, 1);
-  await showPage(page, 0);
-  await expectPage(page, 0);
-  await watchFor(page, 1000);
-  await expect(tip).toHaveCount(0);
-});
+test(
+  "the FPL tip stays off the sheet all the way up, and once the toggle has been tapped to FPL it is not shown again",
+  { tag: "@layout" },
+  async ({ page }) => {
+    // The welcome seen, the tip not (lib/firstRunTips' store).
+    await page.addInitScript(() => localStorage.setItem("wingtip.tips", JSON.stringify({ state: { seen: ["first-flight"] }, version: 0 })));
+    await page.goto("/app/plan?dep=C81&dest=KMSN&open=search");
+    await settle(page);
+    const tip = page.getByTestId("fpl-tip");
+    // A route's link opens at the pill, FPL's figures in its row: half way
+    // the first row, and the toggle at its end, are in sight.
+    await grabberTo(page, "half");
+    await expectPage(page, 0);
+    await expect(tip).toBeVisible({ timeout: slow(15_000) });
+    // All the way up the toggle is at the screen's top, with no room over it:
+    // the tip is not drawn there, over Nearest (the UI audit's B5).
+    await grabberTo(page, "full");
+    await expect(tip).toHaveCount(0);
+    await grabberTo(page, "half");
+    await expect(tip).toBeVisible();
+    // The toggle tapped to FPL: the tip has done its work.
+    await toggle(page).click();
+    await expectPage(page, 1);
+    await showPage(page, 0);
+    await expectPage(page, 0);
+    await watchFor(page, 1000);
+    await expect(tip).toHaveCount(0);
+  },
+);
 
 test("on the first flight a Nearest airport tapped opens its card, and Fly Here plans the first route from where the airplane is", async ({
   page,

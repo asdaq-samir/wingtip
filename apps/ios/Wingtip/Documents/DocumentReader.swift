@@ -2,6 +2,7 @@ import Observation
 import OpenAPIRuntime
 import SwiftUI
 import UIKit
+import WingtipKit
 
 /// What a photographed page is of.
 enum DocumentKind: String, CaseIterable, Sendable {

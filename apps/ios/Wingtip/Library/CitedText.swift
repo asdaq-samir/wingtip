@@ -1,4 +1,5 @@
 import SwiftUI
+import WingtipKit
 
 /// Words as the app shows them, each cited rule among them a link that
 /// opens the documents library at its paragraph: "14 CFR 91.155" at

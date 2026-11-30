@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WingtipKit
 
 /// The dry run played against the forecast (the owner, 2026-11-09), the
 /// view model of the dry run's forecast strip and of the areas the map

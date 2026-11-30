@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, NOON } from "./test";
 import { drawn, grabberTo, mapStill, openMapSettings, settle, slow } from "./helpers";
 
 /**
@@ -20,8 +20,8 @@ const AREA = {
   low_ft: null,
   high_ft: 45000,
   from_freezing_level: false,
-  valid_from: Date.now() / 1000 - 600,
-  valid_to: Date.now() / 1000 + 3000,
+  valid_from: NOON.getTime() / 1000 - 600,
+  valid_to: NOON.getTime() / 1000 + 3000,
   raw: "CONVECTIVE SIGMET 12C",
   coords: [
     [44.0, -93.0],
@@ -45,7 +45,7 @@ const WIND = { ident: "MSN", lat: 43.14, lon: -89.34, dir_true_deg: 265, speed_k
 
 test(
   "the map's button turns the weather on and off, and an area's card says how the route crosses it",
-  { tag: "@smoke" },
+  { tag: ["@smoke", "@layout"] },
   async ({ page }) => {
     await page.route(
       (url) => url.hostname === "mesonet.agron.iastate.edu",
@@ -61,7 +61,7 @@ test(
           ? { altitude_ft: Number(url.searchParams.get("altitude_ft")), period: null, stations: [WIND] }
           : null;
         return route.fulfill({
-          json: { at: Date.now() / 1000, advisories: [AREA], pireps: [PIREP], winds, radar_valid: "2026-10-20T21:15:00Z" },
+          json: { at: NOON.getTime() / 1000, advisories: [AREA], pireps: [PIREP], winds, radar_valid: "2026-10-20T21:15:00Z" },
         });
       },
     );
