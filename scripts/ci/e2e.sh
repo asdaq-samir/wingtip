@@ -73,6 +73,17 @@ if [ -n "${PLAN:-}" ]; then
       echo "::error title=Browser specs::a full run lists no browser test" >&2
       exit 1
     }
+    # None left for the stack (every spec asked runs without it, in
+    # e2e-recorded): no shard. A shard with no locations ran Playwright
+    # with none, which is every spec: a 28-minute stack suite for a
+    # dispatch of two recorded specs (2026-11-30, run 46528970790).
+    if [ "$(count <<< "$list")" -eq 0 ]; then
+      echo "specs=$specs"
+      echo "shards=[]"
+      echo "assign={}"
+      echo "page=$PAGE"
+      exit 0
+    fi
     # The shards by each test's measured seconds (e2e_shards.py): the
     # night's timings (CI's cache, e2e-timings.json) or the committed ones.
     timings=e2e-timings.json
