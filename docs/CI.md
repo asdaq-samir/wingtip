@@ -126,6 +126,46 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
   core flow, are tagged `@e2e`: they walk the real stack end to end
   (`--grep @e2e`); the specs of taps and data take the planner's answers
   from recordings (below).
+- **No live internet in the browser suite** (the owner, 2026-11-30: every
+  CI failure must reproduce on the Mac). Nothing a test reads comes from
+  outside the stack, both ways in:
+  - *The page.* On CI (and in `branch-specs.sh`, which sets `CI`),
+    `e2e/outside.ts` answers every request to a host but the stack's own:
+    the map's tile hosts (`basemap.nationalmap.gov`, the USGS's imagery and
+    land-and-water base, found on every map spec in the traces of run
+    46428728597; and IEM's and nowCOAST's weather tiles) get one blank
+    pixel, the simplest answer that keeps the pictures meaningful, since
+    the suite asserts structure, layers and camera, never pixels, and the
+    specs that count a host's tiles stub it the same way; any other host
+    is refused and the test fails with it named (a spec's own `page.route`
+    still comes first). A replay (`E2E_REPLAY`) answers all from its HAR.
+  - *The stack.* The weather service replays its recording and fetches
+    nothing else (`WEATHER_REPLAY_ONLY`; the model layer off, `WEATHER_FLOW_ON`,
+    as the flow spec stubs it; the radar's and satellite's times, which
+    the loop specs stub), the planner reads the warmed data/raw
+    (`planner:<key>`, `ci-data.sh`) with its refreshes off
+    (infra/docker-compose.ci.yml), the live feeds' keys are unset and the
+    ingest service is not in the suite's stack. Enforced: once the planner
+    is warm, `scripts/ci/e2e_closed.sh on` has the runner's firewall
+    refuse every connection from the stack's network to anything outside
+    it (DNS still answers), and when the suite ends `e2e_closed.sh report`
+    fails the shard with each refused address, its host (the clients'
+    known hosts resolved, and the URLs the services' logs name) and the
+    count. The warm-up before it may fetch (a cold week's FAA files).
+    Where a service reaches out, fix it as the others: record it, switch
+    it off in the CI compose, or have the spec stub the planner's answer;
+    never allow the host.
+- **Infrastructure, not code.** A job that ends cancelled or timed out, or
+  fails with no test failing in it and a setup step failing or the runner
+  or the network named in its log (`failure_summary.py infra`), is listed
+  in the night issue apart, as "Infrastructure, not code", with the step
+  it ended in and its last log lines (its last steps where a cancel kept
+  no log), and is rerun once: `night-issue`'s last step starts
+  `night-rerun.yml`, which waits for the run to be complete (GitHub
+  reruns only a completed run's jobs) and reruns those jobs alone, not the
+  night's real reds, through the workflow's token. The rerun's attempt
+  comments on the issue whether each passed; a second rerun is never asked
+  for. Only the night's full runs.
 - **Actions pinned** to a commit, its tag in a comment; permissions read
   only unless a job says otherwise; actionlint and zizmor hold both.
 

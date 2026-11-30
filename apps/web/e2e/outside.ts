@@ -1,0 +1,57 @@
+import type { BrowserContext } from "@playwright/test";
+
+/*
+ * No live internet in the browser suite (docs/CI.md, "Rules"): on CI a
+ * request to any host but the stack's own is answered here and never sent.
+ * A test that did go out could not be replayed from its HAR with the same
+ * answer, and the host's bad hour was the test's (2026-11-30: the USGS's
+ * tiles on every map spec). A spec's own page.route for a host still comes
+ * first (a page's routes are asked before its context's); this answers
+ * what no spec stubbed.
+ *
+ *  - The tile hosts the map draws from (TILE_HOSTS) get a blank 1 px tile.
+ *    The suite asserts on the map's structure, layers and camera, never on
+ *    its pixels (infra/docker-compose.ci.yml), and the specs that count a
+ *    host's tiles already stub it the same way (overlay.spec, route-fit.spec),
+ *    so a picture of the basemap would add a recording to keep and no
+ *    assertion that reads it.
+ *  - Any other outside host is aborted and written down, and the test then
+ *    fails with the host named (`outsideAsked`), so a new one is seen the
+ *    first time it is asked, not the night its server is slow.
+ */
+
+/** The hosts the page's map asks for tiles: the USGS's imagery and its
+ *  land-and-water base (lib/map/sources/imagery.ts, BaseGl), and the
+ *  weather loop's radar and satellite (features/weather-loop). */
+const TILE_HOSTS = new Set(["basemap.nationalmap.gov", "mesonet.agron.iastate.edu", "nowcoast.noaa.gov"]);
+
+const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+/** One transparent pixel, a PNG: what MapLibre's raster source can decode. */
+const BLANK = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64");
+
+/** Every outside request the context was asked for and refused: "METHOD host". */
+export type Refused = Set<string>;
+
+export async function closeTheOutside(context: BrowserContext): Promise<Refused> {
+  const refused: Refused = new Set();
+  await context.route(
+    (url) => /^https?:$/.test(url.protocol) && !LOCAL.has(url.hostname),
+    (route) => {
+      const { hostname } = new URL(route.request().url());
+      if (TILE_HOSTS.has(hostname) && route.request().method() === "GET") return route.fulfill({ body: BLANK, contentType: "image/png" });
+      refused.add(`${route.request().method()} ${hostname}`);
+      return route.abort("blockedbyclient");
+    },
+  );
+  return refused;
+}
+
+/** The test's failure when it asked for an outside host: the hosts, named. */
+export function outsideAsked(refused: Refused): Error | undefined {
+  if (refused.size === 0) return undefined;
+  return new Error(
+    `The page asked for hosts outside the stack, refused (no live internet in the browser suite, docs/CI.md): ${[...refused].join(", ")}. ` +
+      "Stub the host in the spec (page.route), or add it to TILE_HOSTS in e2e/outside.ts if it is a map's tile server.",
+  );
+}
