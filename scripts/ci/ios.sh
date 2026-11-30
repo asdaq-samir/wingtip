@@ -39,8 +39,11 @@ opts=(-project apps/ios/Wingtip.xcodeproj -scheme Wingtip -configuration Debug -
 [ -n "${DRY_RUN:-}" ] || xcrun simctl bootstatus "$sim" -b > /dev/null 2>&1 &
 boot=$!
 run xcodebuild -quiet "${opts[@]}" build-for-testing
-run scripts/build/ios-strings.sh --check --derived-data "$DERIVED"
-run scripts/build/licences.sh ios --check "$DERIVED/SourcePackages"
+# The catalog's and the licences' checks report and the tests still run: a
+# stale catalog once stopped the job before any of its 900 tests (2026-11-30).
+stale=0
+run scripts/build/ios-strings.sh --check --derived-data "$DERIVED" || stale=1
+run scripts/build/licences.sh ios --check "$DERIVED/SourcePackages" || stale=1
 rm -rf "$OUT/Wingtip.xcresult"
 wait "$boot" || true
 # A red run names each failed test and why, from the result bundle: the
@@ -51,3 +54,4 @@ run xcodebuild -quiet "${opts[@]}" -resultBundlePath "$OUT/Wingtip.xcresult" ${o
 for f in json.load(sys.stdin).get("testFailures", []): print("::error title=" + f["testName"] + "::" + f["failureText"].replace("\n", " "))'
   exit 1
 }
+exit "$stale"
