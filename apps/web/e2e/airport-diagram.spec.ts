@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { settle, settled, slow, frontSheet, withFoot } from "./helpers";
+import { settle, settled, slow, frontSheet, withFoot, boxOf } from "./helpers";
 import { card, noPhotos, toCharts, withDiagram, withChartPages } from "./airportDiagram";
 
 // A route's handler still running as the test ends -- the Recents and
@@ -78,11 +78,11 @@ test(
     );
     await expect(card(page).getByTestId("place-fact-elevation")).toContainText(/^Elev\.[\d,]+ ft$/);
     // The title, then the actions, then the pictures lower in the card.
-    const [name, call, pictures] = await Promise.all(
-      [card(page).getByTestId("place-name"), card(page).getByTestId("place-call"), card(page).getByTestId("place-pictures")].map(
-        async (l) => (await l.boundingBox())!,
-      ),
-    );
+    const [name, call, pictures] = await Promise.all([
+      boxOf(card(page).getByTestId("place-name")),
+      boxOf(card(page).getByTestId("place-call")),
+      boxOf(card(page).getByTestId("place-pictures")),
+    ]);
     expect(name.y).toBeLessThan(call.y);
     expect(call.y).toBeLessThan(pictures.y);
     // A click on the runways' page opens its lightbox.
@@ -108,9 +108,7 @@ test(
     const pages = card(page).getByTestId("place-pictures").locator('[data-slot="carousel-item"]');
     await expect(pages.nth(0).getByTestId("place-aerial-unhad")).toHaveText("Photos could not be fetched", { timeout: slow(30000) });
     await expect(pages).toHaveCount(2);
-    const [strip, runways] = await Promise.all(
-      [card(page).getByTestId("place-pictures"), pages.nth(1)].map(async (l) => (await l.boundingBox())!),
-    );
+    const [strip, runways] = await Promise.all([boxOf(card(page).getByTestId("place-pictures")), boxOf(pages.nth(1))]);
     expect(runways.width).toBeLessThan(strip.width * 0.8);
   },
 );
@@ -207,9 +205,13 @@ test("the card's sketch draws a runway's turf green, C81's south-west 1,000 ft o
   await expect(turf).toHaveCount(1, { timeout: slow(15000) });
   // From 06's end, south-west of the field, a little over a quarter of
   // the runway's length.
-  const [x1, y1, x2, y2] = await turf.evaluate((line) => ["x1", "y1", "x2", "y2"].map((a) => Number(line.getAttribute(a))));
+  const [x1, y1, x2, y2] = await turf.evaluate(
+    (line) => ["x1", "y1", "x2", "y2"].map((a) => Number(line.getAttribute(a))) as [number, number, number, number],
+  );
   const runway = card(page).getByTestId("runway-sketch").locator("g").first().locator("line").first();
-  const [ax, ay, bx, by] = await runway.evaluate((line) => ["x1", "y1", "x2", "y2"].map((a) => Number(line.getAttribute(a))));
+  const [ax, ay, bx, by] = await runway.evaluate(
+    (line) => ["x1", "y1", "x2", "y2"].map((a) => Number(line.getAttribute(a))) as [number, number, number, number],
+  );
   expect(x1).toBeCloseTo(ax, 1);
   expect(y1).toBeCloseTo(ay, 1);
   expect(Math.hypot(x2 - x1, y2 - y1) / Math.hypot(bx - ax, by - ay)).toBeCloseTo(1000 / 3573, 1);
@@ -220,7 +222,9 @@ test("the card's sketch draws a runway's turf green, C81's south-west 1,000 ft o
   // south-west end, 24 beyond the north-east.
   const sketch = card(page).getByTestId("runway-sketch");
   const number = async (end: string) =>
-    sketch.locator(`[data-runway-end="${end}"]`).evaluate((t) => [Number(t.getAttribute("x")), Number(t.getAttribute("y"))]);
+    sketch
+      .locator(`[data-runway-end="${end}"]`)
+      .evaluate((t) => [Number(t.getAttribute("x")), Number(t.getAttribute("y"))] as [number, number]);
   const [x06, y06] = await number("06");
   const [x24, y24] = await number("24");
   expect(x06).toBeLessThan(ax);

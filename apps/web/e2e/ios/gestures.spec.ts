@@ -107,7 +107,7 @@ test("a pinch brings in the airports of each level it passes, before the fingers
     const maps = (window as unknown as { __wingtipMaps?: Zoomable[] }).__wingtipMaps ?? [];
     const box = document.querySelector(".maplibregl-map");
     const map = maps.find((m) => m.getContainer() === box) ?? maps[0];
-    map.setZoom(7, { animate: false });
+    map?.setZoom(7, { animate: false });
   });
   await mapStill(page);
   // The fields drawn at the region's level (AirportsGl's probe).

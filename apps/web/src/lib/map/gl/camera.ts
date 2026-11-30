@@ -109,11 +109,12 @@ class Camera {
     this.endFollows();
   }
 
-  /** `at` brought into sight: eased within a few screens, flown beyond
-   *  (pickHow); with `onlyIfHidden`, moved only if out of the room. False
-   *  where nothing moved. */
+  /** `at` brought into sight: eased within a few screens, flown beyond (pickHow); with `onlyIfHidden`, moved only
+   *  if out of the room. False where nothing moved. */
   pick(at: Point, o: PickOptions = {}): boolean {
     const map = this.map;
+    // The place is the pilot's even in sight, where nothing moves: a fix would pull the map off it (card-once.spec).
+    this.endFollows(o.keeps);
     if (o.onlyIfHidden && inRoom(map, at, o.pad ?? padOf(map), o.margin)) return false;
     const zoom = o.zoom ?? map.getZoom();
     const aim = this.running?.aim;
@@ -122,7 +123,6 @@ class Camera {
       return false;
     picked();
     this.fresh = null;
-    this.endFollows(o.keeps);
     const { width, height } = map.getContainer().getBoundingClientRect();
     const there = map.project(at),
       middle = map.project(map.getCenter());
@@ -302,12 +302,10 @@ class Camera {
    * The room the sheet leaves changed to `pad`. A pick under way that will
    * land in sight in the new room is left to land, and the room taken
    * then with the chart kept still: aimed again, it was a second move for
-   * one pick (a card's room arriving as the map
-   * flew to its field).
-   * One that would land hidden, and a fit, are aimed
-   * again at it, in the sheet's time (a second move would stop MapLibre's
-   * first where it is, the course left half fitted). Otherwise the padding
-   * is taken as `how` says.
+   * one pick (a card's room arriving as the map flew to its field). One
+   * that would land hidden, and a fit, are aimed again at it, in the
+   * sheet's time (a second move would stop MapLibre's first where it is,
+   * the course left half fitted). Otherwise the padding is as `how` says.
    */
   room(pad: Pad, how: RoomHow, ease: { duration: number; easing: (t: number) => number }, card = false) {
     const map = this.map;
@@ -372,8 +370,10 @@ class Camera {
       log("room", "setPadding");
       map.setPadding(pad);
     } else {
+      // Essential: under Reduce Motion the sheet still slides (.sheet-slide), the room
+      // with it; jumped, useSheetSlide took the chart back and slid it again.
       log("room", "easeTo", ease);
-      map.easeTo({ padding: pad, ...ease });
+      map.easeTo({ padding: pad, ...ease, essential: true });
     }
   }
 }

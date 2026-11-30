@@ -29,4 +29,10 @@ if [ -n "$BASE" ]; then
 else
   tasks+=(lintDebug assembleDebug)
 fi
-run_in apps/android ./gradlew --build-cache --configuration-cache --stacktrace "${tasks[@]}"
+# A red build names each failed test and lint error (android_failures.py),
+# as android_build.sh's does: CI runs this one, which never did (proved on
+# claude/canary, 2026-11-30: "canaryAndroid FAILED" in the log, no annotation).
+run_in apps/android ./gradlew --build-cache --configuration-cache --stacktrace "${tasks[@]}" || {
+  python3 scripts/ci/android_failures.py apps/android
+  exit 1
+}

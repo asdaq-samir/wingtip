@@ -156,6 +156,7 @@ test(
 
 test("the pilot's own point off a fix is made from a point's menu or typed as a flight plan writes it, flown over after it", async ({
   page,
+  planner,
 }) => {
   // The owner's asks (2026-10-20): "can a user also create their own point?
   // for example 30 miles 090 radial of vpbng", and "a fix should get its

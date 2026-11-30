@@ -154,7 +154,7 @@ test("in 3D a tap on a TFR's volume opens its card by its address", { tag: "@lay
   // clear of the fields' marks. Not the window's two fifths across: on a
   // desktop the view stands right of the side panel, and there the box's
   // near edge leans in past it.
-  const [middle] = ((await gl.getAttribute("data-offset")) ?? "").split(",").map(Number);
+  const [middle = 0] = ((await gl.getAttribute("data-offset")) ?? "").split(",").map(Number);
   await page.mouse.click(map.x + middle, map.y + map.height * 0.4);
 
   await expect(page.getByTestId("tfr-card")).toBeVisible();

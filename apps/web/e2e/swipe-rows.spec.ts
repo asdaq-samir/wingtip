@@ -22,7 +22,7 @@ async function swipeLeft(page: Page, row: Locator, dx: number) {
   const box = (await row.boundingBox())!;
   const from = { x: box.x + box.width - 24, y: box.y + box.height / 2 };
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type: string, p?: { x: number; y: number }) =>
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel", p?: { x: number; y: number }) =>
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ ...p, id: 1 }] : [] });
   await touch("touchStart", from);
   for (let i = 1; i <= 12; i++) {

@@ -73,7 +73,6 @@ export const WEB_RULES = [
   "faa_words",
   "field_hours",
   "field_names",
-  "field_status",
   "field_taf",
   "filed_dof",
   "filed_level",

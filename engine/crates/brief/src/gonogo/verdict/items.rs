@@ -32,6 +32,17 @@ pub fn verdict_line(items: &[Item]) -> (&'static str, String) {
     let words = match finding {
         "stop" => format!("No-go as planned: {}", named("stop")),
         "caution" => format!("Look again at {}", named("caution")),
+        // "No problems found" only once nothing is still coming: a row still
+        // being checked (the briefing timed to the flight, the TFRs, the
+        // risk) may yet be a stop, and the pilot in command decides on this
+        // line with all the available information, the weather reports and
+        // forecasts among it (14 CFR 91.103(a), 91.3); a briefing opens with
+        // the adverse conditions, current or forecast (AIM 7-1-5(b)(1)(a)).
+        // Seen on CI (46391659793): "No problems found; not checked: weight &
+        // balance" while the weather was still coming, then "No-go as planned".
+        "unknown" if items.iter().any(|i| i.finding == "pending") => {
+            format!("Still checking: {}; not checked: {}", named("pending"), named("unknown"))
+        }
         "unknown" => format!("No problems found; not checked: {}", named("unknown")),
         "pending" => format!("Still checking: {}", named("pending")),
         _ => "Nothing found against this flight".into(),

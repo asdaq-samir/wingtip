@@ -228,7 +228,7 @@ test("focused and typed in, the search leaves the sheet at its size; the suggest
   await search.focus();
   const scroll = (top: number) =>
     page.getByTestId("one-search-results").evaluate((el, y) => {
-      let at: HTMLElement | null = el;
+      let at: Element | null = el;
       while (at && !(getComputedStyle(at).overflowY === "auto" && at.scrollHeight > at.clientHeight)) at = at.parentElement;
       at?.scrollTo({ top: y });
     }, top);

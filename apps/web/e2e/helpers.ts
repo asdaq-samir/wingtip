@@ -25,6 +25,7 @@ export {
   closeCard,
   cardClose,
   withFoot,
+  boxOf,
 } from "./sheetHelpers";
 export {
   openRoute,

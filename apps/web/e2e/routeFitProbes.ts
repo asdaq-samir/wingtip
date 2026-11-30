@@ -91,10 +91,10 @@ export async function countAsks(page: Page) {
     w.__asks = 0;
     for (const name of ["watchPosition", "getCurrentPosition"] as const) {
       const own = Geolocation.prototype[name];
-      Geolocation.prototype[name] = function (this: Geolocation, ...args: Parameters<typeof own>) {
+      (Geolocation.prototype as unknown as Record<string, unknown>)[name] = function (this: Geolocation, ...args: Parameters<typeof own>) {
         w.__asks++;
         return (own as (...a: unknown[]) => number | void).apply(this, args);
-      } as typeof own;
+      };
     }
   });
   return () => page.evaluate(() => (window as unknown as { __asks: number }).__asks);

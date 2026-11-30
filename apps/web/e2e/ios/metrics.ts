@@ -151,7 +151,7 @@ export function hitAreaMisses(page: Page, scope = "body", size = 44): Promise<Hi
         // Nor one cut off by that edge itself: a row half scrolled under the
         // sheet's foot, its square a point short of crossing it.
         if (r.top < port.t - 0.5 || r.bottom > port.b + 0.5) continue;
-        const probes = [
+        const probes: [number, number][] = [
           [-1, 0],
           [1, 0],
           [0, -1],
@@ -223,7 +223,7 @@ export function typeFindings(
       // P16: the app's own face -- the body's -- or its monospace where a
       // font-mono class asks for one. The map's words were the old map's
       // Helvetica Neue, and every size check passed them.
-      const first = (family: string) => family.split(",")[0].replace(/["']/g, "").trim();
+      const first = (family: string) => (family.split(",")[0] ?? "").replace(/["']/g, "").trim();
       const appFace = first(getComputedStyle(document.body).fontFamily);
       const root = document.querySelector(scope);
       if (root) {

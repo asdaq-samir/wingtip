@@ -35,12 +35,19 @@ fi
 opts=(-project apps/ios/Wingtip.xcodeproj -scheme Wingtip -configuration Debug -derivedDataPath "$DERIVED"
   -destination "platform=iOS Simulator,id=$sim" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
   PROVISIONING_PROFILE_SPECIFIER= COMPILER_INDEX_STORE_ENABLE=NO WINGTIP_HOST="$host"
+  # Every target's words for the catalog, WingtipKit's too: project.yml's
+  # setting reaches the app's targets, not the package's (2026-11-30: its 111
+  # moved strings were missing, and the catalog check failed every iOS job).
+  SWIFT_EMIT_LOC_STRINGS=YES
   WINGTIP_BUNDLE_ID="${WINGTIP_BUNDLE_ID:-app.wingtipmaps.ios}")
 [ -n "${DRY_RUN:-}" ] || xcrun simctl bootstatus "$sim" -b > /dev/null 2>&1 &
 boot=$!
 run xcodebuild -quiet "${opts[@]}" build-for-testing
-run scripts/build/ios-strings.sh --check --derived-data "$DERIVED"
-run scripts/build/licences.sh ios --check "$DERIVED/SourcePackages"
+# The catalog's and the licences' checks report and the tests still run: a
+# stale catalog once stopped the job before any of its 900 tests (2026-11-30).
+stale=0
+run scripts/build/ios-strings.sh --check --derived-data "$DERIVED" || stale=1
+run scripts/build/licences.sh ios --check "$DERIVED/SourcePackages" || stale=1
 rm -rf "$OUT/Wingtip.xcresult"
 wait "$boot" || true
 # A red run names each failed test and why, from the result bundle: the
@@ -51,3 +58,4 @@ run xcodebuild -quiet "${opts[@]}" -resultBundlePath "$OUT/Wingtip.xcresult" ${o
 for f in json.load(sys.stdin).get("testFailures", []): print("::error title=" + f["testName"] + "::" + f["failureText"].replace("\n", " "))'
   exit 1
 }
+exit "$stale"

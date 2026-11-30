@@ -654,6 +654,9 @@
     "3D" : {
 
     },
+    "404" : {
+
+    },
     "90" : {
 
     },
@@ -911,6 +914,9 @@
     "Appearance" : {
 
     },
+    "Apply Blur" : {
+
+    },
     "Approach" : {
 
     },
@@ -1140,6 +1146,9 @@
     "Change Hold…" : {
 
     },
+    "Change Image" : {
+
+    },
     "Change Stop…" : {
 
     },
@@ -1235,6 +1244,9 @@
 
     },
     "Clear Markup" : {
+
+    },
+    "Clear Memory Cache" : {
 
     },
     "Clear Page's Markup" : {
@@ -2313,6 +2325,12 @@
     "Identifier" : {
 
     },
+    "Image 1" : {
+
+    },
+    "Image 2" : {
+
+    },
     "Import %lld Flight%@" : {
       "localizations" : {
         "en" : {
@@ -2453,6 +2471,9 @@
 
     },
     "Keep on This iPhone" : {
+
+    },
+    "Keep previous image" : {
 
     },
     "Keep the Path This iPhone Flew" : {
@@ -3538,6 +3559,9 @@
     "Profile, highest %@" : {
 
     },
+    "Progressive" : {
+
+    },
     "Put away" : {
 
     },
@@ -3715,6 +3739,9 @@
       }
     },
     "Restrictions" : {
+
+    },
+    "Retry" : {
 
     },
     "Right" : {
@@ -4058,6 +4085,9 @@
 
     },
     "Signing…" : {
+
+    },
+    "Slow network (2 s)" : {
 
     },
     "Smaller" : {
@@ -5046,6 +5076,9 @@
 
     },
     "length not listed" : {
+
+    },
+    "nil" : {
 
     },
     "nm" : {

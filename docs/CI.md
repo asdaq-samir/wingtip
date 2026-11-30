@@ -14,6 +14,7 @@ the night is this workflow with `FULL`.
 | Pull request | `guards`, and each area its paths reach (`.github/filters.yml`), each running only what the change touches; no browser spec (the owner, 2026-11-29: the suite needs the whole stack, about 20 minutes, and gated merges for weeks), so a pull request is about 3 minutes |
 | Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`), `e2e-images` the browser suite's three by key, and `e2e-images` also the planner's warmed data/raw once a week (`WARM_ONLY=1 e2e.sh`, the shards' cache), `caches` the exact-key caches a pull request reads (the web's packages and the engine's wheel), since a pull request's own caches are its own |
 | The night (03:00 on the Mac mini's clock, asked for by its LaunchAgent, `scripts/dev/install-night-run.sh`, since GitHub's own schedule ran hours late), or by hand with `full`; what failed or was flaky goes to the one open issue "Night CI" (`scripts/ci/night_issue.sh`) | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
+| By hand with `specs` (and `repeat`) | the named browser specs alone, each `repeat` times, on CI's built page and fresh stack, nothing else run: a CI failure reproduced where it happened in minutes (`specs: "undo.spec.ts:53 tfr-card.spec.ts"`). Every failed browser test on CI keeps its Playwright trace in the shard's `playwright-<n>` artifact, read with `npx playwright show-trace` |
 
 `release.yml` sends the phones' builds to TestFlight and Play's internal
 track from main once a phone's inputs changed, each once its store's keys
@@ -108,12 +109,17 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
   (`test_dupes.py`). Two Playwright workers a shard on the four-core
   runner: at three the stack on the same cores answered late (#598).
 - **Calm browser specs** (the calm wave, 2026-11-29): every spec imports
-  `test` from `e2e/test.ts`, which opens each on the same day (page.clock
-  at `NOON`, 2026-11-27 12:00 UTC, a spec's own times made from it), the
+  `test` from `e2e/test.ts`, which opens each on the same day (`NOON`,
+  2026-11-27 12:00 UTC, a spec's own times made from it; Date and Intl's
+  "now" moved there and time going on, the page's timers and performance
+  timeline its own, as page.clock's fake ones broke the reload's and Web
+  Vitals' reads), the
   same FAA cycle (`CYCLE`, pinned in `/api/planner/chart`'s answer) and
   a page that does not move (`reducedMotion` and a CSS kill switch); a
   spec about motion says `test.use({ motion: true })`, one that runs the
-  clock itself `test.use({ clock: "own" })`. No sleep: ESLint refuses
+  clock itself `test.use({ clock: "own" })`, and one about records the
+  gateway dates by its own day (an instructor's sign-off)
+  `test.use({ clock: "real" })`. No sleep: ESLint refuses
   `waitForTimeout` outside `e2e/pacing.ts` and a `setTimeout` promise
   anywhere; a slow answer is held with pacing's `heldAnswer` and let go
   when the spec has seen what it is about. About twenty journeys, one a

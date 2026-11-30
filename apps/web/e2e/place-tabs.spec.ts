@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page, NOON } from "./test";
-import { frontSheet, grabberTo, searchAirports, settle, settled, sheetUpToType, showTabs, slow, withFoot } from "./helpers";
+import { frontSheet, grabberTo, searchAirports, settle, settled, sheetUpToType, showTabs, slow, withFoot, boxOf } from "./helpers";
 import { card } from "./placeCard";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { showPage } from "./oneSearch";
@@ -94,9 +94,11 @@ test(
     // T4's one-line report is gone into them.
     await expect(card(page).getByTestId("place-weather-line")).toHaveCount(0);
     // Under the actions, the pictures under them.
-    const [actions, factsBox, pictures] = await Promise.all(
-      [card(page).getByTestId("place-actions"), facts, card(page).getByTestId("place-pictures")].map(async (l) => (await l.boundingBox())!),
-    );
+    const [actions, factsBox, pictures] = await Promise.all([
+      boxOf(card(page).getByTestId("place-actions")),
+      boxOf(facts),
+      boxOf(card(page).getByTestId("place-pictures")),
+    ]);
     expect(factsBox.y).toBeGreaterThanOrEqual(actions.y + actions.height);
     expect(pictures.y).toBeGreaterThanOrEqual(factsBox.y + factsBox.height);
     // Info's alone: Weather starts under the actions with its own page, no facts, no pictures.

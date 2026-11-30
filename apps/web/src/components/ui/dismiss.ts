@@ -24,3 +24,25 @@ export function keepOpenOn(details: CloseDetails, places: string): boolean {
  *  document, so a tap on a toast's Undo would close the sheet under it.
  *  Toasts sit above every sheet, so a tap on one is meant for it. */
 export const TOAST = "[data-slot=toast-viewport]";
+
+/** The boxes that ask something over the whole page (SheetDialog's phone
+ *  sheet, its Dialog and its AlertDialog), open. */
+const BOX_OVER_PAGE = ":is([data-slot=sheet-content], [data-slot=dialog-content], [data-slot=alert-dialog-content])[data-open]";
+
+/**
+ * True, and the close cancelled, when an Escape heard by a card is the
+ * box's over it: a box that opened by itself (Ready to Fly's, as a dry
+ * run starts from the Profile card) can find the focus still in the card,
+ * and the card's own dismiss, a tree of its own, would close the card
+ * behind the box and stop the key there. Let through, it reaches the
+ * box's dismiss on the document, which closes the box.
+ */
+export function escapeIsTheBoxs(details: CloseDetails & { allowPropagation: () => void }): boolean {
+  if (details.reason !== "escape-key") return false;
+  const at = details.event.target;
+  const box = document.querySelector(BOX_OVER_PAGE);
+  if (!box || (at instanceof Node && box.contains(at))) return false;
+  details.cancel();
+  details.allowPropagation();
+  return true;
+}

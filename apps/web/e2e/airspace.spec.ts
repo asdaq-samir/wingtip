@@ -115,6 +115,10 @@ test(
     // Held once the map is at rest: held while it still flew to the pilot's
     // place, the click met no card (PR #591's run, passed on its retry).
     await mapStill(page);
+    // And once the right-click's listener is on the map (PickedGl), as the
+    // test above waits: still before it, CI's map took the click at 7.2 s
+    // and mounted its layers at 8.2 s, and no card came (run 46425800470).
+    await mapLayersOn(page);
     const box = (await page.locator(".maplibregl-map").first().boundingBox())!;
     // The lowest two bands' rows and the point's name from the first frame:
     // "Fetching the airspace here…" gave way to the bands with the point's

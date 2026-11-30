@@ -47,7 +47,8 @@ export function componentFindings(page: Page): Promise<ComponentFinding[]> {
         el.getAttribute("aria-label") ??
         (el as HTMLElement).dataset?.testid ??
         el.getAttribute("data-slot") ??
-        el.className.toString().split(" ")[0]
+        el.className.toString().split(" ")[0] ??
+        ""
       ).slice(0, 40);
     for (const grab of document.querySelectorAll(
       '[data-slot="console-sheet"] [data-grabber], [data-floating] [data-swipe-handle] > span',

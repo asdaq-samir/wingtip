@@ -29,6 +29,9 @@ export function noTips() {
  *  the browsers and a planner rendering tiles on four cores ran out. */
 export const slow = (ms: number) => ms * (process.env.CI ? 2 : 1);
 
+/** An element's box once the test has waited for it to be there. */
+export const boxOf = async (l: Locator) => (await l.boundingBox())!;
+
 export async function settle(page: Page) {
   // The map's first layout pass: its first chart tile drawn (ChartGl), which is
   // after the container has been measured and the chart asked for --

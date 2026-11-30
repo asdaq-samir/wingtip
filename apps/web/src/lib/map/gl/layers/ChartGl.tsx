@@ -14,6 +14,7 @@ import { MAP_DIM, WARNING_DIM, mapDimWords } from "../mapDim";
 import { testDriven } from "../useGlProbe";
 import { useCloseImagery } from "../useCloseImagery";
 import { useChartMissed } from "../useChartMissed";
+import { useEngineReady } from "../../../engine/useEngineReady";
 
 /**
  * The FAA chart (glStyle's chartStyle): the base
@@ -80,18 +81,23 @@ export function ChartGl({ course }: { course: Course | null }) {
   const committed = chartPaint(night, sunlight, keptDim, keptContrast);
   const keptBrightness = Number(committed?.["raster-brightness-max"] ?? 1),
     keptRasterContrast = Number(committed?.["raster-contrast"] ?? 0);
+  // The chart is drawn before the engine is in (MapPage's BootMap, a
+  // place in the address): until then the states are left unset, so the
+  // style's own defaults stand (common's LIGHT 0, the warnings' 1), and
+  // the figures are asked once it is there.
+  const engineIn = useEngineReady();
   const { words, warning: warnings } = useMemo(
-    () => mapDimWords(night, keptBrightness, keptRasterContrast),
-    [night, keptBrightness, keptRasterContrast],
+    () => (engineIn ? mapDimWords(night, keptBrightness, keptRasterContrast) : { words: undefined, warning: undefined }),
+    [engineIn, night, keptBrightness, keptRasterContrast],
   );
   useEffect(() => {
-    if (map.style) map.setGlobalStateProperty(LABEL_NIGHT, words);
+    if (map.style && words !== undefined) map.setGlobalStateProperty(LABEL_NIGHT, words);
   }, [map, words]);
   // And the night's warnings under the paper's light, Contrast and all
   // (mapDimWords' warning), a constant colour each, so no tile is laid out
   // again.
   useEffect(() => {
-    if (map.style) map.setGlobalStateProperty(WARNING_DIM, warnings);
+    if (map.style && warnings !== undefined) map.setGlobalStateProperty(WARNING_DIM, warnings);
   }, [map, warnings]);
   // The map's words grown with the pilot's text size, at most 1.2x, while
   // the Map card's Larger Map Labels is on (common's labelScale): read

@@ -36,10 +36,56 @@ type Start = {
    *  gestures): the page's transitions and animations as a pilot sees
    *  them. Off, the default, they end at once. */
   motion: boolean;
-  /** "noon": Date held at NOON, the page's timers running (the default).
-   *  "own": the spec drives page.clock itself (install, runFor), from NOON. */
-  clock: "noon" | "own";
+  /** "noon": the day starts at NOON and time goes on from it, the page's
+   *  timers running (the default). Not held there: a clock that never
+   *  moves put every change inside the plan history's SETTLE_MS, so no
+   *  Undo ever came (undo.spec, the full run of 2026-11-30).
+   *  "own": the spec drives page.clock itself (install, runFor), from NOON.
+   *  "real": the world's day, for a spec about records the gateway stamps
+   *  and checks against its own day (an endorsement is signed only on the
+   *  server's today), which no page clock can move. */
+  clock: "noon" | "own" | "real";
 };
+
+/**
+ * The page's day moved to NOON and nothing else: Date and Intl's formats
+ * of "now" read NOON plus the time since the spec began, while timers,
+ * animation frames and the performance timeline stay the browser's own.
+ * Not page.clock: installing it fakes every timer and hands the page a
+ * performance whose getEntriesByType is always empty, so a reload never
+ * read as one (features/shell/freshLoad kept the route, layout.spec) and
+ * Web Vitals had no navigation to measure (speed.spec), and no page of the
+ * app runs that way; and a frame ran on the fake clock's timer, so drags
+ * let go off the map ran on as one and the map never came to rest
+ * (route-fit.spec's location arrow). The start is passed in, not read in the page, so a
+ * reload goes on from where the day had got to, as page.clock's did.
+ */
+function dayFrom({ noon, startedAt }: { noon: number; startedAt: number }) {
+  const Real = Date;
+  const shift = noon - startedAt;
+  const now = () => Real.now() + shift;
+  function Day(this: unknown, ...args: ConstructorParameters<DateConstructor>) {
+    if (!new.target) return new Real(now()).toString();
+    return args.length ? new Real(...args) : new Real(now());
+  }
+  Object.setPrototypeOf(Day, Real);
+  Day.prototype = Real.prototype;
+  Object.defineProperty(Day, "now", { value: now });
+  Real.prototype.constructor = Day as unknown as DateConstructor;
+  globalThis.Date = Day as unknown as DateConstructor;
+  const formats = Intl.DateTimeFormat.prototype;
+  const format = Object.getOwnPropertyDescriptor(formats, "format")!.get!;
+  const toParts = formats.formatToParts;
+  Object.defineProperty(formats, "format", {
+    get() {
+      const f = format.call(this) as (d?: Date | number) => string;
+      return (d?: Date | number) => f(d ?? now());
+    },
+  });
+  formats.formatToParts = function (d?: Date | number) {
+    return toParts.call(this, d ?? now());
+  };
+}
 
 export const test = base.extend<Start & { planner: Planner }>({
   motion: [false, { option: true }],
@@ -48,7 +94,7 @@ export const test = base.extend<Start & { planner: Planner }>({
     await provide(motion ? contextOptions : { ...contextOptions, reducedMotion: "reduce" });
   },
   page: async ({ page, motion, clock }, provide) => {
-    if (clock === "noon") await page.clock.setFixedTime(NOON);
+    if (clock === "noon") await page.addInitScript(dayFrom, { noon: NOON.getTime(), startedAt: Date.now() });
     if (!motion)
       await page.addInitScript((css) => {
         const put = () => {

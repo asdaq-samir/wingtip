@@ -15,25 +15,24 @@ export function contrastFindings(page: Page, scope = "body"): Promise<ContrastFi
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 1;
     const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
-    const rgba = (color: string): number[] => {
+    type Rgba = [number, number, number, number];
+    const rgba = (color: string): Rgba => {
       ctx.clearRect(0, 0, 1, 1);
       ctx.fillStyle = "rgba(0,0,0,0)";
       ctx.fillStyle = color;
       ctx.fillRect(0, 0, 1, 1);
-      const d = ctx.getImageData(0, 0, 1, 1).data;
-      return [d[0], d[1], d[2], d[3] / 255];
+      const [r = 0, g = 0, b = 0, a = 0] = ctx.getImageData(0, 0, 1, 1).data;
+      return [r, g, b, a / 255];
     };
-    const over = (top: number[], under: number[]) => {
+    const over = (top: Rgba, under: Rgba): Rgba => {
       const a = top[3];
-      return [0, 1, 2].map((i) => top[i] * a + under[i] * (1 - a)).concat(1);
+      return [top[0] * a + under[0] * (1 - a), top[1] * a + under[1] * (1 - a), top[2] * a + under[2] * (1 - a), 1];
     };
-    const lum = (c: number[]) => {
-      const [r, g, b] = c.slice(0, 3).map((v) => {
-        const s = v / 255;
-        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-      });
-      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    const linear = (v: number) => {
+      const s = v / 255;
+      return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
     };
+    const lum = (c: Rgba) => 0.2126 * linear(c[0]) + 0.7152 * linear(c[1]) + 0.0722 * linear(c[2]);
     const root = document.querySelector(scope);
     const found = new Map<string, { text: string; ratio: number; need: number; where: string }>();
     if (!root) return [];
@@ -53,11 +52,11 @@ export function contrastFindings(page: Page, scope = "body"): Promise<ContrastFi
       if (!el.checkVisibility()) continue;
       // Up to the first opaque background, every layer on the way, and
       // the opacity the word is drawn at.
-      const layers: number[][] = [];
+      const layers: Rgba[] = [];
       let opacity = 1,
-        base: number[] | null = null,
+        base: Rgba | null = null,
         unknown = false,
-        drawnOn: number[] | null = null;
+        drawnOn: Rgba | null = null;
       // A word drawn over a shape of its own SVG -- a runway's number on the
       // runway, in the pattern diagram -- is read against that shape's
       // fill, not the panel behind the drawing: there it read 1.23:1, navy
@@ -105,14 +104,16 @@ export function contrastFindings(page: Page, scope = "body"): Promise<ContrastFi
       // line's, at no opacity under a pointer the map had moved from, read
       // 1:1 on CI's phones.
       if (unknown || (opacity < 0.99 && el.closest("[data-slot=toast-viewport], .maplibregl-popup, .maplibregl-popup"))) continue;
-      let bg = base ?? [255, 255, 255, 1];
+      let bg: Rgba = base ?? [255, 255, 255, 1];
       for (const layer of layers.reverse()) bg = over(layer, bg);
       if (drawnOn) bg = drawnOn;
       const fill = el instanceof SVGElement && cs.fill.startsWith("rgb") ? cs.fill : cs.color;
       const fg = rgba(fill);
       fg[3] *= opacity;
       const shown = over(fg, bg);
-      const [hi, lo] = [lum(shown), lum(bg)].sort((x, y) => y - x);
+      const [lumShown, lumBg] = [lum(shown), lum(bg)];
+      const hi = Math.max(lumShown, lumBg);
+      const lo = Math.min(lumShown, lumBg);
       const ratio = Math.round(((hi + 0.05) / (lo + 0.05)) * 100) / 100;
       const size = parseFloat(cs.fontSize),
         weight = parseFloat(cs.fontWeight);

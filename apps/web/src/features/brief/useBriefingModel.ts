@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Briefing, Course, Leg, NavLogAltitude, Totals } from "../../lib/api/types";
 import { arrivalMin, type BriefingState, useLoad, callSign } from "../plan";
 import { localDay } from "../../lib/format";
+import { useMinuteClock } from "../../lib/useMinuteClock";
 import { underMinimums } from "../../lib/minimums";
 import { usePreferences } from "../../lib/preferences";
 import { gairmetTitle, sigmetHazard } from "../../lib/advisories";
@@ -78,6 +79,9 @@ export function useBriefingModel({
   // in one place; this page states them.
   const briefing = briefingState.state === "ready" ? briefingState.data : null;
   const failed = briefingState.state === "failed" ? briefingState.detail : null;
+  // The briefing is the flight's own, asked with its ETE and legs (usePlan's
+  // useRouteBriefing): the Go / No-Go reads nothing clear from one before it.
+  const final = briefingState.state === "ready" && briefingState.final;
   const ifr = usePreferences((p) => p.flightRules) === "ifr";
   const unchecked = (source: Briefing["weather_unavailable"][number]) => briefing?.weather_unavailable.includes(source) ?? false;
 
@@ -86,6 +90,7 @@ export function useBriefingModel({
   const underMine = briefing ? underMinimums(minimums, briefing, landings, dest) : [];
   // The time the page was opened, for "Now" where no departure is picked.
   const [opened] = useState(() => new Date().toISOString());
+  const now = useMinuteClock();
   const { passAt, specialUse } = useRouteAirspace({ nav, legs, depart: depart || opened });
   // What SWIM says now at the route's airports: the ITWS alerts and,
   // under IFR, the Command Center's ground stops and delay programs, for
@@ -183,9 +188,11 @@ export function useBriefingModel({
     alternate: alternateCheck.data ?? (alternateCheck.isError ? { failed: true } : alternateCheck.isLoading ? { pending: true } : null),
     fields: fields.uses,
     airplane,
-    risk: assessment ? { level: assessment.level, line: riskLine(assessment) } : null,
+    // The risk counts the briefing's hazards too: awaited with it.
+    risk: assessment && final ? { level: assessment.level, line: riskLine(assessment) } : null,
     facts: verdictInput({
       briefing,
+      final,
       failed,
       ifr,
       landings,
@@ -223,7 +230,9 @@ export function useBriefingModel({
     landings,
     dep,
     dest,
-    leaving: new Date(depart || opened),
+    // Now as FPL's timeline has it, on the minute clock, so its Depart
+    // and Arrive say the times FPL says, and move on as it does.
+    leaving: new Date(depart || now),
     eteMin: totals?.ete_min ?? null,
     arriveMin: arrivalMin(totals),
     checks,

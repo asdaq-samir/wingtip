@@ -72,10 +72,10 @@ test("plan page: no legal altitude's own altitude field takes a tap", { tag: "@l
     .poll(
       async () => {
         const box = (await field.boundingBox())!;
-        return page.evaluate(
-          ([x, y]) => (document.elementFromPoint(x, y) as HTMLElement | null)?.dataset.testid ?? null,
-          [box.x + box.width / 2, box.y + box.height / 2],
-        );
+        return page.evaluate(([x, y]) => (document.elementFromPoint(x, y) as HTMLElement | null)?.dataset.testid ?? null, [
+          box.x + box.width / 2,
+          box.y + box.height / 2,
+        ] as [number, number]);
       },
       { timeout: 5000 },
     )
