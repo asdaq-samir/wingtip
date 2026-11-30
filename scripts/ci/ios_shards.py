@@ -6,7 +6,7 @@ ci.yml's ios-test jobs; docs/CI.md, "iOS").
       as JSON (a list of lists). The iPhone runs every test; the iPad only
       those marked `// @ipad: <why>` above their class or test method,
       the ones whose screen differs on the iPad (as the web's desktop
-      project runs only @layout). `reached`, a file of test_reach.py's
+      project runs only @layout). `reached`, a file of `reach`'s
       targets, limits them to those; with none, every test.
   timings <xcresult> [out]   a run's result bundle's seconds, written to out
       (ios_test.sh's $OUT/ios-timings.json, ci.yml's ios-timings-<device>-<i>).
@@ -15,6 +15,9 @@ ci.yml's ios-test jobs; docs/CI.md, "iOS").
       file of `timings` whose name holds its device; a later one's figure
       wins. Run on a full run's id when the tests have changed much, or
       when a shard runs far past the others.
+  reach                the -only-testing targets a change reaches, one a
+      line, from the changed paths on stdin (ios.sh, at night since the
+      last green night): see REACH.
   ipad                 the iPad's tests, each with its marker's why.
   setup <began>        from a result bundle's action log on stdin (the
       action's log as JSON), the seconds from xcodebuild's start (`began`,
@@ -45,6 +48,62 @@ UI = ROOT / "apps" / "ios" / "WingtipUITests"
 TIMINGS = Path(__file__).with_name("ios-timings.json")
 SLOW = 180.0
 UNKNOWN = 30.0
+APP = "apps/ios/Wingtip/"
+# The app's sources each UI class drives, as prefixes of paths under
+# apps/ios/Wingtip/ (test_ios_shards.py checks every class has a line and
+# every prefix names a file). SHELL is the app's frame every class stands
+# on: the launch, the root and its sheet, the cards' host, the map, the
+# search, the design and the words. The card, audit and sheet classes
+# open every card (CardTests.cards), so they drive the whole app but the
+# folders in OFF_SCREEN, which no UI test opens.
+SHELL = (
+    "WingtipApp.swift",
+    "Session.swift",
+    "Navigation/",
+    "Views/Root",
+    "Views/SplitLayout",
+    "Views/Map",
+    "Map/",
+    "Search/",
+    "Design/",
+    "Words/",
+    "Tiles/",
+    "Offline/",
+    "API/",
+    "Engine/",
+    "Assets.xcassets/",
+    "Localizable.xcstrings",
+    "PrivacyInfo.xcprivacy",
+)
+OFF_SCREEN = (
+    "Activity/",
+    "Atc/",
+    "Diagnostics/",
+    "Drills/",
+    "Intents/",
+    "Logbook/",
+    "OnDevice/",
+    "Receiver/",
+    "Scratchpad/",
+    "Shared/",
+    "Voice/",
+    "WeatherWatch/",
+)
+EVERY_CARD = ("",)
+REACH: dict[str, tuple[str, ...]] = {
+    "AccessibilityAuditTests": EVERY_CARD,
+    "ApproachActionsTests": (*SHELL, "Plates/", "Route/", "Brief/", "Views/Approach", "Views/Route", "DryRun.swift"),
+    "CardRuleTests": EVERY_CARD,
+    "CardScrollTests": EVERY_CARD,
+    "CardSmokeTests": (*SHELL, "Views/Airport"),
+    "DocumentsIPadTests": (*SHELL, "Documents/", "Library/", "Views/YouView"),
+    "IPadLayoutTests": SHELL,
+    "LaunchTests": (*SHELL, "Views/YouView", "Views/Account"),
+    "MapButtonsTests": SHELL,
+    "PlateMapTests": (*SHELL, "Plates/", "Route/", "Views/Route"),
+    "SheetPageToggleTests": (*SHELL, "Route/", "Views/Route", "Views/Airport"),
+    "StoreShotsTests": (),
+}
 CLASS = re.compile(r"^\s*(?:final\s+)?class\s+(\w+)\s*:\s*XCTestCase")
 TEST = re.compile(r"^\s*func\s+(test\w+)\s*\(")
 MARK = re.compile(r"^\s*//\s*@ipad:\s*(.+)$")
@@ -143,6 +202,37 @@ def timings_from(bundle: str) -> dict[str, float]:
     return dict(sorted(out.items()))
 
 
+def reach(changed: list[str]) -> list[str]:
+    """WingtipTests for any change but to a UI test; a changed UI class
+    itself; the classes whose REACH an app source matches; and every class
+    for anything else the area holds (WingtipKit, the project, the UI
+    tests' support, the engine, the fixtures, CI's files), as it may move
+    any screen."""
+    classes = list(inventory())
+    out: set[str] = set()
+    for path in changed:
+        if path.endswith(".md"):
+            continue
+        ui = re.match(r"apps/ios/WingtipUITests/(\w+Tests)\.swift$", path)
+        if ui:
+            out.add(f"WingtipUITests/{ui[1]}")
+            continue
+        out.add("WingtipTests")
+        if path.startswith(("apps/ios/WingtipTests/", "apps/ios/WingtipWatch", "apps/ios/WingtipWidgets/")):
+            continue
+        if not path.startswith(APP):
+            out.update(f"WingtipUITests/{c}" for c in classes)
+            continue
+        inner = path.removeprefix(APP)
+        for cls in classes:
+            prefixes = REACH.get(cls, EVERY_CARD)
+            if prefixes == EVERY_CARD and inner.startswith(OFF_SCREEN):
+                continue
+            if any(inner.startswith(p) for p in prefixes):
+                out.add(f"WingtipUITests/{cls}")
+    return sorted(out)
+
+
 def refresh(sources: list[str]) -> None:
     every: dict[str, dict[str, float]] = json.loads(TIMINGS.read_text()) if TIMINGS.is_file() else {}
     every = {d: t for d, t in every.items() if isinstance(t, dict)}
@@ -174,6 +264,8 @@ def main(argv: list[str]) -> None:
         print(json.dumps(plan(argv[1], int(argv[2]), reached)))
     elif argv[0] == "timings":
         Path(argv[2]).write_text(json.dumps(timings_from(argv[1]), indent=1) + "\n")
+    elif argv[0] == "reach":
+        print("\n".join(reach([line.strip() for line in sys.stdin if line.strip()])))
     elif argv[0] == "refresh":
         refresh(argv[1:])
     elif argv[0] == "setup":

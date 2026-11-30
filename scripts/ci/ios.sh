@@ -5,11 +5,11 @@
 # build-for-testing into DERIVED (cached), the string catalog and the
 # licences, then the tests planned into shards of about equal time
 # (ios_shards.py: every test on the iPhone, the ones marked @ipad on the
-# iPad). On a pull request, the tests the change reaches (test_reach.py);
-# BASE empty, every test. On CI the products are tarred for ci.yml's
-# ios-test jobs (IOS_SPLIT=1) and the plan is $OUT/ios-shards.json; on the
-# Mac each device's tests then run here, one shard after the other
-# (ios_test.sh).
+# iPad). With BASE (a night since the last green one), the tests the
+# change reaches (ios_shards.py reach); BASE empty, every test. On CI
+# the products are tarred for ci.yml's ios-test jobs (IOS_SPLIT=1) and the
+# plan is $OUT/ios-shards.json; on the Mac each device's tests then run
+# here, one shard after the other (ios_test.sh).
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 DERIVED=${DERIVED:-${RUNNER_TEMP:-/tmp}/derived}
@@ -64,7 +64,7 @@ run scripts/build/licences.sh ios --check "$DERIVED/SourcePackages" || stale=1
 # or every test (BASE empty).
 reached=()
 if [ -n "$BASE" ]; then
-  changed | python3 scripts/ci/test_reach.py ios > "$OUT/ios-reached.txt"
+  changed | python3 scripts/ci/ios_shards.py reach > "$OUT/ios-reached.txt"
   reached=("$OUT/ios-reached.txt")
 fi
 python3 - "$OUT/ios-shards.json" "$IPHONE_SHARDS" "$IPAD_SHARDS" ${reached[@]+"${reached[@]}"} << 'EOF'
