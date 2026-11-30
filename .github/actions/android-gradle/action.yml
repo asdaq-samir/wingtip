@@ -1,14 +1,14 @@
 name: Android's Gradle, ready
 description: >
   What every Android Gradle runner of ci.yml starts with (android,
-  android-apks, android-release): Java from .tool-versions, Gradle's own
+  android-lint, android-apks, android-release): Java from .tool-versions, Gradle's own
   cache, the SDK's licences, the engine's libraries by the engine's source
   hash, and this part's build folder and configuration cache from the
-  night (its own key a part, so the three save side by side; the old
+  night (its own key a part, so the four save side by side; the old
   shared key as a fallback). The caller saves the folder (cache-key) on a
   full run's miss.
 inputs:
-  part: { description: "checks, apks or release (android.sh's PART)", required: true }
+  part: { description: "checks, lint, apks or release (android.sh's PART)", required: true }
 outputs:
   cache-hit: { description: The build folder's exact hit, value: "${{ steps.build.outputs.cache-hit }}" }
   cache-key: { description: The build folder's key, value: "${{ steps.build.outputs.cache-primary-key }}" }

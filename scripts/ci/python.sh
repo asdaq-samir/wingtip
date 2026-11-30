@@ -44,9 +44,18 @@ select=()
 if [ -n "$req" ]; then
   export TESTMON_DATAFILE=$PWD/.testmon/$leg
   mkdir -p .testmon
-  select=(-n auto --dist loadfile --testmon-noselect)
-  if [ -n "$BASE" ] && [ -f "$TESTMON_DATAFILE" ] && ! changed | grep -E "^$dir/" | grep -qvE '\.py$'; then
-    select=(-n auto --dist loadfile --testmon)
+  # testmon re-runs every test when the installed packages differ from the
+  # recorded ones, and CI's own tools come and go: maturin, installed only
+  # when the engine wheel's cache missed (a change to engine/ or
+  # .tool-versions), and uv, installed unpinned. They are no code a test
+  # reaches, so they are left out of that list, here and in the report.
+  ignore=(pytest-testmon uv maturin pip)
+  select=(-n auto --dist loadfile --testmon-noselect -o "testmon_ignore_dependencies=${ignore[*]}")
+  # The engine is a wheel testmon cannot see into: a change under engine/
+  # (a rule the planner asks) runs every test, as it would reach any of them.
+  if [ -n "$BASE" ] && [ -f "$TESTMON_DATAFILE" ] && ! changed | grep -E "^$dir/" | grep -qvE '\.py$' && ! changed | grep -q '^engine/'; then
+    select=(-n auto --dist loadfile --testmon -o "testmon_ignore_dependencies=${ignore[*]}")
+    (cd "$dir" && python3 ../../scripts/ci/testmon_report.py "${ignore[@]}") || true
   fi
 fi
 # testmon with nothing to select exits 5: no test reached, a pass.

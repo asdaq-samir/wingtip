@@ -549,8 +549,8 @@ runner:
   (`scripts/ci/android_build.sh`, `scripts/ci/android_16k.py`; below);
 - every night, in a wave's validation and by hand: the instrumented
   tests on API 35 x86_64 emulators (reactivecircus/android-emulator-runner),
-  on four runners at once (ci.yml; docs/CI.md, "Android"). `android`
-  runs the checks (layout, detekt, unit tests, lint); `android-apks`
+  on five runners at once (ci.yml; docs/CI.md, "Android"). `android`
+  runs the checks (layout, detekt, unit tests), `android-lint` Android lint; `android-apks`
   builds the debug and androidTest APKs once and keeps them as
   `android-apks`; the `android-device` shards install those with adb and
   run `am instrument` with no Gradle (`scripts/ci/android_device_tests.sh`,
