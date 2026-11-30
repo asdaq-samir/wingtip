@@ -142,7 +142,7 @@ def test_pdfium_draws_one_pdf_at_a_time(monkeypatch):
         with count:
             inside += 1
             most = max(most, inside)
-        time.sleep(0.05)
+        time.sleep(0.05)  # noqa: TID251
         try:
             return real_render(self, *args, **kw)
         finally:
