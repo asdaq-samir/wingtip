@@ -101,8 +101,10 @@ test("it offers a way out, the way out works, and the line goes with the problem
   expect(look.radius).toBe(look.banner);
   expect(look.height).toBeGreaterThanOrEqual(44);
 
-  // The planner comes back.
-  await page.unroute("**/api/planner/**");
+  // The planner comes back: its one route taken off, an answer still in
+  // hand let go (with the planner answered at once, from recordings, one
+  // was: "Route is already handled", run 46505801812).
+  await page.unrouteAll({ behavior: "ignoreErrors" });
   await retry.click();
   await expect(banner(page)).toHaveCount(0, { timeout: 30000 });
 });

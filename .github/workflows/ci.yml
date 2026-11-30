@@ -45,6 +45,11 @@ env:
   # env, so the jobs read it as `changes`'s output `full`.
   FULL: ${{ inputs.full == true && !inputs.specs }}
   PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.0-noble
+  # The no-stack specs' runners (e2e-recorded): one for each MIN_TESTS tests,
+  # at most RUNNERS, WORKERS browsers each (docs/CI.md, "No-stack specs").
+  RECORDED_MIN_TESTS: "15"
+  RECORDED_RUNNERS: "16"
+  RECORDED_WORKERS: "2"
   # The night's Android emulator, named once for the night issue's record.
   ANDROID_API: "35"
   WINGTIP_URL: ${{ vars.WINGTIP_URL || 'https://wingtipmaps.app/app/plan' }}
@@ -90,7 +95,8 @@ jobs:
           if [ -n "$SPECS" ]; then
             areas='["e2e"]'
           elif [ -n "$PICK" ]; then
-            known=$(python3 scripts/areas.py names)
+            # And the browser suite on recordings, run beside e2e, not a filter of its own.
+            known=$(python3 scripts/areas.py names; echo e2e-recorded)
             areas=$(jq -cn --arg p "$PICK" '$p | split(",") | map(gsub("\\s"; "")) | map(select(. != "")) | unique')
             for a in $(jq -r '.[]' <<< "$areas"); do
               grep -qx "$a" <<< "$known" || { echo "::error title=areas::unknown area \"$a\"; known: $(paste -sd, - <<< "$known")"; exit 1; }
@@ -242,6 +248,78 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: page-${{ needs.e2e-plan.outputs.page }}-${{ strategy.job-index }}
+          path: "apps/web/dist\n!apps/web/dist/**/*.br\n!apps/web/dist/**/*.gz"
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 30
+
+  # The browser specs on recordings, with no stack (docs/CI.md, "No-stack
+  # specs"; scripts/ci/e2e_recorded.sh): CI's page, the planner, the gateway
+  # and the map answered from files, the browsers in their image with no
+  # network. The plan lists the tests the change reaches (all of them at
+  # night, in a full run or with `specs`) and gives a runner to each
+  # MIN_TESTS of them, at most RUNNERS, WORKERS browsers each. Not in "CI
+  # passed" (docs/CI.md, "No-stack specs"). `areas: e2e-recorded` runs it alone.
+  e2e-recorded-plan:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.areas), 'e2e') || contains(fromJSON(needs.changes.outputs.areas), 'e2e-recorded')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    outputs:
+      specs: ${{ steps.plan.outputs.specs }}
+      shards: ${{ steps.plan.outputs.shards }}
+      page: ${{ steps.plan.outputs.page }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with: { node-version-file: .tool-versions }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/web/node_modules, key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
+      - id: plan
+        run: set -o pipefail; PLAN=1 scripts/ci/e2e_recorded.sh | tee -a "$GITHUB_OUTPUT"
+        env:
+          BASE: ${{ needs.changes.outputs.base }}
+          SPECS: ${{ inputs.specs }}
+          REPEAT: ${{ inputs.repeat }}
+          E2E_FULL: ${{ env.FULL == 'true' && '1' || '' }}
+          MIN_TESTS: ${{ env.RECORDED_MIN_TESTS }}
+          RUNNERS: ${{ env.RECORDED_RUNNERS }}
+
+  e2e-recorded:
+    needs: e2e-recorded-plan
+    if: needs.e2e-recorded-plan.outputs.shards != '[]' && needs.e2e-recorded-plan.outputs.shards != ''
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.e2e-recorded-plan.outputs.shards) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with: { node-version-file: .tool-versions }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/web/node_modules, key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
+      # The page the stack's shards serve, by the same key (.github/e2e-keys.sh).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/web/dist, key: "e2e-page-v1-${{ needs.e2e-recorded-plan.outputs.page }}" }
+      - run: scripts/ci/e2e_recorded.sh
+        env:
+          SPECS: ${{ needs.e2e-recorded-plan.outputs.specs }}
+          REPEAT: ${{ inputs.repeat }}
+          SHARD: ${{ matrix.shard }}
+          WORKERS: ${{ env.RECORDED_WORKERS }}
+          E2E_FULL: ${{ env.FULL == 'true' && '1' || '' }}
+      - if: failure() || cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: "playwright-recorded-${{ strategy.job-index }}", path: apps/web/test-results, if-no-files-found: ignore, retention-days: 30 }
+      # CI's page for its key, as the stack's shards keep it, for scripts/dev/repro.sh.
+      - if: failure() || cancelled()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: page-${{ needs.e2e-recorded-plan.outputs.page }}-recorded-${{ strategy.job-index }}
           path: "apps/web/dist\n!apps/web/dist/**/*.br\n!apps/web/dist/**/*.gz"
           include-hidden-files: true
           if-no-files-found: ignore
