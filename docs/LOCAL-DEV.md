@@ -309,7 +309,7 @@ All in `scripts/dev/`, each with its usage at its top.
 | `dev.sh doctor` or `dev.sh up` | What `make dev` and `make doctor` run (First run, above) |
 | `one-at-a-time.sh "<label>" <command>` | Runs a heavy command (a suite, an image build, a browser run) in one of the turns the swap watcher allows (below), waiting while memory is short; `--alone` takes the whole machine for a measurement |
 | `swap-watch.sh`, `install-swap-watch.sh` | Full throttle without swapping: a LaunchAgent that holds the heavy-turn limit as high as the Mac takes (below) |
-| `branch-specs.sh [--list] [--from-base]` | The browser specs reached (`apps/web/scripts/reached-specs.mjs`) by what changed since the branch's last pass (the first run, or `--from-base`: since the branch it builds on), run on its own page, served on a free port, beside the live stack before its push, the pass recorded as its commit and tree for the pre-push hook (decision 0048 and its amendment); over 30, the `@smoke` ones and the specs changed, and the pull request runs all |
+| `branch-specs.sh [--list] [--dev] [--repeat N] [--project P] [spec ...]` | The browser specs a branch adds or edits (or the ones named, `e2e/undo.spec.ts:83`), run on CI's conditions over the live stack: this checkout's production build, served by `vite preview` on a free port, Chromium's CPU throttled; before its push, the pass recorded as its commit and tree for the pre-push hook (decision 0048). [Browser specs like CI's](#browser-specs-like-cis) |
 | `ci-stack.sh up\|page\|run [--cpus N] <args>\|port\|logs\|down` | A local copy of CI's e2e stack from this worktree: a compose project of the worktree's own (`wingtip-ci-<worktree>`) on free ports Docker picks (`up` and `port` print them), `infra/docker-compose.ci.yml` (`CHARTS_AUTO_REFRESH=0`, no cycle pack), no FAA registry (none seeded, a seeded one moved aside: CI has none), the cut Chicago overlay tiles, the images and page built from the checkout; `run` passes Playwright's arguments, on the phone project with `CI=1` and no retries, the browsers in the gateway's network so the page is `http://localhost:8080` as on CI (a secure origin: geolocation and adding a document work) and with `--ipc=host` (Chromium's tabs crashed on Docker's 64 MB `/dev/shm`), `--cpus N` holding them to N CPUs; `down` removes it all, images and page too |
 | `validate-wave.sh <wave>` | A wave's validation, on GitHub (decision 0054): pushes this checkout's commit, the wave's tip, to `claude/validate-<wave>`, whose run (`validate-wave.yml`) is every area, the whole browser suite over 16 shards and both phones; prints the run's link ([CI.md](CI.md#validating-a-wave)) |
 | `go-live.sh [--dev\|--up] [branch]` | A branch on the owner's stack for the phone (above); `--dev` reloads on each change, `--up` is the production build |
@@ -322,6 +322,49 @@ All in `scripts/dev/`, each with its usage at its top.
 | `restore-drill.sh [backup]` | A backup (the server's night from S3, or the Mac's newest dump) restored into a scratch Postgres, checked against its manifest, the gateway started on it; everything removed after ([RUNBOOKS.md](RUNBOOKS.md#the-restore-drill)) |
 | `install-hooks.sh` | Installs the pre-push hook (tsc and ESLint, ruff, `cargo check`, the formatters, and the generated-file and budget checks CI runs -- `screens.sh --check`, `design-tokens.sh --check`, `toolchain.sh --check`, `file_sizes.py`, `brand_guard.py` -- each for what a push changes) |
 | `mcp_token.py` | A token for the connector (`/mcp`) from the stack's own sign-in, as Claude gets one; the Inspector and Claude or ChatGPT through a tunnel are in [MCP-CONNECTOR.md](MCP-CONNECTOR.md) |
+
+### Browser specs like CI's
+
+A spec red on CI and green on the Mac had been run on a different page at a
+different speed: Vite's dev server, on a Mac several times faster than a
+runner. `branch-specs.sh` now makes the Mac's run CI's by default, and
+`ci-stack.sh` (a whole copy of CI's stack) is left for what the stack
+itself changes.
+
+- **A build, not the dev server.** `vite build` (as `scripts/ci/e2e.sh`
+  runs it) once for a tree, kept in the Docker volume `wingtip-web-dist`
+  under a key of the tree, the lockfile, the image and any uncommitted
+  diff (the newest three are kept), served by `vite preview` on a free
+  port with its `/api` passed to the live gateway on :8080, as
+  `vite.config.ts`'s proxy does. The first run of a tree builds (about a
+  minute); the next only serves. `--dev` is the old dev server, for hot
+  reload.
+- **A CI runner's CPU.** `e2e/test.ts` sets Chromium's CPU throttling
+  (`Emulation.setCPUThrottlingRate`) on each page when `E2E_CPU_THROTTLE`
+  is above 1; the script sets 4 unless the variable says otherwise (`0`
+  or `1`: none). CI's runs set nothing. Why 1.5, measured on
+  2026-11-30: 46 passing tests of `airspace`, `cards` and `tabs` are in
+  both CI's full run of 46405346682 (its e2e shards, two workers on a
+  four-core runner that also runs the stack) and a run here on the built
+  page (two workers). They took 326 s in all on CI; on the Mac 206 s
+  unthrottled (CI 1.6 times slower), 307 s at 1.5, 464 s at 2 and 476 s at 3
+  (the last two with other sessions' browser runs on the Mac, so they
+  overshoot more than the rate alone). 1.5 is the rate whose total is
+  CI's; a spec that still passes on the Mac and fails on CI is then the
+  stack's or the runner's memory, not the page's speed: `ci-stack.sh`.
+- **Named specs.** `branch-specs.sh e2e/undo.spec.ts:53 e2e/tfr-card.spec.ts`
+  runs those (a `:line` is one test) instead of the branch's own; the
+  session saved by `e2e/auth.setup.ts` is kept between runs, so a run
+  asks the gateway for no new sign-in link. `--project desktop` for a
+  desktop test.
+- **`--repeat N`** runs each test N times (Playwright's `--repeat-each`),
+  to catch the one that fails one run in N. Retries are off, so a test
+  that needs its second go fails here.
+- **What is recorded.** Only the branch's own specs, run once, count for
+  the pre-push hook and run under the three-minute cap; a run of named
+  specs or with `--repeat` records nothing and has no cap.
+- Still the owner's one stack: the script starts none. With the live stack
+  down it falls back to a `ci-stack` (CI's own, so with no throttle).
 
 ### Full throttle without swapping
 

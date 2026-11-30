@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { test as base } from "@playwright/test";
+import { test as base, type Page } from "@playwright/test";
 import { Planner } from "./fixtures/planner";
 import { replayHar } from "./replay";
 
@@ -102,6 +102,21 @@ const REPLAY = process.env.E2E_REPLAY;
  *  kept only when the test fails, beside its trace. */
 const RECORD = !REPLAY && !!(process.env.CI || process.env.E2E_HAR);
 
+/**
+ * The Mac's CPU slowed to a CI runner's, when E2E_CPU_THROTTLE names the
+ * rate (2 = twice as slow; scripts/dev/branch-specs.sh sets it, and
+ * docs/LOCAL-DEV.md, "Browser specs like CI's", says why 1.5). A spec that
+ * is red only on CI is a race the runner's slower page loses, which the
+ * Mac's fast one never does. Chromium only (the throttle is a DevTools
+ * command) and the page's own tab; CI's runs set nothing.
+ */
+async function slowToCi(page: Page, browserName: string) {
+  const rate = Number(process.env.E2E_CPU_THROTTLE ?? 0);
+  if (!(rate > 1) || browserName !== "chromium") return;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Emulation.setCPUThrottlingRate", { rate });
+}
+
 export const test = base.extend<Start & { planner: Planner }>({
   motion: [false, { option: true }],
   clock: ["noon", { option: true }],
@@ -131,7 +146,8 @@ export const test = base.extend<Start & { planner: Planner }>({
     if (REPLAY) await replayHar(context, REPLAY, NOT_THE_PAGE);
     await provide(context);
   },
-  page: async ({ page, motion, clock }, provide) => {
+  page: async ({ page, browserName, motion, clock }, provide) => {
+    await slowToCi(page, browserName);
     if (clock === "noon") await page.addInitScript(dayFrom, { noon: NOON.getTime(), startedAt: Date.now() });
     if (!motion)
       await page.addInitScript((css) => {
