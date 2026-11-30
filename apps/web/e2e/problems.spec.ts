@@ -1,5 +1,9 @@
 import { test, expect, type Page, type Route } from "./test";
 import { clearTheRoute, settled as settledLocator, grabberTo, inSheet, openPanel, openRoute, typeRoute } from "./helpers";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+// The planner's errors for an ident it does not know or a field abroad are
+// recorded as it sent them (recorded/sent.json).
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * What a pilot meets when things go wrong, and the toasts that are left.

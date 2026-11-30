@@ -16,7 +16,9 @@ day reads as the page's day. A nav log that needs a fuel stop is followed by
 the route through that stop, as the page plans it next, and each field of
 the route goes into recorded/airports.json; `--fields KDLH` adds a field's NOTAMs,
 photos and services (its card's asks) and `--search "q=madison&fixes=true"` a search
-(recorded/searches.json); `--ask "/stops/near?lat=42.3&lon=-88.05&nm=25"` any other\nanswer by its path and query as the page sends them (recorded/asks.json). Then
+(recorded/searches.json); `--ask "/stops/near?lat=42.3&lon=-88.05&nm=25"` any other\nanswer by its path and query as the page sends them (recorded/asks.json), and
+`--sent "GET /course?dep=KUGN&dest=KZZZ&c=11-26-2026"` an answer as it was sent, its status
+and type with it, for an error or a stream the other tables cannot hold (recorded/sent.json). Then
 `scripts/dev/record-route.py --index` writes the typed list of recordings
 (apps/web/e2e/fixtures/routeRecordings.ts) from the folder.
 """
@@ -147,6 +149,34 @@ def asks(gateway: Gateway, urls: list[str]):
     path.write_text(json.dumps(dict(sorted(have.items())), separators=(",", ":")) + "\n")
 
 
+def sent(gateway: Gateway, asks: list[str]):
+    """Answers as the planner sent them, whatever their status (recorded/sent.json):
+    each ask "GET /path?query" or "POST /path {json body}" as the page sends it,
+    kept with its status, its content type and its body as text. For what
+    the other tables cannot hold: the planner's own errors (an ident it does
+    not know, a field abroad) and a nav log asked with more than its route
+    (a procedure flown)."""
+    path = WEB / "recorded/sent.json"
+    have = json.loads(path.read_text()) if path.exists() else {}
+    for ask in asks:
+        method, rest = ask.split(" ", 1)
+        target, _, body = rest.partition(" ")
+        request = urllib.request.Request(
+            f"{gateway.base}/api/planner{target}", method=method, headers={"Cookie": gateway.cookie, "X-XSRF-TOKEN": gateway.xsrf}
+        )
+        if body:
+            request.data = body.encode()
+            request.add_header("Content-Type", "application/json")
+        try:
+            with urllib.request.urlopen(request, timeout=300) as response:
+                status, kind, text = response.status, response.headers.get("Content-Type", ""), response.read().decode()
+        except urllib.error.HTTPError as error:
+            status, kind, text = error.code, error.headers.get("Content-Type", ""), error.read().decode()
+        have[ask] = {"status": status, "type": kind.split(";")[0], "body": text}
+        print(f"recorded {ask[:80]}: {status}")
+    path.write_text(json.dumps(dict(sorted(have.items())), separators=(",", ":")) + "\n")
+
+
 def index():
     names = sorted(p.stem for p in OUT.glob("*.json"))
     lines = [
@@ -171,6 +201,9 @@ def main():
         return
     if "--ask" in args:  # --ask "/stops/near?lat=42.3&lon=-88.05&nm=25" ...
         asks(Gateway(base), [a for a in args if a.startswith("/")])
+        return
+    if "--sent" in args:  # --sent "GET /course?dep=KUGN&dest=KZZZ" 'POST /checkpoint-notes/route {...}' ...
+        sent(Gateway(base), [a for a in args if a.startswith(("GET ", "POST "))])
         return
     if "--search" in args:  # --search "q=madison&fixes=true" ...
         search(Gateway(base), [a for a in args if "=" in a])

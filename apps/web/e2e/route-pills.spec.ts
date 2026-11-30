@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "./test";
 import { openPanel, settle, sideDrawer, slow, typeRoute } from "./helpers";
 import { stopsAre } from "./stopsParam";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * The route box's pills after ForeFlight's route editor (the owner's

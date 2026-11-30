@@ -1,5 +1,7 @@
 import { test, expect, NOON } from "./test";
 import { settle, sideDrawer, slow, withFoot } from "./helpers";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * What a pilot reads with a poor or lost connection (the offline audit of

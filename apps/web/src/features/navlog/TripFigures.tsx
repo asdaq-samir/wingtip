@@ -2,11 +2,11 @@ import { useAirplaneChosen } from "../../lib/preferences";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { zoneName } from "../../lib/format";
 import { cn } from "cn";
-import type { ExplainedTerm } from "../../lib/explain";
 import { unknownWhy, type UnknownPlace } from "../../lib/api/client";
 import type { Totals } from "../../lib/api/types";
 import FigureStrip, { type StripFigure } from "../../components/FigureStrip";
 import { Button } from "../../components/ui/button";
+import ExplainHold from "../../components/ExplainHold";
 import { tripFigures, type Flown } from "../plan";
 import { requestAirplanePick } from "../../lib/pickAirplane";
 import { useFixFigures } from "./useFixFigures";
@@ -44,15 +44,11 @@ const seen = (f: { value: string; unit?: string }) => (f.unit ? `${f.value} ${f.
 /** The strip's names as shown (FigureStrip's `label`). */
 // The time en route and the arrival by the FAA's own shorthand (the owner,
 // 2026-11-20: "Figures can say ETA or ETE"), where they were "Time" and
-// "Arrival"; a tap on either still explains it (EXPLAIN).
+// "Arrival"; a hold on its figure explains it (ExplainHold).
 const LABEL: Record<string, string> = { Dist: "Distance", ETE: "ETE" };
 
 /** The pinned strip's names in short (FPL's, `thin`): the FAA's shorthand. */
 const SHORT: Record<string, string> = { Dist: "Dist", Track: "Trk", Course: "Crs", GPS: "GPS" };
-
-/** The names a tap explains (components/Explain; decision 0045): the time
- *  en route, the arrival, the fuel required. */
-const EXPLAIN: Record<string, ExplainedTerm> = { ETE: "ETE", ETA: "ETA" };
 
 // A pointer's answer a figure's own: a little dimmer, as a tap's, where
 // the link variant underlined it, which iOS never does to a number. Over
@@ -167,11 +163,7 @@ export default function TripFigures({
       // To with Leg or Dest when tapped"): "Leg" while it is the next stop,
       // "Dest" while it is the destination, which it always is with no stops
       // and on a flight to the field itself.
-      .map((f) => ({
-        ...f,
-        label: f.name === "To" ? toLabel : (LABEL[f.name] ?? (f.name === "ETA" ? `ETA ${zoneName()}` : f.name)),
-        explain: EXPLAIN[f.name],
-      }))
+      .map((f) => ({ ...f, label: f.name === "To" ? toLabel : (LABEL[f.name] ?? (f.name === "ETA" ? `ETA ${zoneName()}` : f.name)) }))
       // An airplane's figure before the nav log's totals and with no
       // estimate is still coming: its shape, the dash kept for "needs an
       // airplane" (decision 0045).
@@ -230,9 +222,14 @@ export default function TripFigures({
           {face}
         </Button>
       );
+    // A hold on the time en route or the arrival explains it
+    // (components/ExplainHold; decision 0045), the name above it plain
+    // text (#601, the owner, 2026-11-30, option a): the name's own tap
+    // area lay over the figure's, whose tap switches it.
     if ((f.name === "ETE" || f.name === "ETA") && !local)
       return (
-        <Button
+        <ExplainHold
+          term={f.name}
           variant="link"
           size="inline"
           onClick={() => setArrival(!arrival)}
@@ -242,7 +239,7 @@ export default function TripFigures({
           style={AREA_44}
         >
           {face}
-        </Button>
+        </ExplainHold>
       );
     return null;
   };

@@ -20,15 +20,23 @@ export function ExplainPopover({
   defaultOpen: boolean;
   children: ReactNode;
 }) {
-  const what = EXPLAINED[term];
   return (
     <Popover defaultOpen={defaultOpen}>
       <PopoverTrigger {...trigger}>{children}</PopoverTrigger>
-      <PopoverContent className="w-72 gap-1.5" data-testid="explain-popover">
-        <p className={cn("font-semibold text-foreground", TEXT.row)}>{what.name}</p>
-        <p className={cn("text-foreground", TEXT.detail)}>{what.sentence}</p>
-        <p className={cn("text-muted-foreground", TEXT.note)}>{what.source}</p>
-      </PopoverContent>
+      <ExplainWords term={term} />
     </Popover>
+  );
+}
+
+/** The popover's words, its whole name, one plain sentence and where it
+ *  comes from: a word's (ExplainPopover) and a held figure's (ExplainHold). */
+export function ExplainWords({ term, anchor }: { term: ExplainedTerm; anchor?: ComponentProps<typeof PopoverContent>["anchor"] }) {
+  const what = EXPLAINED[term];
+  return (
+    <PopoverContent className="w-72 gap-1.5" data-testid="explain-popover" anchor={anchor}>
+      <p className={cn("font-semibold text-foreground", TEXT.row)}>{what.name}</p>
+      <p className={cn("text-foreground", TEXT.detail)}>{what.sentence}</p>
+      <p className={cn("text-muted-foreground", TEXT.note)}>{what.source}</p>
+    </PopoverContent>
   );
 }

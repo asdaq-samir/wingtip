@@ -55,7 +55,7 @@ def test_single_flight_cache_coalesces_concurrent_misses():
         with lock:
             calls.append(1)
         started.set()
-        time.sleep(0.2)
+        time.sleep(0.2)  # noqa: TID251
         return "value"
 
     results = []
@@ -147,7 +147,7 @@ def test_single_flight_cache_lets_a_follower_retry_after_the_leaders_error():
     assert follower_asking.wait(timeout=5)
     # A moment for the follower to reach the leader's flight and wait on it
     # (nothing outside the cache can see that), before the leader fails.
-    time.sleep(0.1)
+    time.sleep(0.1)  # noqa: TID251
     release_leader.set()
     t_leader.join(timeout=5)
     t_follower.join(timeout=5)
@@ -220,7 +220,7 @@ def test_a_computation_past_the_limit_is_replaced_not_joined():
     stuck_pending: set = set()
     stuck = threading.Thread(target=lambda: cache.get_or_compute("k", make(stuck_pending), 5, stuck_pending))
     stuck.start()
-    time.sleep(0.3)
+    time.sleep(0.3)  # noqa: TID251
 
     assert cache.get_or_compute("k", lambda: "fresh", limit_s=0.2) == "fresh"
     release.set()
@@ -238,7 +238,7 @@ def test_an_abandoned_computation_finishing_first_fills_the_empty_slot():
     stuck_pending: set = set()
     stuck = threading.Thread(target=lambda: cache.get_or_compute("k", make(stuck_pending), 5, stuck_pending))
     stuck.start()
-    time.sleep(0.3)
+    time.sleep(0.3)  # noqa: TID251
 
     fresh_started, fresh_release = threading.Event(), threading.Event()
 
@@ -269,11 +269,11 @@ def test_a_second_abandoned_computation_is_not_replaced_while_the_first_still_ru
     first_pending: set = set()
     first = threading.Thread(target=lambda: cache.get_or_compute("k", make(first_pending), 5, first_pending))
     first.start()
-    time.sleep(0.3)
+    time.sleep(0.3)  # noqa: TID251
     second_pending: set = set()
     second = threading.Thread(target=lambda: cache.get_or_compute("k", make(second_pending), 0.2, second_pending))
     second.start()  # replaces the first, which is abandoned
-    time.sleep(0.3)
+    time.sleep(0.3)  # noqa: TID251
 
     started = []
     try:

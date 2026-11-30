@@ -71,25 +71,21 @@ def test_a_field_not_yet_read_is_none_and_read_once_however_often_asked(tmp_path
     monkeypatch.setattr(nearby, "latest_release", lambda: "2026-10-21.0")
     monkeypatch.setattr(nearby, "CACHE_DIR", tmp_path)
     assert nearby.kept("KHYS", tmp_path) is None
-    gate, reads = threading.Event(), []
+    gate, done, reads = threading.Event(), threading.Event(), []
 
     def around(ident, lat, lon, cache_dir=tmp_path):
         reads.append(ident)
         gate.wait(5)
         (tmp_path / "2026-10-21.0").mkdir(exist_ok=True)
         (tmp_path / "2026-10-21.0" / f"{ident}{nearby.KEPT_SUFFIX}").write_text('{"food": [], "lodging": [], "cars": []}')
+        done.set()
 
     monkeypatch.setattr(nearby, "around", around)
     nearby.read_later("khys", 38.8, -99.3)
     nearby.read_later("KHYS", 38.8, -99.3)
     gate.set()
-    nearby._POOL.submit(lambda: None).result(5)
-    import time
-
-    for _ in range(50):
-        if nearby.kept("KHYS", tmp_path) is not None:
-            break
-        time.sleep(0.05)
+    # The read's own end, not a time: it is kept once `around` returns.
+    assert done.wait(5)
     assert reads == ["KHYS"] and nearby.kept("KHYS", tmp_path) == {"food": [], "lodging": [], "cars": []}
 
 

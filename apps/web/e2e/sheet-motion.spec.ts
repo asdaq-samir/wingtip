@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "./test";
 import { showPage } from "./oneSearch";
 import { closeCard, frontSheet, grabberTo, searchAirports, settle, settled, sheetUpToType, showTabs, slow } from "./helpers";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 // About motion: the page's transitions and animations as a pilot sees them (test.ts).
 test.use({ motion: true });

@@ -20,6 +20,10 @@ import {
 // The planner's answers from recordings (e2e/recorded), not the stack's.
 test.beforeEach(({ planner }) => planner.routes());
 
+/** Each test worker signs in as its own developer (e2e/account.ts):
+ *  developer@example.com for the first, developer-<n>@example.com after. */
+const WORKER_DEVELOPER = /^developer(-\d+)?@example\.com$/;
+
 /**
  * The consoles and the settings: fitting the screen, the pilot
  * console's account and airplanes, the header's edge, the console
@@ -41,7 +45,7 @@ test(
       await openAccount(page);
       // Who is signed in, the role menu's title.
       await consoleSheet(page).getByTestId("role-menu").click();
-      await expect(page.getByTestId("pilot-address")).toHaveText("developer@example.com");
+      await expect(page.getByTestId("pilot-address")).toHaveText(WORKER_DEVELOPER);
       await page.keyboard.press("Escape");
       await expect(page.getByRole("menu")).toHaveCount(0);
       const past = await consoleSheet(page).evaluate((sheet) => {
@@ -92,7 +96,7 @@ test(
     await expect(pilot.getByTestId("role-menu")).toHaveText("Pilot");
     // Who is signed in, the role menu's title.
     await pilot.getByTestId("role-menu").click();
-    await expect(page.getByTestId("pilot-address")).toHaveText("developer@example.com");
+    await expect(page.getByTestId("pilot-address")).toHaveText(WORKER_DEVELOPER);
     await page.keyboard.press("Escape");
     await expect(page.getByRole("menu")).toHaveCount(0);
     await pilot.getByTestId("role-menu").click();
