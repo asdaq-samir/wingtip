@@ -221,6 +221,12 @@ export class Planner {
     await this.answer("/api/airspace/ahead", recording("c81-kdlh/airspace-ahead.json"));
   }
 
+  /** The airports nearest the page's own position, from the recording
+   *  for C81 (the stack's start), whatever position is asked. */
+  nearest() {
+    return this.answer("/api/airports/nearest", recording("nearest/c81.json"));
+  }
+
   /** C81 to KDLH through KMSN (stops.spec): its two hops' chart has never
    *  been read on CI's runner. */
   throughMadison() {

@@ -1,6 +1,9 @@
 import { test, expect, type Page, NOON } from "./test";
 import { closeCard, grabberTo, openMapSettings, settle, slow } from "./helpers";
 
+// The nearest airports from a recording (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.nearest());
+
 /**
  * The base map under the chart, at the pilot's ask (the Map card's "Base
  * map" row, "Overlay" until 2026-11-14; the preference is still overlay):
