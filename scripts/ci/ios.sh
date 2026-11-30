@@ -45,6 +45,12 @@ opts=(-project apps/ios/Wingtip.xcodeproj -scheme Wingtip -configuration Debug -
   -destination "generic/platform=iOS Simulator" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES ENABLE_ONLY_ACTIVE_RESOURCES=NO
   DEBUG_INFORMATION_FORMAT=dwarf CLANG_ENABLE_CODE_COVERAGE=NO -enableCodeCoverage NO COMPILER_INDEX_STORE_ENABLE=NO
   COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$DERIVED/CompilationCache.noindex"
+  # Optimised Swift in the Debug build the tests run (DEBUG's code paths
+  # kept, @testable kept by ENABLE_TESTABILITY): the UI tests' waits were
+  # mostly the main thread building SwiftUI screens on a launch or a card's
+  # open, slower unoptimised (a sample of the app each second during them,
+  # 2026-11-30, scratchpad idle/).
+  SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_TESTABILITY=YES
   CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= WINGTIP_HOST="$host"
   # Every target's words for the catalog, WingtipKit's too: project.yml's
   # setting reaches the app's targets, not the package's (2026-11-30: its 111
