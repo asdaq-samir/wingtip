@@ -4,6 +4,7 @@ import { plannerUnreachable, unknownWhy } from "../../../lib/api/client";
 import { leaveWhen } from "../../../lib/format/leaveWhen";
 import { arrivalDay, clockElsewhere, clockIn } from "../../../lib/format";
 import { TEXT } from "../../../lib/text";
+import { useMinuteClock } from "../../../lib/useMinuteClock";
 import { identOf, isPosition } from "../../../lib/identSchema";
 import { NO_CONNECTION, noConnection } from "../../../lib/problems";
 import { sameField } from "../../../lib/procedures";
@@ -86,7 +87,11 @@ export default function RouteTimeline({
   const departZone = planned.dep && fields.includes(planned.dep) ? cardOf(planned.dep)?.data?.time_zone : null;
   // When the airplane is at a point flown to: from the departure's time,
   // on this device's clock; none with no airplane or no nav log row yet.
-  const from = depart || new Date().toISOString();
+  // "Now" is the minute clock's, the one the Brief's Arrive reads: each
+  // took its own (this render's, the Brief's first), and a minute between
+  // them put the two a minute apart.
+  const now = useMinuteClock();
+  const from = depart || new Date(now).toISOString();
   const arrivalAt = (ident: string, role: TimelinePoint["role"], seen: number) => {
     if (role === "Departure" || aircraft.none) return null;
     const row = visitRow(routeRows, role, ident, seen);

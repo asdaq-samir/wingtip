@@ -17,7 +17,10 @@ import { watchFor } from "./pacing";
  * north-east of it, is inside, and as low on the chart over the pill.
  */
 
-test.use({ permissions: ["geolocation"] });
+// About motion: the page's transitions and animations as a pilot sees them
+// (test.ts). The tests watch the map ease over the card; under Reduce
+// Motion MapLibre goes straight there, and no frame of a move is seen.
+test.use({ permissions: ["geolocation"], motion: true });
 
 /** Where the fake GPS stands: over Chicago, north of CGT (41.51, -87.57), so
  *  the map, opened on it, has CGT low on the chart over the search's pill. */

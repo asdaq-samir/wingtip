@@ -59,6 +59,8 @@ if [ -n "${PLAN:-}" ]; then
   echo "specs=$specs"
   echo "shards=$(jq -nc --argjson n "$n" '[range(1; $n + 1) | "\(.)/\($n)"]')"
   echo "page=$PAGE"
+  # Every image's key on one line, for the night issue's record of what ran.
+  echo "keys=$(awk '{ printf "%s%s:%s", NR > 1 ? " " : "", $1, $2 }' <<< "$keys")"
   exit 0
 fi
 [ -n "$specs" ] || [ -z "$BASE" ] || [ -n "${WARM_ONLY:-}" ] || { echo "e2e: the change reaches no spec" && exit 0; }
@@ -128,9 +130,19 @@ for _ in $(seq 240); do
 done
 warmed
 echo "e2e: gateway $(compose logs gateway 2> /dev/null | grep -om1 'Started [A-Za-z]* in [0-9.]* seconds' || true)"
+# What this shard ran on, for the night issue (ci.yml's e2e outputs): the
+# FAA chart cycle the planner drew and the browsers' own versions.
+if [ -n "${GITHUB_OUTPUT:-}" ]; then
+  echo "cycle=$(curl -sf http://localhost:8084/api/chart | jq -r '.chart_cycle // "?"')" >> "$GITHUB_OUTPUT"
+  docker run --rm -v "$PWD/apps/web:/w" -w /w "$PW" node -e 'const p = require("playwright");
+    (async () => { const v = []; for (const b of ["chromium", "webkit"]) { const x = await p[b].launch(); v.push(b + " " + x.version()); await x.close(); }
+    console.log("browsers=" + v.join(", ")); })()' >> "$GITHUB_OUTPUT" 2> /dev/null || true
+fi
 # A failure reproduced by hand runs each spec REPEAT times (ci.yml's `repeat`).
 repeat=""
 [ "${REPEAT:-1}" -le 1 ] || repeat="--repeat-each=$REPEAT"
+# The night's verdict on its reds (ci.yml's e2e-again) runs each with no
+# retry (RETRIES=0) and a JSON report (REPORTER), to count its failures.
 # shellcheck disable=SC2086  # the specs are a word list
-run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -v "$PWD/apps/web:/w" -w /w "$PW" \
-  npx playwright test $specs ${SHARD:+--shard="$SHARD"} --reporter=list,github $repeat
+run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
+  npx playwright test $specs ${SHARD:+--shard="$SHARD"} --reporter="${REPORTER:-list,github}" $repeat ${RETRIES:+--retries="$RETRIES"}

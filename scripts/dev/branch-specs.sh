@@ -4,54 +4,95 @@
 # three minutes, against the owner's live stack. What else the change
 # reaches is the wave's validation's, on GitHub.
 #
-#   scripts/dev/branch-specs.sh [--list]
+#   scripts/dev/branch-specs.sh [--list] [--dev] [--repeat N] [--project P] [spec ...]
 #
-# The specs: `git diff --name-only --diff-filter=AM <base> -- apps/web/e2e`,
-# the base where this branch left origin/main, each *.spec.ts. The page:
-# this checkout's own, from Vite's dev server (no build) on a free port,
-# its /api passed to the live stack's gateway on :8080 (vite.config.ts's
-# proxy), so the specs drive this branch's code over the owner's one stack
-# and its warm planner. The one stack on the Mac is the owner's (CLAUDE.md,
-# Checks): only when it is down does this fall back to a ci-stack
-# (scripts/dev/ci-stack.sh up, run, down), taken down again after. With
-# --list it names the specs and stops. Playwright's --global-timeout ends
-# the run at three minutes, its summary written. A clean pass adds
-# "<commit> <tree>" to the git dir's branch-specs-passed, which the
-# pre-push hook reads before a push that changes the web app.
+# The specs: with none named, `git diff --name-only --diff-filter=AM <base>
+# -- apps/web/e2e`, the base where this branch left origin/main, each
+# *.spec.ts; or the ones named (`e2e/undo.spec.ts:83`, a line to run one
+# test), to run again a spec that failed on CI.
+#
+# The page is CI's, so a failure only CI shows shows here: this checkout's
+# own production build (`vite build`, as scripts/ci/e2e.sh does) served by
+# `vite preview` on a free port, its /api passed to the live stack's gateway
+# on :8080 (vite.config.ts's proxy), so the specs drive this branch's code
+# over the owner's one stack and its warm planner. The build is made once
+# for a tree: kept in the docker volume wingtip-web-dist, keyed by the
+# tree, the lockfile and any uncommitted diff, the newest three kept. And
+# the Mac's CPU is slowed to a CI runner's: e2e/test.ts sets Chromium's
+# CPU throttling to $E2E_CPU_THROTTLE (default 1.5; 0 or 1 is none; why 1.5:
+# docs/LOCAL-DEV.md, "Browser specs like CI's"). Retries are off, so a
+# test that needs one fails here.
+#   --dev        the old page, Vite's dev server (hot reload, no build), for
+#                a developer who wants it; still throttled.
+#   --repeat N   each test N times (Playwright's --repeat-each), to catch
+#                one that fails now and then; default 1.
+#   --project P  Playwright's project, mobile (the default) or desktop.
+#   --list       names the specs and stops.
+# The one stack on the Mac is the owner's (CLAUDE.md, Checks): only when it
+# is down does this fall back to a ci-stack (scripts/dev/ci-stack.sh up,
+# run, down), taken down again after; that one is CI's already, so it
+# takes the specs and --repeat and no throttle. Playwright's --global-timeout
+# ends a run of the branch's own specs at three minutes, its summary
+# written; a run of named specs or with --repeat has no cap. A clean pass
+# of the branch's own specs, once, adds "<commit> <tree>" to the git dir's
+# branch-specs-passed, which the pre-push hook reads before a push that
+# changes the web app; a run of named specs or with --repeat records
+# nothing.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/../.." && pwd)
 PATH=$PATH:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin
 turn="$here/scripts/dev/one-at-a-time.sh"
 CAP_MS=180000
-list=""
-for a in "$@"; do
-  case $a in
+list="" dev="" repeat=1 project=mobile named=""
+while [ $# -gt 0 ]; do
+  case $1 in
     --list) list=1 ;;
-    *) sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'; exit 64 ;;
+    --dev) dev=1 ;;
+    --repeat) repeat=${2:?--repeat wants a number}; shift ;;
+    --project) project=${2:?--project wants a name}; shift ;;
+    -*) sed -n '2,42p' "$0" | sed 's/^# \{0,1\}//'; exit 64 ;;
+    *) named="$named ${1#apps/web/}" ;;
   esac
+  shift
 done
+case $repeat in '' | *[!0-9]* | 0) echo "branch-specs: --repeat wants a whole number, 1 or more" >&2; exit 64 ;; esac
+named=$(xargs <<<"$named")
+# Only the branch's own specs, run once, are the pre-push record's and the
+# three-minute cap's; a run of named specs or of repeats is neither.
+gate=1
+if [ -n "$named" ] || [ "$repeat" != 1 ]; then gate=""; fi
 stamp="$(git -C "$here" rev-parse --git-dir)/branch-specs-passed"
 case "$stamp" in /*) ;; *) stamp="$here/$stamp" ;; esac
 tree=$(git -C "$here" rev-parse 'HEAD^{tree}')
 record() {
+  [ -n "$gate" ] || return 0
   { tail -n 49 "$stamp" 2>/dev/null || true; echo "$(git -C "$here" rev-parse HEAD) $tree"; } > "$stamp.new"
   mv "$stamp.new" "$stamp"
 }
 
-base=$(git -C "$here" merge-base origin/main HEAD)
-specs=$(git -C "$here" diff --name-only --diff-filter=AM "$base" -- apps/web/e2e | grep '\.spec\.ts$' | sed 's|^apps/web/||' | xargs || true)
-if [ -z "$specs" ]; then
-  echo "branch-specs: the branch adds or edits no browser spec"
-  [ -n "$list" ] || record
+if [ -n "$named" ]; then
+  specs=$named
+else
+  base=$(git -C "$here" merge-base origin/main HEAD)
+  specs=$(git -C "$here" diff --name-only --diff-filter=AM "$base" -- apps/web/e2e | grep '\.spec\.ts$' | sed 's|^apps/web/||' | xargs || true)
+  if [ -z "$specs" ]; then
+    echo "branch-specs: the branch adds or edits no browser spec"
+    [ -n "$list" ] || record
+    exit 0
+  fi
+  echo "branch-specs: $(wc -w <<<"$specs" | tr -d ' ') specs added or edited: $specs"
+fi
+if [ -n "$list" ]; then
+  [ -z "$named" ] || echo "branch-specs: named: $named"
   exit 0
 fi
-echo "branch-specs: $(wc -w <<<"$specs" | tr -d ' ') specs added or edited: $specs"
-[ -n "$list" ] && exit 0
-if [ -n "$(git -C "$here" status --porcelain --untracked-files=no)" ]; then
+if [ -n "$gate" ] && [ -n "$(git -C "$here" status --porcelain --untracked-files=no)" ]; then
   echo "branch-specs: commit first; the pass is recorded against the commit's tree" >&2
   exit 2
 fi
+cap=""
+[ -z "$gate" ] || cap="--global-timeout=$CAP_MS"
 
 image=$(sed -nE 's/^ *PLAYWRIGHT_IMAGE: *([^ ]+).*/\1/p' "$here/.github/workflows/ci.yml" | head -1)
 if ! curl -sf -o /dev/null http://localhost:8080/app/; then
@@ -59,30 +100,62 @@ if ! curl -sf -o /dev/null http://localhost:8080/app/; then
   echo "branch-specs: the live stack is down; a ci-stack for this run alone"
   trap '"$here/scripts/dev/ci-stack.sh" down' EXIT
   "$here/scripts/dev/ci-stack.sh" up
-  # shellcheck disable=SC2086 # one argument per spec file
-  "$here/scripts/dev/ci-stack.sh" run --global-timeout=$CAP_MS $specs
+  # shellcheck disable=SC2086 # $cap is one option or none; one argument per spec file
+  "$here/scripts/dev/ci-stack.sh" run --retries=0 --repeat-each="$repeat" $cap $specs
   record
-  echo "branch-specs: passed on a ci-stack; recorded for commit $(git -C "$here" rev-parse --short=12 HEAD)"
+  echo "branch-specs: passed on a ci-stack"
   exit 0
 fi
 
+# The build's key: the tree, what is changed and not yet committed (a run of
+# named specs may be on a dirty tree), the image and the lockfile.
+dirty=$(git -C "$here" diff HEAD -- apps | shasum -a 256 | cut -c1-12)
+key=$({ echo "$tree $dirty $image"; cat "$here/apps/web/package-lock.json"; } | shasum -a 256 | cut -c1-16)
 vol=wingtip-npm-branch-specs-$({ cat "$here/apps/web/package-lock.json"; echo "$image"; } | shasum -a 256 | cut -c1-12)
 auth=$(sed -n 's/^MAILPIT_UI_AUTH=//p' "$HOME/Developer/wingtip/.env" 2>/dev/null || true)
+# What runs in the browsers' image, in apps/web; the specs are its arguments.
+inner=$(
+  cat <<'INNER'
+set -e
+[ -f node_modules/.package-lock.json ] || npm ci --no-audit --no-fund --loglevel=error
+# A free port (port 0 is refused by --strictPort).
+port=$(node -e 'const s=require("net").createServer().listen(0,()=>{console.log(s.address().port);s.close()})')
+if [ -n "$DEV" ]; then
+  npx vite --host 127.0.0.1 --port "$port" --strictPort > /tmp/vite.log 2>&1 &
+else
+  dist=/dist-cache/$KEY
+  if [ ! -f "$dist/index.html" ]; then
+    echo "branch-specs: building the page (kept for this tree)"
+    rm -rf "$dist.tmp"
+    npx vite build --outDir "$dist.tmp" --emptyOutDir > /tmp/build.log 2>&1 || { tail -30 /tmp/build.log; exit 1; }
+    mv "$dist.tmp" "$dist"
+    ls -dt /dist-cache/*/ | tail -n +4 | xargs -r rm -rf
+  fi
+  npx vite preview --outDir "$dist" --host 127.0.0.1 --port "$port" --strictPort > /tmp/vite.log 2>&1 &
+fi
+for _ in $(seq 1 300); do
+  # Vite colours its lines even into a file, "Local" and its colon apart.
+  url=$(sed 's/\x1b\[[0-9;]*m//g' /tmp/vite.log | sed -n 's/.*Local: *\(http[^ ]*\).*/\1/p' | head -1)
+  [ -n "$url" ] && break
+  sleep 0.1
+done
+[ -n "$url" ] || { cat /tmp/vite.log; exit 1; }
+echo "branch-specs: this branch's page at $url ($([ -n "$DEV" ] && echo "dev server" || echo "build")), CPU throttled ${E2E_CPU_THROTTLE}x, each test x$REPEAT"
+# $CAP is one option or none.
+# shellcheck disable=SC2086
+BASE_URL=${url%/app/} npx playwright test --project="$PROJECT" --reporter=list --retries=0 --repeat-each="$REPEAT" $CAP "$@"
+INNER
+)
 # shellcheck disable=SC2086 # one argument per spec file
 "$turn" "branch-specs ($(basename "$here"))" docker run --rm --network host -e CI=1 \
   -e MAILPIT_URL=http://localhost:8025 -e MAILPIT_UI_AUTH="$auth" \
-  -v "$here:/repo" -v "$vol:/repo/apps/web/node_modules" -w /repo/apps/web "$image" sh -c '
-    [ -f node_modules/.package-lock.json ] || npm ci --no-audit --no-fund --loglevel=error
-    # The dev server on a free port (port 0 is refused by --strictPort), its
-    # address read from its own first lines.
-    npx vite --host 127.0.0.1 --port "$(node -e "const s=require(\"net\").createServer().listen(0,()=>{console.log(s.address().port);s.close()})")" --strictPort > /tmp/vite.log 2>&1 &
-    for _ in $(seq 1 300); do
-      url=$(sed -n "s/.*Local: *\(http[^ ]*\).*/\1/p" /tmp/vite.log | head -1)
-      [ -n "$url" ] && break
-      sleep 0.1
-    done
-    [ -n "$url" ] || { cat /tmp/vite.log; exit 1; }
-    echo "branch-specs: this branch'"'"'s page at $url"
-    BASE_URL=${url%/app/} npx playwright test --project=mobile --reporter=list --global-timeout='"$CAP_MS"' "$@"' sh $specs
+  -e DEV="$dev" -e KEY="$key" -e REPEAT="$repeat" -e CAP="$cap" -e PROJECT="$project" \
+  -e E2E_CPU_THROTTLE="${E2E_CPU_THROTTLE:-1.5}" \
+  -v "$here:/repo" -v "$vol:/repo/apps/web/node_modules" -v wingtip-web-dist:/dist-cache \
+  -w /repo/apps/web "$image" sh -c "$inner" sh $specs
 record
-echo "branch-specs: passed; recorded for commit $(git -C "$here" rev-parse --short=12 HEAD), tree ${tree:0:12}"
+if [ -n "$gate" ]; then
+  echo "branch-specs: passed; recorded for commit $(git -C "$here" rev-parse --short=12 HEAD), tree ${tree:0:12}"
+else
+  echo "branch-specs: passed; nothing recorded (named specs or --repeat)"
+fi

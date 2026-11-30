@@ -86,7 +86,8 @@ test("the dry run seen from the pilot's seat, its key a view and not clearance",
   await expect(pilot).toHaveAttribute("aria-pressed", "true");
   await expect(map(page)).toHaveAttribute("data-terrain", "3d", { timeout: slow(20_000) });
   await expect(map(page)).toHaveAttribute("data-pilot-view", "", { timeout: slow(20_000) });
-  // Coloured from the airplane's altitude as it climbs out of C81 (869 ft).
+  // Coloured from the camera's height: held on C81's runway (788 ft, NASR),
+  // 15 m over the ground once its tiles are in, so over 800 ft.
   await expect
     .poll(async () => Number((await map(page).getAttribute("data-pilot-alt-ft")) ?? 0), { timeout: slow(20_000) })
     .toBeGreaterThan(800);

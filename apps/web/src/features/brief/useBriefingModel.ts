@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { Briefing, Course, Leg, NavLogAltitude, Totals } from "../../lib/api/types";
 import { arrivalMin, type BriefingState, useLoad, callSign } from "../plan";
 import { localDay } from "../../lib/format";
+import { useMinuteClock } from "../../lib/useMinuteClock";
 import { underMinimums } from "../../lib/minimums";
 import { usePreferences } from "../../lib/preferences";
 import { gairmetTitle, sigmetHazard } from "../../lib/advisories";
@@ -89,6 +90,7 @@ export function useBriefingModel({
   const underMine = briefing ? underMinimums(minimums, briefing, landings, dest) : [];
   // The time the page was opened, for "Now" where no departure is picked.
   const [opened] = useState(() => new Date().toISOString());
+  const now = useMinuteClock();
   const { passAt, specialUse } = useRouteAirspace({ nav, legs, depart: depart || opened });
   // What SWIM says now at the route's airports: the ITWS alerts and,
   // under IFR, the Command Center's ground stops and delay programs, for
@@ -228,7 +230,9 @@ export function useBriefingModel({
     landings,
     dep,
     dest,
-    leaving: new Date(depart || opened),
+    // Now as FPL's timeline has it, on the minute clock, so its Depart
+    // and Arrive say the times FPL says, and move on as it does.
+    leaving: new Date(depart || now),
     eteMin: totals?.ete_min ?? null,
     arriveMin: arrivalMin(totals),
     checks,

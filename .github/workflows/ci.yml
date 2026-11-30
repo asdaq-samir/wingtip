@@ -35,6 +35,8 @@ permissions:
 env:
   FULL: ${{ github.event_name == 'schedule' || (inputs.full == true && !inputs.specs) }}
   PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.0-noble
+  # The night's Android emulator, named once for the night issue's record.
+  ANDROID_API: "35"
   WINGTIP_URL: ${{ vars.WINGTIP_URL || 'https://wingtipmaps.app/app/plan' }}
 
 jobs:
@@ -122,6 +124,7 @@ jobs:
       specs: ${{ steps.plan.outputs.specs }}
       shards: ${{ steps.plan.outputs.shards }}
       page: ${{ steps.plan.outputs.page }}
+      keys: ${{ steps.plan.outputs.keys }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
@@ -140,6 +143,10 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 35
     permissions: { contents: read, packages: read }
+    # What it ran on, for the night issue: each shard's are the same.
+    outputs:
+      browsers: ${{ steps.run.outputs.browsers }}
+      cycle: ${{ steps.run.outputs.cycle }}
     strategy:
       fail-fast: false
       matrix:
@@ -163,7 +170,8 @@ jobs:
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
-      - run: scripts/ci/e2e.sh
+      - id: run
+        run: scripts/ci/e2e.sh
         env:
           BASE: ${{ needs.changes.outputs.base }}
           SPECS: ${{ needs.e2e-plan.outputs.specs }}
@@ -172,11 +180,79 @@ jobs:
           PAGE: ${{ needs.e2e-plan.outputs.page }}
           REGISTRY: ghcr.io/${{ github.repository }}
           IOS_AUDIT: ${{ env.FULL == 'true' && '1' || '' }}
+      # A red shard keeps its failed tests' traces and HARs and the stack's
+      # logs (redacted) in playwright-<n>, and CI's page, as built for its
+      # key, in page-<key>-<n>: scripts/dev/repro.sh reruns a test from them.
       - if: failure()
-        run: docker compose -f docker-compose.yml -f infra/docker-compose.ci.yml logs --tail 200
+        run: scripts/ci/e2e_logs.sh
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "playwright-${{ strategy.job-index }}", path: apps/web/test-results, if-no-files-found: ignore, retention-days: 7 }
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: page-${{ needs.e2e-plan.outputs.page }}-${{ strategy.job-index }}
+          path: "apps/web/dist\n!apps/web/dist/**/*.br\n!apps/web/dist/**/*.gz"
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # The night's verdict on each red browser test: run alone five times, no
+  # retry, on the same page and a fresh stack, "fails 5/5, broken" or "fails
+  # k/5, flaky" in the night issue. The night only (tier 3); at most eight
+  # tests, the rest named "not rerun", so it stays within the e2e job's 35
+  # minutes.
+  e2e-again:
+    needs: [changes, e2e-plan, e2e]
+    if: always() && needs.e2e.result == 'failure' && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs))
+    runs-on: ubuntu-26.04
+    timeout-minutes: 35
+    permissions: { contents: read, packages: read, checks: read }
+    outputs:
+      verdicts: ${{ steps.verdicts.outputs.verdicts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - uses: ./.github/actions/hub-mirror
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with: { node-version-file: .tool-versions }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/web/node_modules, key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
+      - id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: data/raw, key: "e2e-raw-v2-${{ steps.week.outputs.week }}", restore-keys: e2e-raw-v2- }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/web/dist, key: "e2e-page-v1-${{ needs.e2e-plan.outputs.page }}" }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      - id: reds
+        run: |
+          for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.name | startswith("e2e (")) | .id'); do
+            gh api "repos/$GITHUB_REPOSITORY/check-runs/$id/annotations" --jq '.[] | select(.title == "🎭 Playwright Run Summary") | .message'
+          done | python3 scripts/ci/failure_summary.py reds | head -8 > reds.tsv
+          echo "specs=$(cut -f2 reds.tsv | sort -u | xargs)" >> "$GITHUB_OUTPUT"
+          echo "projects=$(cut -f1 reds.tsv | sort -u | sed 's/^/--project=/' | xargs)" >> "$GITHUB_OUTPUT"
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - if: steps.reds.outputs.specs != ''
+        run: scripts/ci/e2e.sh || true
+        env:
+          SPECS: ${{ steps.reds.outputs.projects }} ${{ steps.reds.outputs.specs }}
+          REPEAT: "5"
+          RETRIES: "0"
+          REPORTER: list,json
+          PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/again.json
+          PAGE: ${{ needs.e2e-plan.outputs.page }}
+          REGISTRY: ghcr.io/${{ github.repository }}
+          IOS_AUDIT: "1"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: playwright-again, path: apps/web/test-results, if-no-files-found: ignore, retention-days: 7 }
+      - id: verdicts
+        if: always()
+        run: |
+          { echo "verdicts<<EOF"; [ ! -f apps/web/test-results/again.json ] || python3 scripts/ci/failure_summary.py verdicts apps/web/test-results/again.json; echo EOF; } >> "$GITHUB_OUTPUT"
 
   engine:
     needs: changes
@@ -253,6 +329,9 @@ jobs:
       fail-fast: false
       matrix:
         device: ${{ fromJSON((github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && '["iPhone","iPad"]' || '["iPhone"]') }}
+    outputs:
+      xcode: ${{ steps.ran.outputs.xcode }}
+      runtime: ${{ steps.ran.outputs.runtime }}
     env:
       DERIVED: ${{ github.workspace }}/../derived
       DEVICE: ${{ matrix.device }}
@@ -275,12 +354,21 @@ jobs:
       - run: command -v xcodegen > /dev/null || brew install xcodegen
       - run: scripts/ci/ios.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
+      # What it ran on, for the night issue: Xcode and the newest simulator runtime.
+      - id: ran
+        if: always()
+        run: |
+          DEVELOPER_DIR=$(scripts/ci/select-xcode.sh) && export DEVELOPER_DIR
+          echo "xcode=$(xcodebuild -version 2> /dev/null | paste -sd' ' -)" >> "$GITHUB_OUTPUT"
+          echo "runtime=$(xcrun simctl list runtimes available 2> /dev/null | grep -E '^iOS' | tail -1 | cut -d' ' -f1-3)" >> "$GITHUB_OUTPUT"
       - if: always() && env.FULL == 'true' && steps.derived.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs", key: "${{ steps.derived.outputs.cache-primary-key }}" }
+      # A red run's result bundle, and the tests as built (ios.sh's
+      # ios-products.zip) for scripts/dev/repro-ios.sh to run one on the Mac.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "ios-${{ matrix.device }}", path: "${{ runner.temp }}/Wingtip.xcresult", if-no-files-found: ignore, retention-days: 7 }
+        with: { name: "ios-${{ matrix.device }}", path: "${{ runner.temp }}/Wingtip.xcresult\n${{ runner.temp }}/ios-products.zip", if-no-files-found: ignore, retention-days: 7 }
 
   # The iPhone's logic on every run that reaches the app (PR #597's ask,
   # docs/NATIVE.md, "WingtipKit"): the view models' tests with `swift test`
@@ -318,7 +406,9 @@ jobs:
     if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'android')
     runs-on: ubuntu-26.04
     timeout-minutes: ${{ (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && 60 || 30 }}
-    env: { WINGTIP_ENGINE_ABIS: x86_64, WINGTIP_HOST: wingtipmaps.app }
+    # The engine for the emulator's x86_64 and the Mac's arm64 emulator, so
+    # a red run's APKs install there (scripts/dev/repro-android.sh).
+    env: { WINGTIP_ENGINE_ABIS: "x86_64 arm64-v8a", WINGTIP_HOST: wingtipmaps.app }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
@@ -330,7 +420,7 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: apps/android/app/engine
-          key: engine-android-x86_64-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
+          key: engine-android-x86_64-arm64-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
       # The app's build folder and configuration cache, saved by the night:
       # a pull request's Kotlin compiles incrementally against them.
       - id: build
@@ -346,13 +436,20 @@ jobs:
         run: scripts/ci/kvm.sh
       - if: env.FULL == 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
-        with: { api-level: 35, arch: x86_64, working-directory: apps/android, script: ../../scripts/ci/android_device_tests.sh }
+        with: { api-level: "${{ env.ANDROID_API }}", arch: x86_64, working-directory: apps/android, script: ../../scripts/ci/android_device_tests.sh }
       - if: always() && env.FULL == 'true' && steps.build.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "apps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle", key: "${{ steps.build.outputs.cache-primary-key }}" }
+      # A red run's reports and the emulator's results, and the debug and
+      # test APKs it ran, for scripts/dev/repro-android.sh to run one test
+      # on the Mac.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: android-reports, path: apps/android/app/build/reports, if-no-files-found: ignore, retention-days: 7 }
+        with:
+          name: android-reports
+          path: "apps/android/app/build/reports\napps/android/app/build/outputs/androidTest-results\napps/android/app/build/outputs/apk/debug/*.apk\napps/android/app/build/outputs/apk/androidTest/debug/*.apk"
+          if-no-files-found: ignore
+          retention-days: 7
 
   # Main's push: the deploy images whose inputs changed, as the commit's tag
   # and as :latest (once promote.yml's job).
@@ -425,6 +522,10 @@ jobs:
         uses: ./.github/actions/hub-mirror
       - if: steps.raw.outputs.cache-hit != 'true'
         run: WARM_ONLY=1 scripts/ci/e2e.sh
+      # And pushed as an image once per key, as a cache cannot be
+      # downloaded: scripts/dev/ci-data.sh fetches a run's to the Mac.
+      - run: scripts/ci/e2e_raw_image.sh
+        env: { KEY: "e2e-raw-v2-${{ steps.week.outputs.week }}" }
 
   # The one check main's ruleset requires: every area that ran passed, the
   # phones and the browser specs among them; one not reached is skipped and
@@ -443,13 +544,23 @@ jobs:
   # A full run on main: what failed and what was flaky, in the one issue
   # "Night CI" (scripts/ci/night_issue.sh).
   night-issue:
-    needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios, ios-logic, android]
+    needs: [changes, guards, web, e2e-plan, e2e, e2e-again, engine, python, gateway, ios, ios-logic, android]
     if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: { contents: read, actions: read, checks: read, issues: write }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { sparse-checkout: scripts/ci/night_issue.sh, sparse-checkout-cone-mode: false, persist-credentials: false }
+        with: { sparse-checkout: "scripts/ci/night_issue.sh\nscripts/ci/failure_summary.py", sparse-checkout-cone-mode: false, persist-credentials: false }
+      - id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - run: scripts/ci/night_issue.sh
-        env: { GH_TOKEN: "${{ github.token }}" }
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERDICTS: ${{ needs.e2e-again.outputs.verdicts }}
+          KEYS: ${{ needs.e2e-plan.outputs.keys }}
+          BROWSERS: ${{ needs.e2e.outputs.browsers }}
+          CYCLE: ${{ needs.e2e.outputs.cycle }}
+          DATA_KEY: e2e-raw-v2-${{ steps.week.outputs.week }}
+          XCODE: ${{ needs.ios.outputs.xcode }}
+          RUNTIME: ${{ needs.ios.outputs.runtime }}

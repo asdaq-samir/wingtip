@@ -26,7 +26,7 @@ CLAUDE.md says what to run for each part of the repo; this says how to run it he
 
 **Before a push, the pre-push hook** runs the guards and each area the push changes through `scripts/dev/check.sh`, held against the branch's base: the same `scripts/ci/<area>.sh` CI's job runs (decision 0068, docs/CI.md). After changing a rule, an API or a design file, `scripts/build/regen-all.sh` runs every generator in order.
 
-**Validation is the pull request's CI** (decision 0068): every area the change reaches, each running only what changed, the browser specs and both phones among them; "CI passed" waits for each that ran. A red job is reproduced with its script: `BASE=origin/main scripts/dev/check.sh <area>`, or the tool's own filter for one test (docs/CI.md, "Reproducing a red job"). The night runs everything.
+**Validation is the pull request's CI** (decision 0068): every area the change reaches, each running only what changed, the browser specs and both phones among them; "CI passed" waits for each that ran. A red job is reproduced with its script: `BASE=origin/main scripts/dev/check.sh <area>`, or the tool's own filter for one test (docs/CI.md, "Reproducing a failure"). The night runs everything.
 
 ## 2. Commands
 
