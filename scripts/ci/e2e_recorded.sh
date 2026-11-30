@@ -23,12 +23,12 @@ if [ -n "${SPECS:-}" ]; then
 elif [ -n "$BASE" ]; then
   # shellcheck disable=SC2046  # the reached specs are a word list
   specs=$(cd apps/web && node scripts/recorded-specs.mjs $(changed | node scripts/reached-specs.mjs) | xargs)
-  [ -n "$specs" ] || { echo "e2e-recorded: the change reaches no spec on recordings" && exit 0; }
+  [ -n "$specs" ] || { echo "e2e-recorded: the change reaches no spec on recordings" >&2 && exit 0; }
 else
   specs=$(cd apps/web && node scripts/recorded-specs.mjs | xargs)
 fi
-[ -n "$specs" ] || { echo "e2e-recorded: no spec on recordings asked" && exit 0; }
-echo "e2e-recorded: $(wc -w <<< "$specs" | tr -d ' ') specs: $specs"
+[ -n "$specs" ] || { echo "e2e-recorded: no spec on recordings asked" >&2 && exit 0; }
+echo "e2e-recorded: $(wc -w <<< "$specs" | tr -d ' ') specs: $specs" >&2
 
 # PLAN=1 (ci.yml's e2e-recorded-plan): the specs and the shards only, a
 # runner for each MIN_TESTS tests, at most RUNNERS, as Playwright lists them.
