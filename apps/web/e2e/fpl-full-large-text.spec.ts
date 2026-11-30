@@ -3,6 +3,9 @@ import { grabberTo, settle, slow } from "./helpers";
 import { pickAirplane } from "./startState";
 import { steady } from "./pacing";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
 test.beforeEach(async ({ page }) => {
   await pickAirplane(page);

@@ -1,6 +1,9 @@
 import { test, expect, type Page } from "./test";
 import { openConsole, settle } from "./helpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * The pilot's photo for their avatar (the owner, 2026-11-20: "Yes to
  * choose photo"): Pilot Details' Choose Photo opens the system's picker,

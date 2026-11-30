@@ -2,6 +2,9 @@ import { test, expect, type Page } from "./test";
 import { openConsole, openTab, settle, settled, showTabs, slow, consolePage, mapStill } from "./helpers";
 import { atRest, violations } from "./a11yAxe";
 import { pickAirplane } from "./startState";
+
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**

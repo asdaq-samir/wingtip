@@ -3,6 +3,9 @@ import { grabberTo, openBrief, settle, sideDrawer, slow } from "./helpers";
 import { pick } from "./cardEntries";
 import { pickAirplane } from "./startState";
 import { steady } from "./pacing";
+
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**

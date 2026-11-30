@@ -2,6 +2,9 @@ import { test, expect } from "./test";
 import { controlsInSight, inSheet, openMapSettings, openProfile, settle, slow } from "./helpers";
 import { closeMapSettings } from "./mapCard";
 import { pickAirplane } from "./startState";
+
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
 test.beforeEach(({ page }) => pickAirplane(page)); // its climb read (the setup picks none)
 
 /**

@@ -3,6 +3,9 @@ import { frontSheet, inSheet, library, openConsole, settled, showTabs } from "./
 import { fillDate } from "./ariaFields";
 import { NO_OWN_FIGURES } from "./airplaneMocks";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * Instrument currency in the Logbook (14 CFR 61.57(c), (d)): what the
  * gateway reckons from the approaches, holding and tracking logged, said

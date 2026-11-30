@@ -3,6 +3,9 @@ import { controlsInSight, grabberTo, openProfile, settle, slow } from "./helpers
 import { pickAirplane } from "./startState";
 import { steady, watchFor } from "./pacing";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * FPL's head stays put and its two pills behave as fields (the owner,
  * 2026-11-22): the plan's rows scroll and stop at their end, the title row

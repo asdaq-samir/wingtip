@@ -2,6 +2,9 @@ import { test, expect } from "./test";
 import { airportSearch, firstRow, openConsole, openPanel, searchAirports, settle, sideDrawer } from "./helpers";
 import { watchFor } from "./pacing";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * The desktop web, from 1024 wide with a mouse (the UI audit, 2026-11-09):
  * a side panel wide enough for a desktop's type rather than the phone's

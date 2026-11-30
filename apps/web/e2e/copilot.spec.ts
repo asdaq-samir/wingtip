@@ -3,6 +3,9 @@ import { test, expect, type Page, NOON } from "./test";
 import { openPanel, openProfile, pressDryRunStart, settle, sideDrawer, slow } from "./helpers";
 import { closeMapSettings, openSettingsPage } from "./mapCard";
 import { pickAirplane } from "./startState";
+
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**

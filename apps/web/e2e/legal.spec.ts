@@ -1,6 +1,9 @@
 import { test, expect } from "./test";
 import { noTips, openConsole, openSetup, showTabs, consolePage } from "./helpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * The privacy policy, terms and support pages (public/*.html, written
  * from docs/legal by scripts/build/legal_pages.py): served
