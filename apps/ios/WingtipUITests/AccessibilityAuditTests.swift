@@ -14,7 +14,7 @@ import XCTest
 final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     private func launch(_ arguments: [String]) -> XCUIApplication {
-        let app = XCUIApplication()
+        let app = Launch.app()
         app.launchArguments += arguments + ["-fresh"]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app did not come to the foreground")

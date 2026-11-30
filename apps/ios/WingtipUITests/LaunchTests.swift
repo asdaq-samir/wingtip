@@ -9,7 +9,7 @@ import XCTest
 final class LaunchTests: XCTestCase {
     @MainActor
     func testTheAppLaunchesToItsMap() throws {
-        let app = XCUIApplication()
+        let app = Launch.app()
         // Opened on the plan with no account: the first screen is the
         // chart under the sheet (RootView), whatever the pilot last had.
         app.launchArguments += ["-screen", "fpl"]
@@ -34,7 +34,7 @@ final class LaunchTests: XCTestCase {
     /// between (the owner, 2026-11-10 and 2026-11-13).
     @MainActor
     func testTheAccountButtonOpensYou() throws {
-        let app = XCUIApplication()
+        let app = Launch.app()
         // The Search page, the account button's (the FPL page has no bar),
         // fresh: else the pages the last test's scene kept come back
         // (RootView's SceneStorage), and on the iPad You stood pushed on

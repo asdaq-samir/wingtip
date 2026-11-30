@@ -121,7 +121,8 @@ final class SheetPageToggleTests: XCTestCase {
         // no sheet to size (docs/design/ios.md §16: "Avoid: a sheet over
         // the map on regular width").
         if CardTests.split { throw XCTSkip("Not on an iPad, whose sidebar holds the plan with no sheet") }
-        let app = launch()
+        // About motion: the sheet's spring between detents, kept.
+        let app = CardTests.launch(["-screen", "search"], size: [], motion: true)
         let grabber = CardTests.grabber(app)
         let toggle = toggle(app)
         XCTAssertTrue(toggle.waitForExistence(timeout: 20), "no page toggle")
