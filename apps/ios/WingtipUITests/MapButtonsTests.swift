@@ -13,6 +13,7 @@ final class MapButtonsTests: XCTestCase {
         continueAfterFailure = true
     }
 
+    // @ipad: the buttons at the map's top right beside the sidebar, with no sheet to ride
     @MainActor
     func testTheMapsButtonsRideTheSheetsTop() throws {
         for size in CardTests.sizes {

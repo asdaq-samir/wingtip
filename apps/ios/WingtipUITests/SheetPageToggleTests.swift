@@ -26,6 +26,7 @@ final class SheetPageToggleTests: XCTestCase {
         app.buttons["sheet-page-toggle"]
     }
 
+    // @ipad: the sidebar's search stays over FPL, the toggle at the right
     @MainActor
     func testTheToggleTurnsThePagesAndSaysWhereItGoes() throws {
         let app = launch()

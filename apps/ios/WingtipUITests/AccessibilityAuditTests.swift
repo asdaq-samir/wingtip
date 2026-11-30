@@ -286,6 +286,7 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTFail("the sheet was still moving after 10 s")
     }
 
+    // @ipad: the plan and the search in the sidebar, the map beside them, audited
     /// The plan, the one search up with its suggestions (what was the
     /// Airport tab), and the pages that were the Airplane and Setup tabs.
     @MainActor

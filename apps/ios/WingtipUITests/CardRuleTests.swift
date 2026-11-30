@@ -15,6 +15,7 @@ final class CardRuleTests: XCTestCase {
         continueAfterFailure = true
     }
 
+    // @ipad: a thing's card closed from the inspector, a page Back off the sidebar's stack
     @MainActor
     func testEveryCardOpensAndClosesTheSameWayFromEveryWayIn() throws {
         everyCard(at: CardTests.sizes[0])
@@ -78,6 +79,7 @@ final class CardRuleTests: XCTestCase {
         }
     }
 
+    // @ipad: the system's Back found among the iPad's several bars
     /// A page opened inside a card stays in that card: Settings pushed from
     /// You's gear, its Downloads row pushed with Back, one Back returning to
     /// Settings and one more to You; the Map card's gear opens the same
