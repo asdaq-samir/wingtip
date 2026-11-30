@@ -475,13 +475,15 @@ jobs:
       - id: plan
         if: always()
         run: |
-          [ -f "$RUNNER_TEMP/ios-products.zip" ] || exit 0
+          [ -f "$RUNNER_TEMP/ios-products.tgz" ] || exit 0
           echo "shards=$(jq -c '[to_entries[] | .key as $d | range(.value | length) as $i | {device: $d, shard: ($i + 1)}]' "$RUNNER_TEMP/ios-shards.json")" | tee -a "$GITHUB_OUTPUT"
       # The tests as built and the plan, for the shards and, kept a week,
-      # for scripts/dev/repro-ios.sh to run a red shard's test on the Mac.
+      # for scripts/dev/repro-ios.sh to run a red shard's test on the Mac:
+      # the one file as it is (archive: false), its name the artifact's,
+      # ios-products.tgz.
       - if: always() && steps.plan.outputs.shards != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: ios-products, path: "${{ runner.temp }}/ios-products.zip", compression-level: 0, retention-days: 7 }
+        with: { path: "${{ runner.temp }}/ios-products.tgz", archive: false, retention-days: 7 }
       # What it ran on, for the night issue: Xcode and the newest simulator runtime
       # (the one newest_simulator.py's pick runs on, as the runner image has one).
       - id: ran
@@ -523,17 +525,30 @@ jobs:
         # The whole tree: unit tests read the app's sources (StorePrivacyTests
         # its privacy manifests), which a scripts-only checkout left out.
         with: { persist-credentials: false }
-      # The simulator booting in the background while the products come.
-      - run: scripts/ci/ios_boot.sh
+      # The products first, then the simulator's boot: a boot started
+      # before them starved the download and the unpacking, 2 to 6 minutes
+      # a shard where they took 5 to 15 s alone (run 46494668460 against
+      # 46477445518). Their seconds are printed. The tests wait for the
+      # boot, which xcodebuild's setup of 11 to 14 s would not cover.
+      - run: echo "FETCH_START=$(date +%s)" >> "$GITHUB_ENV"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with: { name: ios-products, path: "${{ runner.temp }}" }
-      - run: unzip -q "$RUNNER_TEMP/ios-products.zip" -d "$RUNNER_TEMP/products"
+        with: { name: ios-products.tgz, path: "${{ runner.temp }}" }
+      - run: |
+          echo "products downloaded in $(($(date +%s) - FETCH_START)) s, $(du -h "$RUNNER_TEMP/ios-products.tgz" | cut -f1)"
+          start=$(date +%s)
+          mkdir -p "$RUNNER_TEMP/products" && tar -xzf "$RUNNER_TEMP/ios-products.tgz" -C "$RUNNER_TEMP/products"
+          echo "products unpacked in $(($(date +%s) - start)) s"
+      - timeout-minutes: 5
+        run: |
+          scripts/ci/ios_boot.sh
+          until [ -s "$RUNNER_TEMP/ios-sim-booted" ]; do sleep 1; done
+          echo "simulator booted in $(cat "$RUNNER_TEMP/ios-sim-booted")"
       - run: scripts/ci/ios_test.sh
       # Each test's seconds, for ios-timings.json's next refresh.
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "ios-timings-${{ matrix.device }}-${{ matrix.shard }}", path: "${{ runner.temp }}/ios-timings.json", if-no-files-found: ignore, retention-days: 7 }
-      # A red shard's result bundle, for scripts/dev/repro-ios.sh beside ios-products.
+      # A red shard's result bundle, for scripts/dev/repro-ios.sh beside ios-products.tgz.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "ios-${{ matrix.device }}-${{ matrix.shard }}", path: "${{ runner.temp }}/Wingtip.xcresult", if-no-files-found: ignore, retention-days: 14 }

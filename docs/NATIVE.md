@@ -1025,7 +1025,7 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   (`ios (<device> <i>)`, `scripts/ci/ios_test.sh`):
   `test-without-building` with the shard's `-only-testing` list.
   `scripts/ci/ios_shards.py` plans them from `scripts/ci/ios-timings.json`
-  (each test's seconds from a run's result bundle), longest first onto
+  (each test's seconds on each device, from a run's result bundles: `ios_shards.py refresh <run>`), longest first onto
   the shard with the least: the unit tests as one target, a UI class as
   one, a class over 3 minutes test by test, and a test or class with no
   timing onto the shard with the least, so a new one is never left out.
@@ -1044,33 +1044,26 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   detents) asks `motion: true`. A pilot's launch never has the argument;
 - the UI tests share a launch where their process's arguments are the
   same (`LaunchReuse`, `WingtipUITests/LaunchReuse.swift`, through
-  `CardTests.launch` and the audit's launch): a launch cost 8 to 22 s on
-  CI. Between tests the test writes `reset` to a command file the app
-  watches (`-uitest-commands <file>`, taken only under `-uitest`;
-  `UITestReset`, Wingtip/Navigation): the window is taken down, and once
-  UIKit has put its sheet away, built again over new screen models, as a
-  fresh launch builds it; the test waits for the start mark
-  (`uitest-start-<n>`, up while no card is open), then writes `open
-  -screen <id>` or `open -card <page>`. A reset and its open take about
-  2.5 s (1.3 s and 1.2 s on the Mac's simulator, against 5 to 6 s for a
-  launch there). A link by XCUIApplication.open took 7 to 10 s, as long
-  as a launch, so the file is the channel. A change of `-layout`,
-  `-look`, the text size or motion launches again. The recorded answers'
-  misses file is one for the runner, emptied as each test asks for its
-  launch, so each test checks only its own misses (RecordedServers).
-  LaunchTests, StoreShotsTests, PlateMapTests and ApproachActionsTests
-  keep their own launches (the launch is LaunchTests' subject; the
-  pictures are a fresh process's; the other two plan a route), and
+  `CardTests.launch` and the audit's launch): a launch cost 15 to 30 s on
+  CI, about half of the card rule's time. Between tests the app is reset
+  by a link (`wingtipmaps://uitest-reset`, taken only under `-uitest`;
+  `UITestReset`, Wingtip/Navigation): its window built again over new
+  screen models, as a fresh launch builds it; the test waits for the
+  start mark (`uitest-start-<n>`, up while no card is open), then its
+  `-screen` or `-card` is opened by a second link. A change of
+  `-layout`, `-look`, the text size or motion launches again. LaunchTests,
+  StoreShotsTests, PlateMapTests and ApproachActionsTests keep their own
+  launches (the launch is LaunchTests' subject; the pictures are a fresh
+  process's; the other two plan a route on the planner), and
   DocumentsIPadTests and the clearance form's test terminate the app at
   their end (the library on disk, a form's words);
-- each shard boots its simulator from the job's start
-  (`scripts/ci/ios_boot.sh`), while the products download, and starts
-  xcodebuild without waiting for the boot: xcodebuild spent about 3.3
-  minutes on its own setup before it touched the simulator (run
-  46467894153) and 11 s with the early boot (run 46494668460), which
-  `ios_test.sh` prints each run;
+- each shard downloads and untars the products (`ios-products.tgz`)
+  first and then boots its simulator (`scripts/ci/ios_boot.sh`), waiting
+  for it: a boot started beside the download slowed the download and
+  the unpacking from 5 to 15 s to 2 to 6 minutes (run 46494668460), and
+  xcodebuild's own setup, 11 to 14 s, is too short to hide a boot;
 - a red shard keeps its result bundle (`ios-<device>-<i>`, 14 days)
-  beside the run's tests as built (`ios-products`, a week), and
+  beside the run's tests as built (`ios-products.tgz`, a week), and
   `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1|iPad-2]`
   runs that one test on the Mac's simulator, on
   the iOS runtime CI's job ran (it prints the install command when the

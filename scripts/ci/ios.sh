@@ -5,11 +5,11 @@
 # build-for-testing into DERIVED (cached), the string catalog and the
 # licences, then the tests planned into shards of about equal time
 # (ios_shards.py: every test on the iPhone, the ones marked @ipad on the
-# iPad). On a pull request, the tests the change reaches (test_reach.py);
-# BASE empty, every test. On CI the products are zipped for ci.yml's
-# ios-test jobs (IOS_SPLIT=1) and the plan is $OUT/ios-shards.json; on the
-# Mac each device's tests then run here, one shard after the other
-# (ios_test.sh).
+# iPad). With BASE (a night since the last green one), the tests the
+# change reaches (ios_shards.py reach); BASE empty, every test. On CI
+# the products are tarred for ci.yml's ios-test jobs (IOS_SPLIT=1) and the
+# plan is $OUT/ios-shards.json; on the Mac each device's tests then run
+# here, one shard after the other (ios_test.sh).
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 DERIVED=${DERIVED:-${RUNNER_TEMP:-/tmp}/derived}
@@ -64,7 +64,7 @@ run scripts/build/licences.sh ios --check "$DERIVED/SourcePackages" || stale=1
 # or every test (BASE empty).
 reached=()
 if [ -n "$BASE" ]; then
-  changed | python3 scripts/ci/test_reach.py ios > "$OUT/ios-reached.txt"
+  changed | python3 scripts/ci/ios_shards.py reach > "$OUT/ios-reached.txt"
   reached=("$OUT/ios-reached.txt")
 fi
 python3 - "$OUT/ios-shards.json" "$IPHONE_SHARDS" "$IPAD_SHARDS" ${reached[@]+"${reached[@]}"} << 'EOF'
@@ -80,17 +80,19 @@ EOF
 
 # The tests as built, for the shards (and, from a red shard's artifact,
 # scripts/dev/repro-ios.sh on the Mac): the .xctestrun and the simulator's
-# products, zipped with their links and modes (an artifact keeps neither),
-# leaving out what only a build reads (modules, objects, static libraries,
-# dSYMs), with the plan.
+# products in one gzipped tar, which keeps their links and modes (an
+# artifact keeps neither), leaving out what only a build reads (modules,
+# objects, static libraries, dSYMs), with the plan. ci.yml uploads it as
+# it is (archive: false), so a shard downloads one file and untars it,
+# where a zip inside the artifact's own zip was unpacked twice.
 if [ -n "${IOS_SPLIT:-}" ]; then
-  zip=$OUT/ios-products.zip
-  rm -f "$zip"
+  tgz=$OUT/ios-products.tgz
+  rm -f "$tgz"
   # shellcheck disable=SC2016  # expanded by the inner shell, in the products
-  run_in "$DERIVED/Build/Products" bash -c 'zip -qry "$0" ./*.xctestrun Debug-iphonesimulator \
-    -x "*.swiftmodule/*" "*.swiftdoc" "*.swiftinterface" "*.abi.json" "*.o" "*.a" "*.dSYM/*"' "$zip"
-  run_in "$OUT" zip -qj "$zip" ios-shards.json
-  [ -n "${DRY_RUN:-}" ] || echo "ios.sh: products $(du -sh "$DERIVED/Build/Products" | cut -f1), kept as $(du -h "$zip" | cut -f1)"
+  run_in "$DERIVED/Build/Products" bash -c 'tar -czf "$0" --no-mac-metadata --exclude "*.swiftmodule" --exclude "*.swiftdoc" \
+    --exclude "*.swiftinterface" --exclude "*.abi.json" --exclude "*.o" --exclude "*.a" --exclude "*.dSYM" \
+    ./*.xctestrun Debug-iphonesimulator -C "$1" ios-shards.json' "$tgz" "$OUT"
+  [ -n "${DRY_RUN:-}" ] || echo "ios.sh: products $(du -sh "$DERIVED/Build/Products" | cut -f1), kept as $(du -h "$tgz" | cut -f1)"
   exit "$stale"
 fi
 

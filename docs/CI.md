@@ -72,8 +72,8 @@ main.
 | `python (<service>)` | `python.sh <service>` | ruff, import-linter, pytest with testmon (the night records its data) |
 | `gateway` | `gateway.sh` | Spotless and the JUnit classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource, migration or the pom, all; none, compiled only), `-ff`, one shared Postgres |
 | `ios-logic` | `ios_logic.sh` | every run reaching the iPhone: the engine built for Linux (cached by its hash), then WingtipKit's `swift test` in the `swift` image, its `.build` from the night (docs/NATIVE.md, "WingtipKit") |
-| `ios` | `ios.sh` | the night only (the owner, 2026-11-28; a pull request checks the view models with `ios-logic`, WingtipKit's `swift test` on Linux): SwiftFormat when Swift changed, SwiftLint on what changed, one build-for-testing for any simulator, the iPhone's and the iPad's (arm64, every device's resources, DWARF in the objects, no coverage or index, Xcode's compilation cache; DerivedData from main's night), the strings and licences, then the tests (`BASE` set: those `test_reach.py` reaches; empty: all) planned into shards by `ios_shards.py` and uploaded with the products as `ios-products` |
-| `ios (<device> <i>)` | `ios_boot.sh`, `ios_test.sh` | one shard (ios-test's matrix, from the plan): the device's newest simulator booted from the job's start while the products download, `test-without-building` with the shard's `-only-testing` list. The iPhone runs every test over three shards; the iPad two shards of the tests marked `// @ipad: <why>` (`ios_shards.py ipad` lists them), those whose screen differs on the iPad, as the web's desktop project runs only `@layout`. The UI tests run with no motion (`-uitest-no-motion`, `Launch.app`), but those about a drag's spring |
+| `ios` | `ios.sh` | the night only (the owner, 2026-11-28; a pull request checks the view models with `ios-logic`, WingtipKit's `swift test` on Linux): SwiftFormat when Swift changed, SwiftLint on what changed, one build-for-testing for any simulator, the iPhone's and the iPad's (arm64, every device's resources, DWARF in the objects, no coverage or index, Xcode's compilation cache; DerivedData from main's night), the strings and licences, then the tests (`BASE` set, a night since the last green one: those `ios_shards.py reach` reaches, the unit tests for any change and the UI classes whose sources in its `REACH` table a change touches, every class for WingtipKit, the project, the UI tests' support, the engine or CI's files; empty: all) planned into shards by `ios_shards.py` and uploaded with the products as `ios-products.tgz` |
+| `ios (<device> <i>)` | `ios_boot.sh`, `ios_test.sh` | one shard (ios-test's matrix, from the plan): the products downloaded and untarred first (each step's seconds printed; a boot beside them had slowed them from 5 to 15 s to 2 to 6 minutes, run 46494668460), then the device's newest simulator booted, `test-without-building` with the shard's `-only-testing` list. The iPhone runs every test over three shards; the iPad two shards of the tests marked `// @ipad: <why>` (`ios_shards.py ipad` lists them), those whose screen differs on the iPad, as the web's desktop project runs only `@layout`. The UI tests run with no motion (`-uitest-no-motion`, `Launch.app`), but those about a drag's spring |
 | `android` | `android.sh` | the night only (the owner, 2026-11-28; `PART=checks` there, the APKs being `android-apks`'s): ktlint when Kotlin changed, detekt on what changed, Gradle (build and configuration caches, the app's build folder from the night) with the unit test classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource or the build, all; none, compiled only), lint when a resource, manifest or the build changed, the debug build when the build changed; one ABI (x86_64) |
 | `android-apks` | `PART=apks android.sh` | the night only: the debug and androidTest APKs, built once and kept as `android-apks` for the shards and `repro-android.sh` |
 | `android-device (<shard>)` | `android_device_tests.sh` | the night only, after `android-apks`, with no Gradle: the phone's instrumented test classes over two shards balanced by measured time (`android_shards.py` from `android_shards.json`; a new class to the smallest shard; `--write <results>` remeasures), and the tablet's `@LargeScreen` set, each installed with adb and run with `am instrument` (`android_instrument.py`, which writes the JUnit XML), on an emulator booted from the cached quickboot snapshot (`.github/actions/android-avd`, saved only by main's full runs) with animations off; the packets the tests sent summarised (`android_net.py`) |
@@ -422,19 +422,25 @@ is fetched once into `~/wingtip-ci-repro/<run>/<name>` through
 `gh-api.sh`). Only a red job's artifacts are kept longer, so a failure
 is replayable for a month: `playwright-<n>`, `page-<key>-<n>`,
 `playwright-again` and `android-reports-*` and `android-apks` 30 days, `ios-<device>-<i>` 14
-(the run's `ios-products`, 130 to 210 MB, a week); what a green job uploads keeps
+(the run's `ios-products.tgz`, about 85 MB, a week); what a green job uploads keeps
 its own days. GitHub stores a public repository's artifacts free, but
 each counts against a limit: the typical red shard is under 1 MB, a
 bad afternoon's traces reached 1 GB a shard.
 
 - **iOS.** The `ios` job keeps the tests as built a week, for every
-  shard and for the Mac: `ios.sh` zips the `.xctestrun` and
+  shard and for the Mac: `ios.sh` tars and gzips the `.xctestrun` and
   `Build/Products` for the simulator (no modules, objects, static
-  libraries or dSYMs) with the shards' plan into `ios-products.zip`, the
-  `ios-products` artifact; a red shard keeps its result bundle as
-  `ios-<device>-<i>` 14 days, and every shard its tests' seconds as
-  `ios-timings-<device>-<i>` (merged into `scripts/ci/ios-timings.json`
-  when the tests change much). `scripts/dev/repro-ios.sh <run> --list
+  libraries or dSYMs; links and modes kept) with the shards' plan into
+  `ios-products.tgz`, uploaded as that one file (`archive: false`, so
+  the artifact is named `ios-products.tgz` and is not zipped again; the
+  API hands it back as the file, which `ci-artifact.sh` keeps as it is);
+  a red shard keeps its result bundle as `ios-<device>-<i>` 14 days, and
+  every shard its tests' seconds as `ios-timings-<device>-<i>`.
+  `python3 scripts/ci/ios_shards.py refresh <run>...` merges a full
+  run's into `scripts/ci/ios-timings.json`, each device's own figures
+  (the iPad's simulator runs the same test slower), a later run's
+  winning: run it when the tests change much or a shard runs far past
+  the others, and commit the file. `scripts/dev/repro-ios.sh <run> --list
   [--device iPad-2]` names what failed and what was kept;
   `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1|iPad-2]`
   runs that one test with

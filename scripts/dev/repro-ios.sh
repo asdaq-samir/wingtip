@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # One iOS test that failed on CI, run again on the Mac in about a minute,
 # without building: the red shard's artifact (ios-<device>-<shard>: its
-# result bundle) and the run's ios-products (ios-products.zip, the
+# result bundle) and the run's ios-products.tgz (the
 # .xctestrun and the simulator's products that ios.sh built once for every
 # shard) downloaded through ci-artifact.sh, and
 # `xcodebuild test-without-building -xctestrun … -only-testing:` on the
@@ -26,10 +26,10 @@ shard=iPhone-1
 [ "${3:-}" != --device ] || shard=${4:?$usage}
 device=${shard%%-*}
 dir=$(scripts/dev/ci-artifact.sh "$run" "ios-$shard")
-kept=$(scripts/dev/ci-artifact.sh "$run" ios-products 2> /dev/null || true)
-[ -z "$kept" ] || [ ! -f "$kept/ios-products.zip" ] || ln -sf "$kept/ios-products.zip" "$dir/ios-products.zip"
+kept=$(scripts/dev/ci-artifact.sh "$run" ios-products.tgz 2> /dev/null || true)
+[ -z "$kept" ] || [ ! -f "$kept/ios-products.tgz" ] || ln -sf "$kept/ios-products.tgz" "$dir/ios-products.tgz"
 
-# The bundle is the artifact itself (one path uploaded) or beside the zip.
+# The bundle is the artifact itself (one path uploaded) or beside the products.
 bundle=$dir/Wingtip.xcresult
 [ -d "$bundle" ] || { [ -f "$dir/Info.plist" ] && ln -sfn "$dir" "$dir.xcresult" && bundle=$dir.xcresult; }
 if [ "$which" = --list ]; then
@@ -41,17 +41,17 @@ print("%s: %d failed of %d, on %s (iOS %s)" % (d["result"], d["failedTests"], d[
 for f in d.get("testFailures", []):
     print("  " + f.get("targetName", "?") + "/" + f.get("testIdentifierString", f["testName"]) + ": " + f["failureText"].splitlines()[0])'
   fi
-  if [ -f "$dir/ios-products.zip" ]; then
-    echo "kept: ios-products.zip, $(du -h "$dir/ios-products.zip" | cut -f1)"
-    unzip -l "$dir/ios-products.zip" | grep -E '\.xctestrun$|\.(app|xctest)/$' | awk '{print "  " $4}'
+  if [ -f "$dir/ios-products.tgz" ]; then
+    echo "kept: ios-products.tgz, $(du -h "$dir/ios-products.tgz" | cut -f1)"
+    tar -tzf "$dir/ios-products.tgz" | grep -E '\.xctestrun$|\.(app|xctest)/$' | sed 's/^/  /'
   else
     echo "kept: the result bundle alone (no failed test, or a run before ios.sh kept its products)"
   fi
   exit 0
 fi
 
-[ -f "$dir/ios-products.zip" ] || {
-  echo "repro-ios: run $run kept no built tests (ios-products.zip): its tests passed, or it ran before ios.sh kept them" >&2
+[ -f "$dir/ios-products.tgz" ] || {
+  echo "repro-ios: run $run kept no built tests (ios-products.tgz): its tests passed, or it ran before ios.sh kept them" >&2
   exit 1
 }
 DEVELOPER_DIR=$(scripts/ci/select-xcode.sh 2> /dev/null) && export DEVELOPER_DIR
@@ -79,7 +79,7 @@ fi
 echo "repro-ios: Xcode $mine${ci:+, matching CI}${runtime:+, iOS $runtime as on CI}"
 
 products=$dir/products
-[ -d "$products" ] || { mkdir -p "$products.tmp" && unzip -q "$dir/ios-products.zip" -d "$products.tmp" && mv "$products.tmp" "$products"; }
+[ -d "$products" ] || { mkdir -p "$products.tmp" && tar -xzf "$dir/ios-products.tgz" -C "$products.tmp" && mv "$products.tmp" "$products"; }
 xctestrun=$(find "$products" -maxdepth 1 -name '*.xctestrun' | head -1)
 
 # Class/method: the test target is the folder of apps/ios whose Swift

@@ -26,6 +26,7 @@ run python3 scripts/ci/shared_parts_guard.py
 run python3 scripts/ci/jscpd_check.py --base "$base"
 run python3 scripts/ci/simplicity_ratchet.py --base "$base"
 run python3 scripts/ci/test_test_dupes.py
+run python3 scripts/ci/test_ios_shards.py
 run python3 scripts/ci/test_dupes.py --base "$base"
 run scripts/build/toolchain.sh --check
 run scripts/build/legal_pages.py --check
