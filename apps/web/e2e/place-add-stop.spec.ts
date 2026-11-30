@@ -1,5 +1,7 @@
 import { test, expect } from "./test";
 import { inSheet, openPanel, settle, sideDrawer, slow, withFoot } from "./helpers";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * An airport already on the route has no Add Stop on its card: its row
