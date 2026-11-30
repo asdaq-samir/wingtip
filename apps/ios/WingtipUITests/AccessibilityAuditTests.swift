@@ -213,10 +213,11 @@ final class AccessibilityAuditTests: XCTestCase {
         answerTheSystemsQuestion()
         let height = app.frame.height
         let keyboard = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame : .null
-        // The checks in four calls, each a few of them: the whole set in one
-        // call, and then in two, overran the audit's own time on CI's
-        // loaded runner ("Audit failed to complete in time", code -56, runs
-        // 45113706296 and 45132823358), so each call has less to do. The
+        // The checks a call each: the whole set in one call, then in two,
+        // then in four, overran the audit's own time on CI's three-core
+        // runner ("Audit failed to complete in time", code -56, runs
+        // 45113706296, 45132823358 and, with the recorded airports on the
+        // iPad's map, 46522978886), so each call has less to do. The
         // text-clipped check rides with dynamic type: alone it reported an
         // element-less "may be clipped" on the iPad's strip that the set
         // never has. These seven are every check XCTest has on iOS:
@@ -229,6 +230,9 @@ final class AccessibilityAuditTests: XCTestCase {
         for group in Self.groups {
             let type = group.intersection(types)
             if type.isEmpty { continue }
+            // Each call's time said, so a run that overruns names its call.
+            let start = Date()
+            defer { print("audit \(screen) \(type.rawValue): \(Int(Date().timeIntervalSince(start))) s") }
             try app.performAccessibilityAudit(for: type) { issue in
                 if Self.known(issue, screen: screen, screenHeight: height, keyboard: keyboard) { return true }
                 // Said as it is found: the audit throws once it is done, so a
@@ -241,7 +245,7 @@ final class AccessibilityAuditTests: XCTestCase {
 
     /// The checks XCTest has on iOS, in the calls they are asked in.
     private static let groups: [XCUIAccessibilityAuditType] = [
-        .contrast, [.elementDetection, .sufficientElementDescription], [.hitRegion, .trait], [.dynamicType, .textClipped],
+        .contrast, .elementDetection, .sufficientElementDescription, .hitRegion, .trait, [.dynamicType, .textClipped],
     ]
 
     /// The sheet brought up to its full height, so the audit reads what
