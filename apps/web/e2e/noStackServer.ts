@@ -83,7 +83,7 @@ async function answer(incoming: IncomingMessage, data: Buffer): Promise<Answer> 
   const page = pageAnswer(url.pathname);
   if (page) return { status: 200, headers: { "content-type": page.contentType }, body: readFileSync(page.path) };
   const ask = (route: Route) =>
-    url.pathname.startsWith("/api/planner/") ? answerMapLayer(route, url, "") : new Gateway().answer(route, url);
+    url.pathname.startsWith("/api/planner/") ? answerMapLayer(route, url, "") : new Gateway(true).answer(route, url);
   const answered = await tryWith(incoming, data, url, ask);
   if (answered) return answered;
   const said = `E2E_NO_STACK: nothing recorded answers ${incoming.method} ${url.pathname}${url.search} (a spec's own route.fetch or request)`;

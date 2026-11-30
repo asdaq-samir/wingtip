@@ -1999,6 +1999,547 @@
    }
   ]
  },
+ "/notams/ranked {\"altitude_ft\":2500,\"dep\":\"C81\",\"depart\":null,\"dest\":\"KDLH\",\"ete_min\":null,\"runways\":{\"C81\":\"27\",\"KDLH\":\"27\"},\"stops\":[]}": {
+  "coverage_since": "2026-10-20",
+  "full_set": false,
+  "notams": [
+   {
+    "affects": null,
+    "card": null,
+    "closed": false,
+    "ends": "2027-06-16T22:04:00Z",
+    "field": "KDLH",
+    "high_ft": null,
+    "id": "FDC 6/5641",
+    "in_force": true,
+    "keyword": "IAP",
+    "kind": "notam",
+    "low_ft": null,
+    "rank": 1,
+    "raw": "!FDC 6/5641 DLH IAP DULUTH INTL, DULUTH, MN.\nILS OR LOC RWY 9, AMDT 22B...\nILS RWY 9 (SA CAT I), AMDT 22B...\nILS RWY 9 (CAT II), AMDT 22B...\nRADAR REQUIRED EXCEPT FOR ACFT EQUIPPED WITH SUITABLE RNAV SYSTEM WITH GPS,\nPYKLA (DL) LOM OUT OF SERVICE. 2611042204-2706162204EST",
+    "reading": null,
+    "reasons": [
+     {
+      "key": "time",
+      "words": "In force while you are at KDLH"
+     },
+     {
+      "key": "field",
+      "words": "At KDLH, your destination"
+     },
+     {
+      "key": "runway",
+      "words": "Names runway 09, not the one in use at KDLH (27)"
+     }
+    ],
+    "role": "dest",
+    "runways": [
+     "09"
+    ],
+    "score": 60,
+    "starts": "2026-11-04T22:04:00Z",
+    "subject": null,
+    "tfr": null,
+    "tied": true,
+    "top": true
+   },
+   {
+    "affects": null,
+    "card": null,
+    "closed": false,
+    "ends": "2027-06-16T22:04:00Z",
+    "field": "KDLH",
+    "high_ft": null,
+    "id": "KDLH A2504/26",
+    "in_force": true,
+    "keyword": "IAP",
+    "kind": "notam",
+    "low_ft": 0.0,
+    "rank": 2,
+    "raw": "A2504/26 NOTAMN\nQ) KZMP/QPICH/I/NBO/A/000/999/4650N09211W005\nA) KDLH\nB) 2611042204\nC) 2706162204\nE) IAP DULUTH INTL, DULUTH, MN. ILS OR LOC RWY 9, AMDT 22B... ILS RWY 9 (SA CAT I), AMDT 22B... ILS RWY 9 (CAT II), AMDT 22B... RADAR REQUIRED EXCEPT FOR ACFT EQUIPPED WITH SUITABLE RNAV SYSTEM WITH GPS, PYKLA (DL) LOM OUT OF SERVICE.",
+    "reading": null,
+    "reasons": [
+     {
+      "key": "time",
+      "words": "In force while you are at KDLH"
+     },
+     {
+      "key": "field",
+      "words": "At KDLH, your destination"
+     },
+     {
+      "key": "runway",
+      "words": "Names runway 09, not the one in use at KDLH (27)"
+     }
+    ],
+    "role": "dest",
+    "runways": [
+     "09"
+    ],
+    "score": 60,
+    "starts": "2026-11-04T22:04:00Z",
+    "subject": null,
+    "tfr": null,
+    "tied": true,
+    "top": true
+   },
+   {
+    "affects": null,
+    "card": null,
+    "closed": false,
+    "ends": "2026-11-30T23:00:00Z",
+    "field": "KDLH",
+    "high_ft": 1474.0,
+    "id": "DLH 10/033",
+    "in_force": true,
+    "keyword": "OBST",
+    "kind": "notam",
+    "low_ft": 0.0,
+    "rank": 3,
+    "raw": "!DLH 10/033 DLH OBST BLDG (ASN UNKNOWN) 465015N0921147W (0.1NM S DLH) \r\n 1474FT (48FT AGL) NOT LGTD 2610092055-2611302300",
+    "reading": null,
+    "reasons": [
+     {
+      "key": "time",
+      "words": "In force while you are at KDLH"
+     },
+     {
+      "key": "field",
+      "words": "At KDLH, your destination"
+     },
+     {
+      "key": "kind",
+      "words": "An obstacle at KDLH"
+     }
+    ],
+    "role": "dest",
+    "runways": [],
+    "score": 55,
+    "starts": "2026-10-09T20:55:00Z",
+    "subject": null,
+    "tfr": null,
+    "tied": true,
+    "top": true
+   },
+   {
+    "affects": null,
+    "card": null,
+    "closed": false,
+    "ends": "2026-12-31T23:00:00Z",
+    "field": "KDLH",
+    "high_ft": 1486.0,
+    "id": "DLH 10/056",
+    "in_force": true,
+    "keyword": "OBST",
+    "kind": "notam",
+    "low_ft": 0.0,
+    "rank": 4,
+    "raw": "!DLH 10/056 DLH OBST BLDG (ASN UNKNOWN) 465015N0921147W (0.1NM S DLH) \r\n 1486FT (60FT AGL) NOT LGTD 2610271739-2612312300",
+    "reading": null,
+    "reasons": [
+     {
+      "key": "time",
+      "words": "In force while you are at KDLH"
+     },
+     {
+      "key": "field",
+      "words": "At KDLH, your destination"
+     },
+     {
+      "key": "kind",
+      "words": "An obstacle at KDLH"
+     }
+    ],
+    "role": "dest",
+    "runways": [],
+    "score": 55,
+    "starts": "2026-10-27T17:39:00Z",
+    "subject": null,
+    "tfr": null,
+    "tied": true,
+    "top": false
+   },
+   {
+    "affects": null,
+    "card": null,
+    "closed": false,
+    "ends": "2026-12-04T23:00:00Z",
+    "field": "KDLH",
+    "high_ft": 1777.9,
+    "id": "DLH 11/004",
+    "in_force": true,
+    "keyword": "OBST",
+    "kind": "notam",
+    "low_ft": 0.0,
+    "rank": 5,
+    "raw": "!DLH 11/004 DLH OBST TOWER LGT (ASR 1023509) 464741.00N0920706.00W (4.2NM SE DLH) 1777.9FT (503.0FT AGL) U/S 2611040235-2612042300",
+    "reading": null,
+    "reasons": [
+     {
+      "key": "time",
+      "words": "In force while you are at KDLH"
+     },
+     {
+      "key": "field",
+      "words": "At KDLH, your destination"
+     },
+     {
+      "key": "kind",
+      "words": "An obstacle at KDLH"
+     }
+    ],
+    "role": "dest",
+    "runways": [],
+    "score": 55,
+    "starts": "2026-11-04T02:35:00Z",
+    "subject": null,
+    "tfr": null,
+    "tied": true,
+    "top": false
+   },
+   {
+    "affects": null,
+    "card": null,
+    "closed": false,
+    "ends": "2027-02-02T13:26:00Z",
+    "field": "KDLH",
+    "high_ft": 1610.2,
+    "id": "DLH 11/005",
+    "in_force": true,
+    "keyword": "OBST",
+    "kind": "notam",
+    "low_ft": 0.0,
+    "rank": 6,
+    "raw": "!DLH 11/005 DLH OBST TOWER LGT (ASR 1036619) 464715.80N0920702.40W (4.5NM SE DLH) 1610.2FT (430.1FT AGL) U/S 2611041326-2702021326",
+    "reading": null,
+    "reasons": [
+     {
+      "key": "time",
+      "words": "In force while you are at KDLH"
+     },
+     {
+      "key": "field",
+      "words": "At KDLH, your destination"
+     },
+     {
+      "key": "kind",
+      "words": "An obstacle at KDLH"
+     }
+    ],
+    "role": "dest",
+    "runways": [],
+    "score": 55,
+    "starts": "2026-11-04T13:26:00Z",
+    "subject": null,
+    "tfr": null,
+    "tied": true,
+    "top": false
+   },
+   {
+    "affects": null,
+    "card": null,
+    "closed": false,
+    "ends": "2027-03-17T08:57:00Z",
+    "field": "KDLH",
+    "high_ft": 1745.7,
+    "id": "DLH 11/026",
+    "in_force": true,
+    "keyword": "OBST",
+    "kind": "notam",
+    "low_ft": 0.0,
+    "rank": 7,
+    "raw": "!DLH 11/026 DLH OBST TOWER LGT (ASR 1261185) 470258.70N0920627.70W (13.0NM NNE DLH) 1745.7FT (319.9FT AGL) U/S 2611170857-2703170857",
+    "reading": null,
+    "reasons": [
+     {
+      "key": "time",
+      "words": "In force while you are at KDLH"
+     },
+     {
+      "key": "field",
+      "words": "At KDLH, your destination"
+     },
+     {
+      "key": "kind",
+      "words": "An obstacle at KDLH"
+     }
+    ],
+    "role": "dest",
+    "runways": [],
+    "score": 55,
+    "starts": "2026-11-17T08:57:00Z",
+    "subject": null,
+    "tfr": null,
+    "tied": true,
+    "top": false
+   },
+   {
+    "affects": null,
+    "card": null,
+    "closed": false,
+    "ends": "2027-01-03T08:53:00Z",
+    "field": "KDLH",
+    "high_ft": 2026.0,
+    "id": "DLH 11/027",
+    "in_force": true,
+    "keyword": "OBST",
+    "kind": "notam",
+    "low_ft": 0.0,
+    "rank": 8,
+    "raw": "!DLH 11/027 DLH OBST TOWER LGT (ASR 1203847) 464737.50N0920704.30W (4.2NM SE DLH) 2026FT (790FT AGL) U/S 2611190853-2701030853",
+    "reading": null,
+    "reasons": [
+     {
+      "key": "time",
+      "words": "In force while you are at KDLH"
+     },
+     {
+      "key": "field",
+      "words": "At KDLH, your destination"
+     },
+     {
+      "key": "kind",
+      "words": "An obstacle at KDLH"
+     }
+    ],
+    "role": "dest",
+    "runways": [],
+    "score": 55,
+    "starts": "2026-11-19T08:53:00Z",
+    "subject": null,
+    "tfr": null,
+    "tied": true,
+    "top": false
+   },
+   {
+    "affects": null,
+    "card": null,
+    "closed": false,
+    "ends": "2026-12-31T23:00:00Z",
+    "field": "KDLH",
+    "high_ft": 1502.0,
+    "id": "DLH 11/028",
+    "in_force": true,
+    "keyword": "OBST",
+    "kind": "notam",
+    "low_ft": 0.0,
+    "rank": 9,
+    "raw": "!DLH 11/028 DLH OBST BLDG (ASN UNKNOWN) 465015N0921147W (0.1NM S DLH) 1502FT (76FT AGL) NOT LGTD 2611191409-2612312300",
+    "reading": null,
+    "reasons": [
+     {
+      "key": "time",
+      "words": "In force while you are at KDLH"
+     },
+     {
+      "key": "field",
+      "words": "At KDLH, your destination"
+     },
+     {
+      "key": "kind",
+      "words": "An obstacle at KDLH"
+     }
+    ],
+    "role": "dest",
+    "runways": [],
+    "score": 55,
+    "starts": "2026-11-19T14:09:00Z",
+    "subject": null,
+    "tfr": null,
+    "tied": true,
+    "top": false
+   },
+   {
+    "affects": null,
+    "card": null,
+    "closed": false,
+    "ends": "2026-12-04T23:00:00Z",
+    "field": "KDLH",
+    "high_ft": 1596.0,
+    "id": "DLH 11/071",
+    "in_force": true,
+    "keyword": "OBST",
+    "kind": "notam",
+    "low_ft": 0.0,
+    "rank": 10,
+    "raw": "!DLH 11/071 DLH OBST CRANE (ASN UNKNOWN) 465015N0921147W (0.1NM S DLH) \r\n 1596FT (170FT AGL) FLAGGED AND LGTD 2611301240-2612042300",
+    "reading": null,
+    "reasons": [
+     {
+      "key": "time",
+      "words": "In force while you are at KDLH"
+     },
+     {
+      "key": "field",
+      "words": "At KDLH, your destination"
+     },
+     {
+      "key": "kind",
+      "words": "An obstacle at KDLH"
+     }
+    ],
+    "role": "dest",
+    "runways": [],
+    "score": 55,
+    "starts": "2026-11-30T12:40:00Z",
+    "subject": null,
+    "tfr": null,
+    "tied": true,
+    "top": false
+   },
+   {
+    "affects": null,
+    "card": null,
+    "closed": false,
+    "ends": "2026-12-04T23:00:00Z",
+    "field": "KDLH",
+    "high_ft": 1568.0,
+    "id": "DLH 11/072",
+    "in_force": true,
+    "keyword": "OBST",
+    "kind": "notam",
+    "low_ft": 0.0,
+    "rank": 11,
+    "raw": "!DLH 11/072 DLH OBST CRANE (ASN 2026-AGL-3954-OE) 465029N0921427W (2.0NM W DLH) 1568FT (129FT AGL) FLAGGED AND LGTD 2611301240-2612042300",
+    "reading": null,
+    "reasons": [
+     {
+      "key": "time",
+      "words": "In force while you are at KDLH"
+     },
+     {
+      "key": "field",
+      "words": "At KDLH, your destination"
+     },
+     {
+      "key": "kind",
+      "words": "An obstacle at KDLH"
+     }
+    ],
+    "role": "dest",
+    "runways": [],
+    "score": 55,
+    "starts": "2026-11-30T12:40:00Z",
+    "subject": null,
+    "tfr": null,
+    "tied": true,
+    "top": false
+   },
+   {
+    "affects": null,
+    "card": null,
+    "closed": false,
+    "ends": "2027-01-24T20:37:00Z",
+    "field": "C81",
+    "high_ft": 1042.0,
+    "id": "IKK 10/246",
+    "in_force": true,
+    "keyword": "OBST",
+    "kind": "notam",
+    "low_ft": 0.0,
+    "rank": 12,
+    "raw": "!IKK 10/246 C81 OBST TOWER LGT (ASR 1021709) 421502.50N0880816.60W (5.3NM SSW C81) 1042.0FT (247.0FT AGL) U/S 2610261937-2701242037",
+    "reading": null,
+    "reasons": [
+     {
+      "key": "time",
+      "words": "In force while you are at C81"
+     },
+     {
+      "key": "field",
+      "words": "At C81, your departure"
+     },
+     {
+      "key": "kind",
+      "words": "An obstacle at C81"
+     }
+    ],
+    "role": "dep",
+    "runways": [],
+    "score": 55,
+    "starts": "2026-10-26T19:37:00Z",
+    "subject": null,
+    "tfr": null,
+    "tied": true,
+    "top": false
+   },
+   {
+    "affects": null,
+    "card": null,
+    "closed": false,
+    "ends": "2027-01-29T11:24:00Z",
+    "field": "C81",
+    "high_ft": 1232.9,
+    "id": "IKK 10/292",
+    "in_force": true,
+    "keyword": "OBST",
+    "kind": "notam",
+    "low_ft": 0.0,
+    "rank": 13,
+    "raw": "!IKK 10/292 C81 OBST TOWER LGT (ASR 1057385) 421117.00N0880532.00W (8.3NM S C81) 1232.9FT (338.9FT AGL) U/S 2610311024-2701291124",
+    "reading": null,
+    "reasons": [
+     {
+      "key": "time",
+      "words": "In force while you are at C81"
+     },
+     {
+      "key": "field",
+      "words": "At C81, your departure"
+     },
+     {
+      "key": "kind",
+      "words": "An obstacle at C81"
+     }
+    ],
+    "role": "dep",
+    "runways": [],
+    "score": 55,
+    "starts": "2026-10-31T10:24:00Z",
+    "subject": null,
+    "tfr": null,
+    "tied": true,
+    "top": false
+   },
+   {
+    "affects": null,
+    "card": null,
+    "closed": false,
+    "ends": "2026-12-04T23:59:00Z",
+    "field": "C81",
+    "high_ft": null,
+    "id": "IKK 11/198",
+    "in_force": true,
+    "keyword": "AIRSPACE",
+    "kind": "notam",
+    "low_ft": null,
+    "rank": 14,
+    "raw": "!IKK 11/198 C81 AIRSPACE CONTROLLED BURN WI AN AREA DEFINED AS 2NM RADIUS OF C81 SFC-1600FT AGL 2611271949-2612042359",
+    "reading": null,
+    "reasons": [
+     {
+      "key": "time",
+      "words": "In force while you are at C81"
+     },
+     {
+      "key": "field",
+      "words": "At C81, your departure"
+     }
+    ],
+    "role": "dep",
+    "runways": [],
+    "score": 50,
+    "starts": "2026-11-27T19:49:00Z",
+    "subject": null,
+    "tfr": null,
+    "tied": false,
+    "top": false
+   }
+  ],
+  "time_zone": null,
+  "top": 3,
+  "unchecked": []
+ },
  "/notams/ranked {\"altitude_ft\":2500,\"dep\":\"C81\",\"depart\":null,\"dest\":\"KDLH\",\"ete_min\":null,\"runways\":{},\"stops\":[]}": {
   "coverage_since": "2026-10-20",
   "full_set": false,

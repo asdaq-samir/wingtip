@@ -141,8 +141,10 @@ export const test = base.extend<Start & { planner: Planner; closed: void; stackl
   // map's layers answered from files, and a test whose page asked what no
   // recording answers fails with each such ask named.
   stackless: [
-    async ({ context }, provide) => {
-      const asked = NO_STACK ? await serveWithoutStack(context, CYCLE) : undefined;
+    async ({ context, storageState }, provide) => {
+      // Signed in where the test opens the setup's session (a spec's own
+      // signed-out storage is not it).
+      const asked = NO_STACK ? await serveWithoutStack(context, CYCLE, storageState === DEVELOPER_STATE) : undefined;
       await provide();
       const missing = asked && unrecorded(asked);
       if (missing) throw missing;

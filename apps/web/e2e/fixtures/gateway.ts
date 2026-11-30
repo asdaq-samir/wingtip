@@ -10,9 +10,8 @@ import type { Recorded } from "./planner";
  * per test: a write a spec makes (a flight saved, an airplane added, the
  * home base set) changes this test's copy alone, so the next GET of it
  * reads it back, and no other test, worker or run ever sees it. Signed in
- * is the session cookie auth.setup.ts writes in no-stack mode (SESSION);
- * a spec that opens signed out has none, and is answered as the gateway
- * answers no one. What this cannot answer goes back unanswered and fails
+ * is a test that opens the setup's session; a spec that opens signed out
+ * is answered as the gateway answers no one. What this cannot answer goes back unanswered and fails
  * the test with its path (noStack.ts).
  */
 
@@ -42,6 +41,11 @@ export class Gateway {
   private readonly kept = new Map<string, Answer>();
   private nextId = 1000;
 
+  /** Signed in or not for the whole test: whether it opened the setup's
+   *  session (e2e/test.ts). Not read off a cookie, which WebKit's routes
+   *  never show (ipad-touch.spec's /api/me answered 204, run 46510861772). */
+  constructor(private readonly signedIn: boolean) {}
+
   private read(path: string): Answer | undefined {
     return this.kept.get(path) ?? (recorded[path] && structuredClone(recorded[path]));
   }
@@ -51,8 +55,7 @@ export class Gateway {
     const request = route.request();
     const method = request.method();
     const path = url.pathname;
-    const signedIn = ((await request.allHeaders())["cookie"] ?? "").includes(`${NO_STACK_SESSION.name}=${NO_STACK_SESSION.value}`);
-    if (!signedIn && path !== "/api/auth/capabilities") {
+    if (!this.signedIn && path !== "/api/auth/capabilities") {
       // As the gateway answers no one: /api/me has no pilot, the rest are refused.
       await (path === "/api/me" && method === "GET" ? route.fulfill({ status: 204 }) : route.fulfill({ status: 401, json: {} }));
       return true;

@@ -68,18 +68,26 @@ const fileAt = (path: string) => new URL(`../recorded/files/${path.slice(1).repl
 export const isRecordedFile = (path: string) => existsSync(fileAt(path));
 
 /** The recording of an ask like this one: the same path and the same
- *  words, its figures (a route's fixes, drawn a little differently each
- *  run) aside: /plates/flight by its route. */
+ *  words, what changes from run to run aside: a time (a forecast "at" the
+ *  arrival, which moves with the seconds the spec took) or a list of fixes
+ *  (a route drawn a little differently each run): /plates/flight by its
+ *  route, /airport/KDLH/forecast-wind whatever the minute. */
+const VOLATILE = /^\d{4}-\d\d-\d\dT|;/;
 function likeAsked(url: URL) {
-  const words = (u: URL) => [...u.searchParams].filter(([, v]) => !/\d/.test(v)).sort().join("&");
+  const steady = (u: URL) =>
+    [...u.searchParams]
+      .filter(([, v]) => !VOLATILE.test(v))
+      .sort()
+      .join("&");
   const path = url.pathname.slice("/api/planner".length);
+  if (![...url.searchParams].some(([, v]) => VOLATILE.test(v))) return undefined;
   for (const recorded of asksLike()) {
     const r = new URL(recorded, "http://r");
-    if (r.pathname === path && words(r) === words(url)) return recordedAt(new URL(`/api/planner${recorded}`, url));
+    if (r.pathname === path && steady(r) === steady(url)) return recordedAt(new URL(`/api/planner${recorded}`, url));
   }
   return undefined;
 }
-const asksLike = once(() => Object.keys(JSON.parse(file("../recorded/asks.json").toString()) as object).filter((k) => k.startsWith("/plates/")));
+const asksLike = once(() => Object.keys(JSON.parse(file("../recorded/asks.json").toString()) as object));
 
 /** One transparent pixel, a PNG (as e2e/outside.ts's). */
 const BLANK = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64");
