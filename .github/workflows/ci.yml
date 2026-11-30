@@ -33,9 +33,13 @@ on:
       # slot (five at once), on the others: "ios,android", "e2e".
       areas: { description: "Only these areas, comma-separated (empty: as the run would)", type: string, default: "" }
 
+# A new run on a branch replaces the older one there: a pull request's
+# push, and a dispatch to prove a branch (2026-11-30: superseded proofs
+# held their runners while the new one sat "pending" behind them). Main's
+# runs and the night's dispatch on main queue, so none is lost.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') }}
 
 permissions:
   contents: read
@@ -48,7 +52,11 @@ env:
   # The no-stack specs' runners (e2e-recorded): one for each MIN_TESTS tests,
   # at most RUNNERS, WORKERS browsers each (docs/CI.md, "No-stack specs").
   RECORDED_MIN_TESTS: "15"
-  RECORDED_RUNNERS: "16"
+  # The recorded browser shards' runners: 16 at night and on a dispatch, 8 on
+  # a pull request, so one pull request reaching every spec leaves room in
+  # the account's ~20 jobs at once (the five macOS among them) for the
+  # others (2026-11-30: one script change's 16 shards held an iOS proof's).
+  RECORDED_RUNNERS: ${{ github.event_name == 'pull_request' && '8' || '16' }}
   RECORDED_WORKERS: "2"
   # The night's Android emulator, named once for the night issue's record.
   ANDROID_API: "35"

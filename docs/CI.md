@@ -166,6 +166,30 @@ shards of two workers, so fewer shards would be slower. Split by count
 its failures waiting out their timeouts). e2e-again, 30 minutes after
 "CI passed" in 46452324484, is 18 s when the night has over eight reds.
 
+## Sharing the runners
+
+GitHub's free plan runs about 20 jobs at once for the whole account, and
+the five macOS jobs count inside those 20: Linux is not a separate pool.
+One run per branch at a time (`concurrency` in ci.yml). What follows from
+it (2026-11-30, when full proofs side by side left iOS shards queued and
+new proofs pending behind superseded ones):
+
+- A new dispatch on a branch cancels that branch's older run; a pull
+  request's push cancels its older run. Main's runs and the night queue.
+- The recorded browser shards are 8 on a pull request and 16 at night or
+  on a dispatch (`RECORDED_RUNNERS`), so one pull request reaching every
+  spec leaves room for the rest.
+- One full iOS proof at a time: a build and five shards are six of the
+  five macOS. With the build reused, the shards start at once.
+- Prove a branch narrowly: `areas` and `specs` name only what it changed.
+  A full every-area proof is for a change to CI itself.
+- `scripts/dev/gh-pool.sh` shows what holds the runners now;
+  `--room` exits 1 when a macOS job is queued or fewer than 16 jobs' room
+  is left, before a full proof is dispatched. A cancelled macOS job can
+  keep its runner for minutes; a run that will not end is force-cancelled
+  (`POST actions/runs/<id>/force-cancel`) and the proof dispatched on a
+  branch of another name.
+
 ## Rules
 
 - **Nothing merges red.** "CI passed" is the one check main's ruleset
