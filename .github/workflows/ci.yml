@@ -24,6 +24,9 @@ on:
       # times, on CI's own built page and fresh stack, nothing else run.
       specs: { description: "Browser specs alone (file or file:line, space-separated)", type: string, default: "" }
       repeat: { description: Times each of those specs runs, type: number, default: 1 }
+      # A dispatch that proves one area spends no runner, above all no macOS
+      # slot (five at once), on the others: "ios,android", "e2e".
+      areas: { description: "Only these areas, comma-separated (empty: as the run would)", type: string, default: "" }
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
@@ -47,8 +50,8 @@ jobs:
     runs-on: ubuntu-26.04
     permissions: { contents: read, pull-requests: read }
     outputs:
-      areas: ${{ steps.areas.outputs.areas }}
-      python: ${{ steps.areas.outputs.python }}
+      areas: ${{ steps.pick.outputs.areas || steps.areas.outputs.areas }}
+      python: ${{ steps.pick.outputs.python || steps.areas.outputs.python }}
       base: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -69,6 +72,19 @@ jobs:
           else
             areas=$(jq -c 'map(select(. == "images"))' <<< "$CHANGES")
           fi
+          echo "areas=$areas" | tee -a "$GITHUB_OUTPUT"
+          echo "python=$(jq -c 'map(select(IN("planner","wingtip","ingest","weather","jobs","xplane","sim")))' <<< "$areas")" >> "$GITHUB_OUTPUT"
+      # By hand, `areas`: those alone, each one areas.py names (or e2e, the
+      # browser suite's), an unknown name failing the run.
+      - id: pick
+        if: inputs.areas != '' && inputs.specs == ''
+        env: { PICK: "${{ inputs.areas }}" }
+        run: |
+          known=$(python3 scripts/areas.py names; echo e2e)
+          areas=$(jq -cn --arg p "$PICK" '$p | split(",") | map(gsub("\\s"; "")) | map(select(. != "")) | unique')
+          for a in $(jq -r '.[]' <<< "$areas"); do
+            grep -qx "$a" <<< "$known" || { echo "::error title=areas::unknown area \"$a\"; known: $(paste -sd, - <<< "$known")"; exit 1; }
+          done
           echo "areas=$areas" | tee -a "$GITHUB_OUTPUT"
           echo "python=$(jq -c 'map(select(IN("planner","wingtip","ingest","weather","jobs","xplane","sim")))' <<< "$areas")" >> "$GITHUB_OUTPUT"
 
@@ -213,7 +229,7 @@ jobs:
         run: scripts/ci/e2e_logs.sh
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "playwright-${{ strategy.job-index }}", path: apps/web/test-results, if-no-files-found: ignore, retention-days: 7 }
+        with: { name: "playwright-${{ strategy.job-index }}", path: apps/web/test-results, if-no-files-found: ignore, retention-days: 30 }
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -221,7 +237,7 @@ jobs:
           path: "apps/web/dist\n!apps/web/dist/**/*.br\n!apps/web/dist/**/*.gz"
           include-hidden-files: true
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 30
 
   # Main's full run: each test's seconds, all shards' JSON reports merged
   # (e2e_shards.py merge), saved for the next run's plan to balance by.
@@ -291,7 +307,7 @@ jobs:
           IOS_AUDIT: "1"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: playwright-again, path: apps/web/test-results, if-no-files-found: ignore, retention-days: 7 }
+        with: { name: playwright-again, path: apps/web/test-results, if-no-files-found: ignore, retention-days: 30 }
       - id: verdicts
         if: always()
         run: |
@@ -421,13 +437,17 @@ jobs:
       - run: command -v xcodegen > /dev/null || brew install xcodegen
       - run: scripts/ci/ios.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
-      # What it ran on, for the night issue: Xcode and the newest simulator runtime.
+      # What it ran on, for the night issue: Xcode and the newest simulator runtime
+      # (the one newest_simulator.py's pick runs on, as the runner image has one).
       - id: ran
         if: always()
         run: |
           DEVELOPER_DIR=$(scripts/ci/select-xcode.sh) && export DEVELOPER_DIR
           echo "xcode=$(xcodebuild -version 2> /dev/null | paste -sd' ' -)" >> "$GITHUB_OUTPUT"
-          echo "runtime=$(xcrun simctl list runtimes available 2> /dev/null | grep -E '^iOS' | tail -1 | cut -d' ' -f1-3)" >> "$GITHUB_OUTPUT"
+          # Printed in the log too, for scripts/dev/repro-ios.sh to run on the same runtime.
+          runtime=$(xcrun simctl list runtimes available -j 2> /dev/null | python3 scripts/dev/ios_runtime.py)
+          echo "simulator runtime: $runtime"
+          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
       - if: always() && github.ref == 'refs/heads/main' && matrix.device == 'iPhone' && steps.engine.outputs.cache-hit != 'true' && hashFiles('apps/ios/WingtipKit/Engine/apple/**') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine", key: "${{ steps.engine.outputs.cache-primary-key }}" }
@@ -438,7 +458,7 @@ jobs:
       # ios-products.zip) for scripts/dev/repro-ios.sh to run one on the Mac.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "ios-${{ matrix.device }}", path: "${{ runner.temp }}/Wingtip.xcresult\n${{ runner.temp }}/ios-products.zip", if-no-files-found: ignore, retention-days: 7 }
+        with: { name: "ios-${{ matrix.device }}", path: "${{ runner.temp }}/Wingtip.xcresult\n${{ runner.temp }}/ios-products.zip", if-no-files-found: ignore, retention-days: 14 }
 
   # The iPhone's logic on every run that reaches the app (PR #597's ask,
   # docs/NATIVE.md, "WingtipKit"): the view models' tests with `swift test`
@@ -529,7 +549,7 @@ jobs:
           name: android-reports
           path: "apps/android/app/build/reports\napps/android/app/build/outputs/androidTest-results\napps/android/app/build/outputs/apk/debug/*.apk\napps/android/app/build/outputs/apk/androidTest/debug/*.apk"
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 30
 
   # Main's push: the deploy images whose inputs changed, as the commit's tag
   # and as :latest (once promote.yml's job).

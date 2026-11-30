@@ -15,6 +15,7 @@ the night is this workflow with `FULL`.
 | Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`), `e2e-images` the browser suite's three by key, and `e2e-images` also the planner's warmed data/raw once a week (`WARM_ONLY=1 e2e.sh`, the shards' cache, pushed as `planner:<key>` for `ci-data.sh`), `caches` the exact-key caches a pull request reads (the web's packages and the engine's wheel), since a pull request's own caches are its own |
 | The night (03:00 on the Mac mini's clock, asked for by its LaunchAgent, `scripts/dev/install-night-run.sh`, since GitHub's own schedule ran hours late), or by hand with `full`; what failed or was flaky goes to the one open issue "Night CI" (`scripts/ci/night_issue.sh`) | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
 | By hand with `specs` (and `repeat`) | the named browser specs alone, each `repeat` times, on CI's built page and fresh stack, nothing else run: a CI failure reproduced where it happened in minutes (`specs: "undo.spec.ts:53 tfr-card.spec.ts"`). Every failed browser test on CI keeps its Playwright trace and a HAR in the shard's `playwright-<n>` artifact, and `scripts/dev/repro.sh` reruns it on the Mac from them ("Reproducing a failure") |
+| By hand with `full` and `areas` ("ios,android", "e2e") | those areas alone, each in full, so a dispatch proving one area takes no runner (above all no macOS slot, five at once) for the others; a name `scripts/areas.py names` does not give (or `e2e`) fails the run |
 
 `release.yml` sends the phones' builds to TestFlight and Play's internal
 track from main once a phone's inputs changed, each once its store's keys
@@ -197,7 +198,7 @@ its reds alone, five times each with no retry, on the same page and a
 fresh stack: "fails 5/5, broken" or "fails k/5, flaky". The issue ends
 with what the run ran on: each image's key on GHCR, Playwright's image
 and the browsers' versions, the FAA chart cycle and the data cache, Xcode
-and its simulator runtime, and the Android emulator's API.
+and its simulator runtime (also the job log's "simulator runtime:" line), and the Android emulator's API.
 
 **What a red browser shard keeps.** `playwright-<n>` holds, per failed
 test, its trace (`trace: "retain-on-failure"`) and a HAR of its context
@@ -235,7 +236,13 @@ A phone's red test, and the data a browser shard ran on, come to the Mac
 from the run itself, in about a minute and without building
 (`scripts/dev/ci-artifact.sh <run> --names` lists a run's artifacts; each
 is fetched once into `~/wingtip-ci-repro/<run>/<name>` through
-`gh-api.sh`, and kept 7 days on GitHub):
+`gh-api.sh`). Only a red job's artifacts are kept longer, so a failure
+is replayable for a month: `playwright-<n>`, `page-<key>-<n>`,
+`playwright-again` and `android-reports` 30 days, `ios-<device>` 14
+(its products are 130 to 210 MB each); what a green job uploads keeps
+its own days. GitHub stores a public repository's artifacts free, but
+each counts against a limit: the typical red shard is under 1 MB, a
+bad afternoon's traces reached 1 GB a shard.
 
 - **iOS.** A red `ios` job keeps, beside its result bundle, the tests as
   built: `ios.sh` zips the `.xctestrun` and `Build/Products` for the
@@ -245,10 +252,17 @@ is fetched once into `~/wingtip-ci-repro/<run>/<name>` through
   what failed and what was kept; `scripts/dev/repro-ios.sh <run>
   <Class/method> [--device iPhone|iPad]` runs that one test with
   `xcodebuild test-without-building -xctestrun … -only-testing:` on the
-  Mac's newest simulator of the device, in a turn of `one-at-a-time.sh`
-  (the target found from the class, or named: `WingtipUITests/Class/method`).
-  It refuses when the job's Xcode build is not the Mac's (both 27.2,
-  27B52, on 2026-11-30). CI's simulators run iOS 27.0, the Mac's 27.2.
+  Mac's simulator of the device **on CI's iOS runtime**, in a turn of
+  `one-at-a-time.sh` (the target found from the class, or named:
+  `WingtipUITests/Class/method`). The runtime is the job log's
+  `simulator runtime:` line (else the result bundle's own); when the Mac
+  lacks it the script prints `xcodebuild -downloadPlatform iOS
+  -buildVersion <version>` and stops, as the runtime is several GB and
+  the owner installs it (`xcrun simctl list runtimes` names the Mac's;
+  CI's was 27.0 and the Mac's 27.2 on 2026-11-30). CI keeps the runner
+  image's newest runtime rather than pinning one, as a pin would
+  download several GB on every job. It refuses when the job's Xcode
+  build is not the Mac's (both 27.2, 27B52, on 2026-11-30).
 - **Android.** A red `android` job's `android-reports` keeps the
   emulator's results (`outputs/androidTest-results`) and the debug and
   androidTest APKs, built with the engine for x86_64 (CI's emulator) and
