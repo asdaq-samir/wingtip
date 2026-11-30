@@ -11,6 +11,8 @@ import {
   noTips,
   sideDrawer,
 } from "./helpers";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * The two pages and the switch between them: the Dev-mode switch, the
