@@ -9,8 +9,8 @@
 # about 3.3 minutes before it touched the simulator (CoreSimulator's log in
 # run 46467894153's result bundle), and xcodebuild asking
 # developerservices2.apple.com, which a simulator's tests never need, is a
-# wait reported on CI elsewhere; ios_test.sh measures that setup and
-# samples xcodebuild during it, so the log says whether this was it.
+# wait reported on CI elsewhere; with this and the early boot the setup
+# was 11 s (run 46494668460), which ios_test.sh prints each run.
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 DEVICE=${DEVICE:-iPhone}
