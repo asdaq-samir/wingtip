@@ -149,7 +149,7 @@ integration branch"):
   every area the wave reaches, the browser specs and both phones among
   them, each only what changed, in about the slowest area's time; "CI
   passed" waits for every area that ran. A failure is reproduced with its
-  job's script (docs/CI.md, "Reproducing a red job"), fixed in one commit
+  job's script (docs/CI.md, "Reproducing a failure"), fixed in one commit
   set and pushed once; the pull request merges by itself once "CI passed"
   is green (auto-merge-agents.yml). Nothing merges red. An asked-for
   review is put right in "Address review:" commits.
