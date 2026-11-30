@@ -51,7 +51,9 @@ if [ -n "$req" ]; then
   # reaches, so they are left out of that list, here and in the report.
   ignore=(pytest-testmon uv maturin pip)
   select=(-n auto --dist loadfile --testmon-noselect -o "testmon_ignore_dependencies=${ignore[*]}")
-  if [ -n "$BASE" ] && [ -f "$TESTMON_DATAFILE" ] && ! changed | grep -E "^$dir/" | grep -qvE '\.py$'; then
+  # The engine is a wheel testmon cannot see into: a change under engine/
+  # (a rule the planner asks) runs every test, as it would reach any of them.
+  if [ -n "$BASE" ] && [ -f "$TESTMON_DATAFILE" ] && ! changed | grep -E "^$dir/" | grep -qvE '\.py$' && ! changed | grep -q '^engine/'; then
     select=(-n auto --dist loadfile --testmon -o "testmon_ignore_dependencies=${ignore[*]}")
     (cd "$dir" && python3 ../../scripts/ci/testmon_report.py "${ignore[@]}") || true
   fi

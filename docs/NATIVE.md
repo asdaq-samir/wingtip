@@ -1014,37 +1014,36 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   simulator waiting for the night;
   DerivedData is restored from main's last build, its inputs stamped by
   content (`scripts/ci/content-mtimes.py`) so only what changed compiles;
-- `main`'s push: those and `CardSmokeTests` (an airport card opened from
-  the search, scrolled with its close in sight, closed back to the search)
-  on the newest iPhone and the newest iPad, each its own runner, the iPad
-  being the device most pilots fly with (decision 0058);
-- a wave's validation (`validate-wave.yml`): the iPhone's set as on
-  `main`, and the iPad's whole suite in four legs on four runners
-  (`IPAD_LEG_1` to `IPAD_LEG_3` in `scripts/ci/ios.sh` and the
-  rest), where the night's one leg takes 34 to 48 minutes;
-- on every run with more than the iPhone's leg (main's push, a wave, the
-  night), the app and its tests are built once, by a leg of their own,
-  `build` (one leg building and testing ran past main's 25 minutes, run
-  45171956202): it runs `build-for-testing` and uploads its
-  `Build/Products` (the `.xctestrun` and what it names, as a tar that
-  keeps the binaries executable) as the run's `ios-products` artifact,
-  kept three days so one leg run again still finds it, and each device's
-  leg, started at the same time, boots its simulator, waits for that
-  artifact (asking every 30 s, an API error waited out) and runs
-  `test-without-building -xctestrun` with its own `-only-testing`
-  (`scripts/ci/ios_products.py`). The build keeps every device's
-  resources (`ENABLE_ONLY_ACTIVE_RESOURCES=NO`), so one build serves the
-  iPhone, the iPad and iPhone Duo; each leg had built the engine, the
-  project and the app itself, some 13 minutes before its first test;
-- every night (`ci.yml`, `full`): the whole suite (the launch,
-  flow and accessibility tests, the store shots and the card rule's full
-  suites, `CardRuleTests` and `CardScrollTests`) on the iPhone, the iPad
-  (a Pro where there is one, for the iPad's own layout) and the iPhone
-  Duo, with a picture of each device's first screen (`native-ios-screens`);
-- a red test on any of these keeps the tests as built (`ios.sh`'s
-  `ios-products.zip`, in the `ios-<device>` artifact with the result
-  bundle, 14 days), and `scripts/dev/repro-ios.sh <run> <Class/method>
-  [--device iPhone|iPad]` runs that one test on the Mac's simulator, on
+- every night (`ci.yml`, `full`): the app and its tests built once by
+  the `ios` job (`scripts/ci/ios.sh`), for any simulator: arm64, every
+  device's resources kept (`ENABLE_ONLY_ACTIVE_RESOURCES=NO`), DWARF in
+  the objects, no coverage or index, Xcode's compilation cache in
+  DerivedData; the `.xctestrun` and `Build/Products` uploaded with the
+  plan, and the tests run in shards side by side, each its own runner
+  (`ios (<device> <i>)`, `scripts/ci/ios_test.sh`):
+  `test-without-building` with the shard's `-only-testing` list.
+  `scripts/ci/ios_shards.py` plans them from `scripts/ci/ios-timings.json`
+  (each test's seconds from a run's result bundle), longest first onto
+  the shard with the least: the unit tests as one target, a UI class as
+  one, a class over 3 minutes test by test, and a test or class with no
+  timing onto the shard with the least, so a new one is never left out.
+  The iPhone runs every test, in three shards; the iPad, in two, only the
+  tests marked `// @ipad: <why>` above their class or method, those whose
+  screen differs on the iPad (the sidebar, the inspector, the menu bar's
+  keys, the documents reader, the card rule's ways back and an audit of
+  the sidebar layout); `python3 scripts/ci/ios_shards.py ipad` lists them
+  with their whys. Five macOS runners at once is GitHub's limit for the
+  account, so three and two;
+- the UI tests launch the app through `Launch.app`
+  (`WingtipUITests/Launch.swift`), which passes `-uitest-no-motion`: the
+  app (`UITestMotion`, WingtipApp.swift) turns UIKit's animations off and
+  drops SwiftUI's from every transaction, so a test waits on the screen's
+  state, not a spring. A test about motion (a drag between the sheet's
+  detents) asks `motion: true`. A pilot's launch never has the argument;
+- a red shard keeps its result bundle (`ios-<device>-<i>`, 14 days)
+  beside the run's tests as built (`ios-products`, a week), and
+  `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1|iPad-2]`
+  runs that one test on the Mac's simulator, on
   the iOS runtime CI's job ran (it prints the install command when the
   Mac lacks it), in about a minute, without building (docs/CI.md, "Reproducing a red job");
 - on `main`, with the App Store Connect key the owner sets (below), the

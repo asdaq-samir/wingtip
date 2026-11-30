@@ -8,6 +8,7 @@ import XCTest
 /// is needed; the FAA's shelf may be unreachable on the runner, which the
 /// page says and these steps do not need. Run on the iPad at night with
 /// every UI class; the keyboard's steps skipped on an iPhone.
+// @ipad: Contents in the inspector beside the page and a hardware keyboard's keys
 final class DocumentsIPadTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
