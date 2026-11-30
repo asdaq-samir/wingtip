@@ -1025,7 +1025,7 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   (`ios (<device> <i>)`, `scripts/ci/ios_test.sh`):
   `test-without-building` with the shard's `-only-testing` list.
   `scripts/ci/ios_shards.py` plans them from `scripts/ci/ios-timings.json`
-  (each test's seconds from a run's result bundle), longest first onto
+  (each test's seconds on each device, from a run's result bundles: `ios_shards.py refresh <run>`), longest first onto
   the shard with the least: the unit tests as one target, a UI class as
   one, a class over 3 minutes test by test, and a test or class with no
   timing onto the shard with the least, so a new one is never left out.
@@ -1057,14 +1057,13 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   process's; the other two plan a route on the planner), and
   DocumentsIPadTests and the clearance form's test terminate the app at
   their end (the library on disk, a form's words);
-- each shard boots its simulator from the job's start
-  (`scripts/ci/ios_boot.sh`), while the products download, and starts
-  xcodebuild without waiting for the boot: xcodebuild spent about 3.3
-  minutes on its own setup before it touched the simulator (run
-  46467894153), which `ios_test.sh` prints each run with a sample of
-  where it went;
+- each shard downloads and untars the products (`ios-products.tgz`)
+  first and then boots its simulator (`scripts/ci/ios_boot.sh`), waiting
+  for it: a boot started beside the download slowed the download and
+  the unpacking from 5 to 15 s to 2 to 6 minutes (run 46494668460), and
+  xcodebuild's own setup, 11 to 14 s, is too short to hide a boot;
 - a red shard keeps its result bundle (`ios-<device>-<i>`, 14 days)
-  beside the run's tests as built (`ios-products`, a week), and
+  beside the run's tests as built (`ios-products.tgz`, a week), and
   `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1|iPad-2]`
   runs that one test on the Mac's simulator, on
   the iOS runtime CI's job ran (it prints the install command when the

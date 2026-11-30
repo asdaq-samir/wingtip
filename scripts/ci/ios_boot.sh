@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# A shard's simulator booted from the job's start (ci.yml's ios-test), while
-# the products download, rather than after them: the boot took 70 to 110 s
-# of every shard (runs 46467894153, 46477445518). The
-# newest simulator of DEVICE (iPhone or iPad) is named in $OUT/ios-sim for
-# ios_test.sh, and the boot goes on in the background, its end noted in
-# $OUT/ios-sim-booted with the seconds it took. On a runner, too, Apple's
+# A shard's simulator booted (ci.yml's ios-test) once the products are
+# downloaded and untarred: booted beside them, it slowed them from 5 to 15 s
+# to 2 to 6 minutes (run 46494668460). The newest simulator of DEVICE
+# (iPhone or iPad) is named in $OUT/ios-sim for ios_test.sh, and the boot
+# goes on in the background, its end noted in $OUT/ios-sim-booted with the
+# seconds it took (ci.yml waits for it). On a runner, too, Apple's
 # developer services are pointed nowhere: test-without-building waited
 # about 3.3 minutes before it touched the simulator (CoreSimulator's log in
 # run 46467894153's result bundle), and xcodebuild asking

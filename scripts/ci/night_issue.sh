@@ -65,7 +65,7 @@ artifact_links() {
     # A shard, "ios (iPad 2)": its result bundle, and the tests as built.
     device=${name#ios \(}
     device=${device%\)}
-    set -- "ios-${device// /-}" ios-products
+    set -- "ios-${device// /-}" ios-products.tgz
   elif [[ $name == android* ]]; then
     # Each Android job's reports, and the APKs a shard ran (android-apks).
     set -- "android-reports-*" android-apks
