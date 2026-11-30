@@ -378,13 +378,18 @@ jobs:
         with: { path: ~/.cache/wingtip-tools, key: "tools-macos-${{ hashFiles('.tool-versions') }}" }
       - run: scripts/ci/ios.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
-      # Each shard a leg of ios-test's matrix: the device and its number.
+      # Each shard a leg of ios-test's matrix: the device and its number;
+      # planned even when the catalog's or licences' check is red, so the
+      # tests still run (ios.sh reports those and goes on).
       - id: plan
+        if: always()
         run: |
+          [ -f "$RUNNER_TEMP/ios-products.zip" ] || exit 0
           echo "shards=$(jq -c '[to_entries[] | .key as $d | range(.value | length) as $i | {device: $d, shard: ($i + 1)}]' "$RUNNER_TEMP/ios-shards.json")" | tee -a "$GITHUB_OUTPUT"
       # The tests as built and the plan, for the shards and, kept a week,
       # for scripts/dev/repro-ios.sh to run a red shard's test on the Mac.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+      - if: always() && steps.plan.outputs.shards != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: ios-products, path: "${{ runner.temp }}/ios-products.zip", compression-level: 0, retention-days: 7 }
       # What it ran on, for the night issue: Xcode and the newest simulator runtime
       # (the one newest_simulator.py's pick runs on, as the runner image has one).
@@ -413,7 +418,7 @@ jobs:
   # device's newest simulator, test-without-building (ios_test.sh).
   ios-test:
     needs: [changes, ios]
-    if: needs.ios.outputs.shards != '' && needs.ios.outputs.shards != '[]'
+    if: ${{ !cancelled() && needs.ios.outputs.shards != '' && needs.ios.outputs.shards != '[]' }}
     name: ios (${{ matrix.device }} ${{ matrix.shard }})
     runs-on: xcode-27
     timeout-minutes: 30
