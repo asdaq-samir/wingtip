@@ -359,12 +359,13 @@ itself changes.
   files, the gateway, the map and the routes answered from recordings, no
   sign-in, and the live stack never asked, so it runs whether the stack is
   up or not. Only what is left (their `@e2e` journeys, the other specs) goes
-  to the live stack. On 2026-11-30 the 29 specs' 267 tests ran so on the
-  Mac in 10.1 minutes on four workers, with other sessions loading it (load
-  30 to 75), in the browsers' image with `--network none`: 255 passed and 5
-  failed (docs/CI.md, "No-stack specs", names them), none for want of a
-  recording. `scripts/dev/record-stackless.py` records the
-  gateway's and the map's answers again.
+  to the live stack. On 2026-11-30 the first 29 specs' 267 tests ran so on
+  the Mac in 10.1 minutes on four workers (load 30 to 75 from other
+  sessions); since #614 to #629, 135 specs and 900 tests, a whole run is
+  GitHub's (`areas: e2e-recorded`; docs/CI.md, "No-stack specs"), and a
+  test or two runs here in seconds: `node scripts/recorded-specs.mjs` names
+  them, and the recorders (`record-route.py`, `record-stackless.py
+  --only --stream|--post|--file`) record what a red says it asked.
 - **Named specs.** `branch-specs.sh e2e/undo.spec.ts:53 e2e/tfr-card.spec.ts`
   runs those (a `:line` is one test) instead of the branch's own; the
   session saved by `e2e/auth.setup.ts` is kept between runs, so a run
