@@ -31,8 +31,10 @@ else
   boot=$!
 fi
 
-plan=$PRODUCTS/ios-shards.json
-[ -f "$plan" ] || plan=$OUT/ios-shards.json
+# The run's own plan (ci.yml's ios-plan, or ios.sh on the Mac) before the
+# one in the products, which may be another run's when they are reused.
+plan=$OUT/ios-shards.json
+[ -f "$plan" ] || plan=$PRODUCTS/ios-shards.json
 only=()
 while read -r target; do only+=("-only-testing:$target"); done < <(
   python3 -c 'import json, sys
@@ -53,6 +55,12 @@ run xcodebuild -quiet test-without-building -xctestrun "$xctestrun" -destination
   -resultBundlePath "$OUT/Wingtip.xcresult" "${only[@]}" || status=$?
 echo "ios_test.sh: tests $((SECONDS - start)) s"
 [ ! -s "$OUT/ios-sim-booted" ] || echo "ios_test.sh: the simulator booted in $(cat "$OUT/ios-sim-booted")"
+# Where the runner's CPU went: the simulator's busiest processes over the
+# run, to see whether the services ios_boot.sh quieted came back.
+[ -n "${DRY_RUN:-}" ] || [ ! -s "$OUT/ios-sim-quiet.log" ] || {
+  echo "ios_test.sh: the simulator's busiest processes over the tests (CPU seconds):"
+  scripts/ci/ios_boot.sh busiest total || true
+}
 [ -n "${DRY_RUN:-}" ] || [ ! -d "$OUT/Wingtip.xcresult" ] ||
   xcrun xcresulttool get log --path "$OUT/Wingtip.xcresult" --type action --compact 2> /dev/null |
   python3 scripts/ci/ios_shards.py setup "$began" || true

@@ -16,9 +16,35 @@ DERIVED=${DERIVED:-${RUNNER_TEMP:-/tmp}/derived}
 OUT=${RUNNER_TEMP:-/tmp}
 # The shards each device's tests are split into: CI's five macOS runners at
 # once (GitHub's limit for this account) are the iPhone's three and the
-# iPad's two, all started together once the build is done (docs/CI.md).
+# iPad's two, all started together once the build is done, or at once when
+# a green run's products are reused (docs/CI.md).
 IPHONE_SHARDS=${IPHONE_SHARDS:-3}
 IPAD_SHARDS=${IPAD_SHARDS:-2}
+# The plan: each device's shards, from the tests reached (BASE set) or
+# every test (BASE empty), in $OUT/ios-shards.json. Python alone, so CI's
+# ios-plan job makes it on Linux before any macOS runner starts
+# (`ios.sh plan`), and the shards read theirs from it.
+plan() {
+  local reached=()
+  if [ -n "$BASE" ]; then
+    changed | python3 scripts/ci/ios_shards.py reach > "$OUT/ios-reached.txt"
+    reached=("$OUT/ios-reached.txt")
+  fi
+  python3 - "$OUT/ios-shards.json" "$IPHONE_SHARDS" "$IPAD_SHARDS" ${reached[@]+"${reached[@]}"} << 'EOF'
+import json, subprocess, sys
+out, counts, reached = sys.argv[1], {"iPhone": sys.argv[2], "iPad": sys.argv[3]}, sys.argv[4:]
+plan = {d: json.loads(subprocess.run([sys.executable, "scripts/ci/ios_shards.py", "plan", d, n, *reached],
+                                     check=True, capture_output=True, text=True).stdout) for d, n in counts.items()}
+json.dump(plan, open(out, "w"), indent=1)
+for d, shards in plan.items():
+    for i, s in enumerate(shards, 1):
+        print(f"ios.sh: {d} shard {i}: {' '.join(s)}")
+EOF
+}
+if [ "${1:-}" = plan ]; then
+  plan
+  exit 0
+fi
 if [ -z "${DRY_RUN:-}" ]; then
   DEVELOPER_DIR=$(scripts/ci/select-xcode.sh) && export DEVELOPER_DIR
 fi
@@ -57,6 +83,11 @@ opts=(-project apps/ios/Wingtip.xcodeproj -scheme Wingtip -configuration Debug -
   # moved strings were missing, and the catalog check failed every iOS job).
   SWIFT_EMIT_LOC_STRINGS=YES
   WINGTIP_BUNDLE_ID="${WINGTIP_BUNDLE_ID:-app.wingtipmaps.ios}")
+# What CI's cache gave back (main's night saves it), so a cold build is seen
+# as one: the compilation cache's store and the products, before the build.
+for d in CompilationCache.noindex Build SourcePackages; do
+  echo "ios.sh: restored $d: $(du -sh "$DERIVED/$d" 2> /dev/null | cut -f1 || true)"
+done
 start=$SECONDS
 run xcodebuild -quiet "${opts[@]}" build-for-testing
 echo "ios.sh: build-for-testing $((SECONDS - start)) s"
@@ -66,23 +97,7 @@ stale=0
 run scripts/build/ios-strings.sh --check --derived-data "$DERIVED" || stale=1
 run scripts/build/licences.sh ios --check "$DERIVED/SourcePackages" || stale=1
 
-# The plan: each device's shards, from the tests reached (a pull request)
-# or every test (BASE empty).
-reached=()
-if [ -n "$BASE" ]; then
-  changed | python3 scripts/ci/ios_shards.py reach > "$OUT/ios-reached.txt"
-  reached=("$OUT/ios-reached.txt")
-fi
-python3 - "$OUT/ios-shards.json" "$IPHONE_SHARDS" "$IPAD_SHARDS" ${reached[@]+"${reached[@]}"} << 'EOF'
-import json, subprocess, sys
-out, counts, reached = sys.argv[1], {"iPhone": sys.argv[2], "iPad": sys.argv[3]}, sys.argv[4:]
-plan = {d: json.loads(subprocess.run([sys.executable, "scripts/ci/ios_shards.py", "plan", d, n, *reached],
-                                     check=True, capture_output=True, text=True).stdout) for d, n in counts.items()}
-json.dump(plan, open(out, "w"), indent=1)
-for d, shards in plan.items():
-    for i, s in enumerate(shards, 1):
-        print(f"ios.sh: {d} shard {i}: {' '.join(s)}")
-EOF
+plan
 
 # The tests as built, for the shards (and, from a red shard's artifact,
 # scripts/dev/repro-ios.sh on the Mac): the .xctestrun and the simulator's

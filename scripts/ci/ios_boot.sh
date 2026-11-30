@@ -10,11 +10,49 @@
 # run 46467894153's result bundle), and xcodebuild asking
 # developerservices2.apple.com, which a simulator's tests never need, is a
 # wait reported on CI elsewhere; with this and the early boot the setup
-# was 11 s (run 46494668460), which ios_test.sh prints each run.
+# was 11 s (run 46494668460), which ios_test.sh prints each run. Once
+# booted, the simulator is quieted (`quiet`, below).
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 DEVICE=${DEVICE:-iPhone}
 OUT=${RUNNER_TEMP:-/tmp}
+
+# The simulator's own processes (their executables are in its runtime's
+# root, a .simruntime), the busiest first: by CPU now (`now`) or by CPU
+# seconds since they started (`total`, ios_test.sh's after the tests).
+busiest() {
+  local col=1
+  [ "$1" = total ] && col=2
+  # shellcheck disable=SC2009  # every process's figures, not one's pid
+  ps -Ao pcpu=,cputime=,comm= | { grep -F .simruntime/ || true; } | awk '{ n = split($2, t, ":"); s = 0
+    for (i = 1; i <= n; i++) s = s * 60 + t[i]
+    name = $0; sub(/^ *[^ ]+ +[^ ]+ +/, "", name); sub(/.*\//, "", name); gsub(/ /, "_", name)
+    printf "%s %.0f %s\n", $1, s, name }' |
+    sort -rn -k"$col" | head -8 | awk '{ printf "  %5s%% %5ss %s\n", $1, $2, $3 }'
+}
+# On a runner (3 cores), the background services a fresh simulator runs
+# that the tests never use, put out of the way once it has booted: the Mac
+# saw BackgroundShortcutRunner, icloudmailagent and ManagementTestSubscriber
+# each at about 80% of a core (2026-11-30). icloudmailagent (no iCloud
+# account here) is disabled in the simulator's launchd; the two XPC
+# services, started on demand by their clients, are only stopped, and
+# ios_test.sh's `total` shows whether they came back. diagnosticd, the
+# fourth, is the Mac's own, outside the simulator: left alone.
+if [ "${1:-}" = busiest ]; then
+  busiest "${2:-now}"
+  exit 0
+fi
+if [ "${1:-}" = quiet ]; then
+  sim=$2
+  echo "busiest after the boot:" && busiest now
+  DEVELOPER_DIR=$(scripts/ci/select-xcode.sh) && export DEVELOPER_DIR
+  xcrun simctl spawn "$sim" launchctl disable system/com.apple.icloudmailagent 2>&1 | sed 's/^/  /' || true
+  xcrun simctl spawn "$sim" launchctl bootout system/com.apple.icloudmailagent 2>&1 | sed 's/^/  /' || true
+  pkill -9 -f '\.simruntime/.*/(BackgroundShortcutRunner|ManagementTestSubscriber|icloudmailagent)( |$)' || true
+  sleep 5
+  echo "busiest 5 s after quieting:" && busiest now
+  exit 0
+fi
 DEVELOPER_DIR=$(scripts/ci/select-xcode.sh) && export DEVELOPER_DIR
 if [ -n "${GITHUB_ACTIONS:-}" ]; then
   echo "127.0.0.1 developerservices2.apple.com" | sudo -n tee -a /etc/hosts > /dev/null || true
@@ -24,6 +62,12 @@ sim=$(xcrun simctl list devices available -j 2> /dev/null | python3 scripts/dev/
 [ -n "$sim" ] || { echo "ios_boot.sh: no $DEVICE simulator" >&2 && exit 1; }
 echo "$sim" > "$OUT/ios-sim"
 rm -f "$OUT/ios-sim-booted"
-nohup bash -c 'xcrun simctl bootstatus "$1" -b > /dev/null 2>&1; rc=$?; echo "$(($(date +%s) - $2)) s, exit $rc" > "$3"' \
-  _ "$sim" "$(($(date +%s) - (SECONDS - start)))" "$OUT/ios-sim-booted" > /dev/null 2>&1 &
+# Quieted before its end is noted (on a runner only: a Mac's simulator
+# keeps what launchctl disables), its log in $OUT/ios-sim-quiet.log.
+quiet=""
+[ -z "${GITHUB_ACTIONS:-}" ] || quiet=$0
+nohup bash -c 'xcrun simctl bootstatus "$1" -b > /dev/null 2>&1; rc=$?
+  [ -z "$4" ] || "$4" quiet "$1" > "$5" 2>&1
+  echo "$(($(date +%s) - $2)) s, exit $rc" > "$3"' \
+  _ "$sim" "$(($(date +%s) - (SECONDS - start)))" "$OUT/ios-sim-booted" "$quiet" "$OUT/ios-sim-quiet.log" > /dev/null 2>&1 &
 echo "ios_boot.sh: $DEVICE $sim booting, found in $((SECONDS - start)) s"

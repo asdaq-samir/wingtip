@@ -24,7 +24,7 @@ final class DocumentsIPadTests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 20), "the sample document is not among Your Documents")
         XCTAssertTrue(app.buttons["documents-add"].exists, "no Add a PDF")
         row.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["reader-pdf"].waitForExistence(timeout: 15), "the reader did not open the PDF")
+        XCTAssertTrue(app.otherElements["reader-pdf"].firstMatch.waitForExistence(timeout: 15), "the reader did not open the PDF")
         return app
     }
 
@@ -58,7 +58,7 @@ final class DocumentsIPadTests: XCTestCase {
             contents(app)
         }
         app.buttons["Bookmarks"].firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["reader-bookmarks"].waitForExistence(timeout: 5), "no bookmarks listed")
+        XCTAssertTrue(app.collectionViews["reader-bookmarks"].firstMatch.waitForExistence(timeout: 5), "no bookmarks listed")
         XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Preflight Briefings")).firstMatch.exists,
                       "the bookmark is not named for its heading")
         let shot = XCTAttachment(screenshot: app.screenshot())

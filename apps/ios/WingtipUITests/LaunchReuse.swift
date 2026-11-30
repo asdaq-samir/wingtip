@@ -60,7 +60,7 @@ enum LaunchReuse {
         // the new window's mark, up only while no card is open.
         generation += 1
         ask(["reset"])
-        let start = running.descendants(matching: .any)["uitest-start-\(generation)"]
+        let start = running.otherElements["uitest-start-\(generation)"].firstMatch
         XCTAssertTrue(start.waitForExistence(timeout: 20), "the app is not at its start (reset \(generation))")
         // Opened even with nothing to open, which takes the mark away
         // before the test looks (the accessibility audits among them).

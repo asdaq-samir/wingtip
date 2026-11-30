@@ -35,7 +35,7 @@ final class SheetPageToggleTests: XCTestCase {
         XCTAssertTrue(toggle.waitForExistence(timeout: 20), "no page toggle")
         XCTAssertTrue(search.waitForExistence(timeout: 20), "the sheet did not open on Search")
         XCTAssertEqual(toggle.label, "Show flight plan")
-        XCTAssertFalse(app.descendants(matching: .any)["sheet-page-dots"].exists, "the page dots are still drawn")
+        XCTAssertFalse(app.pageIndicators["sheet-page-dots"].exists, "the page dots are still drawn")
 
         toggle.tap()
         XCTAssertTrue(app.textFields["To"].waitForExistence(timeout: 10), "the toggle did not go to FPL")

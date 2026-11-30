@@ -104,10 +104,10 @@ final class StoreShotsTests: XCTestCase {
         XCTAssertTrue(search.waitForExistence(timeout: 30))
         search.tap()
         search.typeText("KORD")
-        let result = app.descendants(matching: .any)["airport-result-KORD"]
+        let result = app.buttons["airport-result-KORD"].firstMatch
         XCTAssertTrue(result.waitForExistence(timeout: Self.planner))
         result.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["airport-card-head"].waitForExistence(timeout: Self.planner))
+        XCTAssertTrue(app.staticTexts["airport-card-head"].firstMatch.waitForExistence(timeout: Self.planner))
         save(app, "04-airport", settle: 12)
     }
 

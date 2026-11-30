@@ -1057,11 +1057,12 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   process's; the other two plan a route on the planner), and
   DocumentsIPadTests and the clearance form's test terminate the app at
   their end (the library on disk, a form's words);
-- each shard downloads and untars the products (`ios-products.tgz`)
-  first and then boots its simulator (`scripts/ci/ios_boot.sh`), waiting
-  for it: a boot started beside the download slowed the download and
-  the unpacking from 5 to 15 s to 2 to 6 minutes (run 46494668460), and
-  xcodebuild's own setup, 11 to 14 s, is too short to hide a boot;
+- each shard boots its simulator first (`scripts/ci/ios_boot.sh`),
+  quiets its background services once booted, and only then fetches and
+  untars the products (`ios-products.tgz`: this run's build, or a green
+  run's of the same inputs, reused by key, docs/CI.md, its iOS artifacts): a
+  boot beside the download slowed the download and the unpacking from 5
+  to 15 s to 2 to 6 minutes (run 46494668460);
 - a red shard keeps its result bundle (`ios-<device>-<i>`, 14 days)
   beside the run's tests as built (`ios-products.tgz`, a week), and
   `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1|iPad-2]`

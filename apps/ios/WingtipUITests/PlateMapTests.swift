@@ -52,7 +52,7 @@ final class PlateMapTests: XCTestCase {
         let published = app.buttons["As Published"].firstMatch
         if published.waitForExistence(timeout: 5) { published.tap() }
         // Picked, its fixes are rows on the route's line before KOSH.
-        XCTAssertTrue(app.descendants(matching: .any)["procedure-rows-approach"].waitForExistence(timeout: Self.planner),
+        XCTAssertTrue(app.otherElements["procedure-rows-approach"].firstMatch.waitForExistence(timeout: Self.planner),
                       "the approach's fixes are not on the line")
 
         // The sheet down to its pill, the map and the plate in sight.

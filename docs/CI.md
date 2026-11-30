@@ -435,7 +435,24 @@ bad afternoon's traces reached 1 GB a shard.
   the artifact is named `ios-products.tgz` and is not zipped again; the
   API hands it back as the file, which `ci-artifact.sh` keeps as it is);
   a red shard keeps its result bundle as `ios-<device>-<i>` 14 days, and
-  every shard its tests' seconds as `ios-timings-<device>-<i>`.
+  every shard its tests' seconds as `ios-timings-<device>-<i>`. The
+  products are reused, not built again, while their inputs are the same:
+  `ios-plan` (Linux, first) hashes apps/ios, the engine, the tests'
+  fixtures, `.tool-versions` and the iOS CI scripts into a key
+  (`ios-products-v1-…`) and looks for a green build of it, main's cache
+  entry by that key (saved by main's night) or, for a week, a run's
+  artifact named by it (uploaded by a green `ios` job); found, `ios` is
+  skipped and the shards fetch those products at once (the first iPhone
+  shard uploads them as the run's `ios-products.tgz`, for `repro-ios.sh`).
+  `ios-plan` makes the shards' plan too (`ios.sh plan`). The shards do
+  not start beside a build: with five macOS runners at once, the build
+  and five waiting shards could hold every slot and leave the build none,
+  and four shards beside it would save only their boots (about 1.5 min)
+  while one fewer shard costs about 5 min of tests. Each shard boots its
+  simulator first, quiets it (`ios_boot.sh quiet`: icloudmailagent
+  disabled, BackgroundShortcutRunner and ManagementTestSubscriber
+  stopped, the busiest simulator processes printed before and after, and
+  by CPU seconds after the tests), then fetches the products.
   `python3 scripts/ci/ios_shards.py refresh <run>...` merges a full
   run's into `scripts/ci/ios-timings.json`, each device's own figures
   (the iPad's simulator runs the same test slower), a later run's
