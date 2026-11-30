@@ -157,14 +157,22 @@ test("a pinch is left where the fingers leave it, as ForeFlight's is, between th
     [at.x - 30, at.y],
     [at.x + 30, at.y],
   ]);
-  // From 60 to 82 points apart: under half a level in.
-  for (let i = 1; i <= 10; i++) {
+  // From 60 to 82 points apart: under half a level in. Each finger out 6
+  // points, then 11, past the ruler's 10 (lib/map/ruler/ruler's STILL_PX)
+  // at the second move, as the pinch above. At 1.1 points a move, nine of
+  // the ten moves were within it; on a runner whose moves came 40 to 450 ms
+  // apart, 1.4 s after the fingers came down for the first, the ruler's
+  // 400 ms hold came up and took the pinch, and the map stayed at 8.000
+  // (main's run 46446758118, map-ruler in the trace on every iOS project).
+  for (const out of [6, 11]) {
     await touch("touchMove", [
-      [at.x - 30 - i * 1.1, at.y],
-      [at.x + 30 + i * 1.1, at.y],
+      [at.x - 30 - out, at.y],
+      [at.x + 30 + out, at.y],
     ]);
     await hold(page, 30);
   }
+  // A pinch, not a ruler.
+  await expect(page.getByTestId("map-ruler")).toHaveCount(0);
   await touch("touchEnd", []);
   await mapStill(page);
   // Left between levels: the zoom not a whole one.
