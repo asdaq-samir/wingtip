@@ -3,6 +3,9 @@ import { openPanel, sideDrawer, slow, typeRoute } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { heldAnswer } from "./pacing";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * The route picker's search -- the one search, scoped to the field it
  * sets (the one card rule, 2026-11-10): Enter takes a row only when the rows answer
