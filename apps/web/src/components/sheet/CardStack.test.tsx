@@ -11,7 +11,7 @@
  * the others open, close, are kept or raised (the flicker audit,
  * 2026-11-14, FL-1 and FL-2).
  */
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Drawer } from "@base-ui/react/drawer";
 import { useState } from "react";
 import { afterEach, expect, test } from "vitest";
@@ -99,4 +99,29 @@ test("a card's drawer is never drawn anew as the cards around it open, close, ar
   expect(screen.getByTestId("airport")).toBe(airport);
   expect(screen.getByTestId("traffic")).toBe(traffic);
   expect(cardUp()).toBe(true);
+});
+
+test("an Escape with the focus in a card, a box asking over the page, is the box's: on to it, the card left open", async () => {
+  render(<Sheet />);
+  act(() => useSheetCards.setState({ stack: [card("profile")] }));
+  await waitFor(() => expect(cardUp()).toBe(true));
+  // Ready to Fly's box, opened by itself as a dry run starts from the
+  // card, the focus still in the card: its dismiss listens on the document.
+  const box = document.createElement("div");
+  box.setAttribute("data-slot", "sheet-content");
+  box.setAttribute("data-open", "");
+  document.body.append(box);
+  const heard: string[] = [];
+  const hear = (event: KeyboardEvent) => void heard.push(event.key);
+  document.addEventListener("keydown", hear);
+  try {
+    const profile = screen.getByTestId("profile");
+    profile.focus();
+    fireEvent.keyDown(profile, { key: "Escape" });
+    expect(heard).toEqual(["Escape"]);
+    expect(useSheetCards.getState().stack.map((e) => e.state)).toEqual(["open"]);
+  } finally {
+    document.removeEventListener("keydown", hear);
+    box.remove();
+  }
 });

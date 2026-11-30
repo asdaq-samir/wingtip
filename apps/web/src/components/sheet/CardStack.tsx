@@ -16,6 +16,7 @@ import { useCardScrollRoom } from "./cardScrollRoom";
 import { CardFootSlot } from "./CardFoot";
 import { inCardFoot, useCardFootHeight } from "./cardFeet";
 import { usePopupStill } from "./sheetMotion";
+import { escapeIsTheBoxs } from "../ui/dismiss";
 
 export interface StackProps {
   /** A phone's sheet: the cards are drawers with its sizes and its swipe.
@@ -228,6 +229,8 @@ function CardDrawer({
         // A tap on its tab bar, in its foot slot beside it (sheet/CardFoot), is not outside it.
         if (!top || details.reason === "focus-out" || (details.reason === "outside-press" && inCardFoot(details.event.target)))
           return details.cancel();
+        // A box asking over the page takes the key first.
+        if (escapeIsTheBoxs(details)) return;
         // The Drawer's own close carries a card swiped from half down;
         // all the way up, it comes down to half.
         if (details.reason === "swipe" && swipeCloses) return swipeClose();
