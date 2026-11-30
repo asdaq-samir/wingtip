@@ -35,10 +35,10 @@ xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Wingtip.xcarchive" \
 # Where the export left the .ipa, its entitlements are read to
 # be sure; an upload-only export leaves none, and App Store
 # Connect's build metadata shows the same (docs/NATIVE.md).
-ipa=$(ls "$RUNNER_TEMP"/export/*.ipa 2>/dev/null | head -1)
+ipa=$(ls "$RUNNER_TEMP"/export/*.ipa 2>/dev/null | sed -n 1p)
 if [ -n "$ipa" ]; then
   rm -rf "$RUNNER_TEMP/ipa" && mkdir -p "$RUNNER_TEMP/ipa" && unzip -q "$ipa" -d "$RUNNER_TEMP/ipa"
-  codesign -d --entitlements - --xml "$RUNNER_TEMP"/ipa/Payload/*.app 2>/dev/null | plutil -extract aps-environment raw -o - - | grep -qx production \
+  codesign -d --entitlements - --xml "$RUNNER_TEMP"/ipa/Payload/*.app 2>/dev/null | plutil -extract aps-environment raw -o - - | grep -x production > /dev/null \
     || { echo "::error::the exported app's aps-environment is not production"; exit 1; }
 else
   echo "::notice::upload-only export: check aps-environment in App Store Connect's build metadata"

@@ -118,7 +118,18 @@ export async function answerRoutes(planner: Planner, page: Page) {
       // The chart is the live planner's, for the course without its stops, so the tiles still draw;
       // with no stack (e2e/noStack.ts), the recording's own.
       url.searchParams.delete("stops");
-      const chart = NO_STACK ? recorded : ((await (await route.fetch({ url: url.toString() })).json()) as Answer<"/api/course">);
+      // A test that ends while the live chart is still asked closes the page
+      // under the fetch; its failure then belonged to no test and failed the
+      // shard ("1 error was not a part of any test", e2e 15/16 of run
+      // 46518095031). Once the page is closed the answer is no one's, so the
+      // recording stands in; a failure while the page is open still fails.
+      const live = async () => (await (await route.fetch({ url: url.toString() })).json()) as Answer<"/api/course">;
+      const chart = NO_STACK
+        ? recorded
+        : await live().catch((error: unknown) => {
+            if (page.isClosed()) return recorded;
+            throw error;
+          });
       return { ...chart, departure, destination, stops, distance_nm, bearing_deg, course_line };
     },
     { when: has("course") },

@@ -9,7 +9,7 @@
 #   scripts/ci/backup_restore.sh     Docker only; leaves nothing behind
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-image=$(sed -n 's/^ *image: \(postgres:[^ ]*\).*/\1/p' docker-compose.yml | head -1)
+image=$(sed -n 's/^ *image: \(postgres:[^ ]*\).*/\1/p' docker-compose.yml | sed -n 1p)
 src=wingtip-restore-src-$$ dst=wingtip-restore-dst-$$
 dir=$(mktemp -d)
 cleanup() { docker rm -f "$src" "$dst" > /dev/null 2>&1 || true; rm -rf "$dir"; }
