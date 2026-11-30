@@ -31,6 +31,27 @@ const CYCLE = "11-26-2026";
 const STILL =
   "*,*::before,*::after{transition-duration:0s!important;transition-delay:0s!important;animation-duration:0s!important;animation-delay:0s!important;scroll-behavior:auto!important}";
 
+/** The page's Date moved to NOON and running on from it, and nothing
+ *  else: its timers and its frames stay the browser's own. Playwright's
+ *  clock (page.clock.setSystemTime) installs its fake timers with the day,
+ *  requestAnimationFrame among them, and a frame then ran on the clock's
+ *  timer, not before the browser's next input: MapLibre ends a drag let go
+ *  off the map at the next move with no button down, in its next frame,
+ *  and the next drag's press came first, so the drags ran on as one and
+ *  the map never came to rest (route-fit.spec's location arrow, which
+ *  turns at a rest, never turned). In the page, so no import. */
+function startAtNoon(noon: number) {
+  const Real = Date;
+  const shift = noon - Real.now();
+  const now = () => Real.now() + shift;
+  // A proxy rather than a subclass, so Date() called bare still answers.
+  globalThis.Date = new Proxy(Real, {
+    construct: (target, args, newTarget) => Reflect.construct(target, args.length ? args : [now()], newTarget) as object,
+    apply: () => new Real(now()).toString(),
+    get: (target, key, receiver) => (key === "now" ? now : Reflect.get(target, key, receiver)) as unknown,
+  });
+}
+
 type Start = {
   /** On for a spec about motion (the sheet's, the dry run's pace, the
    *  gestures): the page's transitions and animations as a pilot sees
@@ -51,7 +72,7 @@ export const test = base.extend<Start & { planner: Planner }>({
     await provide(motion ? contextOptions : { ...contextOptions, reducedMotion: "reduce" });
   },
   page: async ({ page, motion, clock }, provide) => {
-    if (clock === "noon") await page.clock.setSystemTime(NOON);
+    if (clock === "noon") await page.addInitScript(startAtNoon, NOON.getTime());
     if (!motion)
       await page.addInitScript((css) => {
         const put = () => {
