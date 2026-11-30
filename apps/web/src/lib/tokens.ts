@@ -77,6 +77,9 @@ export const CATEGORY_CHIP: Record<string, string> = {
 /** A field with no report: unknown, not fine. */
 export const CATEGORY_UNKNOWN = "#6b7f8c";
 
+/** No report as a chip's fill under white words. */
+export const CATEGORY_UNKNOWN_CHIP = "#627581";
+
 /** Wingtip's mark. */
 export const BRAND = {
   markRing: "#a3266f",

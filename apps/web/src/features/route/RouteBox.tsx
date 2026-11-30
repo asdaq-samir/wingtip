@@ -279,19 +279,27 @@ export default function RouteBox({
                       data-placeholder={placeholder}
                       data-typed={typed.text}
                       className={cn(
-                        "min-h-7 min-w-full font-sans font-semibold uppercase outline-none",
+                        // Its 44-point area 4 over and under its one line's
+                        // 36 (index.css's rule; the iOS audit's P1): the box
+                        // round it took the taps at its edge. Under its own
+                        // pieces (isolate, after:-z-10), so a pill's tap is
+                        // still the pill's.
+                        "relative isolate min-h-7 min-w-full font-sans font-semibold uppercase outline-none hit-y-1 after:-z-10",
                         // Wrapped, the line runs 8 past the field into the row's
                         // pr-2, so the gap each route piece keeps at its end
                         // (RouteToken) hangs there at a line's end rather than
                         // wrapping a piece one place early.
                         wrapped ? "-me-2 w-[calc(100%+--spacing(2))] whitespace-pre-wrap! break-words" : "w-max whitespace-pre!",
+                        // Its words at a row's own leading (TEXT.row, 22 to a
+                        // finger: the iOS audit's P3), the lines set apart by the
+                        // points' own (RouteToken, --route-lead): wrapped, 36
+                        // apart, the 28 of a pill and the 8 between two on a
+                        // line, so the gap between lines is the gap between
+                        // pills, where at 28 two lines' pills all but touched, 2
+                        // apart (the owner, 2026-11-24: "check the pills and
+                        // spacing between them"); one row, the pill's 28.
                         TEXT.row,
-                        // Wrapped, its lines 36 apart, the 28 of a pill and the 8
-                        // between two on a line, so the gap between lines is the
-                        // gap between pills, where at 28 two lines' pills all
-                        // but touched, 2 apart (the owner, 2026-11-24: "check
-                        // the pills and spacing between them").
-                        wrapped ? "leading-9 pointer-coarse:leading-9" : "leading-7 pointer-coarse:leading-7",
+                        wrapped ? "[--route-lead:--spacing(9)]" : "[--route-lead:--spacing(7)]",
                       )}
                     >
                       {(segment) => (

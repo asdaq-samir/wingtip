@@ -7,7 +7,7 @@ import type { ForecastRun } from "../../lib/api/types";
 import { grouped } from "../../lib/format";
 import { windText, type DryRun, type RouteEnds } from "../plan";
 import { TEXT } from "../../lib/text";
-import { CATEGORY_CHIP, CATEGORY_UNKNOWN } from "../../lib/tokens";
+import { CATEGORY_CHIP, CATEGORY_UNKNOWN_CHIP } from "../../lib/tokens";
 import { hourZ, unavailableWords, zulu, setForecastMode, useForecastMode, useForecastRun } from "../plan-map/lazy";
 
 /** Forecast mode's switch, among the dry run's own controls: the run
@@ -78,7 +78,7 @@ function Legs({ answer, now }: { answer: ForecastRun; now: number }) {
           className={cn("flex min-w-0 items-center justify-center border-r border-background/60 text-white", TEXT.caption)}
           style={{
             flexGrow: Math.max(leg.to_t - leg.from_t, 60),
-            background: (leg.category && CATEGORY_CHIP[leg.category]) || CATEGORY_UNKNOWN,
+            background: (leg.category && CATEGORY_CHIP[leg.category]) || CATEGORY_UNKNOWN_CHIP,
           }}
           data-category={leg.category ?? "unknown"}
         >

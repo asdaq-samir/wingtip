@@ -3,7 +3,7 @@ import { compassPoint } from "../../lib/compass";
 import { normalizeDeg } from "../../lib/geo";
 import { SCORE_STEPS } from "../../lib/scoreScale";
 import { DEFAULT_FILTERS, type FilterKey, type Filters } from "../../lib/pointFilters";
-import { CATEGORY_UNKNOWN } from "../../lib/tokens";
+import { CATEGORY_UNKNOWN_CHIP } from "../../lib/tokens";
 
 export { compassPoint, DEFAULT_FILTERS, type FilterKey, type Filters };
 
@@ -18,10 +18,11 @@ export { compassPoint, DEFAULT_FILTERS, type FilterKey, type Filters };
  * banner did not count. None needed a browser to go wrong.
  */
 
-/** 0 is a rejection (grey); 1-5 are lib/scoreScale's steps, the same
- *  colours the planner draws its scores in. */
+/** 0 is a rejection (grey, the no-report grey that holds white words,
+ *  as its badge and button show a "0" on it); 1-5 are lib/scoreScale's
+ *  steps, the same colours the planner draws its scores in. */
 export const COLORS: Record<Rating, string> = {
-  0: CATEGORY_UNKNOWN,
+  0: CATEGORY_UNKNOWN_CHIP,
   1: SCORE_STEPS[0],
   2: SCORE_STEPS[1],
   3: SCORE_STEPS[2],
