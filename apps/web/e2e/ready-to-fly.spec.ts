@@ -1,9 +1,9 @@
 import { test, expect } from "./test";
 import { inSheet, openBrief, openPanel, openProfile, settle, sideDrawer, sheetFoot, slow } from "./helpers";
 import { pickAirplane } from "./startState";
-// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, its dry run.
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search, and the dry run's asks.
 test.beforeEach(async ({ planner }) => {
-  await planner.briefed();
+  await planner.routes();
   await planner.dryRun();
 });
 

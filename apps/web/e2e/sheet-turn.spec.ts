@@ -1,11 +1,8 @@
 import { test, expect, type Page } from "./test";
 import { settle, sideDrawer, sheetFoot, frontSheet, grabberTo } from "./helpers";
 import { steady } from "./pacing";
-// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, the nearest airports.
-test.beforeEach(async ({ planner }) => {
-  await planner.briefed();
-  await planner.nearest();
-});
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 // About motion: the page's transitions and animations as a pilot sees them (test.ts).
 test.use({ motion: true });

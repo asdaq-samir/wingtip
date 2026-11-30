@@ -1,8 +1,8 @@
 import { test, expect, NOON } from "./test";
 import { settle, sideDrawer, slow, openTab, openSection } from "./helpers";
 import { pickAirplane } from "./startState";
-// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief.
-test.beforeEach(({ planner }) => planner.briefed());
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**

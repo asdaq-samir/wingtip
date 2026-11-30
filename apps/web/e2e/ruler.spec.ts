@@ -2,9 +2,8 @@ import type { CDPSession } from "@playwright/test";
 import { test, expect, type Page } from "./test";
 import { chartZoom, mapStill, settle, slow } from "./helpers";
 import { hold, watchFor } from "./pacing";
-import { fields } from "./fixtures/plannerFields";
-// The planner's answers from recordings (e2e/recorded), not the stack's: the C81 card.
-test.beforeEach(({ planner }) => fields(planner, "C81"));
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * The map's ruler (MapRuler), as ForeFlight's: two fingers held still on

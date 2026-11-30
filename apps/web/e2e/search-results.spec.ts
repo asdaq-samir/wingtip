@@ -1,12 +1,8 @@
 import { test, expect, type Page, NOON } from "./test";
 import { recording, type Planner } from "./fixtures/planner";
 import { airportSearch, closeCard, drawn, inSheet, settle, sheetUpToType, sideDrawer, slow } from "./helpers";
-import { fields, searched } from "./fixtures/plannerFields";
-// The planner's answers from recordings (e2e/recorded), not the stack's: the KUGN card, the search for near C81.
-test.beforeEach(async ({ planner }) => {
-  await fields(planner, "KUGN");
-  await searched(planner, "near C81");
-});
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * A search sent (the one search's "Search Nearby"), laid out as Apple Maps

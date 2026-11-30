@@ -1,8 +1,8 @@
 import { test, expect } from "./test";
 import { chartZoom, grabberTo, openMapSettings, settle, slow } from "./helpers";
 import { markWith } from "./marks";
-// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's course.
-test.beforeEach(({ planner }) => planner.direct());
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * The chart layers the map asks for: the terminal area chart over the

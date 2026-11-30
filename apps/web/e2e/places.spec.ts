@@ -3,14 +3,8 @@ import { closeCard, firstRow, grabberTo, settle, sideDrawer, slow, frontSheet, w
 import { card, cardWeather, tafFromNow } from "./placeCard";
 import { pickAirplane } from "./startState";
 import { steady } from "./pacing";
-import { fields, live } from "./fixtures/plannerFields";
-// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, the 3CK, C81, KDLH, KORD cards, C81 and KDLH's ATIS and RVR.
-test.beforeEach(async ({ planner }) => {
-  await planner.briefed();
-  await fields(planner, "3CK", "C81", "KDLH", "KORD");
-  await live(planner, "C81");
-  await live(planner, "KDLH");
-});
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /** Airports as places, as Maps has them: a tap on one on the chart opens its card in the panel -- its name, what kind of field it is, the
  *  weather there as pilots read it -- with Fly Here, Weather and Frequencies; the card is the address's (?place=) and puts itself away. */
