@@ -13,7 +13,9 @@
 # the Watch's: the catalog is the one list of the words to translate.
 #
 # It needs a build first (any xcodebuild of the Wingtip scheme, for any
-# simulator or device). Only .stringsdata of the given configuration whose
+# simulator or device, with SWIFT_EMIT_LOC_STRINGS=YES on its command line so
+# WingtipKit, a package that project.yml's setting does not reach, says its
+# words too, as ios.sh builds). Only .stringsdata of the given configuration whose
 # Swift file still exists are read, so a restored DerivedData's leftovers of
 # a deleted file add nothing.
 #

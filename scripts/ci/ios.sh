@@ -35,6 +35,10 @@ fi
 opts=(-project apps/ios/Wingtip.xcodeproj -scheme Wingtip -configuration Debug -derivedDataPath "$DERIVED"
   -destination "platform=iOS Simulator,id=$sim" CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM=
   PROVISIONING_PROFILE_SPECIFIER= COMPILER_INDEX_STORE_ENABLE=NO WINGTIP_HOST="$host"
+  # Every target's words for the catalog, WingtipKit's too: project.yml's
+  # setting reaches the app's targets, not the package's (2026-11-30: its 111
+  # moved strings were missing, and the catalog check failed every iOS job).
+  SWIFT_EMIT_LOC_STRINGS=YES
   WINGTIP_BUNDLE_ID="${WINGTIP_BUNDLE_ID:-app.wingtipmaps.ios}")
 [ -n "${DRY_RUN:-}" ] || xcrun simctl bootstatus "$sim" -b > /dev/null 2>&1 &
 boot=$!
