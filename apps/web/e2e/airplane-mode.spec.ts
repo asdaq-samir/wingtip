@@ -1,6 +1,9 @@
 import { test, expect } from "./test";
 import { consolePage, library, openConsole, showTabs } from "./helpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * Airplane mode: a list asked for with no connection says "No connection"
  * in place, never "could not be fetched" as if the server were at fault,

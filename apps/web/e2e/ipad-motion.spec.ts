@@ -1,6 +1,9 @@
 import { test, expect, type Page } from "./test";
 import { searchAirports, settle, sheetUpToType, showTabs, sideDrawer } from "./helpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 // About motion: the page's transitions and animations as a pilot sees them (test.ts).
 test.use({ motion: true });
 

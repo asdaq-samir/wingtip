@@ -2,6 +2,9 @@ import { test, expect } from "./test";
 import { grabberTo, settle, settled, sideDrawer } from "./helpers";
 import { expectPage, showPage, toggle } from "./sheetPages";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * FPL's head (the owner, 2026-11-20/21): its round Search at the start,
  * which goes back to Search's resting page with the route kept, the FPL

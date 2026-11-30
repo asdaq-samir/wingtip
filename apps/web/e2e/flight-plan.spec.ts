@@ -4,6 +4,9 @@ import { slow, settle, openTab, openSection, openConsole, openPanel } from "./he
 import { NO_OWN_FIGURES } from "./airplaneMocks";
 import { pickAirplane } from "./startState";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }, testInfo) => (testInfo.tags.includes("@e2e") ? undefined : planner.routes()));
+
 /**
  * The Brief tab's Flight Plan: the FAA's form (FAA Form 7233-4) filled in
  * from the plan, item by item as AIM Appendix 4 writes each, to copy into
