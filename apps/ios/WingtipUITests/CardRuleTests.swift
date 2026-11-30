@@ -17,52 +17,63 @@ final class CardRuleTests: XCTestCase {
 
     @MainActor
     func testEveryCardOpensAndClosesTheSameWayFromEveryWayIn() throws {
-        for size in CardTests.sizes {
-            for card in CardTests.cards {
-                for entry in card.entries {
-                    let context = "\(card.name) from \(entry) at \(size.name)"
-                    let app = CardTests.open(entry, size: size.arguments)
-                    let shown = CardTests.card(app, card.id)
-                    XCTAssertTrue(shown.waitForExistence(timeout: 20), "\(context): \(card.id) did not open")
-                    // Every card opens half way (the card rule's 2): the
-                    // iPhone's sheet. The iPad has no sheet, so it is not
-                    // waited for there (five seconds a card for nothing,
-                    // thirty times, on CI's iPad 2/2 leg).
-                    let grabber = CardTests.grabber(app)
-                    if !CardTests.split, grabber.waitForExistence(timeout: 5) {
-                        CardTests.settled(grabber)
-                        XCTAssertNotEqual(grabber.value as? String, "Expanded", "\(context): it did not open half way")
-                    }
-                    // The card covers the search, as Maps' place card does;
-                    // on the iPad the card opens beside it, in the inspector,
-                    // the one search staying at the sidebar's top
-                    // (docs/design/ios.md §16).
-                    let search = app.searchFields[CardTests.searchPrompt]
-                    if !CardTests.split {
-                        XCTAssertFalse(search.exists && search.isHittable, "\(context): the search is still in reach")
-                    }
-                    if case .youRow = entry {
-                        // Opened inside You: Back goes to You, not the map.
-                        CardTests.back(app).tap()
-                        XCTAssertTrue(CardTests.card(app, "card-setup").waitForExistence(timeout: 10), "\(context): Back did not go to You")
-                    } else if CardTests.split, shown.frame.midX < app.frame.midX {
-                        // A page on the iPad's sidebar stack: its Back goes
-                        // back to the plan's search (Navigator.open).
-                        let back = CardTests.back(app)
-                        XCTAssertTrue(back.waitForExistence(timeout: 10), "\(context): no Back in the sidebar")
-                        back.tap()
-                        XCTAssertTrue(shown.waitForNonExistence(timeout: 10), "\(context): Back did not put it away")
-                        XCTAssertTrue(search.waitForExistence(timeout: 10), "\(context): the plan's search did not come back")
-                    } else {
-                        let close = CardTests.close(app)
-                        XCTAssertTrue(close.waitForExistence(timeout: 10), "\(context): no close")
-                        XCTAssertGreaterThan(close.frame.midX, app.frame.midX, "\(context): the close is not at the right")
-                        close.tap()
-                        XCTAssertTrue(shown.waitForNonExistence(timeout: 10), "\(context): the close did not put it away")
-                        XCTAssertTrue(search.waitForExistence(timeout: 10), "\(context): the plan's search did not come back")
-                    }
-                    app.terminate()
+        everyCard(at: CardTests.sizes[0])
+    }
+
+    /// The same at accessibility XXL: a test of its own, so CI's shards run
+    /// the two sizes side by side (together they were 13 minutes, the
+    /// longest test by far, in run 46405346682).
+    @MainActor
+    func testEveryCardOpensAndClosesTheSameWayAtAccessibilityXXL() throws {
+        everyCard(at: CardTests.sizes[1])
+    }
+
+    @MainActor
+    private func everyCard(at size: (name: String, arguments: [String])) {
+        for card in CardTests.cards {
+            for entry in card.entries {
+                let context = "\(card.name) from \(entry) at \(size.name)"
+                let app = CardTests.open(entry, size: size.arguments)
+                let shown = CardTests.card(app, card.id)
+                XCTAssertTrue(shown.waitForExistence(timeout: 20), "\(context): \(card.id) did not open")
+                // Every card opens half way (the card rule's 2): the
+                // iPhone's sheet. The iPad has no sheet, so it is not
+                // waited for there (five seconds a card for nothing,
+                // thirty times, on CI's iPad 2/2 leg).
+                let grabber = CardTests.grabber(app)
+                if !CardTests.split, grabber.waitForExistence(timeout: 5) {
+                    CardTests.settled(grabber)
+                    XCTAssertNotEqual(grabber.value as? String, "Expanded", "\(context): it did not open half way")
                 }
+                // The card covers the search, as Maps' place card does;
+                // on the iPad the card opens beside it, in the inspector,
+                // the one search staying at the sidebar's top
+                // (docs/design/ios.md §16).
+                let search = app.searchFields[CardTests.searchPrompt]
+                if !CardTests.split {
+                    XCTAssertFalse(search.exists && search.isHittable, "\(context): the search is still in reach")
+                }
+                if case .youRow = entry {
+                    // Opened inside You: Back goes to You, not the map.
+                    CardTests.back(app).tap()
+                    XCTAssertTrue(CardTests.card(app, "card-setup").waitForExistence(timeout: 10), "\(context): Back did not go to You")
+                } else if CardTests.split, shown.frame.midX < app.frame.midX {
+                    // A page on the iPad's sidebar stack: its Back goes
+                    // back to the plan's search (Navigator.open).
+                    let back = CardTests.back(app)
+                    XCTAssertTrue(back.waitForExistence(timeout: 10), "\(context): no Back in the sidebar")
+                    back.tap()
+                    XCTAssertTrue(shown.waitForNonExistence(timeout: 10), "\(context): Back did not put it away")
+                    XCTAssertTrue(search.waitForExistence(timeout: 10), "\(context): the plan's search did not come back")
+                } else {
+                    let close = CardTests.close(app)
+                    XCTAssertTrue(close.waitForExistence(timeout: 10), "\(context): no close")
+                    XCTAssertGreaterThan(close.frame.midX, app.frame.midX, "\(context): the close is not at the right")
+                    close.tap()
+                    XCTAssertTrue(shown.waitForNonExistence(timeout: 10), "\(context): the close did not put it away")
+                    XCTAssertTrue(search.waitForExistence(timeout: 10), "\(context): the plan's search did not come back")
+                }
+                app.terminate()
             }
         }
     }
