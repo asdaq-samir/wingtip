@@ -1,6 +1,13 @@
 import { test, expect, type Page } from "./test";
 import { FILING_OFF, FILING_OFFERED } from "./filing";
 import { grabberTo, openConsole, settle, settled, showSearch, sideDrawer, slow } from "./helpers";
+import { fields } from "./fixtures/plannerFields";
+// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, the nearest airports, the KOSH card.
+test.beforeEach(async ({ planner }) => {
+  await planner.briefed();
+  await planner.nearest();
+  await fields(planner, "KOSH");
+});
 
 /**
  * The sheet's own pages laid out as one (TabPage), at the owner's ask

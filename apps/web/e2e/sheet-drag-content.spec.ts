@@ -1,5 +1,11 @@
 import { test, expect, type Page } from "./test";
 import { frontSheet, grabberTo, settle, settled, sideDrawer, slow } from "./helpers";
+import { fields } from "./fixtures/plannerFields";
+// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, the KORD card.
+test.beforeEach(async ({ planner }) => {
+  await planner.briefed();
+  await fields(planner, "KORD");
+});
 
 // About motion: the page's transitions and animations as a pilot sees them (test.ts).
 test.use({ motion: true });

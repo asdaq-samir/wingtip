@@ -3,6 +3,12 @@ import { drawn, findAirplane, grabberTo, mapStill, settle, slow, trafficOnMap } 
 import { sky } from "./cardEntries";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { hold, watchFor } from "./pacing";
+import { fields } from "./fixtures/plannerFields";
+// The planner's answers from recordings (e2e/recorded), not the stack's: the nearest airports, the C81 and KMSN cards.
+test.beforeEach(async ({ planner }) => {
+  await planner.nearest();
+  await fields(planner, "C81", "KMSN");
+});
 
 // Its own clock, run ahead by the spec (page.clock), from NOON.
 test.use({ clock: "own" });

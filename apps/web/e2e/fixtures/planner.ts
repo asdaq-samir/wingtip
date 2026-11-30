@@ -19,11 +19,11 @@ type Ok<Op> = Op extends { responses: { 200: { content: { "application/json": in
 export type PlannerPath<M extends Method = "get"> = { [P in keyof paths]: [Ok<paths[P][M]>] extends [never] ? never : P }[keyof paths];
 
 /** The planner's answer to `M` on `P`, as its document says. */
-type Answer<P extends keyof paths, M extends Method = "get"> = Ok<paths[P][M]>;
+export type Answer<P extends keyof paths, M extends Method = "get"> = Ok<paths[P][M]>;
 
 /** An answer as JSON read from a file has it: a string where the
  *  document has one of its words, a number where one of its figures. */
-type Recorded<T> = T extends string
+export type Recorded<T> = T extends string
   ? string
   : T extends number
     ? number

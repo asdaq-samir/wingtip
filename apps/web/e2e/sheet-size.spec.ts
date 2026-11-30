@@ -1,5 +1,12 @@
 import { test, expect } from "./test";
 import { closeNavLog, frontSheet, grabberTo, navLogSheet, settle, settled, sideDrawer, sheetFoot, slow, tapTheChart } from "./helpers";
+import { fields } from "./fixtures/plannerFields";
+// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, the nearest airports, the KDLH card.
+test.beforeEach(async ({ planner }) => {
+  await planner.briefed();
+  await planner.nearest();
+  await fields(planner, "KDLH");
+});
 
 /**
  * The sheet keeps the size the pilot left it at, as Apple Maps' does (the

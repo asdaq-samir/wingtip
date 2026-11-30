@@ -11,6 +11,11 @@ import {
   noTips,
   sideDrawer,
 } from "./helpers";
+// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, the nearest airports.
+test.beforeEach(async ({ planner }) => {
+  await planner.briefed();
+  await planner.nearest();
+});
 
 /**
  * The two pages and the switch between them: the Dev-mode switch, the
