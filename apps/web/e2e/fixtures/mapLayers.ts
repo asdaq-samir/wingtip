@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import type { Route } from "@playwright/test";
-import { recordedAt } from "./routes";
+import { recordedAt, recordedPlace } from "./routes";
 
 /*
  * The map's own asks of the planner with no stack (E2E_NO_STACK,
@@ -12,7 +12,9 @@ import { recordedAt } from "./routes";
  *    e2e/outside.ts answers the basemap's: the suite asserts on the map's
  *    structure, layers and camera, never on a picture's pixels.
  *  - The ground's tiles one flat terrarium tile (fixtures/flat-terrain.png,
- *    sea level: 128, 0, 0), so the relief and the 3D view have a surface.
+ *    240 m: 128, 240, 0, about C81's 788 ft, NASR), so the relief and the 3D
+ *    view have a surface, and the pilot's view held on C81's runway is over
+ *    its field (terrain.spec).
  *  - The overlay tiles, the e2e's cut of the cycle's around Chicago and
  *    Duluth (fixtures/overlay-tiles, which CI's stack serves too), by range
  *    as protomaps reads them.
@@ -119,6 +121,7 @@ export async function answerMapLayer(route: Route, url: URL, cycle: string): Pro
   else if (path === "/airports/index") await route.fulfill({ body: index(), contentType: "application/json" });
   else if (recordedAt(url) !== undefined) await route.fulfill({ json: recordedAt(url) });
   else if (existsSync(fileAt(path))) await route.fulfill({ body: readFileSync(fileAt(path)), contentType: "application/octet-stream" });
+  else if (recordedPlace(url)) await route.fulfill(recordedPlace(url)!);
   else if (likeAsked(url) !== undefined) await route.fulfill({ json: likeAsked(url) });
   else if (AROUND[path]) await route.fulfill({ body: file(AROUND[path]), contentType: "application/json" });
   else if (path === "/tfrs") await route.fulfill({ body: tfrs(), contentType: "application/json" });

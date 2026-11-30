@@ -81,6 +81,11 @@ export async function serveWithoutStack(context: BrowserContext, cycle: string):
       return route.abort("connectionrefused");
     },
   );
+  // Online, as a device on the stack's network is: in a container with no
+  // way out WebKit says it is offline (navigator.onLine false), and the
+  // page's queries then hold their retries 30 s at a time (places-card.spec's
+  // Try again on the iPad, run 46505801812).
+  await context.addInitScript(() => Object.defineProperty(Navigator.prototype, "onLine", { get: () => true, configurable: true }));
   // An airplane's photos (planespotters.net): none, as on CI's stack, where
   // the recorded registry's airplanes have no picture to look up either.
   await context.route(

@@ -907,6 +907,181 @@
   "checkpoints": [],
   "departure_ident": "C81"
  },
+ "/checkpoint-notes/route {\"departure_ident\":\"C81\",\"destination_ident\":\"KDLH\",\"stops\":[]}": {
+  "checkpoints": [
+   {
+    "along_track_nm": 5.98,
+    "category": "water",
+    "hop_key": "C81->KDLH",
+    "id": "water@42.41104,-88.14125",
+    "lat": 42.41103703561901,
+    "lon": -88.14125061035156,
+    "name": "Fox Lake",
+    "saved": null
+   },
+   {
+    "along_track_nm": 19.432,
+    "category": "road_or_rail",
+    "hop_key": "C81->KDLH",
+    "id": "road_or_rail@42.60010,-88.30433",
+    "lat": 42.600103652026,
+    "lon": -88.30432891845703,
+    "name": "Road or railway near Wheatland",
+    "saved": null
+   },
+   {
+    "along_track_nm": 45.812,
+    "category": "water",
+    "hop_key": "C81->KDLH",
+    "id": "water@42.97727,-88.61160",
+    "lat": 42.97727425237811,
+    "lon": -88.61160278320312,
+    "name": "Rome Pond",
+    "saved": null
+   },
+   {
+    "along_track_nm": 56.986,
+    "category": "road_or_rail",
+    "hop_key": "C81->KDLH",
+    "id": "road_or_rail@43.13131,-88.75477",
+    "lat": 43.131307315810844,
+    "lon": -88.75476837158203,
+    "name": "Road or railway near Watertown",
+    "saved": null
+   },
+   {
+    "along_track_nm": 70.606,
+    "category": "road_or_rail",
+    "hop_key": "C81->KDLH",
+    "id": "road_or_rail@43.32343,-88.92025",
+    "lat": 43.32342935264604,
+    "lon": -88.92024993896484,
+    "name": "Road or railway near Elba",
+    "saved": null
+   },
+   {
+    "along_track_nm": 89.13,
+    "category": "river",
+    "hop_key": "C81->KDLH",
+    "id": "river@43.58437,-89.14684",
+    "lat": 43.58437001520479,
+    "lon": -89.14684295654297,
+    "name": "River near Scott",
+    "saved": null
+   },
+   {
+    "along_track_nm": 110.175,
+    "category": "water",
+    "hop_key": "C81->KDLH",
+    "id": "water@43.88453,-89.39747",
+    "lat": 43.88453181382092,
+    "lon": -89.39746856689453,
+    "name": "Harris Pond",
+    "saved": null
+   },
+   {
+    "along_track_nm": 146.226,
+    "category": "town",
+    "hop_key": "C81->KDLH",
+    "id": "town@44.39160,-89.84516",
+    "lat": 44.39159830681026,
+    "lon": -89.84516143798828,
+    "name": "Wisconsin Rapids",
+    "saved": null
+   },
+   {
+    "along_track_nm": 164.657,
+    "category": "road_or_rail",
+    "hop_key": "C81->KDLH",
+    "id": "road_or_rail@44.64350,-90.09132",
+    "lat": 44.643498347333974,
+    "lon": -90.09132385253906,
+    "name": "Road or railway near Hewitt",
+    "saved": "Look for the single CN rail line itself\u2014confirm by its track alignment and any adjacent junctions, not surrounding terrain."
+   },
+   {
+    "along_track_nm": 185.907,
+    "category": "river",
+    "hop_key": "C81->KDLH",
+    "id": "river@44.94002,-90.36324",
+    "lat": 44.94001525407652,
+    "lon": -90.36323547363281,
+    "name": "River near Abbotsford",
+    "saved": null
+   },
+   {
+    "along_track_nm": 204.767,
+    "category": "river",
+    "hop_key": "C81->KDLH",
+    "id": "river@45.20260,-90.60699",
+    "lat": 45.202602553584356,
+    "lon": -90.60699462890625,
+    "name": "River near Grover",
+    "saved": null
+   },
+   {
+    "along_track_nm": 222.948,
+    "category": "road_or_rail",
+    "hop_key": "C81->KDLH",
+    "id": "road_or_rail@45.45531,-90.84389",
+    "lat": 45.455314263477895,
+    "lon": -90.84388732910156,
+    "name": "Road or railway near Lawrence",
+    "saved": null
+   },
+   {
+    "along_track_nm": 256.351,
+    "category": "water",
+    "hop_key": "C81->KDLH",
+    "id": "water@45.91796,-91.28540",
+    "lat": 45.91796010751031,
+    "lon": -91.285400390625,
+    "name": "Tyner Lake",
+    "saved": null
+   },
+   {
+    "along_track_nm": 269.162,
+    "category": "water",
+    "hop_key": "C81->KDLH",
+    "id": "water@46.09442,-91.45775",
+    "lat": 46.09442423443858,
+    "lon": -91.45774841308594,
+    "name": "Milny Lake",
+    "saved": "Another nice lake"
+   },
+   {
+    "along_track_nm": 284.951,
+    "category": "river",
+    "hop_key": "C81->KDLH",
+    "id": "river@46.31303,-91.66855",
+    "lat": 46.313027209259246,
+    "lon": -91.66854858398438,
+    "name": "River",
+    "saved": null
+   },
+   {
+    "along_track_nm": 300.164,
+    "category": "road_or_rail",
+    "hop_key": "C81->KDLH",
+    "id": "road_or_rail@46.52249,-91.87489",
+    "lat": 46.52249306235416,
+    "lon": -91.87488555908203,
+    "name": "Road or railway near Hawthorne",
+    "saved": null
+   },
+   {
+    "along_track_nm": 313.777,
+    "category": "road_or_rail",
+    "hop_key": "C81->KDLH",
+    "id": "road_or_rail@46.70974,-92.06062",
+    "lat": 46.70973594407156,
+    "lon": -92.06062316894531,
+    "name": "Road or railway near Superior",
+    "saved": null
+   }
+  ],
+  "departure_ident": "C81"
+ },
  "/clearance/places {\"arrival\":null,\"dep\":\"C81\",\"departure\":null,\"dest\":\"KDLH\",\"limit\":\"duluth airport\",\"near\":\"42.325,-88.074;46.842,-92.193\",\"route\":[\"gopher\"]}": {
   "arrival": null,
   "departure": null,
