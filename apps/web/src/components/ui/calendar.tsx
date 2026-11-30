@@ -172,6 +172,7 @@ function DayCalendar({
   max?: string;
   onChange: (iso: string) => void;
   captionLayout?: "label" | "dropdown";
+  className?: string;
 }) {
   return (
     <Calendar

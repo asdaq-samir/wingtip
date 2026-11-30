@@ -20,7 +20,12 @@ const STOCK_CONTENT =
 const STOCK_ITEM =
   "native:rounded-sm native:px-2 native:py-1.5 native:border-t-0 native:text-sm native:leading-5 native:focus:bg-accent native:focus:text-accent-foreground native:data-highlighted:bg-accent native:data-highlighted:text-accent-foreground";
 
-export const MENU_CONTENT = `min-w-56 rounded-(--radius-control) p-0 shadow-md ring-1 ring-foreground/10 ${MATERIAL} ${STOCK_CONTENT}`;
+/** At least 14 rem, as iOS's menus are, but never wider than the window
+ *  less its 8-point edges: the least width won over a menu's cap
+ *  (dropdown-menu's --available-width), so at Safari's 150% page zoom on an
+ *  iPad's 320-point slide-over (213 wide) the airplane's Alert menu stood
+ *  224 wide and the page scrolled sideways by 20. */
+export const MENU_CONTENT = `min-w-[min(--spacing(56),calc(100vw-var(--spacing)*4))] rounded-(--radius-control) p-0 shadow-md ring-1 ring-foreground/10 ${MATERIAL} ${STOCK_CONTENT}`;
 
 /** A row: 44 points to a finger, as iOS's menus' rows and the grouped
  *  lists' are (GroupedList), a row's words (TEXT.row), and the hairline
