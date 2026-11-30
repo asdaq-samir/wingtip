@@ -397,7 +397,7 @@ jobs:
       - if: (matrix.service == 'planner' || matrix.service == 'wingtip') && github.ref == 'refs/heads/main' && steps.raw.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: data/raw, key: "${{ steps.raw.outputs.cache-primary-key }}" }
-      - if: env.FULL == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/py-android')
+      - if: env.FULL == 'true' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: .testmon, key: "testmon-v2-${{ matrix.service }}-${{ github.run_id }}" }
 
@@ -528,7 +528,7 @@ jobs:
   # The night only (the owner, 2026-11-28): a pull request waits on no
   # phone build or simulator; a red night is fixed first. Five runners at
   # once (docs/CI.md, "Android"): the checks (the layout, the unit tests),
-  # detekt and lint (android-lint), the APKs built once for the emulator shards, R8's release
+  # Android lint (android-lint), the APKs built once for the emulator shards, R8's release
   # build with ReleaseEngineTest, and the shards themselves, which wait only
   # for the APKs. One Gradle job did it all in turn in 18 min (run
   # 46446758118).
@@ -556,8 +556,8 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: android-reports-checks, path: "apps/android/app/build/reports\napps/android/app/build/test-results", if-no-files-found: ignore, retention-days: 30 }
 
-  # Detekt and Android lint, beside the checks: lint was most of their 9 min,
-  # so the two together take the longer, not the sum.
+  # Android lint, beside the checks: it was most of their 9 min, so the two
+  # together take the longer, not the sum.
   android-lint:
     needs: changes
     if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'android')

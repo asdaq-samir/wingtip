@@ -11,8 +11,9 @@
 #
 # The night splits it over four runners (ci.yml, docs/CI.md "Android"),
 # PART saying which: `checks` (the layout and the unit tests, no APK),
-# `lint` (detekt and Android lint, parallel to the checks, so the longer of
-# the two is the critical path, not their sum), `apks` (the debug and androidTest APKs, built once and
+# `lint` (Android lint alone, parallel to the checks, so the longer of the
+# two is the critical path, not their sum: 6 min 23 s of lint against 3 min
+# 27 s of checks on run 46496730944, detekt, 45 s, stays with the checks), `apks` (the debug and androidTest APKs, built once and
 # kept as android-apks for the emulator shards), `release` (R8's
 # benchmarkRelease APKs that ReleaseEngineTest installs). Empty, all of
 # the first, as the Mac and a pull request run it.
@@ -37,9 +38,7 @@ case $PART in
     exit 0
     ;;
 esac
-lint() { run scripts/ci/phone_lint.sh android ${BASE:+--base "$BASE"}; }
 if [ "$PART" = lint ]; then
-  lint
   # As a pull request reaches it: lint only for a resource, a manifest or the build.
   if [ -n "$BASE" ] && ! changed | grep '^apps/android/' | grep -qE "$build|^apps/android/app/src/[^/]+/res/|lint"; then
     echo "android.sh: no resource, manifest or build changed; lint skipped"
@@ -49,7 +48,7 @@ if [ "$PART" = lint ]; then
   exit 0
 fi
 { [ -n "$BASE" ] && ! touches '\.kts?$'; } || run scripts/dev/format.sh --check kotlin
-[ "$PART" = checks ] || lint
+run scripts/ci/phone_lint.sh android ${BASE:+--base "$BASE"}
 
 tasks=(testDebugUnitTest)
 if [ -n "$BASE" ]; then
