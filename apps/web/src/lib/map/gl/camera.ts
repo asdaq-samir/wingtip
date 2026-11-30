@@ -109,11 +109,12 @@ class Camera {
     this.endFollows();
   }
 
-  /** `at` brought into sight: eased within a few screens, flown beyond
-   *  (pickHow); with `onlyIfHidden`, moved only if out of the room. False
-   *  where nothing moved. */
+  /** `at` brought into sight: eased within a few screens, flown beyond (pickHow); with `onlyIfHidden`, moved only
+   *  if out of the room. False where nothing moved. */
   pick(at: Point, o: PickOptions = {}): boolean {
     const map = this.map;
+    // The place is the pilot's even in sight, where nothing moves: a fix would pull the map off it (card-once.spec).
+    this.endFollows(o.keeps);
     if (o.onlyIfHidden && inRoom(map, at, o.pad ?? padOf(map), o.margin)) return false;
     const zoom = o.zoom ?? map.getZoom();
     const aim = this.running?.aim;
@@ -122,7 +123,6 @@ class Camera {
       return false;
     picked();
     this.fresh = null;
-    this.endFollows(o.keeps);
     const { width, height } = map.getContainer().getBoundingClientRect();
     const there = map.project(at),
       middle = map.project(map.getCenter());

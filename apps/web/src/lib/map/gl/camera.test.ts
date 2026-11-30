@@ -296,6 +296,15 @@ describe("the camera's one owner", () => {
     expect(calls[1]).toMatchObject({ name: "jumpTo", options: { padding: pad } });
   });
 
+  it("ends own ship's follow on a place picked in sight, though nothing moves, so its next fix leaves the map on it", () => {
+    const { map, calls } = fakeMap();
+    const pad = { top: 0, bottom: 400, left: 0, right: 0 };
+    expect(cameraOf(map).pick([0, 1], { onlyIfHidden: true, pad })).toBe(false);
+    expect(calls).toEqual([]);
+    // OwnShipGl follows only while this is on.
+    expect(useOwnShip.getState().follow).toBe(false);
+  });
+
   it("brings a tapped point into sight only when it is out of the room, and a fit of one point likewise (FL-8, FL-20)", () => {
     const { map, calls } = fakeMap();
     const camera = cameraOf(map);
