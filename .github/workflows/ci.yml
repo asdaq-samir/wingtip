@@ -760,7 +760,7 @@ jobs:
     if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
-    permissions: { contents: read, actions: read, checks: read, issues: write }
+    permissions: { contents: read, actions: write, checks: read, issues: write }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { sparse-checkout: "scripts/ci/night_issue.sh\nscripts/ci/failure_summary.py", sparse-checkout-cone-mode: false, persist-credentials: false }
@@ -769,6 +769,7 @@ jobs:
       - run: scripts/ci/night_issue.sh
         env:
           GH_TOKEN: ${{ github.token }}
+          INFRA_IDS: ${{ runner.temp }}/infra-ids
           NIGHT: ${{ needs.changes.outputs.night }}
           VERDICTS: ${{ needs.e2e-again.outputs.verdicts }}
           KEYS: ${{ needs.e2e-plan.outputs.keys }}
@@ -777,6 +778,16 @@ jobs:
           DATA_KEY: e2e-raw-v2-${{ steps.week.outputs.week }}
           XCODE: ${{ needs.ios.outputs.xcode }}
           RUNTIME: ${{ needs.ios.outputs.runtime }}
+      # The jobs the infrastructure failed, rerun once (night-rerun.yml waits
+      # for this run to be complete: GitHub reruns only a completed run's
+      # jobs). Only this first attempt asks; the rerun's own never does.
+      - if: always() && github.run_attempt == 1
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IDS: ${{ runner.temp }}/infra-ids
+        run: |
+          [ -s "$IDS" ] || { echo "no infrastructure failure to rerun"; exit 0; }
+          gh workflow run night-rerun.yml --repo "$GITHUB_REPOSITORY" --ref "$GITHUB_REF_NAME" -f run="$GITHUB_RUN_ID" -f jobs="$(tr '\n' ' ' < "$IDS")"
 
   # Main's full run, last: the caches it replaced, and other refs' unused
   # for a day, deleted gently (scripts/ci/cache_prune.sh), so the repository

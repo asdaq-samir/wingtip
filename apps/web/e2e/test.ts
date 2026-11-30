@@ -4,6 +4,7 @@ import { test as base, type Page } from "@playwright/test";
 import { resetAccount, workerSession } from "./account";
 import { DEVELOPER_STATE } from "./emailSignIn";
 import { Planner } from "./fixtures/planner";
+import { closeTheOutside, outsideAsked } from "./outside";
 import { replayHar } from "./replay";
 
 export { expect, type Locator, type Page, type Route } from "@playwright/test";
@@ -103,6 +104,10 @@ const REPLAY = process.env.E2E_REPLAY;
 /** On CI, or asked for (E2E_HAR=1), each test's network is recorded, and
  *  kept only when the test fails, beside its trace. */
 const RECORD = !REPLAY && !!(process.env.CI || process.env.E2E_HAR);
+/** On CI, and in branch-specs.sh (which sets CI), no request leaves the
+ *  stack's own host unanswered by a spec's stub or e2e/outside.ts. A replay
+ *  answers every host from its HAR already. */
+const CLOSED = !REPLAY && !!process.env.CI;
 
 /**
  * The Mac's CPU slowed to a CI runner's, when E2E_CPU_THROTTLE names the
@@ -119,7 +124,18 @@ async function slowToCi(page: Page, browserName: string) {
   await cdp.send("Emulation.setCPUThrottlingRate", { rate });
 }
 
-export const test = base.extend<Start & { planner: Planner }, { workerAccount: string }>({
+export const test = base.extend<Start & { planner: Planner; closed: void }, { workerAccount: string }>({
+  // No live internet (e2e/outside.ts): the outside answered or refused, and
+  // a test that asked for a host it did not stub fails with it named.
+  closed: [
+    async ({ context }, provide) => {
+      const refused = CLOSED ? await closeTheOutside(context) : undefined;
+      await provide();
+      const asked = refused && outsideAsked(refused);
+      if (asked) throw asked;
+    },
+    { auto: true },
+  ],
   motion: [false, { option: true }],
   clock: ["noon", { option: true }],
   contextOptions: async ({ contextOptions, motion }, provide, testInfo) => {
