@@ -249,7 +249,14 @@ its failures waiting out their timeouts). e2e-again, 30 minutes after
     new connection from the stack's network to anything outside it and
     writes down the stack's DNS answers, and when the suite ends
     `e2e_closed.sh report` names each host reached and fails the shard on
-    one that `scripts/ci/e2e_outside_known.txt` does not list. That file is
+    one that `scripts/ci/e2e_outside_known.txt` does not list, with the
+    service that reached it (the source address's container). A host is
+    named by the server name of the stack's TLS hello to it (captured from
+    `on`, read by `e2e_closed.py sni`), its DNS answer, else Amazon's ranges
+    (S3's as `s3.amazonaws.com`; a CloudFront edge only as `cloudfront.net`,
+    which no line lists, as it says nothing of the host: run 46518095031's
+    e2e 14/16 failed on "amazonaws.com (99.86.101.12)", a CloudFront edge
+    no DNS answer in the capture named), else its reverse name. That file is
     a ratchet, found on run 46447398683, where the first version refused
     the connections and the specs it reached went red on them: the
     planner still fetches, in the suite, OurAirports' runway and frequency

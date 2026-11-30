@@ -22,7 +22,6 @@ CI = Path(__file__).resolve().parent
 ROOT = CI.parents[1]
 sys.path.insert(0, str(CI))
 import ci_gates  # noqa: E402
-import e2e_closed  # noqa: E402
 import pipe_lint  # noqa: E402
 import tests_ran  # noqa: E402
 
@@ -233,25 +232,6 @@ class Gates(unittest.TestCase):
             ["`gateway` is not in `passed`'s needs: add it, or name it in ci_gates.py's NOT_GATED with why"],
         )
         self.assertEqual(ci_gates.problems(ci_gates.jobs(ci_gates.WORKFLOW.read_text())), [])
-
-
-class OutsideHosts(unittest.TestCase):
-    def test_a_misparsed_line_is_named_not_a_traceback(self):
-        good = "[ 9.1] WINGTIP-OUTSIDE IN=br0 OUT=eth0 SRC=172.18.0.3 DST=52.216.1.2 LEN=60 PROTO=TCP SPT=4 DPT=443 SYN"
-        bad = "[ 9.2] WINGTIP-OUTSIDE IN=br0 OUT=eth0 SRC=172.18.0.3 DST=TCP PROTO=TCP DPT=443"
-        r = subprocess.run(
-            [sys.executable, str(CI / "e2e_closed.py"), "parse", "WINGTIP-OUTSIDE"],
-            input=f"{good}\n{bad}\n",
-            capture_output=True,
-            text=True,
-        )
-        self.assertEqual(r.returncode, 0)
-        self.assertEqual(r.stdout.strip(), "52.216.1.2 TCP 443 172.18.0.3")
-        self.assertIn("could not be read", r.stderr)
-        self.assertIn("DST=TCP", r.stderr)
-        self.assertNotIn("Traceback", r.stderr)
-        self.assertEqual(e2e_closed.aws({"prefixes": [{"ip_prefix": "52.216.0.0/15", "service": "S3"}]}, "TCP"), "")
-        self.assertEqual(e2e_closed.aws({"prefixes": [{"ip_prefix": "52.216.0.0/15", "service": "S3"}]}, "52.216.1.2"), "s3.amazonaws.com")
 
 
 class Canary(unittest.TestCase):

@@ -33,6 +33,7 @@ run python3 scripts/ci/test_dupes.py --base "$base"
 run python3 scripts/ci/pipe_lint.py
 run python3 scripts/ci/ci_gates.py
 run python3 scripts/ci/test_ci_scripts.py
+run python3 scripts/ci/test_e2e_closed.py
 run scripts/build/toolchain.sh --check
 run scripts/build/legal_pages.py --check
 run scripts/dev/format.sh --check python
