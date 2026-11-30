@@ -243,14 +243,19 @@ export default function DepartPicker({
   );
 }
 
-/** The calendar centred in the picker as items-center would, its left
- *  edge rounded down to a whole point: centred in an odd width (the
- *  iPhone 15 Pro's 393) the grid began at 42.5, and WebKit hit-tests on
- *  whole points, so a tap 21 right of a day's centre, still inside its 44,
- *  went to the next day: every day lost its right edge to its neighbour.
- *  Its width the grid's seven days and the calendar's 12 a side
- *  (ui/calendar's --cell-size and p-3); nothing else moves. */
-const WHOLE_POINT = "self-start ms-[round(down,calc((100%-7*var(--cell-size)-var(--spacing)*6)/2),1px)]";
+/** The calendar centred in the picker by items-center, then nudged left
+ *  to a whole point: centred in an odd width (the iPhone 15 Pro's 393) the
+ *  grid began at 42.5, and WebKit hit-tests on whole points, so a tap 21
+ *  right of a day's centre, still inside its 44, went to the next day:
+ *  every day lost its right edge to its neighbour. The nudge is the centred
+ *  offset less itself rounded down, at most half a point, its width the
+ *  grid's seven days and the calendar's 12 a side (ui/calendar's
+ *  --cell-size and p-3). A relative offset, not a margin: a percentage
+ *  margin left the popover's own width (sized to its content on an iPad
+ *  and an iPhone on its side) without the calendar's, which then stood
+ *  half outside it. */
+const WHOLE_POINT =
+  "relative left-[calc(round(down,(100%-7*var(--cell-size)-var(--spacing)*6)/2,1px)-(100%-7*var(--cell-size)-var(--spacing)*6)/2)]";
 
 /** The time now, under "Now", kept to the minute, its zone after it. */
 function NowTime({ zone }: { zone?: string }) {
