@@ -40,6 +40,14 @@ fi
 # projects too (playwright.config.ts's E2E_FULL), a reached night on the
 # specs it reaches.
 if [ -z "$BASE" ] || [ "${FULL:-}" = true ]; then export E2E_FULL=1; fi
+# The tests that run with no stack (scripts/ci/e2e_recorded.sh, ci.yml's
+# e2e-recorded) are left out here: a spec on recordings keeps only its @e2e
+# journeys on the stack (apps/web/scripts/recorded-specs.mjs).
+# (WARM_ONLY's job has no Node and runs no spec.)
+stack_only=()
+if [ -z "${WARM_ONLY:-}" ]; then
+  stack_only=(--grep-invert "$(cd apps/web && node scripts/recorded-specs.mjs --stack-grep)" --pass-with-no-tests)
+fi
 keys=$(bash .github/e2e-keys.sh)
 PAGE=${PAGE:-$(awk '$1 == "page" { print $2 }' <<< "$keys")}
 if [ -n "${PLAN:-}" ]; then
@@ -51,7 +59,7 @@ if [ -n "${PLAN:-}" ]; then
     # stopped every spec loading, and the full run skipped the suite).
     listed() {
       # shellcheck disable=SC2068  # the specs are a word list
-      (cd apps/web && CI=1 E2E_FULL=${E2E_FULL:-} IOS_AUDIT=${IOS_AUDIT:-} npx playwright test --list --reporter=json $@ 2> /dev/null) || {
+      (cd apps/web && CI=1 E2E_FULL=${E2E_FULL:-} IOS_AUDIT=${IOS_AUDIT:-} npx playwright test --list --reporter=json $@ "${stack_only[@]}" 2> /dev/null) || {
         echo "::error title=Browser specs::Playwright could not list the specs" >&2
         exit 1
       }
@@ -171,7 +179,7 @@ scripts/ci/e2e_closed.sh on
 pw() {
   # shellcheck disable=SC2086  # repeat is one word or none
   run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
-    npx playwright test "$@" --reporter="${REPORTER:-list,github}" $repeat ${RETRIES:+--retries="$RETRIES"}
+    npx playwright test "$@" "${stack_only[@]}" --reporter="${REPORTER:-list,github}" $repeat ${RETRIES:+--retries="$RETRIES"}
 }
 status=0
 if [ -n "${RUNS:-}" ]; then

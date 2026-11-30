@@ -4,6 +4,7 @@ import { test as base, type Page } from "@playwright/test";
 import { resetAccount, workerSession } from "./account";
 import { DEVELOPER_STATE } from "./emailSignIn";
 import { Planner } from "./fixtures/planner";
+import { NO_STACK, serveWithoutStack, unrecorded } from "./noStack";
 import { closeTheOutside, outsideAsked } from "./outside";
 import { replayHar } from "./replay";
 
@@ -124,7 +125,7 @@ async function slowToCi(page: Page, browserName: string) {
   await cdp.send("Emulation.setCPUThrottlingRate", { rate });
 }
 
-export const test = base.extend<Start & { planner: Planner; closed: void }, { workerAccount: string }>({
+export const test = base.extend<Start & { planner: Planner; closed: void; stackless: void }, { workerAccount: string }>({
   // No live internet (e2e/outside.ts): the outside answered or refused, and
   // a test that asked for a host it did not stub fails with it named.
   closed: [
@@ -133,6 +134,20 @@ export const test = base.extend<Start & { planner: Planner; closed: void }, { wo
       await provide();
       const asked = refused && outsideAsked(refused);
       if (asked) throw asked;
+    },
+    { auto: true },
+  ],
+  // No stack (E2E_NO_STACK, e2e/noStack.ts): the page, the gateway and the
+  // map's layers answered from files, and a test whose page asked what no
+  // recording answers fails with each such ask named.
+  stackless: [
+    async ({ context, storageState }, provide) => {
+      // Signed in where the test opens the setup's session (a spec's own
+      // signed-out storage is not it).
+      const asked = NO_STACK ? await serveWithoutStack(context, CYCLE, storageState === DEVELOPER_STATE) : undefined;
+      await provide();
+      const missing = asked && unrecorded(asked);
+      if (missing) throw missing;
     },
     { auto: true },
   ],
@@ -181,8 +196,9 @@ export const test = base.extend<Start & { planner: Planner; closed: void }, { wo
     await page.route(
       (url) => url.pathname === "/api/planner/chart",
       async (route) => {
-        // A replay's HAR holds the answer as the page had it, pinned.
-        if (REPLAY) return route.fallback();
+        // A replay's HAR holds the answer as the page had it, pinned; with
+        // no stack, e2e/noStack.ts pins the recorded one.
+        if (REPLAY || NO_STACK) return route.fallback();
         const live = await route.fetch();
         if (!live.ok()) return route.fulfill({ response: live });
         await route.fulfill({ response: live, json: { ...(await live.json()), chart_cycle: CYCLE } });
@@ -200,12 +216,13 @@ export const test = base.extend<Start & { planner: Planner; closed: void }, { wo
   workerAccount: [
     async ({ playwright }, provide, workerInfo) => {
       const baseURL = workerInfo.project.use.baseURL!;
-      await provide(REPLAY ? DEVELOPER_STATE : await workerSession(playwright.request, workerInfo.parallelIndex, baseURL));
+      // With no stack each test's gateway is its own already (fixtures/gateway.ts).
+      await provide(REPLAY || NO_STACK ? DEVELOPER_STATE : await workerSession(playwright.request, workerInfo.parallelIndex, baseURL));
     },
     { scope: "worker" },
   ],
   storageState: async ({ storageState, workerAccount, baseURL, playwright }, provide) => {
-    if (storageState !== DEVELOPER_STATE || REPLAY) return provide(storageState);
+    if (storageState !== DEVELOPER_STATE || REPLAY || NO_STACK) return provide(storageState);
     await resetAccount(playwright.request, workerAccount, baseURL!);
     await provide(workerAccount);
   },

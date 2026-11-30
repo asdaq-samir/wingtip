@@ -35,6 +35,11 @@
 #                CI's"), so what differs is the cores it draws on: twelve
 #                here, about two there. On by itself when a spec's name
 #                says map, 3d or terrain; --no-cpu-gl turns it off.
+# A spec on recordings (apps/web/scripts/recorded-specs.mjs) runs its tests
+# not tagged @e2e with no stack at all (E2E_NO_STACK, e2e/noStack.ts;
+# docs/LOCAL-DEV.md, "No-stack specs"): the same build, everything else
+# answered from files, no sign-in, the live stack never asked; only what
+# is left (its @e2e journeys, the other specs) goes to the live stack.
 # The one stack on the Mac is the owner's (CLAUDE.md, Checks): only when it
 # is down does this fall back to a ci-stack (scripts/dev/ci-stack.sh up,
 # run, down), taken down again after; that one is CI's already, so it
@@ -117,13 +122,28 @@ if [ -n "$gl" ]; then
 fi
 
 image=$(sed -nE 's/^ *PLAYWRIGHT_IMAGE: *([^ ]+).*/\1/p' "$here/.github/workflows/ci.yml" | head -1)
-if ! curl -sf -o /dev/null http://localhost:8080/app/; then
+# Which run with no stack, and the grep that leaves their tests out of the
+# stack's run; a spec on recordings stays for the stack only for its @e2e ones.
+recorded() { docker run --rm -v "$here/apps/web:/w" -w /w "$image" node scripts/recorded-specs.mjs "$@"; }
+# shellcheck disable=SC2086 # one argument per spec file
+nostack=$(recorded $specs | xargs)
+stack_grep=$(recorded --stack-grep)
+stack=""
+for s in $specs; do
+  if ! grep -qxF "$s" <<<"$(tr ' ' '\n' <<<"$nostack")" || grep -q '@e2e' "$here/apps/web/${s%%:*}"; then stack="$stack $s"; fi
+done
+stack=$(xargs <<<"$stack")
+[ -z "$nostack" ] || echo "branch-specs: with no stack: $nostack"
+[ -z "$stack" ] || echo "branch-specs: on the live stack: $stack"
+if [ -n "$stack" ] && ! curl -sf -o /dev/null http://localhost:8080/app/; then
   # The owner's stack is down: a ci-stack of this worktree's own, then down.
   echo "branch-specs: the live stack is down; a ci-stack for this run alone"
   trap '"$here/scripts/dev/ci-stack.sh" down' EXIT
   "$here/scripts/dev/ci-stack.sh" up
   # shellcheck disable=SC2086 # $cap is one option or none; one argument per spec file
-  "$here/scripts/dev/ci-stack.sh" run --retries=0 --repeat-each="$repeat" $cap $specs
+  "$here/scripts/dev/ci-stack.sh" run --retries=0 --repeat-each="$repeat" --grep-invert "$stack_grep" --pass-with-no-tests $cap $stack
+  # shellcheck disable=SC2086 # one argument per spec file
+  [ -z "$nostack" ] || "$here/scripts/dev/ci-stack.sh" run --retries=0 --repeat-each="$repeat" --grep-invert @e2e $cap $nostack
   record
   echo "branch-specs: passed on a ci-stack"
   exit 0
@@ -142,17 +162,26 @@ set -e
 [ -f node_modules/.package-lock.json ] || npm ci --no-audit --no-fund --loglevel=error
 # A free port (port 0 is refused by --strictPort).
 port=$(node -e 'const s=require("net").createServer().listen(0,()=>{console.log(s.address().port);s.close()})')
+dist=/dist-cache/$KEY
+build() {
+  [ ! -f "$dist/index.html" ] || return 0
+  echo "branch-specs: building the page (kept for this tree)"
+  rm -rf "$dist.tmp"
+  npx vite build --outDir "$dist.tmp" --emptyOutDir > /tmp/build.log 2>&1 || { tail -30 /tmp/build.log; exit 1; }
+  mv "$dist.tmp" "$dist"
+  ls -dt /dist-cache/*/ | tail -n +4 | xargs -r rm -rf
+}
+if [ -n "$NO_STACK_SPECS" ]; then
+  build
+  echo "branch-specs: no stack, the page built, CPU throttled ${E2E_CPU_THROTTLE}x, each test x$REPEAT"
+  # shellcheck disable=SC2086
+  E2E_NO_STACK=1 E2E_PAGE=$dist npx playwright test --project="$PROJECT" --reporter=list --retries=0 --repeat-each="$REPEAT" --grep-invert @e2e $CAP $NO_STACK_SPECS
+fi
+[ $# -gt 0 ] || exit 0
 if [ -n "$DEV" ]; then
   npx vite --host 127.0.0.1 --port "$port" --strictPort > /tmp/vite.log 2>&1 &
 else
-  dist=/dist-cache/$KEY
-  if [ ! -f "$dist/index.html" ]; then
-    echo "branch-specs: building the page (kept for this tree)"
-    rm -rf "$dist.tmp"
-    npx vite build --outDir "$dist.tmp" --emptyOutDir > /tmp/build.log 2>&1 || { tail -30 /tmp/build.log; exit 1; }
-    mv "$dist.tmp" "$dist"
-    ls -dt /dist-cache/*/ | tail -n +4 | xargs -r rm -rf
-  fi
+  build
   npx vite preview --outDir "$dist" --host 127.0.0.1 --port "$port" --strictPort > /tmp/vite.log 2>&1 &
 fi
 for _ in $(seq 1 300); do
@@ -165,7 +194,7 @@ done
 echo "branch-specs: this branch's page at $url ($([ -n "$DEV" ] && echo "dev server" || echo "build")), CPU throttled ${E2E_CPU_THROTTLE}x, each test x$REPEAT"
 # $CAP and $WORKERS are one option or none.
 # shellcheck disable=SC2086
-BASE_URL=${url%/app/} npx playwright test --project="$PROJECT" --reporter=list --retries=0 --repeat-each="$REPEAT" $CAP $WORKERS "$@"
+BASE_URL=${url%/app/} npx playwright test --project="$PROJECT" --reporter=list --retries=0 --repeat-each="$REPEAT" --grep-invert "$STACK_GREP" --pass-with-no-tests $CAP $WORKERS "$@"
 INNER
 )
 # shellcheck disable=SC2086 # one argument per spec file
@@ -174,9 +203,10 @@ INNER
 "$turn" "branch-specs ($(basename "$here"))" docker run --rm --network host -e CI=1 ${glcpus[@]+"${glcpus[@]}"} \
   -e TZ -e LANG -e MAILPIT_URL=http://localhost:8025 -e MAILPIT_UI_AUTH="$auth" \
   -e DEV="$dev" -e KEY="$key" -e REPEAT="$repeat" -e CAP="$cap" -e WORKERS="$workers" -e PROJECT="$project" \
+  -e NO_STACK_SPECS="$nostack" -e STACK_GREP="$stack_grep" \
   -e E2E_CPU_THROTTLE="${E2E_CPU_THROTTLE:-1.5}" \
   -v "$here:/repo" -v "$vol:/repo/apps/web/node_modules" -v wingtip-web-dist:/dist-cache \
-  -w /repo/apps/web "$image" sh -c "$inner" sh $specs
+  -w /repo/apps/web "$image" sh -c "$inner" sh $stack
 record
 if [ -n "$gate" ]; then
   echo "branch-specs: passed; recorded for commit $(git -C "$here" rev-parse --short=12 HEAD), tree ${tree:0:12}"

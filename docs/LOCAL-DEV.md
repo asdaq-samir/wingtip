@@ -309,7 +309,7 @@ All in `scripts/dev/`, each with its usage at its top.
 | `dev.sh doctor` or `dev.sh up` | What `make dev` and `make doctor` run (First run, above) |
 | `one-at-a-time.sh "<label>" <command>` | Runs a heavy command (a suite, an image build, a browser run) in one of the turns the swap watcher allows (below), waiting while memory is short; `--alone` takes the whole machine for a measurement |
 | `swap-watch.sh`, `install-swap-watch.sh` | Full throttle without swapping: a LaunchAgent that holds the heavy-turn limit as high as the Mac takes (below) |
-| `branch-specs.sh [--list] [--dev] [--repeat N] [--project P] [--cpu-gl\|--no-cpu-gl] [spec ...]` | The browser specs a branch adds or edits (or the ones named, `e2e/undo.spec.ts:83`), run on CI's conditions over the live stack: this checkout's production build, served by `vite preview` on a free port, Chromium's CPU throttled, CI's zone and language, CI's two CPUs for a map or 3D spec's WebGL; before its push, the pass recorded as its commit and tree for the pre-push hook (decision 0048). [Browser specs like CI's](#browser-specs-like-cis) |
+| `branch-specs.sh [--list] [--dev] [--repeat N] [--project P] [--cpu-gl\|--no-cpu-gl] [spec ...]` | The browser specs a branch adds or edits (or the ones named, `e2e/undo.spec.ts:83`), run on CI's conditions (those on recordings with no stack at all, the rest over the live stack): this checkout's production build, served by `vite preview` on a free port, Chromium's CPU throttled, CI's zone and language, CI's two CPUs for a map or 3D spec's WebGL; before its push, the pass recorded as its commit and tree for the pre-push hook (decision 0048). [Browser specs like CI's](#browser-specs-like-cis) |
 | `ci-stack.sh up\|page\|run [--cpus N] <args>\|port\|logs\|down` | A local copy of CI's e2e stack from this worktree: a compose project of the worktree's own (`wingtip-ci-<worktree>`) on free ports Docker picks (`up` and `port` print them), `infra/docker-compose.ci.yml` (`CHARTS_AUTO_REFRESH=0`, no cycle pack), no FAA registry (none seeded, a seeded one moved aside: CI has none), the cut Chicago overlay tiles, the images and page built from the checkout; `run` passes Playwright's arguments, on the phone project with `CI=1` and no retries, the browsers in the gateway's network so the page is `http://localhost:8080` as on CI (a secure origin: geolocation and adding a document work) and with `--ipc=host` (Chromium's tabs crashed on Docker's 64 MB `/dev/shm`), `--cpus N` holding them to N CPUs; `down` removes it all, images and page too |
 | `validate-wave.sh <wave>` | A wave's validation, on GitHub (decision 0054): pushes this checkout's commit, the wave's tip, to `claude/validate-<wave>`, whose run (`validate-wave.yml`) is every area, the whole browser suite over 16 shards and both phones; prints the run's link ([CI.md](CI.md#validating-a-wave)) |
 | `go-live.sh [--dev\|--up] [branch]` | A branch on the owner's stack for the phone (above); `--dev` reloads on each change, `--up` is the production build |
@@ -352,6 +352,20 @@ itself changes.
   overshoot more than the rate alone). 1.5 is the rate whose total is
   CI's; a spec that still passes on the Mac and fails on CI is then the
   stack's or the runner's memory, not the page's speed: `ci-stack.sh`.
+- **No stack for the specs on recordings.** A spec whose top-level
+  `beforeEach` asks the planner fixture (`apps/web/scripts/recorded-specs.mjs`
+  names them) runs its tests not tagged `@e2e` with `E2E_NO_STACK=1`
+  (`e2e/noStack.ts`; docs/CI.md, "No-stack specs"): the same build read from
+  files, the gateway, the map and the routes answered from recordings, no
+  sign-in, and the live stack never asked, so it runs whether the stack is
+  up or not. Only what is left (their `@e2e` journeys, the other specs) goes
+  to the live stack. On 2026-11-30 the first 29 specs' 267 tests ran so on
+  the Mac in 10.1 minutes on four workers (load 30 to 75 from other
+  sessions); since #614 to #629, 135 specs and 900 tests, a whole run is
+  GitHub's (`areas: e2e-recorded`; docs/CI.md, "No-stack specs"), and a
+  test or two runs here in seconds: `node scripts/recorded-specs.mjs` names
+  them, and the recorders (`record-route.py`, `record-stackless.py
+  --only --stream|--post|--file`) record what a red says it asked.
 - **Named specs.** `branch-specs.sh e2e/undo.spec.ts:53 e2e/tfr-card.spec.ts`
   runs those (a `:line` is one test) instead of the branch's own; the
   session saved by `e2e/auth.setup.ts` is kept between runs, so a run

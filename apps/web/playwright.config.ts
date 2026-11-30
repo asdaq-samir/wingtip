@@ -1,5 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { DEVELOPER_STATE } from "./e2e/emailSignIn";
+import { NO_STACK, NO_STACK_BASE_URL } from "./e2e/noStack";
 
 /**
  * Layout tests, not the jsdom-based vitest suite above -- these exist
@@ -123,7 +124,9 @@ export default defineConfig({
   // late -- a route.fetch past its 30 s, a picker and a detent not come,
   // the dry run's pace -- in six specs over three shards, none of them
   // changed there, so the stack keeps its two cores.
-  workers: ci ? 2 : "75%",
+  // With no stack (E2E_NO_STACK, e2e/noStack.ts) the runner's four cores are
+  // the browsers' alone: four workers (docs/CI.md, "No-stack specs").
+  workers: ci ? (NO_STACK ? 4 : 2) : "75%",
   // A whole run that is not done in 28 minutes is a stack that is not
   // answering, and the report of what did and did not pass is worth more
   // than a limit cutting it off unsaid: two minutes under ci.yml's
@@ -132,6 +135,9 @@ export default defineConfig({
   // night first, and nothing was written).
   globalTimeout: ci ? 28 * 60_000 : undefined,
   fullyParallel: true,
+  // With no stack, the asks a spec's own code makes (route.fetch,
+  // page.request) answered from the recordings too (e2e/noStackServer.ts).
+  globalSetup: NO_STACK ? "./e2e/noStackServer.ts" : undefined,
   // In CI, the github reporter too: each failure and each flaky test an
   // annotation on the commit's checks. (The e2e job names its reporters
   // on the command line, with a JSON one for the flake hunt.)
@@ -146,7 +152,7 @@ export default defineConfig({
     // the console and the timings), uploaded with the shard's results, so
     // a failure is read from what happened, not reproduced to be seen.
     trace: ci ? "retain-on-failure" : "off",
-    baseURL: process.env.BASE_URL ?? "http://localhost:8080",
+    baseURL: process.env.BASE_URL ?? (NO_STACK ? NO_STACK_BASE_URL : "http://localhost:8080"),
     // CI's, on the Mac and in repro.sh too (ZONE above).
     timezoneId: ZONE,
     locale: LOCALE,
