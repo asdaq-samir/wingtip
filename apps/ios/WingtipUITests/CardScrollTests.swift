@@ -50,8 +50,9 @@ final class CardScrollTests: XCTestCase {
         // inspector, a column with no height to drag (docs/design/ios.md
         // §16: "Avoid: a sheet over the map on regular width").
         if CardTests.split { throw XCTSkip("Not on an iPad, whose inspector holds the card with no sheet to size") }
+        // About motion: the sheet's spring between detents, kept.
         for size in CardTests.sizes {
-            let app = CardTests.launch(["-card", "+map"], size: size.arguments)
+            let app = CardTests.launch(["-card", "+map"], size: size.arguments, motion: true)
             let card = CardTests.card(app, "card-map")
             XCTAssertTrue(card.waitForExistence(timeout: 20), "the Map card did not open at \(size.name)")
             let grabber = CardTests.grabber(app)

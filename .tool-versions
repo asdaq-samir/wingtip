@@ -63,4 +63,7 @@ semgrep 1.185.0
 jscpd 5.4.3
 dependency-cruiser 18.8.0-beta-2
 swiftlint 0.65.1
+# The iOS project's generator (apps/ios/project.yml), the release binary
+# through scripts/build/tool.sh, kept in CI's tools cache.
+xcodegen 2.48.0
 detekt 2.0.0-alpha.6

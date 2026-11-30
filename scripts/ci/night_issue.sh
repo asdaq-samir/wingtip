@@ -62,8 +62,10 @@ artifact_links() {
     index=$((${shard%%/*} - 1))
     set -- "playwright-$index" "page-*-$index"
   elif [[ $name == "ios ("* ]]; then
+    # A shard, "ios (iPad 2)": its result bundle, and the tests as built.
     device=${name#ios \(}
-    set -- "ios-${device%\)}"
+    device=${device%\)}
+    set -- "ios-${device// /-}" ios-products
   elif [[ $name == android* ]]; then
     # Each Android job's reports, and the APKs a shard ran (android-apks).
     set -- "android-reports-*" android-apks

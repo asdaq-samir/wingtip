@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # One iOS test that failed on CI, run again on the Mac in about a minute,
-# without building: the red job's artifact (ios-<device>: the result bundle
-# and ios-products.zip, the .xctestrun and the simulator's products that
-# ios.sh keeps on a failure) downloaded through ci-artifact.sh, and
+# without building: the red shard's artifact (ios-<device>-<shard>: its
+# result bundle) and the run's ios-products (ios-products.zip, the
+# .xctestrun and the simulator's products that ios.sh built once for every
+# shard) downloaded through ci-artifact.sh, and
 # `xcodebuild test-without-building -xctestrun … -only-testing:` on the
 # newest simulator of the device (newest_simulator.py), in a turn of
 # one-at-a-time.sh. The Mac's Xcode must be CI's (.tool-versions'
@@ -14,16 +15,19 @@
 # failure can depend on the runtime. When the Mac lacks it the script prints
 # the one command that installs it and stops (several GB: the owner's call).
 #
-#   scripts/dev/repro-ios.sh <run-id> <Class/method | Target/Class/method> [--device iPhone|iPad]
-#   scripts/dev/repro-ios.sh <run-id> --list [--device iPhone|iPad]   what failed, and what was kept
+#   scripts/dev/repro-ios.sh <run-id> <Class/method | Target/Class/method> [--device iPhone-1|iPad-2|…]
+#   scripts/dev/repro-ios.sh <run-id> --list [--device iPhone-1|iPad-2|…]   what failed, and what was kept
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-usage='usage: repro-ios.sh <run-id> <Class/method|Target/Class/method>|--list [--device iPhone|iPad]'
+usage='usage: repro-ios.sh <run-id> <Class/method|Target/Class/method>|--list [--device <device>-<shard>]'
 run=${1:?$usage}
 which=${2:?$usage}
-device=iPhone
-[ "${3:-}" != --device ] || device=${4:?$usage}
-dir=$(scripts/dev/ci-artifact.sh "$run" "ios-$device")
+shard=iPhone-1
+[ "${3:-}" != --device ] || shard=${4:?$usage}
+device=${shard%%-*}
+dir=$(scripts/dev/ci-artifact.sh "$run" "ios-$shard")
+kept=$(scripts/dev/ci-artifact.sh "$run" ios-products 2> /dev/null || true)
+[ -z "$kept" ] || [ ! -f "$kept/ios-products.zip" ] || ln -sf "$kept/ios-products.zip" "$dir/ios-products.zip"
 
 # The bundle is the artifact itself (one path uploaded) or beside the zip.
 bundle=$dir/Wingtip.xcresult
@@ -54,7 +58,7 @@ DEVELOPER_DIR=$(scripts/ci/select-xcode.sh 2> /dev/null) && export DEVELOPER_DIR
 mine=$(xcodebuild -version | sed -n 's/^Build version //p')
 job=$(scripts/dev/gh-api.sh "actions/runs/$run/jobs?per_page=100" |
   python3 -c 'import json, sys
-print(next((str(j["id"]) for j in json.load(sys.stdin)["jobs"] if j["name"] == "ios (" + sys.argv[1] + ")"), ""))' "$device")
+print(next((str(j["id"]) for j in json.load(sys.stdin)["jobs"] if j["name"] == "ios"), ""))')
 ci=""
 runtime=""
 if [ -n "$job" ]; then
