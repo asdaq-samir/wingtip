@@ -13,7 +13,8 @@ the night is this workflow with `FULL`.
 |---|---|
 | Pull request | `guards`, and each area its paths reach (`.github/filters.yml`), each running only what the change touches; no browser spec (the owner, 2026-11-29: the suite needs the whole stack, about 20 minutes, and gated merges for weeks), so a pull request is about 3 minutes |
 | Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`), `e2e-images` the browser suite's three by key, and `e2e-images` also the planner's warmed data/raw once a week (`WARM_ONLY=1 e2e.sh`, the shards' cache, pushed as `planner:<key>` for `ci-data.sh`), `caches` the exact-key caches a pull request reads (the web's packages and the engine's wheel), since a pull request's own caches are its own |
-| The night (03:00 on the Mac mini's clock, asked for by its LaunchAgent, `scripts/dev/install-night-run.sh`, since GitHub's own schedule ran hours late), or by hand with `full`; what failed or was flaky goes to the one open issue "Night CI" (`scripts/ci/night_issue.sh`) | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
+| The night (03:00 on the Mac mini's clock, asked for by its LaunchAgent, `scripts/dev/install-night-run.sh`, since GitHub's own schedule ran hours late, with `full` and `reach`); what failed or was flaky goes to the one open issue "Night CI" (`scripts/ci/night_issue.sh`), which says which night it was | only what changed since the last green night ("The night", below): the areas those commits reach, each running only the tests they reach, as a pull request does but with the night's phones, emulator and iOS audit; on a Sunday, or when CI changed, the full run below |
+| By hand with `full` (no `reach`), and the night's full run | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
 | By hand with `specs` (and `repeat`) | the named browser specs alone, each `repeat` times, on CI's built page and fresh stack, nothing else run: a CI failure reproduced where it happened in minutes (`specs: "undo.spec.ts:53 tfr-card.spec.ts"`). Every failed browser test on CI keeps its Playwright trace and a HAR in the shard's `playwright-<n>` artifact, and `scripts/dev/repro.sh` reruns it on the Mac from them ("Reproducing a failure") |
 
 `release.yml` sends the phones' builds to TestFlight and Play's internal
@@ -21,11 +22,47 @@ track from main once a phone's inputs changed, each once its store's keys
 are set. `auto-merge-agents.yml` merges a claude/ pull request once "CI
 passed"; `claude-review.yml` reviews on its label; `codeql.yml` runs weekly.
 
+## The night
+
+`scripts/ci/night_base.sh`, in the `changes` job, holds the night against
+the newest green night: a successful dispatched (or scheduled) run of
+ci.yml on main whose night-issue job ran, named `night (full: …)` or
+`night (changed since <sha>)` so the next night can read it back from the
+API with the workflow's token. Its commit is `BASE` for every area: the
+areas are `scripts/areas.py areas` over the paths changed since, and each
+area's script selects within itself as on a pull request (Vitest
+`--changed`, `reached-specs.mjs`, `test_reach.py`, testmon, the touched
+crates). `lib.sh` fetches that commit and the history back to its date
+into each job's two-deep checkout (`have_base`, a few seconds); one it
+cannot fetch runs everything.
+
+Everything runs instead (`base` empty, `night (full: <why>)`):
+
+- on a Sunday (UTC), the weekly full night;
+- when no green night is found, or the last green full night is 7 days
+  old or more;
+- when CI itself changed since: `.github/`, `scripts/ci/`,
+  `scripts/areas.*`, `.tool-versions`, `services/Dockerfile.base`,
+  `engine/rust-toolchain.toml`;
+- when asked by hand: `full` without `reach` is a full run.
+
+By hand, `full` with `since: <full sha>` runs only what changed since that
+commit, no rule above applied; such a run (`night (asked since …)`) is
+never read back as a green night.
+
+Nothing changed since the last green night: no area runs, and the night
+is green. The night issue starts "Night of <date> (only what changed since
+<sha>)" with a compare link, or "(full: weekly (Sunday))"; the flaky list
+and `e2e-again`'s verdicts are as before. To see a night's choice on the
+Mac: `REACH=true GITHUB_REPOSITORY=asdaq-samir/wingtip
+GH_API=<a gh-api-like script> scripts/ci/night_base.sh` in a checkout of
+main.
+
 ## The areas
 
 | Job | Script | Runs on a pull request |
 |---|---|---|
-| `changes` | dorny/paths-filter over `.github/filters.yml` | the areas to run; a change to CI itself reaches all |
+| `changes` | dorny/paths-filter over `.github/filters.yml`; at night `night_base.sh` | the areas to run; a change to CI itself reaches all; at night those the commits since the last green night reach ("The night") |
 | `guards` | `guards.sh` | the repository's rules, below |
 | `web` | `web.sh` | the API types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build (beside the checks) within its first-load budget, the generated files touched; tsc's, ESLint's and Prettier's caches kept between runs |
 | `e2e-plan` | `PLAN=1 e2e.sh` | the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches (and the @smoke set when the suite's machinery changed), once, and a shard for each three of their tests as Playwright lists them (about 20 s of a runner, at most 16; `--shard` splits by test), and the page's key; none reached, no shard |
@@ -126,6 +163,19 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
   core flow, are tagged `@e2e`: they walk the real stack end to end
   (`--grep @e2e`); the specs of taps and data take the planner's answers
   from recordings (below).
+- **No sleep in any test** (the owner, 2026-11-30), each platform's lint
+  naming what to wait for instead: ESLint's `HAND_SLEEPS` over the specs
+  and Vitest's tests, ruff's TID251 (`time.sleep`) over `tests/` and
+  `tests_wingtip/`, SwiftLint's `no_test_sleep` over the iPhone's test
+  targets (`phones/swiftlint-tests.yml`), detekt's `ForbiddenMethodCall`
+  (`Thread.sleep`, `SystemClock.sleep`) over Android's `test` and
+  `androidTest` (`phones/detekt-tests.yml`, with the SDK's `android.jar`
+  for the types), and Clippy's `disallowed-methods` (`std::thread::sleep`,
+  `engine/clippy.toml`). The sleeps there were are held where each linter
+  holds them (`eslint-suppressions.json`, `# noqa: TID251`,
+  `phones/swiftlint-tests-baseline.json`) and counted by the ratchet
+  (`web_test_sleeps`, `python_test_sleeps`, `ios_test_sleeps`), so they
+  only go: replace one with a wait and lower the count with `--write`.
 - **Actions pinned** to a commit, its tag in a comment; permissions read
   only unless a job says otherwise; actionlint and zizmor hold both.
 
@@ -149,7 +199,7 @@ defect, held against `BASE`:
 | When `infra/` or `apps/site/` changed: cfn-lint and `health.sh`, the site built and checked | cfn-lint, `apps/site/check.py` | none |
 
 A baseline only shrinks: `--write` lowers it, and one raised against main
-fails. The agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs
+fails; a ratchet metric new since main starts at its count (`--seed`). The agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs
 the same rules on each file as it is written. ESLint (the stock-component
 bans), dependency-cruiser and knip are the web's; SwiftLint and detekt the
 phones' (`phone_lint.sh`, baselines in `phones/`).

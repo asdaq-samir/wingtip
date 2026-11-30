@@ -24,6 +24,17 @@ select = ["E", "F", "W", "UP"]
 # datetime.UTC (UP017; both are current) and %-formatting for f-strings
 # (UP031).
 ignore = ["UP017", "UP031"]
+# No sleep in a test (the owner, 2026-11-30): a time slept is short on a
+# loaded runner and long everywhere else. Only tests are held to it; the
+# lines that still sleep carry `noqa: TID251`, a count
+# scripts/ci/simplicity_ratchet.py lets only fall.
+extend-select = ["TID251"]
+
+[lint.flake8-tidy-imports.banned-api]
+"time.sleep".msg = "No sleep in a test: wait for the state (threading.Event.wait, a condition polled to a deadline, a fake clock or sleep patched), never a time."
+
+[lint.per-file-ignores]
+"!**/{tests,tests_wingtip}/**" = ["TID251"]
 
 [format]
 # `ruff format` (scripts/dev/format.sh python, the version it pins) over

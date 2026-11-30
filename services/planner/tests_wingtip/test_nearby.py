@@ -89,7 +89,7 @@ def test_a_field_not_yet_read_is_none_and_read_once_however_often_asked(tmp_path
     for _ in range(50):
         if nearby.kept("KHYS", tmp_path) is not None:
             break
-        time.sleep(0.05)
+        time.sleep(0.05)  # noqa: TID251
     assert reads == ["KHYS"] and nearby.kept("KHYS", tmp_path) == {"food": [], "lodging": [], "cars": []}
 
 

@@ -1,7 +1,47 @@
 {
+  "src/features/chart-labels/hooks/useTraining.route.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/features/claude-view/supersede.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/features/navlog/FlightInputs.test.tsx": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
   "src/features/navlog/altitude/AltitudeAdvisor.tsx": {
     "no-restricted-syntax": {
       "count": 1
+    }
+  },
+  "src/features/plan/usePlan.test.ts": {
+    "no-restricted-syntax": {
+      "count": 2
+    }
+  },
+  "src/features/shell/firstDraw.test.tsx": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/lib/api/streams.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/lib/toast.test.ts": {
+    "no-restricted-syntax": {
+      "count": 1
+    }
+  },
+  "src/lib/useAirportSearch.test.tsx": {
+    "no-restricted-syntax": {
+      "count": 3
     }
   }
 }
