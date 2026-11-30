@@ -3,6 +3,10 @@ import { frontSheet, settle, settled, slow } from "./helpers";
 import { extrasOn } from "./extras";
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 test.beforeEach(({ page }) => extrasOn(page, "atcCopilot"));
+// The meter's bars move with the sound only without Reduce Motion, which
+// keeps them at rest and fades them instead (Waveform): the claim below is
+// about their heights, so the page is as a pilot sees it, moving.
+test.use({ motion: true });
 
 /**
  * The input the radio is heard through, chosen in the Radio card's Hear
