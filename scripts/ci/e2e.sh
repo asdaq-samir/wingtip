@@ -22,7 +22,8 @@
 . "$(dirname "$0")/lib.sh"
 PW=${PLAYWRIGHT_IMAGE:?the image ci.yml names}
 compose() { docker compose -f docker-compose.yml -f infra/docker-compose.ci.yml "$@"; }
-web_packages() { [ -d apps/web/node_modules ] || (cd apps/web && npm ci --no-audit --no-fund >&2); }
+# npm's own record of an install, not a bare folder a cache restore can make (as web.sh).
+web_packages() { [ -f apps/web/node_modules/.package-lock.json ] || (cd apps/web && npm ci --no-audit --no-fund >&2); }
 
 specs=${SPECS:-}
 if [ -z "$specs" ] && [ -n "$BASE" ]; then
