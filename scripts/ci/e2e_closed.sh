@@ -20,7 +20,10 @@
 [ -n "${GITHUB_ACTIONS:-}" ] || exit 0
 tag=WINGTIP-OUTSIDE
 compose() { docker compose -f docker-compose.yml -f infra/docker-compose.ci.yml "$@"; }
-subnet() { docker network inspect "$(compose ps -q planner | head -1 | xargs docker inspect -f '{{range .NetworkSettings.Networks}}{{.NetworkID}}{{end}}')" -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' | tr ' ' '\n' | grep -m1 '\.'; }
+subnet() { # the first network the planner is on, as its gateway's address and prefix, made a network address
+  docker inspect -f '{{range .NetworkSettings.Networks}}{{.Gateway}}/{{.IPPrefixLen}}{{"\n"}}{{end}}' "$(compose ps -q planner | head -1)" |
+    grep -m1 '/' | python3 -c 'import ipaddress, sys; print(ipaddress.ip_network(sys.stdin.read().strip(), strict=False))'
+}
 
 case "${1:-}" in
   on)
