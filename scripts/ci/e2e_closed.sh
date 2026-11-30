@@ -54,7 +54,7 @@ case "${1:-}" in
     fi
     # An address no DNS answer named: Amazon's published ranges (S3's addresses
     # change by the minute), else its reverse name (the FAA's Akamai edge).
-    ips=$(awk '{ print $2 }' <<< "$refused" | sort -u)
+    ips=$(awk '{ print $1 }' <<< "$refused" | sort -u)
     aws=$(mktemp)
     curl -fsS --max-time 30 https://ip-ranges.amazonaws.com/ip-ranges.json -o "$aws" 2> /dev/null || echo '{"prefixes":[]}' > "$aws"
     for ip in $ips; do
@@ -65,8 +65,8 @@ ip = ipaddress.ip_address(sys.argv[2])
 services = {p["service"] for p in json.load(open(sys.argv[1]))["prefixes"] if ip in ipaddress.ip_network(p["ip_prefix"])}
 print("s3.amazonaws.com" if "S3" in services else "amazonaws.com" if services else "")
 PY
-)
-      [ -n "$name" ] || name=$(getent hosts "$ip" 2> /dev/null | awk '{ print $2 }' | head -1)
+) || name=""
+      [ -n "$name" ] || name=$(getent hosts "$ip" 2> /dev/null | awk '{ print $2 }' | head -1 || true)
       [ -z "$name" ] || echo "$ip $name" >> "$known"
     done
     rm -f "$aws"
