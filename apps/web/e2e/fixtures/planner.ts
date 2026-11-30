@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import type { paths } from "../../src/lib/api/schema";
+import { answerRoutes, briefingAs } from "./routes";
 
 /*
  * The planner's answers from recordings (e2e/recorded), for the specs of
@@ -19,11 +20,11 @@ type Ok<Op> = Op extends { responses: { 200: { content: { "application/json": in
 export type PlannerPath<M extends Method = "get"> = { [P in keyof paths]: [Ok<paths[P][M]>] extends [never] ? never : P }[keyof paths];
 
 /** The planner's answer to `M` on `P`, as its document says. */
-type Answer<P extends keyof paths, M extends Method = "get"> = Ok<paths[P][M]>;
+export type Answer<P extends keyof paths, M extends Method = "get"> = Ok<paths[P][M]>;
 
 /** An answer as JSON read from a file has it: a string where the
  *  document has one of its words, a number where one of its figures. */
-type Recorded<T> = T extends string
+export type Recorded<T> = T extends string
   ? string
   : T extends number
     ? number
@@ -103,6 +104,7 @@ type Recordings = {
     JsonOf<typeof import("../recorded/c81-kmsn-kdlh/checkpoints.json")>,
     Recorded<Answer<"/api/checkpoints">>
   >;
+  "tfrs.json": Is<JsonOf<typeof import("../recorded/tfrs.json")>, Recorded<Answer<"/api/tfrs">>>;
   "nearest/c81.json": Is<JsonOf<typeof import("../recorded/nearest/c81.json")>, Recorded<Answer<"/api/airports/nearest">>>;
 };
 
@@ -231,5 +233,23 @@ export class Planner {
    *  been read on CI's runner. */
   throughMadison() {
     return this.flight("c81-kmsn-kdlh", (url) => url.searchParams.get("stops") === "KMSN");
+  }
+
+  /** Any recorded route (e2e/recorded/routes, scripts/dev/record-route.py):
+   *  its course, checkpoints, nav log, briefing, route options, stops along
+   *  and notes, and the fields of its points, for the asks that name it,
+   *  the live feeds quiet, the TFRs of the day it was recorded and the
+   *  airports nearest. */
+  async routes() {
+    await answerRoutes(this, this.page);
+    await this.answer("/api/live/itws", recording("c81-kdlh/itws.json"));
+    await this.answer("/api/live/saa", recording("c81-kdlh/saa.json"));
+    await this.answer("/api/tfrs", recording("tfrs.json"));
+    await this.nearest();
+  }
+
+  /** The recorded briefing of a recorded route, changed by `change`. */
+  briefingAs(change: (json: Record<string, unknown>) => void) {
+    return briefingAs(this, change);
   }
 }

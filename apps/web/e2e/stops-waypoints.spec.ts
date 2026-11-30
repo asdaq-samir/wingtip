@@ -4,6 +4,9 @@ import { stopsAre } from "./stopsParam";
 import { drawnMarks, markWith } from "./marks";
 import { pickAirplane } from "./startState";
 import { watchFor, steady } from "./pacing";
+
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**

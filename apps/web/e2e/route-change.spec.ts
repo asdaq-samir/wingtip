@@ -13,6 +13,9 @@ import {
 } from "./helpers";
 import { courseBox } from "./mapProbes";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * The route changed in its box: every point sits as close to the next
  * as the next, and the map fits the whole course again into the room
