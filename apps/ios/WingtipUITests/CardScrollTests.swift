@@ -37,7 +37,6 @@ final class CardScrollTests: XCTestCase {
                 } else {
                     XCTAssertTrue(app.buttons["settings-gear"].isHittable, "\(context): the gear left the bar")
                 }
-                app.terminate()
             }
         }
     }
@@ -71,7 +70,6 @@ final class CardScrollTests: XCTestCase {
             title.swipeDown()
             CardTests.settled(grabber)
             XCTAssertNotEqual(grabber.value as? String, "Expanded", "a drag down at the top did not lower the card at \(size.name)")
-            app.terminate()
         }
     }
 
@@ -100,7 +98,6 @@ final class CardScrollTests: XCTestCase {
             let signIn = app.buttons["you-sign-in"]
             XCTAssertTrue(signIn.waitForExistence(timeout: 10) && signIn.isHittable,
                           "You opened again did not start at its top at \(size.name)")
-            app.terminate()
         }
     }
 
@@ -151,6 +148,8 @@ final class CardScrollTests: XCTestCase {
             // fold into its Transcript, the field with them.
             if !field.exists { app.buttons["Transcript"].tap() }
             XCTAssertTrue((field.value as? String ?? "").contains("KOSH"), "Keep Editing lost the words at \(size.name)")
+            // Its own launch next time (LaunchReuse): the words typed and the
+            // keyboard up are more than a reset puts back.
             app.terminate()
         }
     }

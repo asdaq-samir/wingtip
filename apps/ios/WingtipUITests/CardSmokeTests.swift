@@ -30,6 +30,5 @@ final class CardSmokeTests: XCTestCase {
         close.tap()
         XCTAssertTrue(shown.waitForNonExistence(timeout: 10), "the close did not put the card away")
         XCTAssertTrue(search.waitForExistence(timeout: 10), "the plan's search did not come back")
-        app.terminate()
     }
 }

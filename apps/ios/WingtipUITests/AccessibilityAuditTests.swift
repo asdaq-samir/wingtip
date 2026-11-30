@@ -14,10 +14,8 @@ import XCTest
 final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     private func launch(_ arguments: [String]) -> XCUIApplication {
-        let app = Launch.app()
-        app.launchArguments += arguments + ["-fresh"]
-        app.launch()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app did not come to the foreground")
+        // Its launch shared with the tests before it (LaunchReuse).
+        let app = LaunchReuse.app(arguments + ["-fresh"])
         // A label, or a field's placeholder: FPL with no route is the empty
         // route box, whose From and To are its only words.
         let readable = app.descendants(matching: .any).matching(NSPredicate(
@@ -300,7 +298,6 @@ final class AccessibilityAuditTests: XCTestCase {
             let app = launch(["-layout", "plan", "-screen", screen])
             if screen == "fpl" { raiseTheSheet(app) } else { settle(app) }
             try audit(app, screen)
-            app.terminate()
         }
     }
 
@@ -314,7 +311,6 @@ final class AccessibilityAuditTests: XCTestCase {
             let app = launch(["-layout", "plan", "-screen", screen])
             settle(app)
             try audit(app, screen)
-            app.terminate()
         }
     }
 
@@ -353,7 +349,6 @@ final class AccessibilityAuditTests: XCTestCase {
             let app = launch(arguments + ["-look", "native"])
             if screen == "fpl" || screen == "strip" { raiseTheSheet(app) } else { settle(app) }
             try audit(app, screen)
-            app.terminate()
         }
     }
 
@@ -374,7 +369,6 @@ final class AccessibilityAuditTests: XCTestCase {
             let app = launch(arguments + largest)
             raiseTheSheet(app)
             try audit(app, screen, .all)
-            app.terminate()
         }
     }
 }

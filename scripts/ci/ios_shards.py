@@ -12,6 +12,10 @@ ci.yml's ios-test jobs; docs/CI.md, "iOS").
       result bundle; a run's shards' own (ci.yml's ios-timings-* artifacts)
       merged by hand when the tests change much.
   ipad                 the iPad's tests, each with its marker's why.
+  setup <began>        from a result bundle's action log on stdin (the
+      action's log as JSON), the seconds from xcodebuild's start (`began`,
+      epoch seconds) to its test action's start: its own setup, printed
+      by ios_test.sh.
 
 Each shard is filled longest first, onto the one with the least time so far
 (timings from ios-timings.json, a run's measured seconds). The unit tests go
@@ -136,6 +140,9 @@ def main(argv: list[str]) -> None:
     elif argv[0] == "timings":
         out = Path(argv[2]) if len(argv) > 2 else TIMINGS
         out.write_text(json.dumps(timings_from(argv[1]), indent=1) + "\n")
+    elif argv[0] == "setup":
+        action = json.load(sys.stdin)
+        print(f"ios_test.sh: xcodebuild's setup {action['startTime'] - float(argv[1]):.0f} s before its tests")
     elif argv[0] == "ipad":
         for cls, info in inventory().items():
             for test, why in info["ipad"].items():

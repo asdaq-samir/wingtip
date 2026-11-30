@@ -74,7 +74,6 @@ final class CardRuleTests: XCTestCase {
                     XCTAssertTrue(shown.waitForNonExistence(timeout: 10), "\(context): the close did not put it away")
                     XCTAssertTrue(search.waitForExistence(timeout: 10), "\(context): the plan's search did not come back")
                 }
-                app.terminate()
             }
         }
     }
@@ -102,7 +101,6 @@ final class CardRuleTests: XCTestCase {
             XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "one Back did not return to Settings at \(size.name)")
             CardTests.back(app).tap()
             XCTAssertTrue(app.buttons["you-sign-in"].waitForExistence(timeout: 10), "Back did not return to You at \(size.name)")
-            app.terminate()
 
             let map = CardTests.launch(["-card", "+map"], size: size.arguments)
             XCTAssertTrue(CardTests.card(map, "card-map").waitForExistence(timeout: 20), "the Map card did not open at \(size.name)")
@@ -111,7 +109,6 @@ final class CardRuleTests: XCTestCase {
             XCTAssertTrue(map.buttons["airport-weather-look"].waitForExistence(timeout: 10), "Settings did not open at its Map group at \(size.name)")
             CardTests.back(map).tap()
             XCTAssertTrue(map.navigationBars["Map"].waitForExistence(timeout: 10), "Back did not return to the Map card at \(size.name)")
-            map.terminate()
         }
     }
 
@@ -140,7 +137,6 @@ final class CardRuleTests: XCTestCase {
             XCTAssertLessThan(close.frame.midY, app.frame.height / 4, "the close is not at the top at \(size.name)")
             close.tap()
             XCTAssertTrue(shown.waitForNonExistence(timeout: 10), "the close did not put it away at \(size.name)")
-            app.terminate()
         }
     }
 

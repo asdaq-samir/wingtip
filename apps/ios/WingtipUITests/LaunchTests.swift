@@ -6,6 +6,8 @@ import XCTest
 /// CI before a phone sees it (the owner's ask, 2026-11-03, after the
 /// review of the app against Apple's guidance). The flows a pilot sees
 /// are the web app's Playwright specs until this app is the product.
+/// Its own launches (Launch.app, not LaunchReuse): the launch is what it
+/// tests.
 final class LaunchTests: XCTestCase {
     @MainActor
     func testTheAppLaunchesToItsMap() throws {

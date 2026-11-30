@@ -5,7 +5,8 @@ import XCTest
 /// with the ILS to runway 36 picked from KOSH's "+ APCH", then its head's
 /// menu opens the Approach Brief, the Dry Run a step at a time, and the
 /// plate's card. Against the planner, as PlateMapTests are, and skipped
-/// with no planner to ask.
+/// with no planner to ask. Its own launch (Launch.app, not LaunchReuse):
+/// it plans a route against the planner, more than a reset puts back.
 final class ApproachActionsTests: XCTestCase {
     private static let planner: TimeInterval = 120
 

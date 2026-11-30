@@ -30,7 +30,6 @@ final class IPadLayoutTests: XCTestCase {
         XCTAssertTrue(show.waitForExistence(timeout: 10) && show.isHittable, "no Show Sidebar with the sidebar put away")
         show.tap()
         XCTAssertTrue(search.waitForHittable(true, timeout: 10), "Show Sidebar did not bring the search back")
-        app.terminate()
     }
 
     /// ⌘B opens the Brief and ⌘F the one search, the sidebar brought back
@@ -47,7 +46,6 @@ final class IPadLayoutTests: XCTestCase {
         XCTAssertTrue(search.waitForHittable(true, timeout: 10), "⌘F did not bring the sidebar and its search back")
         app.typeKey("b", modifierFlags: .command)
         XCTAssertTrue(CardTests.card(app, "card-brief").waitForExistence(timeout: 10), "⌘B did not open the Brief")
-        app.terminate()
     }
 
     /// A field's card beside the map: where the window has the width the
@@ -67,7 +65,6 @@ final class IPadLayoutTests: XCTestCase {
         CardTests.close(app).tap()
         XCTAssertTrue(card.waitForNonExistence(timeout: 10), "the close did not put the card away")
         XCTAssertTrue(search.waitForHittable(true, timeout: 10), "the sidebar did not come back with the card closed")
-        app.terminate()
     }
 }
 

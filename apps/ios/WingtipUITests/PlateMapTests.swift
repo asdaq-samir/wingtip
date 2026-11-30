@@ -5,7 +5,9 @@ import XCTest
 /// round KOSH; a tap on the page opens its card, Hide Plate takes the
 /// plate off the map and leaves the approach on the route. Against the
 /// planner, like the other tests that ask it; each step kept as a screenshot, and written
-/// to SHOTS_DIR where it is set.
+/// to SHOTS_DIR where it is set. Its own launch (Launch.app, not
+/// LaunchReuse): it plans a route against the planner, more than a reset
+/// puts back.
 final class PlateMapTests: XCTestCase {
     private static let planner: TimeInterval = 120
 

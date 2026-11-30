@@ -61,13 +61,11 @@ enum CardTests {
         Card(name: "Plate", id: "card-plate", entries: [.card("+plate:KOSH:I36")]),
     ]
 
+    /// The app at the plan, its launch shared with the tests before it
+    /// where their arguments allow (LaunchReuse).
     @MainActor
     static func launch(_ arguments: [String], size: [String], motion: Bool = false) -> XCUIApplication {
-        let app = Launch.app(motion: motion)
-        app.launchArguments += ["-layout", "plan"] + arguments + size + ["-fresh"]
-        app.launch()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app did not come to the foreground")
-        return app
+        LaunchReuse.app(["-layout", "plan"] + arguments + size + ["-fresh"], motion: motion)
     }
 
     /// The app opened at the plan, then the way in taken.

@@ -15,6 +15,9 @@ struct WingtipApp: App {
     /// flight (FlightSession) among them.
     @State private var screens: ScreenModels
     /// iOS's hand-over of the chart downloads finished in the background.
+    /// The UI tests' reset of the window (UITestReset), taken only under
+    /// their `-uitest` launch argument.
+    @State private var reset = UITestReset()
     @UIApplicationDelegateAdaptor(OfflineAppDelegate.self) private var offlineDelegate
 
     init() {
@@ -65,6 +68,14 @@ struct WingtipApp: App {
                 // a material animates, which trapped on the actor check
                 // (run 46467894153, SheetPageToggleTests' drag).
                 .transaction(UITestMotion.still)
+                // A UI test's reset (UITestReset): the window built again
+                // over new screen models, as a fresh launch builds it.
+                .id(ObjectIdentifier(screens))
+                .environment(\.uiTestReset, reset)
+                .onChange(of: reset.generation) {
+                    screens = ScreenModels()
+                    session.flight = screens.flight
+                }
         }
         .commands { WingtipCommands() }
         .backgroundTask(.appRefresh(WeatherWatch.taskId)) { [watch = flight.weatherWatch] in

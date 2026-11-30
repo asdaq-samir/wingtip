@@ -24,7 +24,6 @@ final class MapButtonsTests: XCTestCase {
             XCTAssertTrue(search.waitForExistence(timeout: 20), "no search at \(size.name)")
             if CardTests.split {
                 assertBesideTheSidebar(map, in: app, at: size.name)
-                app.terminate()
                 continue
             }
             let grabber = CardTests.grabber(app)
@@ -43,7 +42,6 @@ final class MapButtonsTests: XCTestCase {
             CardTests.settled(grabber)
             XCTAssertEqual(grabber.value as? String, "Expanded", "the sheet did not go to full height at \(size.name)")
             XCTAssertFalse(map.exists && map.isHittable, "the map's buttons are still in reach over a full sheet at \(size.name)")
-            app.terminate()
         }
     }
 

@@ -5,7 +5,9 @@ import XCTest
 /// route C81 to KDLH on the chart, its Brief and nav log, O'Hare's card
 /// and the Downloads page, each written as a PNG into SHOTS_DIR for
 /// scripts/build/store-frames.sh to frame. Skipped unless SHOTS_DIR is
-/// set, so the suite's own runs never wait on it.
+/// set, so the suite's own runs never wait on it. Its own launches
+/// (Launch.app, not LaunchReuse): each picture from a fresh process, as
+/// a pilot first sees it.
 final class StoreShotsTests: XCTestCase {
     private static let planner: TimeInterval = 120
     private var dir: URL!

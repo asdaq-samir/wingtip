@@ -1040,6 +1040,27 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   drops SwiftUI's from every transaction, so a test waits on the screen's
   state, not a spring. A test about motion (a drag between the sheet's
   detents) asks `motion: true`. A pilot's launch never has the argument;
+- the UI tests share a launch where their process's arguments are the
+  same (`LaunchReuse`, `WingtipUITests/LaunchReuse.swift`, through
+  `CardTests.launch` and the audit's launch): a launch cost 15 to 30 s on
+  CI, about half of the card rule's time. Between tests the app is reset
+  by a link (`wingtipmaps://uitest-reset`, taken only under `-uitest`;
+  `UITestReset`, Wingtip/Navigation): its window built again over new
+  screen models, as a fresh launch builds it; the test waits for the
+  start mark (`uitest-start-<n>`, up while no card is open), then its
+  `-screen` or `-card` is opened by a second link. A change of
+  `-layout`, `-look`, the text size or motion launches again. LaunchTests,
+  StoreShotsTests, PlateMapTests and ApproachActionsTests keep their own
+  launches (the launch is LaunchTests' subject; the pictures are a fresh
+  process's; the other two plan a route on the planner), and
+  DocumentsIPadTests and the clearance form's test terminate the app at
+  their end (the library on disk, a form's words);
+- each shard boots its simulator from the job's start
+  (`scripts/ci/ios_boot.sh`), while the products download, and starts
+  xcodebuild without waiting for the boot: xcodebuild spent about 3.3
+  minutes on its own setup before it touched the simulator (run
+  46467894153), which `ios_test.sh` prints each run with a sample of
+  where it went;
 - a red shard keeps its result bundle (`ios-<device>-<i>`, 14 days)
   beside the run's tests as built (`ios-products`, a week), and
   `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1|iPad-2]`
