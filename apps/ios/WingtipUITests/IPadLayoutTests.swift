@@ -6,6 +6,7 @@ import XCTest
 /// the sidebar put away and brought back, the menu bar's keys, and a card
 /// in a window too narrow for the sidebar beside it. Skipped on the iPhone,
 /// whose sheet has no sidebar.
+// @ipad: the sidebar, the menu bar's keys and a card beside the map: the iPad's alone
 final class IPadLayoutTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false

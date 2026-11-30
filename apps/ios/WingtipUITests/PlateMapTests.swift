@@ -22,9 +22,7 @@ final class PlateMapTests: XCTestCase {
 
     @MainActor
     func testTappingThePlateOpensItsCardAndHideTakesItOff() throws {
-        let app = XCUIApplication()
-        // The servers' recorded answers (RecordedServers): no server asked.
-        app.launchArguments += RecordedServers.arguments()
+        let app = Launch.app()
         app.launchArguments += ["-layout", "plan", "-screen", "fpl", "-fresh", "-traffic", "<false/>"]
         app.launch()
         let from = app.textFields["From"]

@@ -62,10 +62,8 @@ enum CardTests {
     ]
 
     @MainActor
-    static func launch(_ arguments: [String], size: [String]) -> XCUIApplication {
-        let app = XCUIApplication()
-        // The servers' recorded answers (RecordedServers): no server asked.
-        app.launchArguments += RecordedServers.arguments()
+    static func launch(_ arguments: [String], size: [String], motion: Bool = false) -> XCUIApplication {
+        let app = Launch.app(motion: motion)
         app.launchArguments += ["-layout", "plan"] + arguments + size + ["-fresh"]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app did not come to the foreground")

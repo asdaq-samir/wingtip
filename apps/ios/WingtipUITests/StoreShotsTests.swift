@@ -22,8 +22,7 @@ final class StoreShotsTests: XCTestCase {
     private func launch(screen: String) -> XCUIApplication {
         // The store's pictures are of the real planner's answers.
         RecordedServers.live = true
-        let app = XCUIApplication()
-        app.launchArguments += RecordedServers.arguments()
+        let app = Launch.app()
         // Traffic off: the live airplanes round Chicago bury the chart.
         app.launchArguments += ["-layout", "plan", "-screen", screen, "-fresh", "-traffic", "<false/>"]
         app.launch()
