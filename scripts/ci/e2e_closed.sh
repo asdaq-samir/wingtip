@@ -52,6 +52,24 @@ case "${1:-}" in
         grep -oE ' A [0-9.]+' <<< "$line" | awk -v n="$name" '{ print $2, n }'
       done >> "$known"
     fi
+    # An address no DNS answer named: Amazon's published ranges (S3's addresses
+    # change by the minute), else its reverse name (the FAA's Akamai edge).
+    ips=$(awk '{ print $2 }' <<< "$refused" | sort -u)
+    aws=$(mktemp)
+    curl -fsS --max-time 30 https://ip-ranges.amazonaws.com/ip-ranges.json -o "$aws" 2> /dev/null || echo '{"prefixes":[]}' > "$aws"
+    for ip in $ips; do
+      awk -v ip="$ip" '$1 == ip { found = 1 } END { exit !found }' "$known" && continue
+      name=$(python3 -I - "$aws" "$ip" <<'PY'
+import ipaddress, json, sys
+ip = ipaddress.ip_address(sys.argv[2])
+services = {p["service"] for p in json.load(open(sys.argv[1]))["prefixes"] if ip in ipaddress.ip_network(p["ip_prefix"])}
+print("s3.amazonaws.com" if "S3" in services else "amazonaws.com" if services else "")
+PY
+)
+      [ -n "$name" ] || name=$(getent hosts "$ip" 2> /dev/null | awk '{ print $2 }' | head -1)
+      [ -z "$name" ] || echo "$ip $name" >> "$known"
+    done
+    rm -f "$aws"
     # The hosts the services' clients name (a new one is found by its address and the logs below).
     grep -rhoE "https?://[A-Za-z0-9.-]+\.(gov|com|org|net|io|app)" services/planner/app services/planner/wingtip services/weather/app services/gateway/src/main --include='*.py' --include='*.java' --include='*.yml' 2> /dev/null |
       sed -E 's#https?://##' | sort -u | grep -vE '(example|test|localhost|w3|opengis)' | while read -r h; do
@@ -60,10 +78,12 @@ case "${1:-}" in
     # Each address by its names; a host is allowed when e2e_outside_known.txt lists it.
     list=$(grep -oE '^[A-Za-z0-9.-]+' "$(dirname "$0")/e2e_outside_known.txt" || true)
     bad=0
+    # A name is listed when it is, or ends in a dot and, a listed host.
+    listed() { local n h; for n in $(tr ',' ' ' <<< "$1"); do for h in $list; do [[ $n == "$h" || $n == *".$h" ]] && return 0; done; done; return 1; }
     while read -r n ip proto port; do
       names=$(awk -v ip="$ip" '$1 == ip { print $2 }' "$known" | sort -u | paste -sd, -)
       verdict=known
-      if [ -z "$names" ] || ! tr ',' '\n' <<< "$names" | grep -qxFf <(echo "$list"); then verdict=NEW; bad=1; fi
+      if [ -z "$names" ] || ! listed "$names"; then verdict=NEW; bad=1; fi
       if [ "$verdict" = NEW ]; then
         echo "::error::$n new connections to ${names:-an unnamed host} ($ip, $proto $port): not in e2e_outside_known.txt"
       else

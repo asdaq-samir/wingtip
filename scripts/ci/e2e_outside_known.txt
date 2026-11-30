@@ -10,3 +10,5 @@ prd-tnm.s3.amazonaws.com   wingtip/elevation_sources.py, places.py: USGS elevati
 en.wikipedia.org           wingtip/airport_photos.py: an airport's picture
 raw.githubusercontent.com  wingtip/water.py
 aeronav.faa.gov            wingtip/procedures.py, publications.py
+tfr.faa.gov                wingtip/tfr.py: the TFR shapes the planner reads itself
+akamaitechnologies.com     the FAA's Akamai edge (aeronav, tfr, registry), named by its reverse DNS
