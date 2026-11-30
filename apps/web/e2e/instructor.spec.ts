@@ -15,6 +15,11 @@ import { fillDate } from "./ariaFields";
  * asks for, and their flight's review says endorsed.
  */
 test.use({ storageState: { cookies: [], origins: [] } });
+// The gateway's day, not NOON: the flight is asked for the student's
+// today, the instructor's list says "today" by their own, and the server
+// signs an endorsement only on its today (InstructorController.sign), so
+// every page here keeps the day the server keeps.
+test.use({ clock: "real" });
 
 async function signedInAs(page: Page, address: string) {
   await page.addInitScript(noTips);
