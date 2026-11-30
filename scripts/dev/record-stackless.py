@@ -21,7 +21,10 @@ checkout's .env):
     answered for any box asked; recorded/airports-index.json.gz, the
     airports' index search reads; and recorded/streams.json, each stream
     (application/x-ndjson) a spec reads, by its path and query
-    (`--stream "/detect/stream?dep=C81&dest=KDLH"`, kept with those before).
+    (`--stream "/detect/stream?dep=C81&dest=KDLH"`, kept with those before);
+    `--post /approach/lesson '{...}'` a POST's answer by its path and body
+    (recorded/posts.json); `--file /foreflight-pack/...zip` a file the planner
+    sends (recorded/files); `--only` records those alone.
 
 The chart's tiles, the ground's and the overlay tiles are fixtures, not
 recordings (e2e/fixtures/mapLayers.ts). The session is written to
@@ -146,17 +149,51 @@ def answer(status: int, text: str) -> dict:
     return {"status": status, "body": body}
 
 
+def record_streams(session: Session, asked: list[str]) -> None:
+    kept = WEB / "recorded/streams.json"
+    streams = json.loads(kept.read_text()) if kept.exists() else {}
+    for ask in asked:
+        streams[ask] = session.ask("GET", "/api/planner" + ask)[1]
+    kept.write_text(json.dumps(streams, indent=1, sort_keys=True) + "\n")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--base", default="http://localhost:8080")
     parser.add_argument("--mail", default=os.environ.get("MAILPIT_URL", "http://localhost:8025"))
     parser.add_argument("--stream", action="append", default=[], help="a stream's path and query past /api/planner")
+    parser.add_argument(
+        "--post", nargs=2, action="append", default=[], metavar=("PATH", "BODY"), help="a POST's path past /api/planner and its JSON body"
+    )
+    parser.add_argument("--file", action="append", default=[], help="a file the planner sends, by its path past /api/planner")
+    parser.add_argument("--only", action="store_true", help="record the --stream, --post and --file asks alone")
     args = parser.parse_args()
     session = Session(args.base, args.mail)
     session.sign_in()
     # A new account's: no home base (auth.setup.ts's blankHomeBase).
     me = json.loads(session.ask("GET", "/api/me")[1])
     session.ask("PUT", "/api/me/contact", body={"phone": me.get("phone") or "", "homeBase": ""})
+
+    if args.post or args.only:
+        posts_file = WEB / "recorded/posts.json"
+        posts = json.loads(posts_file.read_text()) if posts_file.exists() else {}
+        for path, body in args.post:
+            sent = json.loads(body)
+            # Keyed as e2e/fixtures/mapLayers.ts's postKey: the path, then the body's JSON, keys in order.
+            posts[f"{path} {json.dumps(sent, sort_keys=True, separators=(',', ':'), ensure_ascii=False)}"] = json.loads(
+                session.ask("POST", "/api/planner" + path, body=sent)[1]
+            )
+        posts_file.write_text(json.dumps(posts, indent=1, sort_keys=True) + "\n")
+    for path in args.file:
+        url = f"{session.base}/api/planner{path}"
+        request = urllib.request.Request(url, headers={"X-XSRF-TOKEN": session.xsrf()})
+        with session.open(request, timeout=300) as response:
+            files = WEB / "recorded/files"
+            files.mkdir(exist_ok=True)
+            (files / path[1:].replace("/", "__")).write_bytes(response.read())
+    if args.only:
+        record_streams(session, args.stream)
+        return
 
     document = json.loads((ROOT / "services/gateway/openapi.json").read_text())
     gateway = {}
@@ -174,11 +211,7 @@ def main() -> None:
     # No live traffic, as CI's stack reaches no outside host (adsb.lol): its 503.
     layers["/traffic"] = {"status": 503, "body": {"detail": "Traffic isn't available right now: adsb.lol has not answered for a minute."}}
     (WEB / "recorded/map.json").write_text(json.dumps(layers, separators=(",", ":"), sort_keys=True) + "\n")
-    kept = WEB / "recorded/streams.json"
-    streams = json.loads(kept.read_text()) if kept.exists() else {}
-    for asked in args.stream:
-        streams[asked] = session.ask("GET", "/api/planner" + asked)[1]
-    kept.write_text(json.dumps(streams, indent=1, sort_keys=True) + "\n")
+    record_streams(session, args.stream)
 
     # The airports' index (search's), 1.7 MB as JSON: kept gzipped.
     index = session.ask("GET", "/api/planner/airports/index", {"v": INDEX})[1]

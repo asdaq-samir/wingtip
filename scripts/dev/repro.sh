@@ -139,7 +139,9 @@ set +e
 # With no stack, the recordings answer and the page is read from /page; else the HAR.
 answers=(-e E2E_REPLAY=/replay/network.har)
 [ -z "$nostack" ] || answers=(-e E2E_NO_STACK=1 -e E2E_PAGE=/page)
-docker run --rm --network none ${cpus[@]+"${cpus[@]}"} -e CI=1 -e E2E_FULL=1 -e IOS_AUDIT=1 "${answers[@]}" \
+# No way out, but a network: with none Chromium is offline (e2e_recorded.sh).
+docker network inspect wingtip-offline > /dev/null 2>&1 || docker network create --internal wingtip-offline > /dev/null
+docker run --rm --network wingtip-offline ${cpus[@]+"${cpus[@]}"} -e CI=1 -e E2E_FULL=1 -e IOS_AUDIT=1 "${answers[@]}" \
   -v "$src/apps/web:/w" -v "$modules:/w/node_modules" -v "$dir/$page:/page:ro" -v "$dir/replay:/replay:ro" \
   -v "$root/scripts/dev/repro_page.mjs:/repro_page.mjs:ro" -v "$out:/w/test-results" -w /w "$pw" \
   sh -c '[ -n "$E2E_NO_STACK" ] || node /repro_page.mjs /page 8080 & exec npx playwright test "$0" --project="$1" --retries=0 --reporter=list --trace=on' \

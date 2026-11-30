@@ -46,7 +46,7 @@ env:
   # The no-stack specs' runners (e2e-recorded): one for each MIN_TESTS tests,
   # at most RUNNERS, WORKERS browsers each (docs/CI.md, "No-stack specs").
   RECORDED_MIN_TESTS: "15"
-  RECORDED_RUNNERS: "8"
+  RECORDED_RUNNERS: "16"
   RECORDED_WORKERS: "2"
   # The night's Android emulator, named once for the night issue's record.
   ANDROID_API: "35"
@@ -316,11 +316,11 @@ jobs:
           SHARD: ${{ matrix.shard }}
           WORKERS: ${{ env.RECORDED_WORKERS }}
           E2E_FULL: ${{ env.FULL == 'true' && '1' || '' }}
-      - if: failure()
+      - if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "playwright-recorded-${{ strategy.job-index }}", path: apps/web/test-results, if-no-files-found: ignore, retention-days: 30 }
       # CI's page for its key, as the stack's shards keep it, for scripts/dev/repro.sh.
-      - if: failure()
+      - if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: page-${{ needs.e2e-recorded-plan.outputs.page }}-recorded-${{ strategy.job-index }}

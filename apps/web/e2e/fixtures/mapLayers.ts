@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import type { Route } from "@playwright/test";
 import { recordedAt } from "./routes";
@@ -21,12 +21,15 @@ import { recordedAt } from "./routes";
  *    volumes from recorded/map.json (scripts/dev/record-stackless.py), the
  *    same answer for any box; the airports' index from its gzip; the TFRs
  *    of the day the routes were recorded, and what the page asks around
- *    wherever it is (the airports nearest, the copilot's look around, the
+ *    wherever it is (the copilot's look around, the airspace ahead, the
  *    live feeds) from the recordings at C81, for a spec that answers only
  *    its route (planner.briefed()); the planner's status and a
  *    stream (the chart vision's detections) by path and query from
- *    recorded/streams.json; and any ask recorded by its path and query
- *    (recorded/asks.json), for a spec that answers only its route.
+ *    recorded/streams.json; any ask recorded by its path and query
+ *    (recorded/asks.json), for a spec that answers only its route, before
+ *    those asked wherever the page is (the airspace ahead too); a POST by
+ *    its path and body (recorded/posts.json); a field's photo and an FAA
+ *    chart's page a blank pixel too.
  */
 
 const file = (name: string) => readFileSync(new URL(name, import.meta.url));
@@ -42,14 +45,39 @@ const streams = once(() => JSON.parse(file("../recorded/streams.json").toString(
 const tfrs = once(() => file("../recorded/tfrs.json"));
 /** Asked wherever the page is: the recording at C81 for any position. */
 const AROUND: Record<string, string> = {
-  "/airports/nearest": "../recorded/nearest/c81.json",
   "/copilot/around": "../recorded/c81-kdlh/copilot-around.json",
   "/live/itws": "../recorded/c81-kdlh/itws.json",
   "/live/saa": "../recorded/c81-kdlh/saa.json",
+  "/airspace/ahead": "../recorded/c81-kdlh/airspace-ahead.json",
 };
+/** A POST's answer by its path and body (recorded/posts.json, record-stackless.py --post). */
+const posts = once(() => JSON.parse(file("../recorded/posts.json").toString()) as Record<string, unknown>);
+/** A body as posts.json keys it: its JSON with the keys in order. */
+const postKey = (path: string, body: unknown) => `${path} ${JSON.stringify(body, (_, v) => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).sort()) : v))}`;
 const flat = once(() => file("./flat-terrain.png"));
 const overlays = once(() => JSON.parse(file("./overlay-tiles/overlays.json").toString()) as { name: string });
 const archive = once(() => file(`./overlay-tiles/${overlays().name}.pmtiles`));
+
+/** A file the planner sends (a ForeFlight pack), recorded by its path
+ *  (record-stackless.py --file) under recorded/files, "/" as "__". */
+const fileAt = (path: string) => new URL(`../recorded/files/${path.slice(1).replaceAll("/", "__")}`, import.meta.url);
+
+/** Whether a planner path (past /api/planner) is a recorded file. */
+export const isRecordedFile = (path: string) => existsSync(fileAt(path));
+
+/** The recording of an ask like this one: the same path and the same
+ *  words, its figures (a route's fixes, drawn a little differently each
+ *  run) aside: /plates/flight by its route. */
+function likeAsked(url: URL) {
+  const words = (u: URL) => [...u.searchParams].filter(([, v]) => !/\d/.test(v)).sort().join("&");
+  const path = url.pathname.slice("/api/planner".length);
+  for (const recorded of asksLike()) {
+    const r = new URL(recorded, "http://r");
+    if (r.pathname === path && words(r) === words(url)) return recordedAt(new URL(`/api/planner${recorded}`, url));
+  }
+  return undefined;
+}
+const asksLike = once(() => Object.keys(JSON.parse(file("../recorded/asks.json").toString()) as object).filter((k) => k.startsWith("/plates/")));
 
 /** One transparent pixel, a PNG (as e2e/outside.ts's). */
 const BLANK = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64");
@@ -75,14 +103,23 @@ async function ranged(route: Route, bytes: Buffer) {
  *  where it is not one; the chart's editions are said to be `cycle`'s, the
  *  page's pinned cycle (e2e/test.ts), when one is given. */
 export async function answerMapLayer(route: Route, url: URL, cycle: string): Promise<boolean> {
-  if (route.request().method() !== "GET") return false;
   const path = url.pathname.slice("/api/planner".length);
-  if (/^\/(chart-tile|airport-aerial|airport-diagram|approach-plate)\/|^\/airplanes\/[^/]+\/photo$/.test(path))
+  if (route.request().method() === "POST") {
+    const answer = posts()[postKey(path, route.request().postDataJSON())];
+    if (answer === undefined) return false;
+    await route.fulfill({ json: answer });
+    return true;
+  }
+  if (route.request().method() !== "GET") return false;
+  if (/^\/(chart-tile|airport-aerial|airport-diagram|airport-photo|approach-plate|faa-chart\/page)\/|^\/airplanes\/[^/]+\/photo$/.test(path))
     await route.fulfill({ body: BLANK, contentType: "image/png" });
   else if (path.startsWith("/terrain-tile/")) await route.fulfill({ body: flat(), contentType: "image/png" });
   else if (path === "/overlay-tiles") await route.fulfill({ json: overlays() });
   else if (path === `/overlay-tiles/${overlays().name}.pmtiles`) await ranged(route, archive());
   else if (path === "/airports/index") await route.fulfill({ body: index(), contentType: "application/json" });
+  else if (recordedAt(url) !== undefined) await route.fulfill({ json: recordedAt(url) });
+  else if (existsSync(fileAt(path))) await route.fulfill({ body: readFileSync(fileAt(path)), contentType: "application/octet-stream" });
+  else if (likeAsked(url) !== undefined) await route.fulfill({ json: likeAsked(url) });
   else if (AROUND[path]) await route.fulfill({ body: file(AROUND[path]), contentType: "application/json" });
   else if (path === "/tfrs") await route.fulfill({ body: tfrs(), contentType: "application/json" });
   else if (streams()[path + url.search] !== undefined)
@@ -90,9 +127,7 @@ export async function answerMapLayer(route: Route, url: URL, cycle: string): Pro
   else if (path === "/chart") {
     const chart = recorded()["/chart"]!.body as object;
     await route.fulfill({ json: cycle ? { ...chart, chart_cycle: cycle } : chart });
-  }
-  else if (recordedAt(url) !== undefined) await route.fulfill({ json: recordedAt(url) });
-  else {
+  } else {
     const answer = recorded()[path];
     if (!answer) return false;
     await route.fulfill({ status: answer.status, json: answer.body });

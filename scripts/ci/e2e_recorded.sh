@@ -57,13 +57,18 @@ fi
 docker image inspect "$PW" > /dev/null 2>&1 || docker pull -q "$PW" > /dev/null
 echo "e2e-recorded: page and browsers ready at $((SECONDS - start)) s"
 
-# No network: a request that left the browser could not be answered at all.
+# A network with no way out (docker's --internal: no gateway), so a request
+# that left the browser could not be answered at all. Not --network none:
+# with no interface Chromium says it is offline (navigator.onLine false),
+# and the page's queries then hold their retries until it is online, 30 s
+# at a time (overlay.spec's refused Google session, run 46495777793).
+docker network inspect wingtip-offline > /dev/null 2>&1 || docker network create --internal wingtip-offline > /dev/null
 repeat=""
 [ "${REPEAT:-1}" -le 1 ] || repeat="--repeat-each=$REPEAT"
 t=$SECONDS
 status=0
 # shellcheck disable=SC2086  # the specs are a word list
-run docker run --rm --network none -e CI=1 -e E2E_NO_STACK=1 -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
+run docker run --rm --network wingtip-offline -e CI=1 -e E2E_NO_STACK=1 -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
   npx playwright test $specs --grep-invert @e2e --pass-with-no-tests ${WORKERS:+--workers="$WORKERS"} ${SHARD:+--shard="$SHARD"} --reporter="${REPORTER:-list,github}" $repeat || status=$?
 echo "e2e-recorded: the specs ran in $((SECONDS - t)) s, $((SECONDS - start)) s in all"
 exit "$status"
