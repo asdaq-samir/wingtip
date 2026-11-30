@@ -1,0 +1,29 @@
+name: Night rerun
+
+# The night's one rerun of a job the infrastructure failed (a runner lost, a
+# setup step failing, a cancel mid-build): ci.yml's night-issue lists such
+# jobs as "Infrastructure, not code" and starts this with their ids once the
+# issue is written, and this reruns them when the night's run is complete
+# (docs/CI.md, "Infrastructure, not code"). GitHub reruns only a completed
+# run's jobs, which is why the run's own last step cannot.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run: { description: "the night's run id", required: true, type: string }
+      jobs: { description: "the job ids to rerun, space apart", required: true, type: string }
+
+permissions: { actions: write, contents: read }
+
+jobs:
+  rerun:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { sparse-checkout: "scripts/ci/night_rerun.sh", sparse-checkout-cone-mode: false, persist-credentials: false }
+      - run: scripts/ci/night_rerun.sh "$RUN" "$JOBS"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN: ${{ inputs.run }}
+          JOBS: ${{ inputs.jobs }}

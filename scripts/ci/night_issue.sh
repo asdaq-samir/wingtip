@@ -14,6 +14,14 @@
 # reruns it (failure_summary.py), with the seed where the runner shuffles;
 # a red browser test also says how the night's own reruns of it went
 # (ci.yml's e2e-again: VERDICTS). Then what the run ran on.
+#
+# A job that was cancelled or timed out, or failed with no test failing in it
+# and a setup step failing or the runner or the network named in its log
+# (failure_summary.py infra), is no code's: it is listed apart, "Infrastructure,
+# not code", with the step it ended in and its last log lines, and the night
+# reruns it once (night_rerun.sh, from the ids this writes to INFRA_IDS). The
+# rerun's attempt (GITHUB_RUN_ATTEMPT 2) comes back here and writes only
+# whether each such job then passed.
 set -euo pipefail
 repo=$GITHUB_REPOSITORY
 run=$GITHUB_RUN_ID
@@ -22,6 +30,29 @@ summary="$(dirname "$0")/failure_summary.py"
 jobs=$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100" --paginate)
 artifacts=$(gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" --jq '.artifacts[] | "\(.name)\t\(.id)"')
 ref=$(gh api "repos/$repo/actions/runs/$run" --jq .head_branch)
+infra_file=$(mktemp)
+trap 'rm -f "$infra_file"' EXIT
+
+post() { # BODY: a comment on the one open issue, or the issue itself
+  local open
+  open=$(gh issue list --repo "$repo" --state open --search 'in:title "Night CI"' --json number --jq '.[0].number // empty')
+  if [ -n "$open" ]; then
+    gh issue comment "$open" --repo "$repo" --body "$1"
+  else
+    gh issue create --repo "$repo" --title "Night CI" --label ready --body "$1"
+  fi
+}
+
+# The night's one rerun (night_rerun.sh) has run: each job it reran, and whether it passed.
+if [ "${GITHUB_RUN_ATTEMPT:-1}" -gt 1 ]; then
+  again=$(jq -r '.jobs[] | select(.run_attempt > 1 and .name != "CI passed" and .name != "night-issue" and .conclusion != null) |
+      "- \(.name): \(if .conclusion == "success" then "passed" else "failed again (\(.conclusion)), [its log](\(.html_url))" end)"' <<< "$jobs")
+  [ -n "$again" ] || { echo "night: attempt ${GITHUB_RUN_ATTEMPT}, nothing rerun" && exit 0; }
+  body="Night of $(date -u +%F), [run $run]($server/$repo/actions/runs/$run): the infrastructure failures above, rerun once (never again):"$'\n'"$again"
+  [ -z "${DRY_RUN:-}" ] || { echo "$body" && exit 0; }
+  post "$body"
+  exit 0
+fi
 
 # The artifacts a job uploads (ci.yml), linked: by a name, or a name's start.
 artifact_links() {
@@ -57,42 +88,64 @@ artifact_links() {
 # and vitest's FAILED and FAIL), and the seeds the shuffling runners print.
 why='^(✘ Test .*(issue|failed after)|\s*✘ +[0-9]+ \[.*\(retry|\s+Error: |.*<<< FAILURE!|\s*test .* \.\.\. FAILED|.*panicked at|FAILED |\s*FAIL |.*> .*FAILED|::error|Expecting|E   |Test Case .* failed)'
 seeds='Running tests with seed|--randomly-seed='
-failed=$(jq -r '.jobs[] | select(.conclusion == "failure" and .name != "CI passed") | "\(.id)\t\(.name)\t\(.html_url)"' <<< "$jobs" | while IFS=$'\t' read -r id name url; do
-  echo "- [ ] [$name]($url)$(artifact_links "$name")"
-  log=$(gh api "repos/$repo/actions/jobs/$id/logs" 2> /dev/null | cut -c30- | sed 's/\x1b\[[0-9;]*m//g' || true)
-  lines=$(grep -E "$why" <<< "$log" | grep -v 'Process completed' || true)
-  awk '!seen[$0]++' <<< "$lines" | head -6 | cut -c1-240 | sed '/^$/d; s/^/      /'
-  # The annotations' titles too: the gateway's, Android's and iOS's name
-  # each test there; a browser shard's run summary its hard reds.
-  notes=$(gh api "repos/$repo/check-runs/$id/annotations" --jq '.[] | "title: \(.title)\n\(.message)"' 2> /dev/null || true)
-  if [[ $name == "e2e ("* ]]; then
-    clues=$(python3 "$summary" reds <<< "$notes" | awk -F'\t' '{ print "[" $1 "] › " $2 }')
-  else
-    clues=$(printf '%s\n%s\n%s' "$(grep -E "$seeds" <<< "$log" | head -2)" "$lines" "$notes")
-  fi
-  echo "      Rerun:"
-  python3 "$summary" commands "$name" "$run" "$ref" <<< "$clues" | sed 's/^/      - /'
-  # The night's own verdict on each red browser test (e2e-again).
-  if [ -n "${VERDICTS:-}" ] && [[ $name == "e2e ("* ]]; then
-    python3 "$summary" reds <<< "$notes" | while IFS=$'\t' read -r project test; do
-      verdict=$(awk -F'\t' -v p="$project" -v t="$test" '$1 == p && $2 == t { print $3 }' <<< "$VERDICTS")
-      echo "      - [$project] › $test, rerun alone: ${verdict:-not rerun}"
-    done
-  fi
-done)
+failed=$(jq -r '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out") | select(.name != "CI passed" and .name != "night-issue") |
+    "\(.id)\t\(.name)\t\(.html_url)\t\(.conclusion)\t\([.steps[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")][0].name // "")"' <<< "$jobs" |
+  while IFS=$'\t' read -r id name url conclusion step; do
+    log=$(gh api "repos/$repo/actions/jobs/$id/logs" 2> /dev/null | cut -c30- | sed 's/\x1b\[[0-9;]*m//g' || true)
+    lines=$(grep -E "$why" <<< "$log" | grep -v 'Process completed' || true)
+    # The annotations' titles too: the gateway's, Android's and iOS's name
+    # each test there; a browser shard's run summary its hard reds.
+    notes=$(gh api "repos/$repo/check-runs/$id/annotations" --jq '.[] | "title: \(.title)\n\(.message)"' 2> /dev/null || true)
+    tests=1
+    { [ -n "$lines" ] || [ -n "$(python3 "$summary" reds <<< "$notes")" ]; } || tests=0
+    reason=$(python3 "$summary" infra "$conclusion" "$step" "$tests" <<< "$log")
+    if [ -n "$reason" ]; then
+      {
+        echo "- [ ] [$name]($url): $reason"
+        echo "      Last log lines:"
+        grep -v '^\s*$' <<< "$log" | tail -8 | cut -c1-240 | sed 's/^/      > /'
+        # A cancelled job keeps no log: its last steps, as the run recorded them.
+        [ -n "$log" ] || jq -r --argjson id "$id" '.jobs[] | select(.id == $id) | [.steps[] | select(.conclusion != "skipped")] | .[-4:][] |
+          "      > (no log kept) step \(.number) \(.name): \(.conclusion // "running")"' <<< "$jobs"
+        echo "      Rerun: once, by the night itself (the result follows as a comment); by hand, the run's \"Re-run failed jobs\"."
+        printf '@@%s\n' "$id"
+      } >> "$infra_file"
+      continue
+    fi
+    echo "- [ ] [$name]($url)$(artifact_links "$name")"
+    awk '!seen[$0]++' <<< "$lines" | head -6 | cut -c1-240 | sed '/^$/d; s/^/      /'
+    if [[ $name == "e2e ("* ]]; then
+      clues=$(python3 "$summary" reds <<< "$notes" | awk -F'\t' '{ print "[" $1 "] › " $2 }')
+    else
+      clues=$(printf '%s\n%s\n%s' "$(grep -E "$seeds" <<< "$log" | head -2)" "$lines" "$notes")
+    fi
+    echo "      Rerun:"
+    python3 "$summary" commands "$name" "$run" "$ref" <<< "$clues" | sed 's/^/      - /'
+    # The night's own verdict on each red browser test (e2e-again).
+    if [ -n "${VERDICTS:-}" ] && [[ $name == "e2e ("* ]]; then
+      python3 "$summary" reds <<< "$notes" | while IFS=$'\t' read -r project test; do
+        verdict=$(awk -F'\t' -v p="$project" -v t="$test" '$1 == p && $2 == t { print $3 }' <<< "$VERDICTS")
+        echo "      - [$project] › $test, rerun alone: ${verdict:-not rerun}"
+      done
+    fi
+  done)
+# The infrastructure's jobs: their ids to the rerun (INFRA_IDS), the rest to the issue.
+infra=$(grep -v '^@@' "$infra_file" || true)
+[ -z "${INFRA_IDS:-}" ] || { grep '^@@' "$infra_file" | tr -d '@' > "$INFRA_IDS" || true; }
 # Playwright's summary per shard: the lines under "N flaky".
 flaky=$(jq -r '.jobs[] | select(.name | startswith("e2e (")) | .id' <<< "$jobs" | while read -r id; do
   gh api "repos/$repo/check-runs/$id/annotations" --jq '.[] | select(.title == "🎭 Playwright Run Summary") | .message' |
     awk '/^ *[0-9]+ flaky/ { on = 1; next } /^ *[0-9]+ [a-z]/ { on = 0 } on && /\[/ { sub(/^ +/, ""); print "- [ ] " $0 }'
 done)
 
-[ -n "$failed$flaky" ] || { echo "night: green, nothing flaky" && exit 0; }
+[ -n "$failed$flaky$infra" ] || { echo "night: green, nothing flaky" && exit 0; }
 # Which night it was (ci.yml's changes job, night_base.sh): everything, or
 # only what changed since the last green night.
 kind=${NIGHT:-full}
 [[ $kind != "changed since "* ]] || kind="only what changed since [${kind#changed since }]($server/$repo/compare/${kind#changed since }...${GITHUB_SHA:-HEAD})"
 body="Night of $(date -u +%F) ($kind), [run $run]($server/$repo/actions/runs/$run). Each one's annotations on the run say why; fix the root cause, never a retry or a longer wait."
 [ -z "$failed" ] || body+=$'\n\n**Failed**\n'"$failed"
+[ -z "$infra" ] || body+=$'\n\n**Infrastructure, not code** (the runner or the network, not a test; rerun once)\n'"$infra"
 [ -z "$flaky" ] || body+=$'\n\n**Flaky** (passed on a retry)\n'"$flaky"
 # What the run ran on, as its jobs reported it (ci.yml passes their outputs).
 registry="ghcr.io/$repo"
@@ -107,9 +160,4 @@ ran=$(
 [ -z "$ran" ] || body+=$'\n\n**Ran on**\n'"$ran"
 [ -z "${DRY_RUN:-}" ] || { echo "$body" && exit 0; }
 
-open=$(gh issue list --repo "$repo" --state open --search 'in:title "Night CI"' --json number --jq '.[0].number // empty')
-if [ -n "$open" ]; then
-  gh issue comment "$open" --repo "$repo" --body "$body"
-else
-  gh issue create --repo "$repo" --title "Night CI" --label ready --body "$body"
-fi
+post "$body"

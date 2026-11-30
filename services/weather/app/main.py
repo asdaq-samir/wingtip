@@ -235,7 +235,7 @@ def main() -> None:
         # A recorded day's products written now, and left out of the turns.
         replayed = replay.seed(Path(settings.replay))
         log.info("replayed %s from %s; not fetched", ", ".join(sorted(replayed)), settings.replay)
-        chosen = tuple(p for p in products() if p.name not in replayed)
+        chosen = () if settings.replay_only else tuple(p for p in products() if p.name not in replayed)
     on = schedule.scheduler(workers=settings.workers)
     Schedule(chosen).jobs(on)
     on.start()
