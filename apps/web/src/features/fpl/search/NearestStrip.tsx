@@ -53,7 +53,11 @@ export function NearestStrip({
       Show My Position
     </Button>
   );
-  if (!located && !nearMap) return showPosition;
+  // Alone under Nearest's title, 10 more between them (mt-2.5 on the
+  // section's 8): the title's area reaches 10 under it and the button's 9
+  // over it, and the title lost its foot to the button (iPad landscape,
+  // the iOS audit's P1).
+  if (!located && !nearMap) return <div className="mt-2.5 flex flex-col">{showPosition}</div>;
   if (!fields)
     return (
       <p className={cn("py-1 text-center text-foreground/65", TEXT.note)} role="status">
