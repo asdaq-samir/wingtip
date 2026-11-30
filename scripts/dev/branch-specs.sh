@@ -28,6 +28,13 @@
 #                one that fails now and then; default 1.
 #   --project P  Playwright's project, mobile (the default) or desktop.
 #   --list       names the specs and stops.
+#   --cpu-gl     the browsers on CI's share of a runner: two CPUs
+#                ($E2E_GL_CPUS) and two workers, as ci.yml's e2e gives
+#                them. WebGL is SwiftShader both here and on CI (no GPU in
+#                either container; docs/LOCAL-DEV.md, "Browser specs like
+#                CI's"), so what differs is the cores it draws on: twelve
+#                here, about two there. On by itself when a spec's name
+#                says map, 3d or terrain; --no-cpu-gl turns it off.
 # The one stack on the Mac is the owner's (CLAUDE.md, Checks): only when it
 # is down does this fall back to a ci-stack (scripts/dev/ci-stack.sh up,
 # run, down), taken down again after; that one is CI's already, so it
@@ -44,14 +51,16 @@ here=$(cd "$(dirname "$0")/../.." && pwd)
 PATH=$PATH:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin
 turn="$here/scripts/dev/one-at-a-time.sh"
 CAP_MS=180000
-list="" dev="" repeat=1 project=mobile named=""
+list="" dev="" repeat=1 project=mobile named="" gl=auto
 while [ $# -gt 0 ]; do
   case $1 in
     --list) list=1 ;;
     --dev) dev=1 ;;
     --repeat) repeat=${2:?--repeat wants a number}; shift ;;
     --project) project=${2:?--project wants a name}; shift ;;
-    -*) sed -n '2,42p' "$0" | sed 's/^# \{0,1\}//'; exit 64 ;;
+    --cpu-gl) gl=1 ;;
+    --no-cpu-gl) gl="" ;;
+    -*) sed -n '2,49p' "$0" | sed 's/^# \{0,1\}//'; exit 64 ;;
     *) named="$named ${1#apps/web/}" ;;
   esac
   shift
@@ -93,6 +102,19 @@ if [ -n "$gate" ] && [ -n "$(git -C "$here" status --porcelain --untracked-files
 fi
 cap=""
 [ -z "$gate" ] || cap="--global-timeout=$CAP_MS"
+# CI's cores for the browsers' software WebGL, for a map or 3D spec.
+if [ "$gl" = auto ]; then
+  gl=""
+  for spec in $specs; do
+    case $(basename "${spec%%:*}") in *map* | *3d* | *terrain*) gl=1 ;; esac
+  done
+fi
+glcpus=() workers=""
+if [ -n "$gl" ]; then
+  glcpus=(--cpus "${E2E_GL_CPUS:-2}")
+  workers="--workers=2"
+  echo "branch-specs: --cpu-gl, the browsers on ${E2E_GL_CPUS:-2} CPUs and two workers, as on CI's runner"
+fi
 
 image=$(sed -nE 's/^ *PLAYWRIGHT_IMAGE: *([^ ]+).*/\1/p' "$here/.github/workflows/ci.yml" | head -1)
 if ! curl -sf -o /dev/null http://localhost:8080/app/; then
@@ -141,15 +163,17 @@ for _ in $(seq 1 300); do
 done
 [ -n "$url" ] || { cat /tmp/vite.log; exit 1; }
 echo "branch-specs: this branch's page at $url ($([ -n "$DEV" ] && echo "dev server" || echo "build")), CPU throttled ${E2E_CPU_THROTTLE}x, each test x$REPEAT"
-# $CAP is one option or none.
+# $CAP and $WORKERS are one option or none.
 # shellcheck disable=SC2086
-BASE_URL=${url%/app/} npx playwright test --project="$PROJECT" --reporter=list --retries=0 --repeat-each="$REPEAT" $CAP "$@"
+BASE_URL=${url%/app/} npx playwright test --project="$PROJECT" --reporter=list --retries=0 --repeat-each="$REPEAT" $CAP $WORKERS "$@"
 INNER
 )
 # shellcheck disable=SC2086 # one argument per spec file
-"$turn" "branch-specs ($(basename "$here"))" docker run --rm --network host -e CI=1 \
-  -e MAILPIT_URL=http://localhost:8025 -e MAILPIT_UI_AUTH="$auth" \
-  -e DEV="$dev" -e KEY="$key" -e REPEAT="$repeat" -e CAP="$cap" -e PROJECT="$project" \
+# The Mac's own zone and language (TZ, LANG) go in as they are:
+# playwright.config.ts sets CI's, UTC and en-US, whatever they say.
+"$turn" "branch-specs ($(basename "$here"))" docker run --rm --network host -e CI=1 ${glcpus[@]+"${glcpus[@]}"} \
+  -e TZ -e LANG -e MAILPIT_URL=http://localhost:8025 -e MAILPIT_UI_AUTH="$auth" \
+  -e DEV="$dev" -e KEY="$key" -e REPEAT="$repeat" -e CAP="$cap" -e WORKERS="$workers" -e PROJECT="$project" \
   -e E2E_CPU_THROTTLE="${E2E_CPU_THROTTLE:-1.5}" \
   -v "$here:/repo" -v "$vol:/repo/apps/web/node_modules" -v wingtip-web-dist:/dist-cache \
   -w /repo/apps/web "$image" sh -c "$inner" sh $specs
