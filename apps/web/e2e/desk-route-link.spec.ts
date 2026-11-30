@@ -4,6 +4,9 @@ import { courseBox } from "./mapProbes";
 import { origin } from "./routeFitProbes";
 import { watchFor } from "./pacing";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * A route opened by a link on a desktop, from a present position to a
  * field, is fitted in the map's room beside the side panel at its pill,

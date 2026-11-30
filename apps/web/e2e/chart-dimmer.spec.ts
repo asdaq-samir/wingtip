@@ -1,6 +1,9 @@
 import { test, expect, type Page } from "./test";
 import { mapLook, openMapSettings, pickControl, settle, slow } from "./helpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * The chart's Dimmer and Contrast (the Map card's Look, under its tiles;
  * the owner, 2026-11-18: "can we have a dimmer and contrast sliders under

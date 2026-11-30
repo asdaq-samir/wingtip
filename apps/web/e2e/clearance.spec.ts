@@ -2,6 +2,9 @@ import { test, expect } from "./test";
 import { grabberTo, inSheet, openPanel, typeRoute, settle, sideDrawer, slow } from "./helpers";
 import { extrasOn } from "./extras";
 import { watchFor } from "./pacing";
+
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 test.beforeEach(({ page }) => extrasOn(page, "atcCopilot"));
 

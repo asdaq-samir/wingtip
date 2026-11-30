@@ -2,6 +2,9 @@ import { test, expect, type Page } from "./test";
 import { closeConsole, roleMenu, showTabs } from "./helpers";
 import { watchFor } from "./pacing";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * Who is offered the developer's workspace.
  *

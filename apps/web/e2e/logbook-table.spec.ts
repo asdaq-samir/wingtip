@@ -1,6 +1,9 @@
 import { test, expect, type Route } from "./test";
 import { library, openConsole, showTabs } from "./helpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * The logbook on a desktop (web.md §9): a table with a header that stays
  * over the rows, each header sorting by its column with aria-sort said, a

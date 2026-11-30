@@ -2,6 +2,9 @@ import { test, expect } from "./test";
 import { grabberTo, typeRoute, searchAirports, settle, sheetUpToType, showTabs } from "./helpers";
 import { ownHomeBase } from "./oneSearch";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * Fly Here as an EFB's Direct-To, at the pilot's ask: from where the
  * pilot is -- the present position itself, as in the air a Direct-To goes

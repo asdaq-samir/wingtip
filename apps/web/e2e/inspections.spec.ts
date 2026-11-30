@@ -3,6 +3,9 @@ import { inSheet, library, openConsole, showTabs } from "./helpers";
 import { fillDate } from "./ariaFields";
 import { NO_OWN_FIGURES } from "./airplaneMocks";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * An airplane's inspections and tests in its form (the Library's
  * Aircraft): each recorded date with the last day it is good for -- the

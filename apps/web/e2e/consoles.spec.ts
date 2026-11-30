@@ -17,6 +17,9 @@ import {
   consolePage,
 } from "./helpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * The consoles and the settings: fitting the screen, the pilot
  * console's account and airplanes, the header's edge, the console

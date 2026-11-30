@@ -17,6 +17,9 @@ import {
 import { planFromSearch } from "./oneSearch";
 import { fromRest } from "./startState";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * FPL's one layout (decision 0047, the owner's two-row timeline of
  * 2026-11-17): the route a timeline, read and edited at once with the
