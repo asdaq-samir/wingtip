@@ -64,7 +64,7 @@ run_area() {
 
 case "${1:-}" in
   --areas) python3 "$here/scripts/areas.py" areas && exit 0 ;;
-  --run) run_area "$2" && exit 0 ;;
+  --run) run_area "$2"; exit $? ;;
   "" | -h | --help) sed -n '2,14p' "$0" | sed 's/^# \{0,1\}//' && exit 64 ;;
   all-changed)
     # shellcheck disable=SC2046  # the areas are a word list
