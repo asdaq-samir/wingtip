@@ -555,12 +555,16 @@ jobs:
       - if: always() && github.ref == 'refs/heads/main' && steps.tools.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: ~/.cache/wingtip-tools, key: "${{ steps.tools.outputs.cache-primary-key }}" }
-      - if: always() && github.ref == 'refs/heads/main' && steps.engine.outputs.cache-hit != 'true' && hashFiles('apps/ios/WingtipKit/Engine/apple/**') != ''
+      - if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && steps.engine.outputs.cache-hit != 'true' && hashFiles('apps/ios/WingtipKit/Engine/apple/**') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine", key: "${{ steps.engine.outputs.cache-primary-key }}" }
-      # Saved by main's full run alone: one copy of gigabytes a night, in a
-      # repository whose caches are near GitHub's 10 GB.
-      - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main' && steps.derived.outputs.cache-hit != 'true'
+      # Saved by main's full run, one copy of gigabytes a night in a
+      # repository whose caches are near GitHub's 10 GB, and by a dispatch
+      # proving a branch (GitHub keeps a branch's entry to that branch;
+      # cache_prune.sh deletes it after a day): its next proof compiles only
+      # what changed, where each of 2026-11-30's three iOS re-proofs built
+      # cold for about 12 minutes.
+      - if: always() && env.FULL == 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && steps.derived.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs", key: "${{ steps.derived.outputs.cache-primary-key }}" }
 
