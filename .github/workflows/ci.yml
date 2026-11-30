@@ -100,15 +100,20 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 2 }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with: { node-version-file: .tool-versions }
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      # Main's push saves the packages (caches, below); every other run reads.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: "apps/web/node_modules\n~/.cache/wingtip/swift-openapi-generator"
           key: web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}
-      # tsc's build info and ESLint's and Prettier's caches: the last run's.
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      # tsc's build info and ESLint's and Prettier's caches: main's last run's.
+      - id: tools
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: apps/web/node_modules/.cache, key: "web-tools-v1-${{ github.run_id }}", restore-keys: web-tools-v1- }
       - run: scripts/ci/web.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
+      - if: always() && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/web/node_modules/.cache, key: "${{ steps.tools.outputs.cache-primary-key }}" }
 
   # The specs the change reaches, worked out once, and a shard for each
   # three of their tests (at most 16), and the page's key; none reached, no
@@ -130,8 +135,9 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 2 }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with: { node-version-file: .tool-versions }
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: apps/web/node_modules, key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
+      # The same paths as main's push saves (caches, below): one entry, not two.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: "apps/web/node_modules\n~/.cache/wingtip/swift-openapi-generator", key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
       - id: plan
         # pipefail: a plan that fails fails the job, not tee's success.
         run: set -o pipefail; PLAN=1 scripts/ci/e2e.sh | tee -a "$GITHUB_OUTPUT"
@@ -157,15 +163,19 @@ jobs:
       - uses: ./.github/actions/hub-mirror
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with: { node-version-file: .tool-versions }
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: apps/web/node_modules, key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
+      # The same paths as main's push saves (caches, below): one entry, not two.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: "apps/web/node_modules\n~/.cache/wingtip/swift-openapi-generator", key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
       # The planner's FAA data, a week at a time (no FAA outage fails a run).
       - id: week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      # Saved by main's e2e-images, read here.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: data/raw, key: "e2e-raw-v2-${{ steps.week.outputs.week }}", restore-keys: e2e-raw-v2- }
-      # The page, built once per key (.github/e2e-keys.sh).
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      # The page, built once per key (.github/e2e-keys.sh), saved by main's
+      # first shard alone.
+      - id: page
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: apps/web/dist, key: "e2e-page-v1-${{ needs.e2e-plan.outputs.page }}" }
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
@@ -180,6 +190,9 @@ jobs:
           PAGE: ${{ needs.e2e-plan.outputs.page }}
           REGISTRY: ghcr.io/${{ github.repository }}
           IOS_AUDIT: ${{ env.FULL == 'true' && '1' || '' }}
+      - if: always() && github.ref == 'refs/heads/main' && strategy.job-index == 0 && steps.page.outputs.cache-hit != 'true' && hashFiles('apps/web/dist/.page-key') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/web/dist, key: "${{ steps.page.outputs.cache-primary-key }}" }
       # A red shard keeps its failed tests' traces and HARs and the stack's
       # logs (redacted) in playwright-<n>, and CI's page, as built for its
       # key, in page-<key>-<n>: scripts/dev/repro.sh reruns a test from them.
@@ -216,8 +229,9 @@ jobs:
       - uses: ./.github/actions/hub-mirror
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with: { node-version-file: .tool-versions }
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: apps/web/node_modules, key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
+      # The same paths as main's push saves (caches, below): one entry, not two.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: "apps/web/node_modules\n~/.cache/wingtip/swift-openapi-generator", key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
       - id: week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -259,19 +273,24 @@ jobs:
     if: contains(fromJSON(needs.changes.outputs.areas), 'engine')
     runs-on: ubuntu-26.04
     timeout-minutes: 30
-    env: { RUSTC_WRAPPER: sccache, SCCACHE_GHA_ENABLED: "true", CARGO_INCREMENTAL: "0" }
+    # sccache writes from main alone; elsewhere it reads main's (docs/CI.md, "Caches").
+    env: { RUSTC_WRAPPER: sccache, SCCACHE_GHA_ENABLED: "true", SCCACHE_GHA_RW_MODE: "${{ github.ref == 'refs/heads/main' && 'READ_WRITE' || 'READ_ONLY' }}", CARGO_INCREMENTAL: "0" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
       - run: rustup component add clippy rustfmt  # the pinned toolchain (rust-toolchain.toml) is minimal
         working-directory: engine
       - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba  # v0.0.11
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      - id: cargo
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: "~/.cargo/registry\n~/.cargo/git\n~/.cargo/bin"
           key: cargo-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('engine/Cargo.lock', 'engine/rust-toolchain.toml') }}
       - run: scripts/ci/engine.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
+      - if: github.ref == 'refs/heads/main' && steps.cargo.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: "~/.cargo/registry\n~/.cargo/git\n~/.cargo/bin", key: "${{ steps.cargo.outputs.cache-primary-key }}" }
 
   python:
     needs: changes
@@ -290,8 +309,9 @@ jobs:
         uses: ./.github/actions/engine-wheel
       - id: week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-      - if: matrix.service == 'planner' || matrix.service == 'wingtip'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      - id: raw
+        if: matrix.service == 'planner' || matrix.service == 'wingtip'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: data/raw, key: "raw-${{ matrix.service }}-v3-${{ steps.week.outputs.week }}", restore-keys: "raw-${{ matrix.service }}-v3-" }
       # testmon's data, recorded by the night's full run.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -300,7 +320,10 @@ jobs:
         run: sudo apt-get install -y -qq --no-install-recommends tippecanoe > /dev/null
       - run: scripts/ci/python.sh "$SERVICE"
         env: { SERVICE: "${{ matrix.service }}", BASE: "${{ needs.changes.outputs.base }}", INSTALL: "1" }
-      - if: env.FULL == 'true'
+      - if: (matrix.service == 'planner' || matrix.service == 'wingtip') && github.ref == 'refs/heads/main' && steps.raw.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: data/raw, key: "${{ steps.raw.outputs.cache-primary-key }}" }
+      - if: env.FULL == 'true' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: .testmon, key: "testmon-v2-${{ matrix.service }}-${{ github.run_id }}" }
 
@@ -314,51 +337,94 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 2 }
       - uses: ./.github/actions/hub-mirror
       - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
-        with: { distribution: temurin, java-version-file: .tool-versions, cache: maven }
+        with: { distribution: temurin, java-version-file: .tool-versions }
+      # Maven's repository, read everywhere and saved by main alone (setup-java's
+      # own cache saved from every ref); its key as setup-java named it.
+      - id: m2
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: ~/.m2/repository, key: "setup-java-Linux-x64-maven-${{ hashFiles('**/pom.xml') }}", restore-keys: setup-java-Linux-x64-maven- }
       - run: scripts/ci/gateway.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
+      - if: github.ref == 'refs/heads/main' && steps.m2.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: ~/.m2/repository, key: "${{ steps.m2.outputs.cache-primary-key }}" }
 
   # The night only (the owner, 2026-11-28): a pull request waits on no
-  # phone build or simulator; a red night is fixed first.
-  ios:
+  # phone build or simulator; a red night is fixed first. One build for
+  # both devices (the same simulator SDK), its tests zipped as built
+  # (ios-products), then each device's tests over two runners (ios, below).
+  ios-build:
     needs: changes
     if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'ios')
     runs-on: xcode-27
-    timeout-minutes: ${{ (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && 100 || 30 }}
-    strategy:
-      fail-fast: false
-      matrix:
-        device: ${{ fromJSON((github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && '["iPhone","iPad"]' || '["iPhone"]') }}
+    timeout-minutes: 60
     outputs:
-      xcode: ${{ steps.ran.outputs.xcode }}
-      runtime: ${{ steps.ran.outputs.runtime }}
+      products: ${{ steps.kept.outputs.products }}
     env:
-      DEVICE: ${{ matrix.device }}
+      STEP: build
       WINGTIP_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'app.wingtipmaps.ios' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      # The XCFramework and the Swift over it, WingtipKit's WingtipEngine.
+      - id: engine
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
-          # The XCFramework and the Swift over it, WingtipKit's WingtipEngine.
           path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine"
           key: engine-ios-sim-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
       # DerivedData, gigabytes, in the runner's temp: a path with ".." is one
-      # the cache refuses ("Invalid pattern"), so it was never saved and every
-      # night built the app from nothing (found 2026-11-30, run 46405346682).
+      # the cache refuses ("Invalid pattern"). Keyed by the app's inputs, not
+      # the commit, so a night that changed no Swift saves nothing new; main
+      # saves, every other ref reads main's.
       - run: echo "DERIVED=$RUNNER_TEMP/derived" >> "$GITHUB_ENV"
-      # One for both devices, as both build for the same simulator SDK, saved
-      # by the iPhone's job alone: one copy of gigabytes a night, not two, in
-      # a repository whose caches are near GitHub's 10 GB.
       - id: derived
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ env.DERIVED }}
-          key: ios-derived-v4-${{ hashFiles('.tool-versions') }}-${{ github.sha }}
+          key: ios-derived-v4-${{ hashFiles('.tool-versions') }}-${{ hashFiles('apps/ios/**', '!apps/ios/WingtipKit/Engine/**') }}
           restore-keys: ios-derived-v4-${{ hashFiles('.tool-versions') }}-
       - run: command -v xcodegen > /dev/null || brew install xcodegen
       - run: scripts/ci/ios.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
+      - id: kept
+        if: always()
+        run: if [ -f "$RUNNER_TEMP/ios-products.zip" ]; then echo "products=true" >> "$GITHUB_OUTPUT"; fi
+      - if: always() && steps.kept.outputs.products == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: ios-products, path: "${{ runner.temp }}/ios-products.zip", retention-days: 7, compression-level: 0 }
+      - if: always() && github.ref == 'refs/heads/main' && steps.engine.outputs.cache-hit != 'true' && hashFiles('apps/ios/WingtipKit/Engine/apple/**') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine", key: "${{ steps.engine.outputs.cache-primary-key }}" }
+      - if: always() && github.ref == 'refs/heads/main' && steps.derived.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs", key: "${{ steps.derived.outputs.cache-primary-key }}" }
+
+  # Each device's tests in two shards on two runners, the classes split by
+  # their seconds (scripts/ci/ios_shards.py), each over two clones of the
+  # simulator, from ios-build's products: no build here.
+  ios:
+    needs: [changes, ios-build]
+    if: ${{ !cancelled() && needs.ios-build.outputs.products == 'true' }}
+    runs-on: xcode-27
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [iPhone, iPad]
+        shard: [1, 2]
+    outputs:
+      xcode: ${{ steps.ran.outputs.xcode }}
+      runtime: ${{ steps.ran.outputs.runtime }}
+    env:
+      STEP: test
+      DEVICE: ${{ matrix.device }}
+      SHARD: ${{ matrix.shard }}/2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: ios-products, path: "${{ runner.temp }}" }
+      - run: scripts/ci/ios.sh
       # What it ran on, for the night issue: Xcode and the newest simulator runtime.
       - id: ran
         if: always()
@@ -366,14 +432,11 @@ jobs:
           DEVELOPER_DIR=$(scripts/ci/select-xcode.sh) && export DEVELOPER_DIR
           echo "xcode=$(xcodebuild -version 2> /dev/null | paste -sd' ' -)" >> "$GITHUB_OUTPUT"
           echo "runtime=$(xcrun simctl list runtimes available 2> /dev/null | grep -E '^iOS' | tail -1 | cut -d' ' -f1-3)" >> "$GITHUB_OUTPUT"
-      - if: always() && env.FULL == 'true' && matrix.device == 'iPhone' && steps.derived.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs", key: "${{ steps.derived.outputs.cache-primary-key }}" }
-      # A red run's result bundle, and the tests as built (ios.sh's
-      # ios-products.zip) for scripts/dev/repro-ios.sh to run one on the Mac.
+      # A red shard's result bundle, and the tests as built, for
+      # scripts/dev/repro-ios.sh (--device <device>-<i>) to run one on the Mac.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "ios-${{ matrix.device }}", path: "${{ runner.temp }}/Wingtip.xcresult\n${{ runner.temp }}/ios-products.zip", if-no-files-found: ignore, retention-days: 7 }
+        with: { name: "ios-${{ matrix.device }}-${{ matrix.shard }}", path: "${{ runner.temp }}/Wingtip.xcresult\n${{ runner.temp }}/ios-products.zip", if-no-files-found: ignore, retention-days: 7 }
 
   # The iPhone's logic on every run that reaches the app (PR #597's ask,
   # docs/NATIVE.md, "WingtipKit"): the view models' tests with `swift test`
@@ -389,18 +452,23 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      - id: engine
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: apps/ios/WingtipKit/Engine/linux
           key: engine-linux-x86_64-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
+      # Keyed by the package's sources, not the commit: one entry per change to them.
       - id: build
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ env.SWIFT_BUILD }}
-          key: swiftpm-v1-${{ hashFiles('.tool-versions', 'apps/ios/WingtipKit/Package.resolved') }}-${{ github.sha }}
+          key: swiftpm-v1-${{ hashFiles('.tool-versions', 'apps/ios/WingtipKit/Package.resolved') }}-${{ hashFiles('apps/ios/WingtipKit/**', '!apps/ios/WingtipKit/Engine/**') }}
           restore-keys: swiftpm-v1-${{ hashFiles('.tool-versions', 'apps/ios/WingtipKit/Package.resolved') }}-
       - run: scripts/ci/ios_logic.sh
-      - if: always() && env.FULL == 'true' && steps.build.outputs.cache-hit != 'true'
+      - if: always() && github.ref == 'refs/heads/main' && steps.engine.outputs.cache-hit != 'true' && hashFiles('apps/ios/WingtipKit/Engine/linux/**') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/ios/WingtipKit/Engine/linux, key: "${{ steps.engine.outputs.cache-primary-key }}" }
+      - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "${{ env.SWIFT_BUILD }}", key: "${{ steps.build.outputs.cache-primary-key }}" }
 
@@ -420,19 +488,21 @@ jobs:
       - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
         with: { distribution: temurin, java-version-file: .tool-versions }
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6  # v6.4.0
-        with: { cache-provider: basic, add-job-summary: on-failure }
+        with: { cache-provider: basic, cache-read-only: "${{ github.ref != 'refs/heads/main' }}", add-job-summary: on-failure }
       - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      - id: engine
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: apps/android/app/engine
           key: engine-android-x86_64-arm64-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
-      # The app's build folder and configuration cache, saved by the night:
-      # a pull request's Kotlin compiles incrementally against them.
+      # The app's build folder and configuration cache, saved by main's
+      # night, keyed by the app's sources (not the commit): a night that
+      # changed no Kotlin saves nothing new.
       - id: build
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: "apps/android/app/build\napps/android/.gradle"
-          key: android-build-v1-${{ hashFiles('.tool-versions') }}-${{ github.sha }}
+          key: android-build-v1-${{ hashFiles('.tool-versions') }}-${{ hashFiles('apps/android/**', '!apps/android/app/engine/**') }}
           restore-keys: android-build-v1-${{ hashFiles('.tool-versions') }}-
       - run: scripts/ci/android.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
@@ -442,7 +512,10 @@ jobs:
       - if: env.FULL == 'true'
         uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
         with: { api-level: "${{ env.ANDROID_API }}", arch: x86_64, working-directory: apps/android, script: ../../scripts/ci/android_device_tests.sh }
-      - if: always() && env.FULL == 'true' && steps.build.outputs.cache-hit != 'true'
+      - if: always() && github.ref == 'refs/heads/main' && steps.engine.outputs.cache-hit != 'true' && hashFiles('apps/android/app/engine/**') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/android/app/engine, key: "${{ steps.engine.outputs.cache-primary-key }}" }
+      - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "apps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle", key: "${{ steps.build.outputs.cache-primary-key }}" }
       # A red run's reports and the emulator's results, and the debug and
@@ -521,12 +594,15 @@ jobs:
       - id: week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - id: raw
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: data/raw, key: "e2e-raw-v2-${{ steps.week.outputs.week }}", restore-keys: e2e-raw-v2- }
       - if: steps.raw.outputs.cache-hit != 'true'
         uses: ./.github/actions/hub-mirror
       - if: steps.raw.outputs.cache-hit != 'true'
         run: WARM_ONLY=1 scripts/ci/e2e.sh
+      - if: github.ref == 'refs/heads/main' && steps.raw.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: data/raw, key: "${{ steps.raw.outputs.cache-primary-key }}" }
       # And pushed as an image once per key, as a cache cannot be
       # downloaded: scripts/dev/ci-data.sh fetches a run's to the Mac.
       - run: scripts/ci/e2e_raw_image.sh
@@ -537,7 +613,7 @@ jobs:
   # does not count. Nothing is cancelled when one is red.
   passed:
     name: CI passed
-    needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios, ios-logic, android]
+    needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios-build, ios, ios-logic, android]
     if: always()
     runs-on: ubuntu-26.04
     steps:
@@ -549,7 +625,7 @@ jobs:
   # A full run on main: what failed and what was flaky, in the one issue
   # "Night CI" (scripts/ci/night_issue.sh).
   night-issue:
-    needs: [changes, guards, web, e2e-plan, e2e, e2e-again, engine, python, gateway, ios, ios-logic, android]
+    needs: [changes, guards, web, e2e-plan, e2e, e2e-again, engine, python, gateway, ios-build, ios, ios-logic, android]
     if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -569,3 +645,18 @@ jobs:
           DATA_KEY: e2e-raw-v2-${{ steps.week.outputs.week }}
           XCODE: ${{ needs.ios.outputs.xcode }}
           RUNTIME: ${{ needs.ios.outputs.runtime }}
+
+  # Main's full run, last: the caches it replaced, and other refs' unused
+  # for a day, deleted gently (scripts/ci/cache_prune.sh), so the repository
+  # stays under GitHub's 10 GB and main's own are not the ones evicted.
+  cache-prune:
+    needs: [passed]
+    if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions: { actions: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { sparse-checkout: scripts/ci/cache_prune.sh, sparse-checkout-cone-mode: false, persist-credentials: false }
+      - run: scripts/ci/cache_prune.sh
+        env: { GH_TOKEN: "${{ github.token }}" }

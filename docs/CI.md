@@ -34,7 +34,8 @@ passed"; `claude-review.yml` reviews on its label; `codeql.yml` runs weekly.
 | `python (<service>)` | `python.sh <service>` | ruff, import-linter, pytest with testmon (the night records its data) |
 | `gateway` | `gateway.sh` | Spotless and the JUnit classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource, migration or the pom, all; none, compiled only), `-ff`, one shared Postgres |
 | `ios-logic` | `ios_logic.sh` | every run reaching the iPhone: the engine built for Linux (cached by its hash), then WingtipKit's `swift test` in the `swift` image, its `.build` from the night (docs/NATIVE.md, "WingtipKit") |
-| `ios (<device>)` | `ios.sh` | the night only (the owner, 2026-11-28; a pull request checks the view models with `ios-logic`, WingtipKit's `swift test` on Linux): SwiftFormat when Swift changed, SwiftLint on what changed, the simulator booted meanwhile, one build-for-testing (DerivedData from the night), the strings and licences, then the tests reached (`test_reach.py`): the unit tests, and a UI test class only when it, its support or a screen file whose accessibility identifiers it asks for changed |
+| `ios-build` | `STEP=build ios.sh` | the night only (the owner, 2026-11-28; a pull request checks the view models with `ios-logic`, WingtipKit's `swift test` on Linux): SwiftFormat when Swift changed, SwiftLint on what changed, one build-for-testing for both devices (DerivedData from main's last, keyed by `apps/ios`'s inputs), the strings and licences, and the tests as built zipped (`ios-products`, an artifact) |
+| `ios (<device>, <i>)` | `STEP=test SHARD=<i>/2 ios.sh` | each device's tests over two runners, no build: the products unzipped, the simulator booted, its share of the test classes (`ios_shards.py`: the classes split by their seconds in `ios_test_times.json`, from a night's result bundle, longest first; the unit tests in the first) over two clones of the simulator. `CardRuleTests`' XXL text size is a class of its own, `CardRuleLargeTextTests`: as one test the two were 13 minutes, longer than a shard |
 | `android` | `android.sh` | the night only (the owner, 2026-11-28): ktlint when Kotlin changed, detekt on what changed, Gradle (build and configuration caches, the app's build folder from the night) with the unit test classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource or the build, all; none, compiled only), lint when a resource, manifest or the build changed, the debug build when the build changed; one ABI (x86_64) |
 | `CI passed` | | every area that ran passed; one not reached is skipped and does not count |
 
@@ -88,6 +89,20 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
 - **Fail fast** in every script (`set -e`, Maven `-ff`); no retry hides a
   failure but Playwright's one retry on CI, and no timeout is raised to
   get green.
+- **Caches: main writes, every other ref reads.** A cache saved from a
+  pull request or a branch is readable by that ref alone and pushes main's
+  out of GitHub's 10 GB (least recently used first): on 2026-11-30, 361 of
+  821 entries, 3.3 of 8.8 GB. So every cache is `actions/cache/restore`,
+  saved by an `actions/cache/save` step guarded `github.ref ==
+  'refs/heads/main'` (main's push, the night); setup-gradle is
+  `cache-read-only` off main, sccache `SCCACHE_GHA_RW_MODE=READ_ONLY`, and
+  Maven's repository is an explicit cache rather than setup-java's. A key
+  names its contents' inputs, never the commit or the run (DerivedData,
+  the Android build and WingtipKit's `.build` by their sources' hash, with
+  restore-keys to the nearest), so a night that changed nothing saves
+  nothing. Main's full run ends with `cache-prune` (`cache_prune.sh`):
+  each kind's older entries on main, and other refs' unused for a day, at
+  most 30, ten seconds apart.
 - **Never build what did not change.** Caches are `actions/cache`, keyed
   by the lockfile, the toolchain and the sources: node_modules and the web
   tools' caches, Cargo and sccache, Gradle and the Android build folder,

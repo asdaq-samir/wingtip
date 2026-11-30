@@ -11,6 +11,9 @@
 #
 #   scripts/dev/repro-ios.sh <run-id> <Class/method | Target/Class/method> [--device iPhone|iPad]
 #   scripts/dev/repro-ios.sh <run-id> --list [--device iPhone|iPad]   what failed, and what was kept
+#
+# The night's tests run in shards (ci.yml's ios, ios-<device>-<i> for its
+# i-th): `--device iPad-2` takes the iPad's second shard's artifact.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 usage='usage: repro-ios.sh <run-id> <Class/method|Target/Class/method>|--list [--device iPhone|iPad]'
@@ -18,7 +21,9 @@ run=${1:?$usage}
 which=${2:?$usage}
 device=iPhone
 [ "${3:-}" != --device ] || device=${4:?$usage}
-dir=$(scripts/dev/ci-artifact.sh "$run" "ios-$device")
+shard=""
+[[ $device != *-* ]] || { shard=${device#*-} && device=${device%%-*}; }
+dir=$(scripts/dev/ci-artifact.sh "$run" "ios-$device${shard:+-$shard}")
 
 # The bundle is the artifact itself (one path uploaded) or beside the zip.
 bundle=$dir/Wingtip.xcresult
@@ -49,7 +54,7 @@ DEVELOPER_DIR=$(scripts/ci/select-xcode.sh 2> /dev/null) && export DEVELOPER_DIR
 mine=$(xcodebuild -version | sed -n 's/^Build version //p')
 job=$(scripts/dev/gh-api.sh "actions/runs/$run/jobs?per_page=100" |
   python3 -c 'import json, sys
-print(next((str(j["id"]) for j in json.load(sys.stdin)["jobs"] if j["name"] == "ios (" + sys.argv[1] + ")"), ""))' "$device")
+print(next((str(j["id"]) for j in json.load(sys.stdin)["jobs"] if j["name"].startswith("ios (" + sys.argv[1])), ""))' "$device")
 ci=""
 [ -z "$job" ] || ci=$(scripts/dev/gh-api.sh "actions/jobs/$job/logs" -L | sed -n 's/.*Z Build version //p' | head -1)
 if [ -n "$ci" ] && [ "$ci" != "$mine" ]; then
