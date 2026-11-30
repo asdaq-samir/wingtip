@@ -28,6 +28,8 @@ public enum Gateway {
         // answer marked no-store is never kept.
         config.urlCache = answers
         config.requestCachePolicy = .useProtocolCachePolicy
+        // The UI tests' recorded answers (RecordedAnswers), never a pilot's.
+        if RecordedAnswers.book != nil { config.protocolClasses = [RecordedAnswers.self] + (config.protocolClasses ?? []) }
         return config
     }
 

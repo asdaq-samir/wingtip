@@ -24,6 +24,8 @@ struct WingtipApp: App {
         // The gateway's session in the Keychain (SessionCookies), named
         // before anything asks a server (WingtipKit's Gateway.cookies).
         Gateway.cookies = KeychainCookies()
+        // The UI tests' recorded answers, under their launch argument only.
+        RecordedAnswers.installIfAsked()
         // What VoiceOver says of a live alert (WingtipKit's Announce).
         Announce.announcer = VoiceOverAnnouncer()
         // The routes planned kept in the pilot's records (PlanHistory).

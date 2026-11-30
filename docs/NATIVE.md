@@ -400,7 +400,9 @@ owner, 2026-11-03):
 - **Scene restoration**: the pages a scene was on come back with it
   (`@SceneStorage` in `RootView`).
 - **A UI smoke test** (`WingtipUITests/LaunchTests`): the app launched
-  and its first screen shown, run by the runner with the unit tests.
+  and its first screen shown, run by the runner with the unit tests,
+  offline on the recorded answers (below, "Recorded answers for the UI
+  tests").
 - **Time-sensitive notifications** (`Wingtip/Notifications.swift`): a
   call to us on the radio, traffic near own ship and a watched
   airplane's takeoff or landing, told at Apple's time-sensitive level
@@ -1072,6 +1074,38 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
 
 `WINGTIP_HOST` is the build's host (the repo variable `WINGTIP_URL`'s);
 it is the gateway's address and the app's associated domain.
+
+## Recorded answers for the UI tests
+
+No UI test asks a server. The launch helpers (`CardTests.launch` and
+each test's own) pass `-uitest-recorded <folder>`
+(`WingtipUITests/RecordedServers.swift`), and the app, under that
+argument alone, answers every request from
+`apps/ios/WingtipKit/Recorded/index.json` (`RecordedAnswers`, a
+URLProtocol in every session the servers' clients make and the shared
+one), as the browser specs answer from `apps/web/e2e/recorded`. An entry
+matches a request by its method, its path as the gateway serves it and
+the query members that say what is asked (an ident, a route), never a
+position, the map's box or a time, so the iPad finds the iPhone's
+recording. A planner or gateway call with no recording is answered 599
+and fails the test that launched, naming the call (a plate's picture or a
+field's diagram is recorded like any answer); chart tiles and other sites
+are answered 404, as with no signal, and fail nothing.
+Each body is typed against its generated model (`API…`, `GW…`), which
+`RecordedAnswersTests` decodes it with on Linux (`ios_logic.sh`). A test
+that must reach the real server sets `RecordedServers.live = true`
+before it launches (`StoreShotsTests`, the store's pictures), and
+`TEST_RUNNER_RECORDED_OFF=1` in xcodebuild's environment turns them off
+for a whole run, to tell a recording's part in a failure from the app's.
+A pilot's app never sees the argument, so nothing is installed.
+
+To record a flow, run its tests once against the live stack with
+`TEST_RUNNER_RECORDED_FROM=http://127.0.0.1:8080` in xcodebuild's
+environment: each miss is then asked of the stack and logged as
+`recorded-miss: {json}`. `scripts/dev/record-ios.py <the test log>`
+asks the stack for each logged call, signed out as the tests run, and
+writes its body and entry; `record-ios.py --again` asks every recorded
+call again after a server's answers change shape.
 
 ## What only the owner can do, for TestFlight
 

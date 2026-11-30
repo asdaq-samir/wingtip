@@ -11,6 +11,9 @@ enum Launch {
         // No motion (UITestMotion in the app): every animation ends at once,
         // so a test waits on the screen's state, not on a spring.
         if !motion { app.launchArguments.append("-uitest-no-motion") }
+        // The servers' recorded answers (RecordedServers): no server asked,
+        // unless the test set RecordedServers.live first.
+        app.launchArguments += RecordedServers.arguments()
         return app
     }
 }
