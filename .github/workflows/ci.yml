@@ -128,6 +128,7 @@ jobs:
     outputs:
       specs: ${{ steps.plan.outputs.specs }}
       shards: ${{ steps.plan.outputs.shards }}
+      assign: ${{ steps.plan.outputs.assign }}
       page: ${{ steps.plan.outputs.page }}
       keys: ${{ steps.plan.outputs.keys }}
     steps:
@@ -138,10 +139,17 @@ jobs:
       # The same paths as main's push saves (caches, below): one entry, not two.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "apps/web/node_modules\n~/.cache/wingtip/swift-openapi-generator", key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
+      # Each test's seconds from main's last full run (e2e-timings, below).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: e2e-timings.json, key: "e2e-timings-${{ github.run_id }}", restore-keys: e2e-timings- }
       - id: plan
         # pipefail: a plan that fails fails the job, not tee's success.
         run: set -o pipefail; PLAN=1 scripts/ci/e2e.sh | tee -a "$GITHUB_OUTPUT"
-        env: { BASE: "${{ needs.changes.outputs.base }}", SPECS: "${{ inputs.specs }}", REPEAT: "${{ inputs.repeat }}" }
+        env:
+          BASE: ${{ needs.changes.outputs.base }}
+          SPECS: ${{ inputs.specs }}
+          REPEAT: ${{ inputs.repeat }}
+          IOS_AUDIT: ${{ env.FULL == 'true' && '1' || '' }}
 
   e2e:
     needs: [changes, e2e-plan]
@@ -184,12 +192,17 @@ jobs:
         run: scripts/ci/e2e.sh
         env:
           BASE: ${{ needs.changes.outputs.base }}
-          SPECS: ${{ needs.e2e-plan.outputs.specs }}
+          # The shard's runs, balanced by their tests' seconds (e2e_shards.py).
+          RUNS: ${{ toJSON(fromJSON(needs.e2e-plan.outputs.assign)[matrix.shard]) }}
           REPEAT: ${{ inputs.repeat }}
-          SHARD: ${{ matrix.shard }}
           PAGE: ${{ needs.e2e-plan.outputs.page }}
           REGISTRY: ghcr.io/${{ github.repository }}
           IOS_AUDIT: ${{ env.FULL == 'true' && '1' || '' }}
+          # Main's full run keeps each test's seconds for the next plan.
+          REPORTER: ${{ env.FULL == 'true' && github.ref == 'refs/heads/main' && 'list,github,json' || '' }}
+      - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: "timings-${{ strategy.job-index }}", path: "apps/web/test-results/timings-*.json", if-no-files-found: ignore, retention-days: 1 }
       - if: always() && github.ref == 'refs/heads/main' && strategy.job-index == 0 && steps.page.outputs.cache-hit != 'true' && hashFiles('apps/web/dist/.page-key') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: apps/web/dist, key: "${{ steps.page.outputs.cache-primary-key }}" }
@@ -209,6 +222,22 @@ jobs:
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7
+
+  # Main's full run: each test's seconds, all shards' JSON reports merged
+  # (e2e_shards.py merge), saved for the next run's plan to balance by.
+  e2e-timings:
+    needs: e2e
+    if: always() && needs.e2e.result != 'skipped' && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { sparse-checkout: scripts/ci/e2e_shards.py, sparse-checkout-cone-mode: false, persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { pattern: "timings-*", path: timings }
+      - run: python3 scripts/ci/e2e_shards.py merge timings/*/timings-*.json > e2e-timings.json && jq length e2e-timings.json
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: e2e-timings.json, key: "e2e-timings-${{ github.run_id }}" }
 
   # The night's verdict on each red browser test: run alone five times, no
   # retry, on the same page and a fresh stack, "fails 5/5, broken" or "fails
