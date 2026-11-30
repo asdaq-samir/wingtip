@@ -36,10 +36,15 @@ if [ -n "$BASE" ] && ! touches '^engine/(Cargo\.(toml|lock)|rust-toolchain\.toml
   expr=
   for dir in $(changed | sed -nE 's#^(engine/(crates/[^/]+|facade|bindings/[^/]+))/.*#\1#p' | sort -u); do
     [ -f "$dir/Cargo.toml" ] || continue
-    name=$(sed -nE 's/^name = "(.*)"/\1/p' "$dir/Cargo.toml" | head -1)
+    name=$(sed -nE 's/^name = "(.*)"/\1/p' "$dir/Cargo.toml" | sed -n 1p)
     expr="${expr:+$expr | }rdeps($name)"
   done
   [ -n "$expr" ] || { echo "engine: no crate changed, no tests to run"; exit 0; }
   filter=(-E "$expr")
 fi
-run cargo nextest run --cargo-profile ci "${M[@]}" --workspace --no-tests=pass ${filter[@]+"${filter[@]}"}
+# nextest's summary counts what ran (tests_ran.py); none on a full run is red.
+log=${RUNNER_TEMP:-/tmp}/nextest.log
+run cargo nextest run --cargo-profile ci "${M[@]}" --workspace --no-tests=pass ${filter[@]+"${filter[@]}"} 2>&1 | tee "$log"
+expect=()
+[ -n "$BASE" ] || expect=(--expect)
+tests_ran nextest "$log" ${expect[@]+"${expect[@]}"}
