@@ -18,8 +18,10 @@ checkout's .env):
     path: the chart, the airplanes' profiles, the layers' ages, the Class B
     fields, and for a box over the specs' routes (the upper
     Midwest) the airports in view, the obstacles and the airspace volumes,
-    answered for any box asked; and recorded/airports-index.json.gz, the
-    airports' index search reads.
+    answered for any box asked; recorded/airports-index.json.gz, the
+    airports' index search reads; and recorded/streams.json, each stream
+    (application/x-ndjson) a spec reads, by its path and query
+    (`--stream "/detect/stream?dep=C81&dest=KDLH"`, kept with those before).
 
 The chart's tiles, the ground's and the overlay tiles are fixtures, not
 recordings (e2e/fixtures/mapLayers.ts). The session is written to
@@ -54,6 +56,7 @@ SKIP = re.compile(r"^/api/(planner/|auth/magic-link|me/export|me/avatar|diagnost
 INDEX = 5
 MAP_ASKS = {
     "/chart": {},
+    "/status": {},
     "/aircraft-profiles": {},
     "/map/ages": {},
     "/class-b": {},
@@ -118,6 +121,11 @@ class Session:
         # A redirect to the dev page follows; the session's cookie is what is wanted.
         self.ask("POST", "/api/auth/magic-link/verify", form={"token": token})
         status, text = self.ask("GET", "/api/me")
+        # The sign-in spends the XSRF cookie; record-route.py's writes need the new one.
+        for _ in range(5):
+            if self.xsrf():
+                break
+            status, text = self.ask("GET", "/api/me")
         if status != 200 or json.loads(text).get("email") != DEVELOPER:
             raise SystemExit(f"not signed in: {status} {text[:200]}")
         cookies = [{"name": c.name, "value": c.value, "domain": c.domain, "path": c.path} for c in self.jar]
@@ -142,6 +150,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--base", default="http://localhost:8080")
     parser.add_argument("--mail", default=os.environ.get("MAILPIT_URL", "http://localhost:8025"))
+    parser.add_argument("--stream", action="append", default=[], help="a stream's path and query past /api/planner")
     args = parser.parse_args()
     session = Session(args.base, args.mail)
     session.sign_in()
@@ -162,7 +171,15 @@ def main() -> None:
         layers[path] = answer(*session.ask("GET", "/api/planner" + path, {k: v for k, v in query.items()}))
     # No key for Google's tiles, as CI's stack has none (the live stack's is a secret).
     layers["/map/google"] = {"status": 404, "body": {"detail": "No Google Maps key on this deployment."}}
+    # No live traffic, as CI's stack reaches no outside host (adsb.lol): its 503.
+    layers["/traffic"] = {"status": 503, "body": {"detail": "Traffic isn't available right now: adsb.lol has not answered for a minute."}}
     (WEB / "recorded/map.json").write_text(json.dumps(layers, separators=(",", ":"), sort_keys=True) + "\n")
+    kept = WEB / "recorded/streams.json"
+    streams = json.loads(kept.read_text()) if kept.exists() else {}
+    for asked in args.stream:
+        streams[asked] = session.ask("GET", "/api/planner" + asked)[1]
+    kept.write_text(json.dumps(streams, indent=1, sort_keys=True) + "\n")
+
     # The airports' index (search's), 1.7 MB as JSON: kept gzipped.
     index = session.ask("GET", "/api/planner/airports/index", {"v": INDEX})[1]
     (WEB / "recorded/airports-index.json.gz").write_bytes(gzip.compress(index.encode(), mtime=0))

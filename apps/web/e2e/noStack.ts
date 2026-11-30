@@ -20,12 +20,13 @@ import { answerMapLayer } from "./fixtures/mapLayers";
  * What none of them answers is refused and fails the test with its method
  * and path, so a new ask is seen the first time (record it:
  * scripts/dev/record-route.py, scripts/dev/record-stackless.py). The
- * outside hosts are e2e/outside.ts's, as on the stack.
+ * outside hosts are e2e/outside.ts's, as on the stack. A spec's own asks
+ * (route.fetch, page.request) go to e2e/noStackServer.ts, on the base URL.
  */
 
 export const NO_STACK = !!process.env.E2E_NO_STACK;
-/** The page's address with no stack: a port nothing listens on, so a request
- *  that slipped past every route would be refused, not sent to the live stack. */
+/** The page's address with no stack: not the live stack's, and answered
+ *  only by e2e/noStackServer.ts, for the test's own process. */
 export const NO_STACK_BASE_URL = "http://localhost:4199";
 
 const PAGE = resolve(process.env.E2E_PAGE ?? "dist");
@@ -49,10 +50,13 @@ const TYPES: Record<string, string> = {
 
 const isFile = (path: string) => existsSync(path) && statSync(path).isFile();
 
-/** A file of the build for a path under /app/, else the index (the page's own routes). */
-function pageFile(path: string) {
+/** A file of the build for a path under /app/, else the index (the page's
+ *  own routes); null for a path not the page's. */
+export function pageAnswer(path: string): { path: string; contentType: string } | null {
+  if (!path.startsWith("/app/")) return null;
   const asked = join(PAGE, normalize(path.slice("/app/".length)).replace(/^(\.\.[/\\])+/, ""));
-  return isFile(asked) ? asked : join(PAGE, "index.html");
+  const file = isFile(asked) ? asked : join(PAGE, "index.html");
+  return { path: file, contentType: TYPES[extname(file)] ?? "application/octet-stream" };
 }
 
 /** Every ask of the page's host answered from files; what none answered,
@@ -67,10 +71,8 @@ export async function serveWithoutStack(context: BrowserContext, cycle: string):
       const url = new URL(route.request().url());
       const path = url.pathname;
       if (path === "/app" || path === "/app/") return route.fulfill({ status: 302, headers: { location: "/app/plan" } });
-      if (path.startsWith("/app/")) {
-        const file = pageFile(path);
-        return route.fulfill({ path: file, contentType: TYPES[extname(file)] ?? "application/octet-stream" });
-      }
+      const page = pageAnswer(path);
+      if (page) return route.fulfill(page);
       if (path.startsWith("/api/planner/") ? await answerMapLayer(route, url, cycle) : await gateway.answer(route, url)) return;
       unanswered.push(`${route.request().method()} ${path}${url.search}`);
       return route.abort("connectionrefused");

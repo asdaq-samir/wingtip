@@ -1,9 +1,10 @@
 // The browser specs that run with no stack (E2E_NO_STACK, e2e/noStack.ts;
 // docs/CI.md, "No-stack specs"), worked out from the specs themselves, never
 // a list kept by hand: a spec whose top-level test.beforeEach asks the
-// planner fixture (`planner.routes()` and its kind) is on recordings, and its
-// tests not tagged @e2e run with no stack; its @e2e journeys and every other
-// spec stay on the stack.
+// planner fixture (`planner.routes()` and its kind) is on recordings, unless
+// it signs a pilot in by the emailed link (the stack's inbox), and its tests
+// not tagged @e2e run with no stack; its @e2e journeys and every other spec
+// stay on the stack.
 //
 //   node scripts/recorded-specs.mjs [e2e/a.spec.ts[:line] ...]  those of these (or all) on recordings
 //   node scripts/recorded-specs.mjs --stack-grep           Playwright's --grep-invert for the stack's
@@ -18,7 +19,12 @@ const all = readdirSync("e2e")
   .filter((f) => f.endsWith(".spec.ts"))
   .map((f) => `e2e/${f}`)
   .sort();
-const recorded = all.filter((f) => ON_RECORDINGS.test(readFileSync(f, "utf8")));
+/** A spec that signs a pilot in by the emailed link needs the stack's inbox. */
+const BY_EMAIL = /\b(signInByEmail|signInByApi|openLinkFor)\(/;
+const recorded = all.filter((f) => {
+  const spec = readFileSync(f, "utf8");
+  return ON_RECORDINGS.test(spec) && !BY_EMAIL.test(spec);
+});
 
 const args = process.argv.slice(2);
 if (args[0] === "--stack-grep") {

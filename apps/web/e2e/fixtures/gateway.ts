@@ -65,6 +65,8 @@ export class Gateway {
   /** What a GET reads, a PUT or PATCH changes, a POST adds and a DELETE takes away. */
   private change(method: string, path: string, json: Record<string, unknown> | undefined): Answer | undefined {
     if (method === "GET") return this.read(path);
+    // The page's error and slow-task reports: taken, as the gateway takes them.
+    if (path === "/api/diagnostics" && method === "POST") return { status: 204, body: null };
     // The pilot's contact goes into who they are (PUT /api/me/contact answers the pilot).
     if (path === "/api/me/contact" && method === "PUT") return this.put("/api/me", { ...(this.read("/api/me")!.body as object), ...json });
     const whole = this.read(path);

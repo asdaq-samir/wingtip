@@ -3,7 +3,10 @@ export type RouteRecordings = {
   "-42.2333--87.9883_KMSN_KDLH": typeof import("../recorded/routes/-42.2333--87.9883_KMSN_KDLH.json");
   "-42.2333--87.9883_KUGN": typeof import("../recorded/routes/-42.2333--87.9883_KUGN.json");
   "-42.2340--87.9877-700_KDLH": typeof import("../recorded/routes/-42.2340--87.9877-700_KDLH.json");
+  "-42.3246--88.0741_06C": typeof import("../recorded/routes/-42.3246--88.0741_06C.json");
+  "-42.3246--88.0741_1C8": typeof import("../recorded/routes/-42.3246--88.0741_1C8.json");
   "-42.3246--88.0741_KLOT": typeof import("../recorded/routes/-42.3246--88.0741_KLOT.json");
+  "-42.3246--88.0741_KPWK": typeof import("../recorded/routes/-42.3246--88.0741_KPWK.json");
   "-42.3246--88.0741_KUGN": typeof import("../recorded/routes/-42.3246--88.0741_KUGN.json");
   "-42.3247--88.0742_KMSN": typeof import("../recorded/routes/-42.3247--88.0742_KMSN.json");
   "C81_IL11": typeof import("../recorded/routes/C81_IL11.json");

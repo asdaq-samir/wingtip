@@ -125,6 +125,9 @@ export default defineConfig({
   // night first, and nothing was written).
   globalTimeout: ci ? 28 * 60_000 : undefined,
   fullyParallel: true,
+  // With no stack, the asks a spec's own code makes (route.fetch,
+  // page.request) answered from the recordings too (e2e/noStackServer.ts).
+  globalSetup: NO_STACK ? "./e2e/noStackServer.ts" : undefined,
   // In CI, the github reporter too: each failure and each flaky test an
   // annotation on the commit's checks. (The e2e job names its reporters
   // on the command line, with a JSON one for the flake hunt.)
