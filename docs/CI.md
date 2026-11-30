@@ -183,7 +183,7 @@ its reds alone, five times each with no retry, on the same page and a
 fresh stack: "fails 5/5, broken" or "fails k/5, flaky". The issue ends
 with what the run ran on: each image's key on GHCR, Playwright's image
 and the browsers' versions, the FAA chart cycle and the data cache, Xcode
-and its simulator runtime, and the Android emulator's API.
+and its simulator runtime (also the job log's "simulator runtime:" line), and the Android emulator's API.
 
 **What a red browser shard keeps.** `playwright-<n>` holds, per failed
 test, its trace (`trace: "retain-on-failure"`) and a HAR of its context
@@ -221,7 +221,13 @@ A phone's red test, and the data a browser shard ran on, come to the Mac
 from the run itself, in about a minute and without building
 (`scripts/dev/ci-artifact.sh <run> --names` lists a run's artifacts; each
 is fetched once into `~/wingtip-ci-repro/<run>/<name>` through
-`gh-api.sh`, and kept 7 days on GitHub):
+`gh-api.sh`). Only a red job's artifacts are kept longer, so a failure
+is replayable for a month: `playwright-<n>`, `page-<key>-<n>`,
+`playwright-again` and `android-reports` 30 days, `ios-<device>` 14
+(its products are 130 to 210 MB each); what a green job uploads keeps
+its own days. GitHub stores a public repository's artifacts free, but
+each counts against a limit: the typical red shard is under 1 MB, a
+bad afternoon's traces reached 1 GB a shard.
 
 - **iOS.** A red `ios` job keeps, beside its result bundle, the tests as
   built: `ios.sh` zips the `.xctestrun` and `Build/Products` for the
@@ -231,10 +237,17 @@ is fetched once into `~/wingtip-ci-repro/<run>/<name>` through
   what failed and what was kept; `scripts/dev/repro-ios.sh <run>
   <Class/method> [--device iPhone|iPad]` runs that one test with
   `xcodebuild test-without-building -xctestrun … -only-testing:` on the
-  Mac's newest simulator of the device, in a turn of `one-at-a-time.sh`
-  (the target found from the class, or named: `WingtipUITests/Class/method`).
-  It refuses when the job's Xcode build is not the Mac's (both 27.2,
-  27B52, on 2026-11-30). CI's simulators run iOS 27.0, the Mac's 27.2.
+  Mac's simulator of the device **on CI's iOS runtime**, in a turn of
+  `one-at-a-time.sh` (the target found from the class, or named:
+  `WingtipUITests/Class/method`). The runtime is the job log's
+  `simulator runtime:` line (else the result bundle's own); when the Mac
+  lacks it the script prints `xcodebuild -downloadPlatform iOS
+  -buildVersion <version>` and stops, as the runtime is several GB and
+  the owner installs it (`xcrun simctl list runtimes` names the Mac's;
+  CI's was 27.0 and the Mac's 27.2 on 2026-11-30). CI keeps the runner
+  image's newest runtime rather than pinning one, as a pin would
+  download several GB on every job. It refuses when the job's Xcode
+  build is not the Mac's (both 27.2, 27B52, on 2026-11-30).
 - **Android.** A red `android` job's `android-reports` keeps the
   emulator's results (`outputs/androidTest-results`) and the debug and
   androidTest APKs, built with the engine for x86_64 (CI's emulator) and
@@ -276,6 +289,22 @@ tsconfig.e2e.json` (the web area) checks it against the generated
 `src/lib/api/schema.d.ts`: a field the planner renames or adds as
 required fails there, not as a blank page. What a spec does not answer
 still goes to the stack.
+
+Any route a spec plans is `planner.routes()`: the course, checkpoints, nav
+log, briefing, route options, stops along and notes of the route an ask
+names (its departure, stops and destination), the fields, NOTAMs, photos and
+services of its points, the searches, the TFRs, the airports nearest and the
+live feeds, from `e2e/recorded/routes/<route>.json`, `airports.json`,
+`searches.json` and `tfrs.json`. A route nobody recorded goes to the stack,
+so a spec's first run on the stack logs what it still asks (a response with
+a `date` header is the stack's own), and
+`scripts/dev/record-route.py C81+KUGN+KPWK` records it (stops joined by `+`;
+`--brief` adds the NOTAMs and the departure window, `--fields KDLH` a field's
+card, `--search "q=madison&fixes=true"` a search), then `--index` lists the
+recordings for `tsc`. Every ask that takes a time is recorded with `depart`
+at e2e/test.ts's NOON, so the plan reads as the page's day whenever it was
+recorded; the weather in it is the day it was recorded. The chart, its tiles,
+the map's layers and the airports' pictures stay the stack's.
 
 To record one again, against the live stack (`go-live.sh --up`), on
 the day and cycle of `e2e/test.ts`:

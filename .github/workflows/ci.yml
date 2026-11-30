@@ -187,7 +187,7 @@ jobs:
         run: scripts/ci/e2e_logs.sh
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "playwright-${{ strategy.job-index }}", path: apps/web/test-results, if-no-files-found: ignore, retention-days: 7 }
+        with: { name: "playwright-${{ strategy.job-index }}", path: apps/web/test-results, if-no-files-found: ignore, retention-days: 30 }
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
@@ -195,7 +195,7 @@ jobs:
           path: "apps/web/dist\n!apps/web/dist/**/*.br\n!apps/web/dist/**/*.gz"
           include-hidden-files: true
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 30
 
   # The night's verdict on each red browser test: run alone five times, no
   # retry, on the same page and a fresh stack, "fails 5/5, broken" or "fails
@@ -248,7 +248,7 @@ jobs:
           IOS_AUDIT: "1"
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: playwright-again, path: apps/web/test-results, if-no-files-found: ignore, retention-days: 7 }
+        with: { name: playwright-again, path: apps/web/test-results, if-no-files-found: ignore, retention-days: 30 }
       - id: verdicts
         if: always()
         run: |
@@ -359,13 +359,17 @@ jobs:
       - run: command -v xcodegen > /dev/null || brew install xcodegen
       - run: scripts/ci/ios.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
-      # What it ran on, for the night issue: Xcode and the newest simulator runtime.
+      # What it ran on, for the night issue: Xcode and the newest simulator runtime
+      # (the one newest_simulator.py's pick runs on, as the runner image has one).
       - id: ran
         if: always()
         run: |
           DEVELOPER_DIR=$(scripts/ci/select-xcode.sh) && export DEVELOPER_DIR
           echo "xcode=$(xcodebuild -version 2> /dev/null | paste -sd' ' -)" >> "$GITHUB_OUTPUT"
-          echo "runtime=$(xcrun simctl list runtimes available 2> /dev/null | grep -E '^iOS' | tail -1 | cut -d' ' -f1-3)" >> "$GITHUB_OUTPUT"
+          # Printed in the log too, for scripts/dev/repro-ios.sh to run on the same runtime.
+          runtime=$(xcrun simctl list runtimes available -j 2> /dev/null | python3 scripts/dev/ios_runtime.py)
+          echo "simulator runtime: $runtime"
+          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
       - if: always() && env.FULL == 'true' && matrix.device == 'iPhone' && steps.derived.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs", key: "${{ steps.derived.outputs.cache-primary-key }}" }
@@ -373,7 +377,7 @@ jobs:
       # ios-products.zip) for scripts/dev/repro-ios.sh to run one on the Mac.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "ios-${{ matrix.device }}", path: "${{ runner.temp }}/Wingtip.xcresult\n${{ runner.temp }}/ios-products.zip", if-no-files-found: ignore, retention-days: 7 }
+        with: { name: "ios-${{ matrix.device }}", path: "${{ runner.temp }}/Wingtip.xcresult\n${{ runner.temp }}/ios-products.zip", if-no-files-found: ignore, retention-days: 14 }
 
   # The iPhone's logic on every run that reaches the app (PR #597's ask,
   # docs/NATIVE.md, "WingtipKit"): the view models' tests with `swift test`
@@ -454,7 +458,7 @@ jobs:
           name: android-reports
           path: "apps/android/app/build/reports\napps/android/app/build/outputs/androidTest-results\napps/android/app/build/outputs/apk/debug/*.apk\napps/android/app/build/outputs/apk/androidTest/debug/*.apk"
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 30
 
   # Main's push: the deploy images whose inputs changed, as the commit's tag
   # and as :latest (once promote.yml's job).

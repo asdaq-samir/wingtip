@@ -2,6 +2,9 @@ import { test, expect, type Locator, type Page } from "./test";
 import { inSheet, openPanel, openRoute, settle, sideDrawer, timelineLine } from "./helpers";
 import { stopsAre } from "./stopsParam";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /** FPL's list once its drag and drop is in: the rows are drawn at once and
  *  turned into React Aria's GridList when its chunk has come, two seconds
  *  after the route has drawn or at the list's first touch (RouteGrid), as

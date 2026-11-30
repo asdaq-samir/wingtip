@@ -3,7 +3,7 @@
 # repro scripts (repro-ios.sh, repro-android.sh): prints the folder it is
 # in, ${CI_REPRO_DIR:-~/wingtip-ci-repro}/<run>/<name>, fetched once.
 # Through gh-api.sh (the owner's git login; the token never printed).
-# Artifacts are kept 7 days (ci.yml's retention-days).
+# A red job's artifacts are kept 30 days, the iOS products 14 (ci.yml's retention-days).
 #
 #   scripts/dev/ci-artifact.sh <run-id> <artifact name>
 #   scripts/dev/ci-artifact.sh <run-id> --names     the run's artifacts
@@ -26,7 +26,7 @@ for a in json.load(sys.stdin)["artifacts"]:
     if a["name"] == sys.argv[1] and not a["expired"]:
         print(a["id"]); break' "$name" <<< "$list")
 [ -n "$id" ] || {
-  echo "ci-artifact: run $run has no artifact \"$name\" (expired after 7 days, or the job passed); it has:" >&2
+  echo "ci-artifact: run $run has no artifact \"$name\" (expired, or the job passed); it has:" >&2
   "$0" "$run" --names >&2
   exit 1
 }

@@ -19,6 +19,9 @@ import {
 } from "./helpers";
 import { fromRest } from "./startState";
 import { extrasOn } from "./extras";
+
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 test.beforeEach(({ page }) => extrasOn(page, "atcCopilot"));
 

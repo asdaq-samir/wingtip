@@ -20,14 +20,14 @@ import {
 import { drawnMarks } from "./marks";
 import { pickAirplane } from "./startState";
 import { steady } from "./pacing";
-test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
+
+test.beforeEach(({ page, planner }, info) => Promise.all([pickAirplane(page), info.tags.includes("@e2e") ? undefined : planner.routes()]));
 
 /**
  * The nav log's checkpoints: selected by a click, by Enter or by a pick
  * on the map, brought into view without moving the one tapped, the
  * log scrolling inside the drawer, and the fields a phone types in.
  */
-
 test(
   "plan page: a click or Enter selects a nav log checkpoint, with the briefing drawer open over the map",
   { tag: "@layout" },
