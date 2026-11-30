@@ -27,6 +27,13 @@ enum LaunchReuse {
     /// The arguments opened by a link in the running app rather than given
     /// to its process (RootView.openLaunched).
     private static let opened: Set<String> = ["-screen", "-card"]
+    /// Off: every test launches the app of its own. On CI the reset left a
+    /// window whose taps landed behind the plan's sheet after a card had been
+    /// open (runs 46522978886 and 46529595339: "card-ask did not open", "the
+    /// search is still in reach", on the iPhone and the iPad), twice through,
+    /// the second after the reset waited a main-queue turn. Back on once a
+    /// proof of the reset alone is green.
+    private static let reuse = false
 
     /// The app at its start, launched or reset, with the screen or card
     /// the arguments name opened.
@@ -44,7 +51,7 @@ enum LaunchReuse {
         }
         let fresh = Launch.app(motion: motion)
         fresh.launchArguments += process + ["-uitest", "-uitest-commands", commands.path]
-        guard let running, arguments == fresh.launchArguments, running.state == .runningForeground else {
+        guard reuse, let running, arguments == fresh.launchArguments, running.state == .runningForeground else {
             // A launch of its own: the screen or card as its arguments, as
             // before, with no command to wait on.
             arguments = fresh.launchArguments
