@@ -45,7 +45,14 @@ if touches '^services/(planner|gateway)/openapi\.json$'; then
 fi
 if touches '^infra/'; then
   run uvx -q cfn-lint@1.60.0 infra/cloudformation/*.yaml
-  run scripts/ci/health_sh_test.sh
+  # health.sh runs on the Linux server, with GNU date: on a Mac its test
+  # runs in a Linux container, as BSD date has no -d (every Mac push that
+  # touched infra/ failed the pre-push hook here, 2026-11-30).
+  if [ "$(uname -s)" = Darwin ]; then
+    run docker run --rm -v "$PWD:/w:ro" -w /w "python:$(scripts/build/toolchain.sh get python)-slim" bash scripts/ci/health_sh_test.sh
+  else
+    run scripts/ci/health_sh_test.sh
+  fi
 fi
 if touches '^apps/site/'; then
   run python3 apps/site/build.py
