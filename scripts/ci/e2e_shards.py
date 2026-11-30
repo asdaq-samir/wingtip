@@ -4,15 +4,18 @@ rather than Playwright's --shard, which splits by count: on run
 46428728597 the sixteen ran 6 to 28 minutes, the slowest setting the pace.
 
   plan TIMINGS     Playwright's `--list --reporter=json` on stdin; prints
-                   {"1/n": [run, ...]}, each run the arguments of one
-                   `playwright test` (test locations, file:line, and for a
-                   location split by project its --project). Each
-                   location costs its seconds in TIMINGS (a new one the
-                   median a test, times its tests); one over half a
-                   shard's share (the iOS audit's loop, every screen at one
-                   line) is split into one unit a project. The units go
-                   longest first to the shard with the fewest seconds so
-                   far. n: enough shards for about SHARD_S (360) seconds of
+                   {"1/n": [argument, ...]}, the shard's arguments for its
+                   one Playwright run: its test locations (file:line, every
+                   project) and, when it holds part of a split location, a
+                   --grep keeping that file's tests to its projects (one
+                   run, so its two workers stay busy to the end; two runs
+                   one after the other each idled a worker at its tail,
+                   run 46452324484). Each location costs its seconds in
+                   TIMINGS (a new one the median a test, times its tests);
+                   one over half a shard's share, alone in its file (the
+                   iOS audit's loop, every screen at one line), is split
+                   into one unit a project. The units go longest first to
+                   the shard with the fewest seconds so far. n: enough shards for about SHARD_S (360) seconds of
                    tests each on two workers, at most MAX_SHARDS (16).
   count LOCATIONS  the tests the listing on stdin has at those locations.
   merge REPORT...  Playwright JSON reports (the night's shards'); prints
@@ -23,6 +26,7 @@ rather than Playwright's --shard, which splits by count: on run
 import json
 import math
 import os
+import re
 import statistics
 import sys
 
@@ -60,9 +64,11 @@ def plan(timings: dict[str, dict[str, float]], tests: dict[str, dict[str, int]])
     n = math.ceil(total / WORKERS / int(os.environ.get("SHARD_S", "360")))
     n = max(1, min(int(os.environ.get("MAX_SHARDS", "16")), n, len(tests)))
     units: dict[tuple[str, str | None], float] = {}
+    files = [loc.rsplit(":", 1)[0] for loc in tests]
     for loc, per in tests.items():
         whole = sum(cost[(loc, p)] for p in per)
-        if whole > total / n / 2 and len(per) > 1:
+        alone = files.count(loc.rsplit(":", 1)[0]) == 1
+        if whole > total / n / 2 and len(per) > 1 and alone:
             units.update({(loc, p): cost[(loc, p)] for p in per})
         else:
             units[(loc, None)] = whole
@@ -74,10 +80,19 @@ def plan(timings: dict[str, dict[str, float]], tests: dict[str, dict[str, int]])
         load[i] += units[unit]
     out: dict[str, list[str]] = {}
     for i, shard in enumerate(shards):
-        runs = [" ".join(sorted(loc for loc, p in shard if p is None))]
-        for project in sorted({p for _, p in shard if p}):
-            runs.append(f"--project={project} " + " ".join(sorted(loc for loc, p in shard if p == project)))
-        out[f"{i + 1}/{n}"] = [r for r in runs if r]
+        args = sorted({loc for loc, _ in shard})
+        split = sorted({loc for loc, p in shard if p})
+        if split:
+            # Every test outside the split files, and theirs in this shard's
+            # projects: Playwright greps " <project> <file> <titles> <tags>",
+            # the file relative to the testDir.
+            names = [re.escape(loc.rsplit(":", 1)[0].removeprefix("e2e/")) for loc in split]
+            keep = []
+            for loc, name in zip(split, names):
+                projects = "|".join(re.escape(p) for p in sorted({p for at, p in shard if at == loc and p}))
+                keep.append(rf"^\s*(?:{projects})\s+{name}\s")
+            args.append(rf"--grep=^(?!.*\s(?:{'|'.join(names)})\s)|" + "|".join(keep))
+        out[f"{i + 1}/{n}"] = args
         print(f"e2e_shards: {i + 1}/{n} {len(shard)} units, {load[i] / WORKERS / 60:.1f} min expected", file=sys.stderr)
     return out
 

@@ -7,7 +7,7 @@
 # empty, every spec. PLAN=1 only works them out, for ci.yml's e2e-plan:
 # `specs=`, `shards=` and `assign=`, each shard's runs balanced by its
 # tests' measured seconds (e2e_shards.py, about six minutes of tests a
-# shard, at most 16), and `page=`, the page's key. RUNS (a shard's runs),
+# shard, at most 16), and `page=`, the page's key. RUNS (a shard's arguments),
 # or SPECS and SHARD (i/n, Playwright's own split), and PAGE are then used
 # as given. WARM_ONLY=1 starts the planner alone on data/raw and stops it once
 # warm: main's e2e-images does, so the FAA files and what the warm-up
@@ -65,7 +65,7 @@ if [ -n "${PLAN:-}" ]; then
     # The locations as given select their tests (a file:line Playwright
     # read otherwise would leave tests out unsaid): listed again, the
     # shards' whole locations give at least the tests the plan counted.
-    locs=$(jq -r '[.[][] | select(startswith("--project") | not)] | join(" ")' <<< "$assign")
+    locs=$(jq -r '[.[][] | select(startswith("--") | not)] | join(" ")' <<< "$assign")
     want=$(python3 scripts/ci/e2e_shards.py count "$locs" <<< "$list")
     # shellcheck disable=SC2086  # the locations are a word list
     got=$(listed $locs | count)
@@ -163,19 +163,15 @@ repeat=""
 # The night's verdict on its reds (ci.yml's e2e-again) runs each with no
 # retry (RETRIES=0) and a JSON report (REPORTER), to count its failures.
 pw() {
-  # shellcheck disable=SC2068,SC2086  # the arguments are a word list
+  # shellcheck disable=SC2086  # repeat is one word or none
   run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
-    npx playwright test $@ --reporter="${REPORTER:-list,github}" $repeat ${RETRIES:+--retries="$RETRIES"}
+    npx playwright test "$@" --reporter="${REPORTER:-list,github}" $repeat ${RETRIES:+--retries="$RETRIES"}
 }
 if [ -n "${RUNS:-}" ]; then
-  # A balanced shard (e2e_shards.py): its runs one after another, each its
-  # own output folder and JSON report, the shard red if any was.
-  red=0
-  for k in $(seq 0 $(($(jq length <<< "$RUNS") - 1))); do
-    # shellcheck disable=SC2046  # the run's arguments are a word list
-    PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/timings-$k.json pw $(jq -r ".[$k]" <<< "$RUNS") --output="test-results/run-$k" || red=1
-  done
-  exit "$red"
+  # A balanced shard (e2e_shards.py): its arguments, a --grep among them, as given.
+  mapfile -t args < <(jq -r '.[]' <<< "$RUNS")
+  PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/timings-0.json pw "${args[@]}"
+  exit
 fi
 # shellcheck disable=SC2086  # the specs are a word list
 pw $specs ${SHARD:+--shard="$SHARD"}
