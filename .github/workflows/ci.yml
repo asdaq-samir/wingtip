@@ -102,10 +102,12 @@ jobs:
 
   # The specs the change reaches, worked out once, and a shard for each
   # three of their tests (at most 16), and the page's key; none reached, no
-  # shard starts.
+  # shard starts. Only at night or a full run: the browser suite needs the
+  # whole stack, about 20 minutes, and gates no pull request (the owner,
+  # 2026-11-29); its failures are the night's one issue.
   e2e-plan:
     needs: changes
-    if: contains(fromJSON(needs.changes.outputs.areas), 'e2e')
+    if: (github.event_name == 'schedule' || inputs.full == true) && contains(fromJSON(needs.changes.outputs.areas), 'e2e')
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
