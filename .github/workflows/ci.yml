@@ -937,7 +937,7 @@ jobs:
   # (guards) holds this list and night-issue's to every job ci.yml has.
   passed:
     name: CI passed
-    needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release, tests-ran]
+    needs: [changes, guards, web, e2e-plan, e2e, e2e-recorded-plan, e2e-recorded, engine, python, gateway, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release, tests-ran]
     if: always()
     runs-on: ubuntu-26.04
     steps:
@@ -951,7 +951,7 @@ jobs:
   night-issue:
     # Its name says the night's kind, which night_base.sh reads back.
     name: night (${{ needs.changes.outputs.night || 'full' }})
-    needs: [changes, guards, web, e2e-plan, e2e, e2e-again, engine, python, gateway, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release, tests-ran]
+    needs: [changes, guards, web, e2e-plan, e2e, e2e-again, e2e-recorded-plan, e2e-recorded, engine, python, gateway, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release, tests-ran]
     if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main' && !inputs.canary
     runs-on: ubuntu-26.04
     # Every job's log read once (the caches, the runner): about a minute more.
