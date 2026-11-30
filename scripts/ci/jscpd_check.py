@@ -58,7 +58,10 @@ def full(name: str) -> str:
 def clones() -> list[dict]:
     if not shutil.which("npx"):
         print("jscpd: no npx here (CI runs it)")
-        sys.exit(1 if os.environ.get("GITHUB_ACTIONS") else 3)  # skipped on a Mac, a failure in CI
+        # Skipped on a Mac (no Node there), a failure in CI. A Mac skip exits 0:
+        # guards.sh stops at any other code, so its 3 failed every guards run
+        # on the Mac, and the pre-push hook with it (2026-11-30).
+        sys.exit(1 if os.environ.get("GITHUB_ACTIONS") else 0)
     with tempfile.TemporaryDirectory() as out:
         run = subprocess.run(
             ["npx", "-y", f"jscpd@{version()}", "--config", str(CONFIG), "--output", out, *AREAS], cwd=ROOT, capture_output=True, text=True
