@@ -28,9 +28,11 @@
 # An image's key begins with how the images are pushed (ci-images.hcl's
 # `pushed`), so that a change there is a new image for every key.
 set -euo pipefail
-key() { { echo "zstd"; git ls-tree -r HEAD -- "$@"; } | git hash-object --stdin | cut -c1-16; }
+# REV, a commit other than HEAD: scripts/dev/repro.sh asks a CI run's page key.
+rev=${REV:-HEAD}
+key() { { echo "zstd"; git ls-tree -r "$rev" -- "$@"; } | git hash-object --stdin | cut -c1-16; }
 echo "gateway $(key services/gateway/Dockerfile services/gateway/pom.xml services/gateway/.mvn services/gateway/src/main services/planner/openapi.json)"
 echo "planner $(key services/planner/Dockerfile services/Dockerfile.base services/planner/requirements.txt services/planner/requirements-wingtip.txt services/planner/requirements-wingtip-charts.txt engine)"
 echo "weather $(key services/weather/Dockerfile services/weather/requirements.txt services/Dockerfile.base services/planner/requirements-wingtip.txt engine)"
-echo "page $(git ls-tree -r HEAD -- apps/web services/planner/openapi.json services/gateway/openapi.json apps/web/.nvmrc \
+echo "page $(git ls-tree -r "$rev" -- apps/web services/planner/openapi.json services/gateway/openapi.json apps/web/.nvmrc \
   | grep -v $'\tapps/web/e2e/' | git hash-object --stdin | cut -c1-16)"

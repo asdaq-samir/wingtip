@@ -30,8 +30,13 @@ const buttonVariants = cva(
         // label at 1.92:1 -- still plainly inert, and readable.
         default:
           "bg-primary text-primary-foreground hover:bg-primary/80 disabled:bg-muted disabled:text-muted-foreground disabled:opacity-100",
+        // At night a wash of the text's colour, 5% (8% under a pointer), as
+        // shadcn's input/30 was while --input was white at 15%: since
+        // --input became a field's 3:1 edge, oklch(0.6) (2026-11-27), its 30%
+        // was a grey the tint read 3.8:1 on over a card (the iOS audit's
+        // P15, "Missed It", "Add Stop"); on this it is 4.8:1 and more.
         outline:
-          "border-border bg-background text-tint shadow-xs hover:bg-muted aria-expanded:bg-muted dark:border-input dark:bg-input/30 dark:hover:bg-input/50 native:text-foreground",
+          "border-border bg-background text-tint shadow-xs hover:bg-muted aria-expanded:bg-muted dark:border-input dark:bg-foreground/5 dark:hover:bg-foreground/8 native:text-foreground",
         secondary:
           "bg-secondary text-tint native:text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary",
         ghost: "text-tint hover:bg-muted aria-expanded:bg-muted dark:hover:bg-muted/50 native:text-foreground",

@@ -554,8 +554,13 @@ runner:
   `device` jobs start with the build job, not after it: Gradle builds the
   APKs they install in their own run anyway, so waiting held them 14
   minutes behind the unit tests and lint (run 45127491141). Where the
-  engine's cache has not been kept yet, each builds the engine for the
-  emulator's x86_64 alone (`WINGTIP_ENGINE_ABIS`).
+  engine's cache has not been kept yet, it builds the engine for the
+  emulator's x86_64 and the Mac's arm64-v8a (`WINGTIP_ENGINE_ABIS`), so
+  a red run's APKs, kept in `android-reports` with the emulator's results
+  (7 days), install on the Mac's emulator:
+  `scripts/dev/repro-android.sh <run> <Class#method>` runs that one test
+  there in about a minute, without building (docs/CI.md, "Reproducing a
+  red job").
 - No upload to Google Play from CI: the bundle is uploaded by hand
   (Releasing to Google Play, below).
 

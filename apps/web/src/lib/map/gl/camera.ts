@@ -302,12 +302,10 @@ class Camera {
    * The room the sheet leaves changed to `pad`. A pick under way that will
    * land in sight in the new room is left to land, and the room taken
    * then with the chart kept still: aimed again, it was a second move for
-   * one pick (a card's room arriving as the map
-   * flew to its field).
-   * One that would land hidden, and a fit, are aimed
-   * again at it, in the sheet's time (a second move would stop MapLibre's
-   * first where it is, the course left half fitted). Otherwise the padding
-   * is taken as `how` says.
+   * one pick (a card's room arriving as the map flew to its field). One
+   * that would land hidden, and a fit, are aimed again at it, in the
+   * sheet's time (a second move would stop MapLibre's first where it is,
+   * the course left half fitted). Otherwise the padding is as `how` says.
    */
   room(pad: Pad, how: RoomHow, ease: { duration: number; easing: (t: number) => number }, card = false) {
     const map = this.map;
@@ -372,8 +370,10 @@ class Camera {
       log("room", "setPadding");
       map.setPadding(pad);
     } else {
+      // Essential: under Reduce Motion the sheet still slides (.sheet-slide), the room
+      // with it; jumped, useSheetSlide took the chart back and slid it again.
       log("room", "easeTo", ease);
-      map.easeTo({ padding: pad, ...ease });
+      map.easeTo({ padding: pad, ...ease, essential: true });
     }
   }
 }

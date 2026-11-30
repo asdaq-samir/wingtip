@@ -1041,6 +1041,11 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   suites, `CardRuleTests` and `CardScrollTests`) on the iPhone, the iPad
   (a Pro where there is one, for the iPad's own layout) and the iPhone
   Duo, with a picture of each device's first screen (`native-ios-screens`);
+- a red test on any of these keeps the tests as built (`ios.sh`'s
+  `ios-products.zip`, in the `ios-<device>` artifact with the result
+  bundle, 7 days), and `scripts/dev/repro-ios.sh <run> <Class/method>
+  [--device iPhone|iPad]` runs that one test on the Mac's simulator in
+  about a minute, without building (docs/CI.md, "Reproducing a red job");
 - on `main`, with the App Store Connect key the owner sets (below), the
   app is archived and uploaded to TestFlight.
 

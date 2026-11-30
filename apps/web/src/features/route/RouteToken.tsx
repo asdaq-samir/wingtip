@@ -213,7 +213,9 @@ export default function RouteToken({ i, box }: { i: number; box: TokenBox }) {
     // between are one unbreakable run to WebKit (the owner's iPhone,
     // 2026-11-23). Each pill's and chip's 44-point area reaches half way
     // across the gap to its neighbour's.
-    <span className="font-sans leading-normal whitespace-normal normal-case">
+    // Its line the route's (--route-lead, RouteBox), the field's own words
+    // at a row's leading; each piece's inside at its own again.
+    <span className="font-sans leading-(--route-lead) whitespace-normal normal-case [&>span]:leading-normal">
       {pieces.map((piece, n) => {
         // The gap after a piece, before the break: a wrapped line starts at
         // the box's left edge as the first does, where a gap before a piece

@@ -34,20 +34,24 @@ setup("the developer's session, signed in by its emailed link", async ({ request
   // On the Mac a session still good from the last run is kept: each run
   // asked a new link, and a day's runs met the gateway's 60 links an hour
   // (429s, 2026-11-30). CI's stack is new each run, so it always signs in.
+  // A replay (scripts/dev/repro.sh) has no gateway to sign in to: the
+  // HAR answers as the signed-in developer, so only the page's storage is
+  // set.
+  const replay = !!process.env.E2E_REPLAY;
   const kept =
-    process.env.GITHUB_ACTIONS || !existsSync(DEVELOPER_STATE)
+    replay || process.env.GITHUB_ACTIONS || !existsSync(DEVELOPER_STATE)
       ? null
       : await playwright.request.newContext({ baseURL, storageState: DEVELOPER_STATE });
   const me = kept && (await kept.get("/api/me"));
   const api = me && me.ok() && ((await me.json()) as { email?: string }).email === DEVELOPER ? kept! : request;
-  if (api === request) await signInByApi(request, DEVELOPER);
+  if (api === request && !replay) await signInByApi(request, DEVELOPER);
   // No home airport, as a new account has none. The developer's account
   // lives on in the stack's Postgres from run to run, and a spec of old
   // set Home on it (KMSN), which the page then brought to every spec's
   // device (lib/homeAirport). A spec that wants Home keeps its own to its
   // page (oneSearch's ownHomeBase).
-  await blankHomeBase(api);
-  const state = await api.storageState();
+  if (!replay) await blankHomeBase(api);
+  const state = replay ? { cookies: [] } : await api.storageState();
   const localStorage = storageAfter(() => {
     // The first flight's welcome and FPL tip (lib/firstRunTips) seen: over
     // the map they take the click a spec meant for it. first-flight.spec

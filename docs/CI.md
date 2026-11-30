@@ -12,9 +12,9 @@ the night is this workflow with `FULL`.
 | Event | What runs |
 |---|---|
 | Pull request | `guards`, and each area its paths reach (`.github/filters.yml`), each running only what the change touches; no browser spec (the owner, 2026-11-29: the suite needs the whole stack, about 20 minutes, and gated merges for weeks), so a pull request is about 3 minutes |
-| Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`), `e2e-images` the browser suite's three by key, and `e2e-images` also the planner's warmed data/raw once a week (`WARM_ONLY=1 e2e.sh`, the shards' cache), `caches` the exact-key caches a pull request reads (the web's packages and the engine's wheel), since a pull request's own caches are its own |
+| Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`), `e2e-images` the browser suite's three by key, and `e2e-images` also the planner's warmed data/raw once a week (`WARM_ONLY=1 e2e.sh`, the shards' cache, pushed as `planner:<key>` for `ci-data.sh`), `caches` the exact-key caches a pull request reads (the web's packages and the engine's wheel), since a pull request's own caches are its own |
 | The night (03:00 on the Mac mini's clock, asked for by its LaunchAgent, `scripts/dev/install-night-run.sh`, since GitHub's own schedule ran hours late), or by hand with `full`; what failed or was flaky goes to the one open issue "Night CI" (`scripts/ci/night_issue.sh`) | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
-| By hand with `specs` (and `repeat`) | the named browser specs alone, each `repeat` times, on CI's built page and fresh stack, nothing else run: a CI failure reproduced where it happened in minutes (`specs: "undo.spec.ts:53 tfr-card.spec.ts"`). Every failed browser test on CI keeps its Playwright trace in the shard's `playwright-<n>` artifact, read with `npx playwright show-trace` |
+| By hand with `specs` (and `repeat`) | the named browser specs alone, each `repeat` times, on CI's built page and fresh stack, nothing else run: a CI failure reproduced where it happened in minutes (`specs: "undo.spec.ts:53 tfr-card.spec.ts"`). Every failed browser test on CI keeps its Playwright trace and a HAR in the shard's `playwright-<n>` artifact, and `scripts/dev/repro.sh` reruns it on the Mac from them ("Reproducing a failure") |
 
 `release.yml` sends the phones' builds to TestFlight and Play's internal
 track from main once a phone's inputs changed, each once its store's keys
@@ -158,15 +158,111 @@ An API break is fine before launch (no released app): add oasdiff's line
 for it, dated, with its reason, to `.github/api-breaks.txt`. After launch,
 make the change additive: a new field or endpoint beside the old.
 
-## Reproducing a red job
+## Reproducing a failure
 
-Run the job's script with the pull request's base, as its log's first
-`+` lines show: `BASE=origin/main scripts/dev/check.sh <area>` on the Mac,
-or for one test the tool's own filter (`vitest <file>`, `pytest
-<path>::<test>`, `cargo nextest run -p <crate> <test>`, `TESTS=<Class>
-scripts/dev/check.sh gateway`, xcodebuild `-only-testing:`, Gradle
-`--tests`). A browser spec needs the stack: `scripts/dev/ci-stack.sh up|run
-<spec>|down`.
+Every failure is one command, and the night issue ("Night CI",
+`scripts/ci/night_issue.sh`) writes it under each: its job and artifact
+linked, its failing lines quoted, then the rerun that
+`scripts/ci/failure_summary.py` reads from those lines.
+
+| Failed | The command it gives |
+|---|---|
+| Vitest | `(cd apps/web && npx vitest run <file> -t "<name>" --sequence.seed=<seed>)`: the order is shuffled (vite.config.ts), the seed from the log's "Running tests with seed" |
+| pytest | `(cd services/<service> && pytest <path>::<test> -p randomly --randomly-seed=<seed>)`: pytest-randomly's order |
+| the engine | `cargo test --manifest-path engine/Cargo.toml -p <crate> [--test <binary>] <name> -- --exact`, from nextest's names |
+| the gateway | `(cd services/gateway && ./mvnw -B test -Dtest=<Class>#<method>)`, or `TESTS=<Class> scripts/dev/check.sh java` |
+| iOS | `scripts/dev/xcodebuild.sh ... test -only-testing:<Target>/<Class>/<test>`; `swift test --filter` for WingtipKit (ios-logic) |
+| Android | `(cd apps/android && ./gradlew testDebugUnitTest --tests <class>)` |
+| a browser test | on CI, the manual run with `specs: "<file>:<line>"` (`gh workflow run ci.yml --ref <branch> -f specs=<file>:<line> -f repeat=5`); on the Mac, `scripts/dev/repro.sh <run> <file>:<line> --project <p>` |
+| a job no test names | the area's own script, `BASE= scripts/ci/<area>.sh` |
+
+nextest, Surefire, Gradle, Xcode, swift test and Playwright run in a
+fixed order, and the issue says so. Under each red browser test the night
+gives its own verdict: `e2e-again` (the night only) runs up to eight of
+its reds alone, five times each with no retry, on the same page and a
+fresh stack: "fails 5/5, broken" or "fails k/5, flaky". The issue ends
+with what the run ran on: each image's key on GHCR, Playwright's image
+and the browsers' versions, the FAA chart cycle and the data cache, Xcode
+and its simulator runtime, and the Android emulator's API.
+
+**What a red browser shard keeps.** `playwright-<n>` holds, per failed
+test, its trace (`trace: "retain-on-failure"`) and a HAR of its context
+(`network.har.zip`: every request but the page's own files, recorded by
+`e2e/test.ts` on CI or with `E2E_HAR=1`, deleted when the test passes,
+with `network.json` naming the test), and `stack/`, every service's log
+(`scripts/ci/e2e_logs.sh`, secrets masked). `page-<key>-<n>` is CI's
+build of the page for its key (`.github/e2e-keys.sh`).
+
+**`scripts/dev/repro.sh <run> <file>:<line> [--project mobile]`** reruns
+a red browser test on the Mac in seconds, with no stack: it downloads the
+run's `playwright-*` and the page for the run's key (through
+`~/wingtip-audits/gh-api.sh`, or `GH_API`), takes `apps/web` at the run's
+commit, serves CI's page as the gateway does (`repro_page.mjs`), answers
+every other request from the test's HAR (`E2E_REPLAY`, `e2e/replay.ts`:
+the same URL's answers in turn, else the same path's, else a tile of the
+same layer, since a map never asks for exactly the same boxes and tiles
+twice; Playwright's exact `routeFromHAR` missed 101 of 612 requests and
+the test passed), and runs the test alone, no retry, in CI's browser
+image with no network. `--cpus <n>` gives it a runner's share of the
+Mac; `--harness` takes the replay's own files from your checkout for a
+run older than them. It opens nothing; it prints the result, its first error
+beside CI's, the time, and both traces (`npx playwright show-trace
+<path>`). It never builds a page: a run without a HAR or a page (one
+before them) says so, names the traces it has and the CI rerun that
+would keep one. A test that passes there failed on timing or the
+browser, not on what the planner answered: rerun it on CI with `repeat`.
+
+Anything else: the job's script with the pull request's base, as its
+log's first `+` lines show (`BASE=origin/main scripts/dev/check.sh
+<area>`); a browser spec against a stack like CI's,
+`scripts/dev/ci-stack.sh up|run <spec>|down`.
+
+A phone's red test, and the data a browser shard ran on, come to the Mac
+from the run itself, in about a minute and without building
+(`scripts/dev/ci-artifact.sh <run> --names` lists a run's artifacts; each
+is fetched once into `~/wingtip-ci-repro/<run>/<name>` through
+`gh-api.sh`, and kept 7 days on GitHub):
+
+- **iOS.** A red `ios` job keeps, beside its result bundle, the tests as
+  built: `ios.sh` zips the `.xctestrun` and `Build/Products` for the
+  simulator (no modules, objects, static libraries or dSYMs) into
+  `ios-products.zip`, in the `ios-<device>` artifact, only when a test
+  failed. `scripts/dev/repro-ios.sh <run> --list [--device iPad]` names
+  what failed and what was kept; `scripts/dev/repro-ios.sh <run>
+  <Class/method> [--device iPhone|iPad]` runs that one test with
+  `xcodebuild test-without-building -xctestrun … -only-testing:` on the
+  Mac's newest simulator of the device, in a turn of `one-at-a-time.sh`
+  (the target found from the class, or named: `WingtipUITests/Class/method`).
+  It refuses when the job's Xcode build is not the Mac's (both 27.2,
+  27B52, on 2026-11-30). CI's simulators run iOS 27.0, the Mac's 27.2.
+- **Android.** A red `android` job's `android-reports` keeps the
+  emulator's results (`outputs/androidTest-results`) and the debug and
+  androidTest APKs, built with the engine for x86_64 (CI's emulator) and
+  arm64-v8a (the Mac's). `scripts/dev/repro-android.sh <run> --list`
+  names what failed; `scripts/dev/repro-android.sh <run> <Class#method>`
+  installs both APKs on the running emulator, or starts the first AVD
+  without a window and stops it after (one at most), and runs the one
+  test with `adb shell am instrument -e class`. CI's emulator is API 35;
+  the Mac's AVD is what Android Studio made (API 37 on 2026-11-30). A unit
+  test's failure is Gradle's `--tests` on the Mac, as above.
+- **The browser suite's data.** A shard's planner runs on the warmed
+  data/raw it restores by key (`e2e-raw-v2-<ISO week>`, its log's "Cache
+  restored from key"). A cache has no download, so `e2e-images` also
+  pushes each key's data as the image `planner:<key>`
+  (`scripts/ci/e2e_raw_image.sh`, one gzipped layer of about 750 MB, once
+  a week). `scripts/dev/ci-data.sh <run>` fetches the run's into
+  `~/wingtip-ci-data/<key>/raw` with curl (the package is public), does
+  to it what `e2e.sh` does (the elevation seed, the overlay tiles), and
+  writes `compose.ci-data.yml` beside it: that folder over
+  `/workspace/data/raw` in the planner and weather, with the CI stack's
+  settings for them (no chart or FAA refresh, the recorded weather).
+  With the live stack up, `scripts/dev/ci-data.sh <run> --live`
+  recreates the live planner and weather on it, with the compose files
+  they were started with (compose's own labels) and that override;
+  `scripts/dev/ci-data.sh --back` recreates them without it, on the live
+  data again. No second stack starts, the main checkout's data/ is
+  never written, and the gateway, the database and the page stay the
+  live stack's own.
 
 ## Recorded planner answers
 

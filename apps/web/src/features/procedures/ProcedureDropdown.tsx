@@ -176,6 +176,19 @@ export function ProcedureDropdown(m: MenuProps & { windHead?: ReactNode }) {
         data-testid="procedure-menu"
       >
         {paged}
+        {/* The field's whole list at the foot of the runways' page too, as
+            of the first: the menu opens on that page when the runway
+            landed on has no approach (noneHere), and there it was the one
+            way to the list that was missing (the iOS audit's "procedures,
+            an approach's page", with the wind on a runway with none). */}
+        {page === "runways" && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={m.onAll} data-testid="procedure-menu-all">
+              {ALL[kind]}
+            </DropdownMenuItem>
+          </>
+        )}
         {!paged && !list && query?.isError && (
           <DropdownMenuItem closeOnClick={false} onClick={() => void query.refetch()} data-testid="procedure-menu-retry">
             {PROCEDURES_FAILED} Try again
