@@ -225,12 +225,13 @@ export default function DepartPicker({
             </p>
           )}
           {/* Sized like the grid it stands in for, so the popover does
-              not jump once it arrives. */}
+              not jump once it arrives. Centred to a whole point (WHOLE_POINT). */}
           <Suspense fallback={<div className="h-[21rem] w-[17rem]" />}>
             <DayCalendar
               aria-label={label}
               value={date ? localDay(date) : null}
               captionLayout="dropdown"
+              className={WHOLE_POINT}
               min={earliest != null ? localDay(new Date(earliest)) : undefined}
               max={latest != null ? localDay(new Date(latest)) : undefined}
               onChange={(day) => onChange(time ? instantAt(new Date(`${day}T00:00`), time) : dayAtNextHour(new Date(`${day}T00:00`)))}
@@ -241,6 +242,15 @@ export default function DepartPicker({
     </ResponsivePopover>
   );
 }
+
+/** The calendar centred in the picker as items-center would, its left
+ *  edge rounded down to a whole point: centred in an odd width (the
+ *  iPhone 15 Pro's 393) the grid began at 42.5, and WebKit hit-tests on
+ *  whole points, so a tap 21 right of a day's centre, still inside its 44,
+ *  went to the next day: every day lost its right edge to its neighbour.
+ *  Its width the grid's seven days and the calendar's 12 a side
+ *  (ui/calendar's --cell-size and p-3); nothing else moves. */
+const WHOLE_POINT = "self-start ms-[round(down,calc((100%-7*var(--cell-size)-var(--spacing)*6)/2),1px)]";
 
 /** The time now, under "Now", kept to the minute, its zone after it. */
 function NowTime({ zone }: { zone?: string }) {

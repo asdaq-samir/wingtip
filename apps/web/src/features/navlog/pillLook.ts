@@ -39,9 +39,19 @@ export const PILL_FIELD = cn(
  * grey, so what is typed goes in after the dash (the owner, 2026-11-19:
  * "N and FL should be static letter and black, not grey, so input can be
  * entered after the dash"); the field after it with no padding of its own
- * (PREFIXED_FIELD), so nothing sets the figures apart from it.
+ * (PREFIXED_FIELD), so nothing sets the figures apart from it. Its area the
+ * field's own 44-point band, centred as the field's is (PILL_FIELD's), no
+ * further, over the head under it (z-10) as the field is: a tap just above
+ * or below "N-" or "FL-" is the field's, as a tap on them is (the addon
+ * focuses the field). Without it a field squeezed under its 5ch on a narrow
+ * window (an iPad's 320-point slide-over: the N-number's 32 wide) lost the
+ * corners of its 44 square beside the letters to the head round the pill.
  */
-export const PILL_PREFIX = cn("pr-0 pl-2 font-normal text-foreground", "text-[length:inherit] pointer-coarse:text-[length:inherit]");
+export const PILL_PREFIX = cn(
+  "relative z-10 pr-0 pl-2 font-normal text-foreground",
+  "text-[length:inherit] pointer-coarse:text-[length:inherit]",
+  "after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-['']",
+);
 export const PREFIXED_FIELD = "pl-0!";
 
 /** The end addon round a pill's glyph (PILL_END): none of the stock end
