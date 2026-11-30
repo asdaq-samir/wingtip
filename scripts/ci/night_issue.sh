@@ -32,8 +32,9 @@ artifact_links() {
   elif [[ $name == "ios ("* ]]; then
     device=${name#ios \(}
     set -- "ios-${device%\)}"
-  elif [ "$name" = android ]; then
-    set -- android-reports
+  elif [[ $name == android* ]]; then
+    # Each Android job's reports, and the APKs a shard ran (android-apks).
+    set -- "android-reports-*" android-apks
   else
     return 0
   fi

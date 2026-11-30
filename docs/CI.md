@@ -36,7 +36,10 @@ passed"; `claude-review.yml` reviews on its label; `codeql.yml` runs weekly.
 | `gateway` | `gateway.sh` | Spotless and the JUnit classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource, migration or the pom, all; none, compiled only), `-ff`, one shared Postgres |
 | `ios-logic` | `ios_logic.sh` | every run reaching the iPhone: the engine built for Linux (cached by its hash), then WingtipKit's `swift test` in the `swift` image, its `.build` from the night (docs/NATIVE.md, "WingtipKit") |
 | `ios (<device>)` | `ios.sh` | the night only (the owner, 2026-11-28; a pull request checks the view models with `ios-logic`, WingtipKit's `swift test` on Linux): SwiftFormat when Swift changed, SwiftLint on what changed, the simulator booted meanwhile, one build-for-testing (DerivedData from the night), the strings and licences, then the tests reached (`test_reach.py`): the unit tests, and a UI test class only when it, its support or a screen file whose accessibility identifiers it asks for changed |
-| `android` | `android.sh` | the night only (the owner, 2026-11-28): ktlint when Kotlin changed, detekt on what changed, Gradle (build and configuration caches, the app's build folder from the night) with the unit test classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource or the build, all; none, compiled only), lint when a resource, manifest or the build changed, the debug build when the build changed; one ABI (x86_64) |
+| `android` | `android.sh` | the night only (the owner, 2026-11-28; `PART=checks` there, the APKs being `android-apks`'s): ktlint when Kotlin changed, detekt on what changed, Gradle (build and configuration caches, the app's build folder from the night) with the unit test classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource or the build, all; none, compiled only), lint when a resource, manifest or the build changed, the debug build when the build changed; one ABI (x86_64) |
+| `android-apks` | `PART=apks android.sh` | the night only: the debug and androidTest APKs, built once and kept as `android-apks` for the shards and `repro-android.sh` |
+| `android-device (<shard>)` | `android_device_tests.sh` | the night only, after `android-apks`, with no Gradle: the phone's instrumented test classes over two shards balanced by measured time (`android_shards.py` from `android_shards.json`; a new class to the smallest shard; `--write <results>` remeasures), and the tablet's `@LargeScreen` set, each installed with adb and run with `am instrument` (`android_instrument.py`, which writes the JUnit XML), on an emulator booted from the cached quickboot snapshot (`.github/actions/android-avd`, saved only by main's full runs) with animations off; the packets the tests sent summarised (`android_net.py`) |
+| `android-release` | `PART=release android.sh`, `DEVICE=release android_device_tests.sh` | the night only: R8's benchmarkRelease build, then `ReleaseEngineTest` on an emulator from the snapshot |
 | `CI passed` | | every area that ran passed; one not reached is skipped and does not count |
 
 The engine reaches the web, the Python and the phones only through what it
@@ -281,7 +284,7 @@ from the run itself, in about a minute and without building
 is fetched once into `~/wingtip-ci-repro/<run>/<name>` through
 `gh-api.sh`). Only a red job's artifacts are kept longer, so a failure
 is replayable for a month: `playwright-<n>`, `page-<key>-<n>`,
-`playwright-again` and `android-reports` 30 days, `ios-<device>` 14
+`playwright-again` and `android-reports-*` and `android-apks` 30 days, `ios-<device>` 14
 (its products are 130 to 210 MB each); what a green job uploads keeps
 its own days. GitHub stores a public repository's artifacts free, but
 each counts against a limit: the typical red shard is under 1 MB, a
@@ -306,10 +309,10 @@ bad afternoon's traces reached 1 GB a shard.
   image's newest runtime rather than pinning one, as a pin would
   download several GB on every job. It refuses when the job's Xcode
   build is not the Mac's (both 27.2, 27B52, on 2026-11-30).
-- **Android.** A red `android` job's `android-reports` keeps the
-  emulator's results (`outputs/androidTest-results`) and the debug and
-  androidTest APKs, built with the engine for x86_64 (CI's emulator) and
-  arm64-v8a (the Mac's). `scripts/dev/repro-android.sh <run> --list`
+- **Android.** Every full run keeps `android-apks`, the debug and
+  androidTest APKs the shards ran, built with the engine for x86_64
+  (CI's emulator) and arm64-v8a (the Mac's), and a red shard its
+  `android-reports-<shard>` (the JUnit XML and logcat). `scripts/dev/repro-android.sh <run> --list`
   names what failed; `scripts/dev/repro-android.sh <run> <Class#method>`
   installs both APKs on the running emulator, or starts the first AVD
   without a window and stops it after (one at most), and runs the one

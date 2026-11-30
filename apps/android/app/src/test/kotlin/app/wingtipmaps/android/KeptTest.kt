@@ -7,9 +7,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -41,7 +41,8 @@ class KeptTest {
         assertEquals("KOSH", kept[KEY])
         assertTrue(KEY in kept)
         // Written behind, in order.
-        repeat(50) { if (store.data.first()[KEY] == null) delay(20) }
+        // The store's own flow says when the write lands: no polling.
+        withTimeout(1_000) { store.data.first { it[KEY] != null } }
         assertEquals("KOSH", store.data.first()[KEY])
     }
 

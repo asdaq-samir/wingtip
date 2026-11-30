@@ -1,0 +1,24 @@
+# detekt over the Android tests (app/src/test, app/src/androidTest and
+# :baselineprofile), run by scripts/ci/phone_lint.sh android after the
+# app's own pass, in detekt's full analysis (type resolution, with the
+# SDK's android.jar on the classpath where there is one): a test waits on
+# what it waits for -- Compose's waitUntil, an idling resource, a flow's
+# first matching value -- never on the clock, which is slow when the wait
+# is long enough and flaky when it is not.
+config:
+  validation: true
+  warningsAsErrors: true
+style:
+  active: true
+  ForbiddenMethodCall:
+    active: true
+    methods:
+      - value: 'java.lang.Thread.sleep'
+        reason: 'Wait on the thing itself (waitUntil, an idling resource, a flow''s first matching value), not the clock.'
+      - value: 'android.os.SystemClock.sleep'
+        reason: 'Wait on the thing itself (waitUntil, an idling resource, a flow''s first matching value), not the clock.'
+  ForbiddenImport:
+    active: true
+    forbiddenImports:
+      - value: 'kotlinx.coroutines.delay'
+        reason: 'A test waits on the thing itself (withTimeout { flow.first { ... } }), not the clock.'

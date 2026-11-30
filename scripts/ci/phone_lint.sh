@@ -80,10 +80,20 @@ ios() {
   swiftlint lint --quiet --strict --config "$cfg/swiftlint.yml" --baseline "$cfg/swiftlint-baseline.json" $list
 }
 
+# The Android tests changed against BASE (all without one), one a line.
+android_tests() {
+  local tests='^apps/android/(app/src/(test|androidTest)|baselineprofile/src)/.*\.kt$'
+  if [ -n "$base" ]; then
+    { git diff --name-only --diff-filter=AMR "$base"; git ls-files --others --exclude-standard; } | grep -E "$tests" | sort -u
+  else
+    git ls-files | grep -E "$tests"
+  fi
+}
+
 android() {
   local v jar want
   # What changed first: with no Kotlin, detekt is not even fetched.
-  [ -n "$(files '^apps/android/app/src/main/.*\.kt$')" ] || { echo "phone_lint: no Kotlin changed"; return 0; }
+  [ -n "$(files '^apps/android/app/src/main/.*\.kt$')$(android_tests)" ] || { echo "phone_lint: no Kotlin changed"; return 0; }
   v=$(version detekt)
   [ "$v" = "${DETEKT_SHA1%% *}" ] || { echo "phone_lint: DETEKT_SHA1 is for ${DETEKT_SHA1%% *}, .tool-versions says $v"; return 1; }
   if ! java -version > /dev/null 2>&1; then
@@ -109,10 +119,23 @@ android() {
   local jflags=() major
   major=$(java -XshowSettings:properties -version 2>&1 | awk '/java.specification.version/ { print $3 }')
   [ "${major%%.*}" -ge 23 ] 2> /dev/null && jflags=(--sun-misc-unsafe-memory-access=allow)
+  # The tests: no sleeping (detekt-tests.yml), with types resolved, as
+  # ForbiddenMethodCall needs them; the SDK's newest android.jar, where
+  # there is one, resolves SystemClock. No baseline: none sleeps today.
+  local tests=() sdk jar_cp out
+  while IFS= read -r f; do [ -n "$f" ] && tests+=(--input "$f"); done <<< "$(android_tests)"
+  sdk=${ANDROID_HOME:-$HOME/Library/Android/sdk}
+  jar_cp=$(find "$sdk/platforms" -name android.jar 2> /dev/null | sort -V | tail -1)
+  if [ ${#tests[@]} -gt 0 ] && ! $write; then
+    # Findings only: full analysis also reports what it could not resolve
+    # without the app's classpath, which is no finding of ours.
+    out=$(java ${jflags[@]+"${jflags[@]}"} -jar "$jar" "${tests[@]}" --config "$cfg/detekt-tests.yml" --analysis-mode full ${jar_cp:+--classpath "$jar_cp"} 2>&1) ||
+      { grep -E '^e: ' <<< "$out" | sort -u; return 1; }
+  fi
   # detekt 2 takes each path after an --input of its own.
   local inputs=()
   while IFS= read -r f; do [ -n "$f" ] && inputs+=(--input "$f"); done <<< "$(files '^apps/android/app/src/main/.*\.kt$')"
-  [ ${#inputs[@]} -gt 0 ] || { echo "phone_lint: no Kotlin changed"; return 0; }
+  [ ${#inputs[@]} -gt 0 ] || return 0
   if $write; then
     java ${jflags[@]+"${jflags[@]}"} -jar "$jar" "${inputs[@]}" --config "$cfg/detekt.yml" --create-baseline --baseline "$cfg/detekt-baseline.xml" > /dev/null
     echo "phone_lint: wrote scripts/ci/phones/detekt-baseline.xml"

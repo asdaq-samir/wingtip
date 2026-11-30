@@ -425,56 +425,136 @@ jobs:
         with: { path: "${{ env.SWIFT_BUILD }}", key: "${{ steps.build.outputs.cache-primary-key }}" }
 
   # The night only (the owner, 2026-11-28): a pull request waits on no
-  # phone build or simulator; a red night is fixed first.
+  # phone build or simulator; a red night is fixed first. Four runners at
+  # once (docs/CI.md, "Android"): the checks (the layout, detekt, the unit
+  # tests, lint), the APKs built once for the emulator shards, R8's release
+  # build with ReleaseEngineTest, and the shards themselves, which wait only
+  # for the APKs. One Gradle job did it all in turn in 18 min (run
+  # 46446758118).
   android:
     needs: changes
     if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'android')
     runs-on: ubuntu-26.04
-    timeout-minutes: ${{ (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && 60 || 30 }}
+    timeout-minutes: 30
     # The engine for the emulator's x86_64 and the Mac's arm64 emulator, so
-    # a red run's APKs install there (scripts/dev/repro-android.sh).
+    # a red run's APKs install there (scripts/dev/repro-android.sh); the
+    # same in the three Gradle jobs, which share its cache.
     env: { WINGTIP_ENGINE_ABIS: "x86_64 arm64-v8a", WINGTIP_HOST: wingtipmaps.app }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
-        with: { distribution: temurin, java-version-file: .tool-versions }
-      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6  # v6.4.0
-        with: { cache-provider: basic, add-job-summary: on-failure }
-      - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: apps/android/app/engine
-          key: engine-android-x86_64-arm64-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
-      # The app's build folder and configuration cache, saved by the night:
-      # a pull request's Kotlin compiles incrementally against them.
-      - id: build
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: "apps/android/app/build\napps/android/.gradle"
-          key: android-build-v1-${{ hashFiles('.tool-versions') }}-${{ github.sha }}
-          restore-keys: android-build-v1-${{ hashFiles('.tool-versions') }}-
+      - id: gradle
+        uses: ./.github/actions/android-gradle
+        with: { part: checks }
       - run: scripts/ci/android.sh
-        env: { BASE: "${{ needs.changes.outputs.base }}" }
-      # The night's instrumented tests, on an emulator.
-      - if: env.FULL == 'true'
-        run: scripts/ci/kvm.sh
-      - if: env.FULL == 'true'
-        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
-        with: { api-level: "${{ env.ANDROID_API }}", arch: x86_64, working-directory: apps/android, script: ../../scripts/ci/android_device_tests.sh }
-      - if: always() && env.FULL == 'true' && steps.build.outputs.cache-hit != 'true'
+        env: { BASE: "${{ needs.changes.outputs.base }}", PART: "${{ env.FULL == 'true' && 'checks' || '' }}" }
+      - if: always() && env.FULL == 'true' && steps.gradle.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "apps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle", key: "${{ steps.build.outputs.cache-primary-key }}" }
-      # A red run's reports and the emulator's results, and the debug and
-      # test APKs it ran, for scripts/dev/repro-android.sh to run one test
-      # on the Mac.
+        with: { path: "apps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle", key: "${{ steps.gradle.outputs.cache-key }}" }
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: android-reports-checks, path: "apps/android/app/build/reports\napps/android/app/build/test-results", if-no-files-found: ignore, retention-days: 30 }
+
+  # The debug and androidTest APKs, built once, kept as android-apks for
+  # the emulator shards to install and for scripts/dev/repro-android.sh.
+  android-apks:
+    needs: changes
+    if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'android')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env: { WINGTIP_ENGINE_ABIS: "x86_64 arm64-v8a", WINGTIP_HOST: wingtipmaps.app }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - id: gradle
+        uses: ./.github/actions/android-gradle
+        with: { part: apks }
+      - run: scripts/ci/android.sh
+        env: { PART: apks }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: android-apks, path: "apps/android/app/build/outputs/apk/debug/*.apk\napps/android/app/build/outputs/apk/androidTest/debug/*.apk", compression-level: 0, retention-days: 30 }
+      - if: always() && steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: "apps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle", key: "${{ steps.gradle.outputs.cache-key }}" }
+
+  # The instrumented tests, from android-apks with no Gradle: the phone's
+  # classes in shards balanced by measured time (android_shards.py,
+  # android_shards.json), the tablet's @LargeScreen set, each on an
+  # emulator booted from the cached snapshot with animations off.
+  android-device:
+    name: android-device (${{ matrix.name }})
+    needs: [changes, android-apks]
+    if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'android')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: phone-1, device: phone, shard: "1/2", profile: "" }
+          - { name: phone-2, device: phone, shard: "2/2", profile: "" }
+          - { name: tablet, device: tablet, shard: "", profile: pixel_tablet }
+    env: { WINGTIP_HOST: wingtipmaps.app, DEVICE: "${{ matrix.device }}", SHARD: "${{ matrix.shard }}", APKS: "${{ github.workspace }}/apks" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, sparse-checkout: "scripts/ci\napps/android/app/src/androidTest\n.github/actions", sparse-checkout-cone-mode: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: android-apks, path: apks }
+      - uses: ./.github/actions/android-avd
+        with: { profile: "${{ matrix.profile }}", cores: "4" }
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
         with:
-          name: android-reports
-          path: "apps/android/app/build/reports\napps/android/app/build/outputs/androidTest-results\napps/android/app/build/outputs/apk/debug/*.apk\napps/android/app/build/outputs/apk/androidTest/debug/*.apk"
-          if-no-files-found: ignore
-          retention-days: 30
+          api-level: ${{ env.ANDROID_API }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          cores: 4
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -tcpdump ${{ runner.temp }}/net.pcap
+          disable-animations: true
+          script: scripts/ci/android_device_tests.sh
+      # What the tests reached on the network, from the emulator's packets.
+      - if: always()
+        run: python3 scripts/ci/android_net.py "$RUNNER_TEMP/net.pcap" >> "$GITHUB_STEP_SUMMARY"
+      # A red shard's results and logcat (the APKs are android-apks), for
+      # scripts/dev/repro-android.sh to name and run one test on the Mac.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: "android-reports-${{ matrix.name }}", path: apps/android/app/build/outputs/androidTest-results, if-no-files-found: ignore, retention-days: 30 }
+
+  # R8's release build (benchmarkRelease), started and its engine called
+  # (ReleaseEngineTest), built before its emulator boots.
+  android-release:
+    needs: changes
+    if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'android')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env: { WINGTIP_ENGINE_ABIS: "x86_64 arm64-v8a", WINGTIP_HOST: wingtipmaps.app, DEVICE: release }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - id: gradle
+        uses: ./.github/actions/android-gradle
+        with: { part: release }
+      - run: scripts/ci/android.sh
+        env: { PART: release }
+      - uses: ./.github/actions/android-avd
+        with: { cores: "4" }
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
+        with:
+          api-level: ${{ env.ANDROID_API }}
+          arch: x86_64
+          cores: 4
+          force-avd-creation: false
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          working-directory: apps/android
+          script: ../../scripts/ci/android_device_tests.sh
+      - if: always() && steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: "apps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle", key: "${{ steps.gradle.outputs.cache-key }}" }
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: android-reports-release, path: "apps/android/app/build/reports\napps/android/baselineprofile/build/outputs/androidTest-results", if-no-files-found: ignore, retention-days: 30 }
 
   # Main's push: the deploy images whose inputs changed, as the commit's tag
   # and as :latest (once promote.yml's job).
@@ -557,7 +637,7 @@ jobs:
   # does not count. Nothing is cancelled when one is red.
   passed:
     name: CI passed
-    needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios, ios-logic, android]
+    needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios, ios-logic, android, android-apks, android-device, android-release]
     if: always()
     runs-on: ubuntu-26.04
     steps:
@@ -569,7 +649,7 @@ jobs:
   # A full run on main: what failed and what was flaky, in the one issue
   # "Night CI" (scripts/ci/night_issue.sh).
   night-issue:
-    needs: [changes, guards, web, e2e-plan, e2e, e2e-again, engine, python, gateway, ios, ios-logic, android]
+    needs: [changes, guards, web, e2e-plan, e2e, e2e-again, engine, python, gateway, ios, ios-logic, android, android-apks, android-device, android-release]
     if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
