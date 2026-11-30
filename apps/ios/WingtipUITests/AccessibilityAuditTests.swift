@@ -14,12 +14,9 @@ import XCTest
 final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     private func launch(_ arguments: [String]) -> XCUIApplication {
-        // Not on the recorded answers yet: with their airports on the map,
-        // the audit fails each airport's ident label for its hit area and
-        // some for contrast (KMKE, KORD, 61C ...; 2026-11-30), which it never
-        // saw with no server to answer. Those labels are the app's to fix
-        // first, not this list's to excuse (TODO(ios-audit-map-labels)).
-        RecordedServers.live = true
+        // On the recorded answers, as every UI test (Launch.app): their
+        // airports on the map, each mark's tap area 44 points each way
+        // (AirportMarkView's tapFrame).
         let app = Launch.app()
         app.launchArguments += arguments + ["-fresh"]
         app.launch()
