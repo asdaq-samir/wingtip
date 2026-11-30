@@ -91,6 +91,18 @@ def allow_total(path: str) -> int:
     return sum(int(line.split("#", 1)[0].split()[-1]) for line in text(path).splitlines() if line.split("#", 1)[0].strip())
 
 
+def web_suppressed(tests: bool) -> int:
+    """The web's bulk-suppressed no-restricted-syntax findings: the tests' (sleeps) or the rest's (hand-built controls)."""
+    data = json.loads(text("apps/web/eslint-suppressions.json") or "{}")
+    return sum(v.get("no-restricted-syntax", {}).get("count", 0) for k, v in data.items() if (".test." in k) == tests)
+
+
+def tracked(prefixes: tuple, suffix: str) -> list[str]:
+    """Every tracked file under the prefixes, tests included (files() leaves them out)."""
+    out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--", *prefixes], capture_output=True, check=True)
+    return [p for p in out.stdout.decode().split("\0") if p.endswith(suffix)]
+
+
 ANDROID = "apps/android/app/src/main"
 # name -> (how it is counted, what to do when it rises)
 METRICS = {
@@ -242,12 +254,20 @@ METRICS = {
         lambda: allow_total("scripts/ci/rules_boundary_allow.txt"),
         "scripts/ci/rules_boundary_allow.txt grew: move the rule into the engine",
     ),
-    "hand_built_web_controls": (
-        lambda: sum(
-            v.get("no-restricted-syntax", {}).get("count", 0)
-            for v in json.loads(text("apps/web/eslint-suppressions.json") or "{}").values()
-        ),
-        "apps/web/eslint-suppressions.json grew: use the stock component",
+    "hand_built_web_controls": (lambda: web_suppressed(tests=False), "apps/web/eslint-suppressions.json grew: use the stock component"),
+    # A sleep in a test (the owner, 2026-11-30), each platform's lint
+    # refusing a new one; today's held where each linter holds them.
+    "web_test_sleeps": (
+        lambda: web_suppressed(tests=True),
+        "apps/web/eslint-suppressions.json grew a test's sleep: wait for the state (vi.waitFor, findBy, expect.poll) or use fake timers",
+    ),
+    "python_test_sleeps": (
+        lambda: sum(text(p).count("noqa: TID251") for p in tracked(("services/", "tools/"), ".py")),
+        "a new `noqa: TID251`: wait for the state (threading.Event.wait, a condition polled to a deadline, a fake clock), never time.sleep",
+    ),
+    "ios_test_sleeps": (
+        lambda: len(json.loads(text("scripts/ci/phones/swiftlint-tests-baseline.json") or "[]")),
+        "scripts/ci/phones/swiftlint-tests-baseline.json grew: wait for the element (waitForExistence, an expectation), never sleep",
     ),
     # A control's 44-point hit area is the `hit-*` utility (apps/web/src/index.css);
     # what remains is a fragment kept by hand, because it sits where the
@@ -330,7 +350,7 @@ def main(argv: list[str]) -> int:
         return 0
     failed = False
     ref = argv[argv.index("--base") + 1] if "--base" in argv else None
-    for line in changed.raised(ref, "scripts/ci/simplicity_baseline.json", base):
+    for line in changed.raised(ref, "scripts/ci/simplicity_baseline.json", base, new_ok=True):
         failed = True
         print(f"::error file=scripts/ci/simplicity_baseline.json::raised against the base ({line}): it only goes down")
     why = route_load_moved(ref) if ref else None

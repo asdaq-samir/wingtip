@@ -547,17 +547,29 @@ runner:
   reports by), signed with the upload key where the repository has it,
   and every 64-bit native library checked for 16 KB pages
   (`scripts/ci/android_build.sh`, `scripts/ci/android_16k.py`; below);
-- every night, in a wave's validation and by hand: then
-  `:app:connectedDebugAndroidTest` on an API 35 x86_64 emulator
-  (reactivecircus/android-emulator-runner), on the phone and on a Pixel
-  Tablet, and the release build's `ReleaseEngineTest` (below). The two
-  `device` jobs start with the build job, not after it: Gradle builds the
-  APKs they install in their own run anyway, so waiting held them 14
-  minutes behind the unit tests and lint (run 45127491141). Where the
-  engine's cache has not been kept yet, it builds the engine for the
-  emulator's x86_64 and the Mac's arm64-v8a (`WINGTIP_ENGINE_ABIS`), so
-  a red run's APKs, kept in `android-reports` with the emulator's results
-  (7 days), install on the Mac's emulator:
+- every night, in a wave's validation and by hand: the instrumented
+  tests on API 35 x86_64 emulators (reactivecircus/android-emulator-runner),
+  on four runners at once (ci.yml; docs/CI.md, "Android"). `android`
+  runs the checks (layout, detekt, unit tests, lint); `android-apks`
+  builds the debug and androidTest APKs once and keeps them as
+  `android-apks`; the `android-device` shards install those with adb and
+  run `am instrument` with no Gradle (`scripts/ci/android_device_tests.sh`,
+  `android_instrument.py`), the phone's classes over two shards balanced
+  by the seconds each took (`android_shards.py`, `android_shards.json`;
+  a new class goes to the smallest shard) and the Pixel Tablet's
+  `@LargeScreen` set (WidePanesTest, TabletLayoutTest); `android-release`
+  builds R8's benchmarkRelease and runs `ReleaseEngineTest` (below). Every
+  emulator boots from a quickboot snapshot cached by API level, image and
+  profile (`.github/actions/android-avd`, saved only by main's full runs),
+  with the window, transition and animator scales at 0, so Compose's
+  animations end at once and the tests wait on state (`waitUntil`), never
+  the clock: `scripts/ci/phones/detekt-tests.yml` refuses `Thread.sleep`,
+  `SystemClock.sleep` and `delay` in every test source set. Each shard's
+  summary lists what the tests reached on the network, from the
+  emulator's packets (`android_net.py`). The engine's cache, where it has
+  not been kept yet, builds the engine for the emulator's x86_64 and the
+  Mac's arm64-v8a (`WINGTIP_ENGINE_ABIS`), so the run's `android-apks`
+  install on the Mac's emulator:
   `scripts/dev/repro-android.sh <run> <Class#method>` runs that one test
   there in about a minute, without building (docs/CI.md, "Reproducing a
   red job").

@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "./test";
 import { drawn, mapStill, settle, slow } from "./helpers";
 import { drawnMarks } from "./marks";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * An approach's FAA plate on the map, ForeFlight's way (the owner's

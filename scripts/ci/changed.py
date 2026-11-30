@@ -59,10 +59,12 @@ def pick(argv: list[str], suffixes: tuple[str, ...]) -> tuple[list[str], str | N
     return sources(changed(None if "--all" in argv else base), suffixes), base
 
 
-def raised(base: str | None, path: str, now: dict) -> list[str]:
+def raised(base: str | None, path: str, now: dict, new_ok: bool = False) -> list[str]:
     """The entries of a JSON baseline (a flat or one-deep map of counts) above
     what it holds at `base`: a baseline only shrinks, and a pull request that
-    raises one fails (CLAUDE.md, "Simplicity rules")."""
+    raises one fails (CLAUDE.md, "Simplicity rules"). With `new_ok`, an entry
+    `base` does not have is a new metric, seeded at its count (the ratchet's
+    `--seed`), not a raise."""
     if not base:
         return []
     shown = subprocess.run(["git", "-C", str(ROOT), "show", f"{base}:{path}"], capture_output=True, text=True)
@@ -88,7 +90,11 @@ def raised(base: str | None, path: str, now: dict) -> list[str]:
         head, _, last = key.rpartition(" ")
         return f"{head} {moved[last]}".strip() if last in moved else key
 
-    return [f"{k}: {old.get(was(k), 0)} at {base}, {v} now" for k, v in sorted(new.items()) if v > old.get(was(k), 0)]
+    return [
+        f"{k}: {old.get(was(k), 0)} at {base}, {v} now"
+        for k, v in sorted(new.items())
+        if v > old.get(was(k), 0) and not (new_ok and was(k) not in old)
+    ]
 
 
 def renamed(base: str) -> dict[str, str]:

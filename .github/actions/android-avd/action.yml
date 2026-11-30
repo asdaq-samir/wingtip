@@ -1,0 +1,42 @@
+name: Android's emulator, booted from a snapshot
+description: >
+  The runner's KVM opened (scripts/ci/kvm.sh) and the AVD restored with a
+  booted quickboot snapshot (reactivecircus/android-emulator-runner's
+  README, "AVD snapshot caching"), keyed by the API level, the image and
+  the device profile, so the caller's emulator starts booted rather than
+  cold. On a miss the AVD is made and booted once to take the snapshot,
+  and kept only by main's full runs (the night), so a branch never writes
+  the one every run starts from. The caller's emulator step passes the
+  same api-level, arch, profile and cores, force-avd-creation false and
+  -no-snapshot-save.
+inputs:
+  profile: { description: "The device profile (empty: the phone)", required: false, default: "" }
+  cores: { description: The emulator's cores, required: true }
+outputs:
+  cache-hit: { description: The snapshot's exact hit, value: "${{ steps.avd.outputs.cache-hit }}" }
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: scripts/ci/kvm.sh
+    - id: avd
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      with:
+        path: "~/.android/avd/*\n~/.android/adb*"
+        key: avd-v1-${{ env.ANDROID_API }}-default-x86_64-${{ inputs.profile || 'phone' }}-${{ inputs.cores }}
+    - if: steps.avd.outputs.cache-hit != 'true'
+      uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
+      with:
+        api-level: ${{ env.ANDROID_API }}
+        arch: x86_64
+        profile: ${{ inputs.profile }}
+        cores: ${{ inputs.cores }}
+        force-avd-creation: false
+        emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+        disable-animations: false
+        script: echo "The AVD's booted snapshot, taken."
+    - if: steps.avd.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && env.FULL == 'true'
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      with:
+        path: "~/.android/avd/*\n~/.android/adb*"
+        key: ${{ steps.avd.outputs.cache-primary-key }}
