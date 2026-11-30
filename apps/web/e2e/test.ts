@@ -36,7 +36,10 @@ type Start = {
    *  gestures): the page's transitions and animations as a pilot sees
    *  them. Off, the default, they end at once. */
   motion: boolean;
-  /** "noon": Date held at NOON, the page's timers running (the default).
+  /** "noon": the day starts at NOON and time goes on from it, the page's
+   *  timers running (the default). Not held there: a clock that never
+   *  moves put every change inside the plan history's SETTLE_MS, so no
+   *  Undo ever came (undo.spec, the full run of 2026-11-30).
    *  "own": the spec drives page.clock itself (install, runFor), from NOON. */
   clock: "noon" | "own";
 };
@@ -48,7 +51,7 @@ export const test = base.extend<Start & { planner: Planner }>({
     await provide(motion ? contextOptions : { ...contextOptions, reducedMotion: "reduce" });
   },
   page: async ({ page, motion, clock }, provide) => {
-    if (clock === "noon") await page.clock.setFixedTime(NOON);
+    if (clock === "noon") await page.clock.setSystemTime(NOON);
     if (!motion)
       await page.addInitScript((css) => {
         const put = () => {
