@@ -34,7 +34,10 @@ setup("the developer's session, signed in by its emailed link", async ({ request
   // On the Mac a session still good from the last run is kept: each run
   // asked a new link, and a day's runs met the gateway's 60 links an hour
   // (429s, 2026-11-30). CI's stack is new each run, so it always signs in.
-  const kept = process.env.GITHUB_ACTIONS || !existsSync(DEVELOPER_STATE) ? null : await playwright.request.newContext({ baseURL, storageState: DEVELOPER_STATE });
+  const kept =
+    process.env.GITHUB_ACTIONS || !existsSync(DEVELOPER_STATE)
+      ? null
+      : await playwright.request.newContext({ baseURL, storageState: DEVELOPER_STATE });
   const me = kept && (await kept.get("/api/me"));
   const api = me && me.ok() && ((await me.json()) as { email?: string }).email === DEVELOPER ? kept! : request;
   if (api === request) await signInByApi(request, DEVELOPER);
