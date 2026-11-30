@@ -75,17 +75,13 @@ def record(gateway: Gateway, points: list[str], brief: bool, course_only: bool =
         print(f"recorded {'+'.join(points)}: the course alone")
         return []
     bundle["checkpoints"] = json.loads(gateway.ask("/checkpoints", {**route, "c": CYCLE}))
-    navlog = gateway.ask(
-        "/navlog", {**route, "aircraft": "c172", "checkpoints": "true", "wind_runways": "true", "depart": NOON}
-    )
+    navlog = gateway.ask("/navlog", {**route, "aircraft": "c172", "checkpoints": "true", "wind_runways": "true", "depart": NOON})
     bundle["navlog"] = navlog
     lines = [json.loads(line) for line in navlog.splitlines() if line.strip()]
     totals = next((line["totals"] for line in reversed(lines) if line.get("type") == "done"), {})
     ete = totals.get("ete_min")
     bundle["briefing"] = json.loads(gateway.ask("/briefing", {**route, "depart": NOON, "ete_min": ete}))
-    bundle["routeOptions"] = json.loads(
-        gateway.ask("/route-options", {**route, "aircraft": "c172", "altitude_ft": 6500, "depart": NOON})
-    )
+    bundle["routeOptions"] = json.loads(gateway.ask("/route-options", {**route, "aircraft": "c172", "altitude_ft": 6500, "depart": NOON}))
     bundle["stopsAlong"] = json.loads(gateway.ask("/stops/along", {"dep": dep, "dest": dest, "stops": ",".join(stops)}))
     bundle["notes"] = json.loads(
         gateway.ask("/checkpoint-notes/route", body={"departure_ident": dep, "destination_ident": dest, "stops": stops})
