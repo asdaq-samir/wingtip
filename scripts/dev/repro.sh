@@ -12,8 +12,14 @@
 # and how to get them (docs/CI.md, "Reproducing a failure"). --cpus gives
 # the browser a runner's share of the Mac (CI's four cores carry the stack
 # and two workers): a test that fails on CI's pace and passes on the Mac's.
-# --harness takes the replay's own files (e2e/test.ts, replay.ts and
-# auth.setup.ts) from this checkout, for a run made before they changed.
+# --cpu-gl gives it two (--cpus 2, unless --cpus says), CI's share for its
+# software WebGL: SwiftShader on CI and here alike, on fewer cores there
+# (docs/LOCAL-DEV.md, "Browser specs like CI's"); on by itself for a spec
+# whose name says map, 3d or terrain, --no-cpu-gl off. The zone and
+# language are CI's (UTC, en-US; playwright.config.ts) whatever the Mac's.
+# --harness takes the replay's own files (e2e/test.ts, account.ts,
+# replay.ts, auth.setup.ts and playwright.config.ts) from this checkout,
+# for a run made before they changed.
 # A test that failed in e2e-recorded (its playwright-recorded-<n>) ran with
 # no stack (E2E_NO_STACK, e2e/noStack.ts): it runs so here too, CI's page and
 # the recordings of its commit answering, not its HAR, and no sign-in.
@@ -29,11 +35,14 @@ shift 2
 project=mobile
 cpus=()
 harness=
+gl=auto
 while [ $# -gt 0 ]; do
   case "$1" in
     --project) project=${2:?--project wants a name} && shift 2 ;;
     --cpus) cpus=(--cpus "${2:?--cpus wants a number}") && shift 2 ;;
     --harness) harness=1 && shift ;;
+    --cpu-gl) gl=1 && shift ;;
+    --no-cpu-gl) gl="" && shift ;;
     *) echo "repro: what is $1?" >&2 && exit 64 ;;
   esac
 done
@@ -45,6 +54,13 @@ start=$SECONDS
 file=${want%%:*}
 line=${want#*:}
 line=${line%%:*}
+if [ "$gl" = auto ]; then
+  case $(basename "$file") in *map* | *3d* | *terrain*) gl=1 ;; *) gl="" ;; esac
+fi
+if [ -n "$gl" ] && [ ${#cpus[@]} = 0 ]; then
+  cpus=(--cpus 2)
+  echo "repro: --cpu-gl, the browser on 2 CPUs, CI's share for its software WebGL"
+fi
 
 # The run, its commit and its artifacts.
 [ -s "$dir/run.json" ] || "$api" "actions/runs/$run" > "$dir/run.json"
@@ -95,7 +111,8 @@ page=${page:-page-$key-$shard}
 src=$dir/src
 [ -d "$src/apps/web" ] || { mkdir -p "$src" && git archive "$sha" apps/web | tar -x -C "$src"; }
 if [ -n "$harness" ]; then
-  for f in test.ts replay.ts auth.setup.ts; do cp "apps/web/e2e/$f" "$src/apps/web/e2e/$f"; done
+  for f in test.ts account.ts replay.ts auth.setup.ts; do cp "apps/web/e2e/$f" "$src/apps/web/e2e/$f"; done
+  cp apps/web/playwright.config.ts "$src/apps/web/playwright.config.ts"
 fi
 # The HAR as CI zipped it (bodies beside it), its bodies embedded for the replay.
 mkdir -p "$dir/replay"

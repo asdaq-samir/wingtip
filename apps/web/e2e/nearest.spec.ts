@@ -1,5 +1,13 @@
 import { test, expect } from "./test";
 import { closeCard, grabberTo, settle, showPlan, showSearch, sideDrawer, slow, frontSheet } from "./helpers";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+// Not for the test of a place typed: the nearest airports recorded are
+// C81's, whatever place is asked.
+const ON_THE_STACK = ["Nearest is from a place typed"];
+test.beforeEach(async ({ planner }, info) => {
+  if (ON_THE_STACK.some((title) => info.title.startsWith(title))) return;
+  await planner.routes();
+});
 
 /**
  * Nearest as a card of the panel's (NearestCard), at the pilot's ask: half

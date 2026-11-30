@@ -2,10 +2,8 @@ import { useRef, type CSSProperties, type ReactNode } from "react";
 import { TriangleAlert } from "lucide-react";
 import { cn } from "cn";
 import { FIGURE_SIZE, FIXED_FIGURE, FLYING_FIGURE, GROUP_HEADING, GROW_FIGURE, PIN_FIGURE } from "../lib/text";
-import Explain from "./Explain";
 import FigureWait from "./FigureWait";
 import { useFiguresFit } from "./useFiguresFit";
-import type { ExplainedTerm } from "../lib/explain";
 
 export interface StripFigure {
   name: string;
@@ -24,8 +22,6 @@ export interface StripFigure {
   /** Still coming (the nav log not in yet): its shape, not a dash, which
    *  means only "needs an airplane" (FigureWait; decision 0045). */
   waiting?: boolean;
-  /** What a tap on its name explains (lib/explain), where it has one. */
-  explain?: ExplainedTerm;
 }
 
 /** How large the figures are: `fixed` a heading's 20 under its rows (FPL's
@@ -187,25 +183,8 @@ export default function FigureStrip({
                   section's capitals (the owner's list, 2026-11-17).
                   To a screen reader the figure in full words, here or as its
                   button's name. */}
-              {/* A name that explains itself (ETE, ETA) does not clip, as a
-                  button's dd does not, so its 44-point area reaches past
-                  its line; its words are
-                  one short abbreviation, nothing to cut. */}
-              <dt
-                className={cn(
-                  GROUP_HEADING,
-                  type.name,
-                  f.explain ? "overflow-visible whitespace-nowrap" : "truncate",
-                  "tracking-normal normal-case text-foreground/65",
-                )}
-              >
-                {f.explain ? (
-                  <Explain term={f.explain} spoken={f.label ?? f.name} className="text-inherit">
-                    {f.label ?? f.name}
-                  </Explain>
-                ) : (
-                  <span aria-hidden={f.said ? true : undefined}>{f.label ?? f.name}</span>
-                )}
+              <dt className={cn(GROUP_HEADING, type.name, "truncate tracking-normal normal-case text-foreground/65")}>
+                <span aria-hidden={f.said ? true : undefined}>{f.label ?? f.name}</span>
                 {f.said && !button && <span className="sr-only">{f.said}</span>}
               </dt>
               <dd

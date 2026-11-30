@@ -32,11 +32,12 @@ if [ -z "$specs" ] && [ -n "$BASE" ]; then
   fi
   specs=$(tr ' ' '\n' <<< "$specs" | sort -u | xargs)
   # The iOS audit (e2e/ios) is the night's, never a pull request's (#601).
-  specs=$(tr ' ' '\n' <<< "$specs" | grep -v '^e2e/ios/' | xargs)
+  [ "${FULL:-}" = true ] || specs=$(tr ' ' '\n' <<< "$specs" | grep -v '^e2e/ios/' | xargs)
 fi
 # A full run (the night, or one asked for in full) takes the iOS audit's
-# projects too (playwright.config.ts's E2E_FULL).
-if [ -z "$BASE" ]; then export E2E_FULL=1; fi
+# projects too (playwright.config.ts's E2E_FULL), a reached night on the
+# specs it reaches.
+if [ -z "$BASE" ] || [ "${FULL:-}" = true ]; then export E2E_FULL=1; fi
 # The tests that run with no stack (scripts/ci/e2e_recorded.sh, ci.yml's
 # e2e-recorded) are left out here: a spec on recordings keeps only its @e2e
 # journeys on the stack (apps/web/scripts/recorded-specs.mjs).

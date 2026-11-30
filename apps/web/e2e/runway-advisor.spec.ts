@@ -1,6 +1,11 @@
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "./test";
 import { grabberTo, settle, sideDrawer, slow, withFoot } from "./helpers";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search, and the dry run's asks.
+test.beforeEach(async ({ planner }) => {
+  await planner.routes();
+  await planner.dryRun();
+});
 
 /**
  * The runway proximity advisor on the FAA's airport diagram

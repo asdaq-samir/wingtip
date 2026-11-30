@@ -26,6 +26,16 @@ import { NO_STACK, NO_STACK_BASE_URL } from "./e2e/noStack";
 // workers rather than a share of the cores.
 const ci = !!process.env.CI;
 
+// CI's zone and language, wherever the run is (docs/CI.md, "The same test,
+// alone and on the Mac"): its runners are UTC and en-US, and a spec's own dates (a day two
+// out at 09:00, stops.spec; the calendar's day, plans.spec) are worked out
+// in Node's zone and read in the browser's. The browser's are the context's
+// (timezoneId, locale, below); Node's is TZ, set here before any Date is
+// made, and handed to the workers Playwright starts.
+const ZONE = "UTC";
+const LOCALE = "en-US";
+process.env.TZ = ZONE;
+
 // The iOS audit (e2e/ios): each of its rules a measurement, on iOS's
 // own geometries with a touch pointer. isMobile + hasTouch make Chromium
 // match (pointer: coarse) and (hover: none) as Safari on an iPhone does
@@ -143,6 +153,9 @@ export default defineConfig({
     // a failure is read from what happened, not reproduced to be seen.
     trace: ci ? "retain-on-failure" : "off",
     baseURL: process.env.BASE_URL ?? (NO_STACK ? NO_STACK_BASE_URL : "http://localhost:8080"),
+    // CI's, on the Mac and in repro.sh too (ZONE above).
+    timezoneId: ZONE,
+    locale: LOCALE,
     // The app registers a service worker that answers API calls itself
     // (vite.config.ts) and takes over an open page as soon as it is
     // active, and a request the worker handles never reaches

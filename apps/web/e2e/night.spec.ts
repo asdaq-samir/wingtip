@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "./test";
 import { mapLook, openMapSettings, pickControl, settle, slow } from "./helpers";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * Night: in the dark theme the sheets are the cockpit palette's navy and
