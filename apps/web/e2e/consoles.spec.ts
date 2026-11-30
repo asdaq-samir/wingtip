@@ -17,6 +17,9 @@ import {
   consolePage,
 } from "./helpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /** Each test worker signs in as its own developer (e2e/account.ts):
  *  developer@example.com for the first, developer-<n>@example.com after. */
 const WORKER_DEVELOPER = /^developer(-\d+)?@example\.com$/;

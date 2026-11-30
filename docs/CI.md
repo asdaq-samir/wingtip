@@ -66,8 +66,8 @@ main.
 | `changes` | dorny/paths-filter over `.github/filters.yml`; at night `night_base.sh` | the areas to run; a change to CI itself reaches all; at night those the commits since the last green night reach ("The night") |
 | `guards` | `guards.sh` | the repository's rules, below |
 | `web` | `web.sh` | the API types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build (beside the checks) within its first-load budget, the generated files touched; tsc's, ESLint's and Prettier's caches kept between runs |
-| `e2e-plan` | `PLAN=1 e2e.sh` | the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches (and the @smoke set when the suite's machinery changed), once, and a shard for each three of their tests as Playwright lists them (about 20 s of a runner, at most 16; `--shard` splits by test), and the page's key; none reached, no shard |
-| `e2e (<i/n>)` | `e2e.sh` | the three images pulled by key (`.github/e2e-keys.sh`; built only on a key no commit pushed), the page (cached by key), the stack, all side by side, the gateway's class-data archive from the last run, then its specs. The iOS audit (`e2e/ios`, its iPhone and iPad projects) runs only in a full run, the night's or one asked for in full (`E2E_FULL`), never a pull request's even when reached: main's own findings are #601 |
+| `e2e-plan` | `PLAN=1 e2e.sh` | the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches (and the @smoke set when the suite's machinery changed), once, and the shards: each test location's measured seconds (main's last full run's JSON reports merged by `e2e-timings` into the `e2e-timings-<run>` cache, else the committed `scripts/ci/e2e_timings.json`; a new test the median) dealt longest first to the shard with the fewest seconds so far (`e2e_shards.py`), a location over half a shard's share (the iOS audit's loop of every screen at one line) split by project; enough shards for about six minutes of tests each on two workers, at most 16; every location listed again to check it selects its tests; and the page's key; none reached, no shard. Playwright's own `--shard` splits by count: run 46428728597's sixteen took 6 to 28 minutes of tests |
+| `e2e (<i/n>)` | `RUNS=<its runs> e2e.sh` | the three images pulled by key (`.github/e2e-keys.sh`; built only on a key no commit pushed), the page (cached by key), the stack, all side by side, the gateway's class-data archive from the last run, then its specs. The iOS audit (`e2e/ios`, its iPhone and iPad projects) runs only in a full run, the night's or one asked for in full (`E2E_FULL`), never a pull request's even when reached: main's own findings are #601 |
 | `engine` | `engine.sh` | the layers, rustfmt, clippy, cargo-machete, the WebAssembly and its size when a crate changed, nextest over `rdeps()` of the changed crates |
 | `python (<service>)` | `python.sh <service>` | ruff, import-linter, pytest with testmon (the night records its data) |
 | `gateway` | `gateway.sh` | Spotless and the JUnit classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource, migration or the pom, all; none, compiled only), `-ff`, one shared Postgres |
@@ -134,6 +134,17 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
 10 to 20 s on Linux and 20 to 40 s on macOS, and an iOS simulator's boot,
 30 to 60 s, which now overlaps the build.
 
+The full run of 2026-11-30, measured (claude/ci-speed): a browser shard's
+setup (the images pulled 9 to 24 s, the stack healthy at 43 to 85 s, the
+planner warm a second later) is about a minute and a half of a 10 to 26
+minute job: the tests are the time, about 480 serial minutes over sixteen
+shards of two workers, so fewer shards would be slower. Split by count
+(46446758118) the shards ran 9.4 to 25.9 minutes; balanced by seconds
+(46463481617) 11.6 to 23.8, the rest of the spread the iOS audit's own
+(one project's share took 7 to 16.5 minutes from one run to the next,
+its failures waiting out their timeouts). e2e-again, 30 minutes after
+"CI passed" in 46452324484, is 18 s when the night has over eight reds.
+
 ## Rules
 
 - **Nothing merges red.** "CI passed" is the one check main's ruleset
@@ -142,6 +153,20 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
 - **Fail fast** in every script (`set -e`, Maven `-ff`); no retry hides a
   failure but Playwright's one retry on CI, and no timeout is raised to
   get green.
+- **Caches: main writes, every other ref reads.** A cache saved from a
+  pull request or a branch is readable by that ref alone and pushes main's
+  out of GitHub's 10 GB (least recently used first): on 2026-11-30, 361 of
+  821 entries, 3.3 of 8.8 GB. So every cache is `actions/cache/restore`,
+  saved by an `actions/cache/save` step guarded `github.ref ==
+  'refs/heads/main'` (main's push, the night); setup-gradle is
+  `cache-read-only` off main, sccache `SCCACHE_GHA_RW_MODE=READ_ONLY`, and
+  Maven's repository is an explicit cache rather than setup-java's. A key
+  names its contents' inputs, never the commit or the run (the Android
+  build and WingtipKit's `.build` by their sources' hash, with
+  restore-keys to the nearest), so a night that changed nothing saves
+  nothing. Main's full run ends with `cache-prune` (`cache_prune.sh`):
+  each kind's older entries on main, and other refs' unused for a day, at
+  most 30, ten seconds apart.
 - **Never build what did not change.** Caches are `actions/cache`, keyed
   by the lockfile, the toolchain and the sources: node_modules and the web
   tools' caches, Cargo and sccache, Gradle and the Android build folder,
@@ -180,6 +205,52 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
   core flow, are tagged `@e2e`: they walk the real stack end to end
   (`--grep @e2e`); the specs of taps and data take the planner's answers
   from recordings (below).
+- **No live internet in the browser suite** (the owner, 2026-11-30: every
+  CI failure must reproduce on the Mac). Nothing a test reads comes from
+  outside the stack, both ways in:
+  - *The page.* On CI (and in `branch-specs.sh`, which sets `CI`),
+    `e2e/outside.ts` answers every request to a host but the stack's own:
+    the map's tile hosts (`basemap.nationalmap.gov`, the USGS's imagery and
+    land-and-water base, found on every map spec in the traces of run
+    46428728597; and IEM's and nowCOAST's weather tiles) get one blank
+    pixel, the simplest answer that keeps the pictures meaningful, since
+    the suite asserts structure, layers and camera, never pixels, and the
+    specs that count a host's tiles stub it the same way; any other host
+    is refused and the test fails with it named (a spec's own `page.route`
+    still comes first). A replay (`E2E_REPLAY`) answers all from its HAR.
+  - *The stack.* The weather service replays its recording and fetches
+    nothing else (`WEATHER_REPLAY_ONLY`; the model layer off, `WEATHER_FLOW_ON`,
+    as the flow spec stubs it; the radar's and satellite's times, which
+    the loop specs stub), the planner reads the warmed data/raw
+    (`planner:<key>`, `ci-data.sh`) with its refreshes off
+    (infra/docker-compose.ci.yml), the live feeds' keys are unset and the
+    ingest service is not in the suite's stack. Watched: once the planner is
+    warm, `scripts/ci/e2e_closed.sh on` has the runner's firewall log each
+    new connection from the stack's network to anything outside it and
+    writes down the stack's DNS answers, and when the suite ends
+    `e2e_closed.sh report` names each host reached and fails the shard on
+    one that `scripts/ci/e2e_outside_known.txt` does not list. That file is
+    a ratchet, found on run 46447398683, where the first version refused
+    the connections and the specs it reached went red on them: the
+    planner still fetches, in the suite, OurAirports' runway and frequency
+    tables (`davidmegginson.github.io`), the elevation tiles and USGS
+    files (S3), an airport's Wikipedia picture and the USGS's export of it, and some FAA files (aeronav, nfdc, TFRs). The
+    weather service's and the gateway's logs named no outside host. Each line goes when
+    that host's answer is in the warmed data/raw (the warm-up
+    requesting it), a recording, or switched off in the CI compose; a line
+    is never added to pass. The warm-up before `on` may fetch (a cold
+    week's FAA files).
+- **Infrastructure, not code.** A job that ends cancelled or timed out, or
+  fails with no test failing in it and a setup step failing or the runner
+  or the network named in its log (`failure_summary.py infra`), is listed
+  in the night issue apart, as "Infrastructure, not code", with the step
+  it ended in and its last log lines (its last steps where a cancel kept
+  no log), and is rerun once: `night-issue`'s last step starts
+  `night-rerun.yml`, which waits for the run to be complete (GitHub
+  reruns only a completed run's jobs) and reruns those jobs alone, not the
+  night's real reds, through the workflow's token. The rerun's attempt
+  comments on the issue whether each passed; a second rerun is never asked
+  for. Only the night's full runs.
 - **No sleep in any test** (the owner, 2026-11-30), each platform's lint
   naming what to wait for instead: ESLint's `HAND_SLEEPS` over the specs
   and Vitest's tests, ruff's TID251 (`time.sleep`) over `tests/` and
@@ -240,14 +311,16 @@ linked, its failing lines quoted, then the rerun that
 | the gateway | `(cd services/gateway && ./mvnw -B test -Dtest=<Class>#<method>)`, or `TESTS=<Class> scripts/dev/check.sh java` |
 | iOS | `scripts/dev/xcodebuild.sh ... test -only-testing:<Target>/<Class>/<test>`; `swift test --filter` for WingtipKit (ios-logic) |
 | Android | `(cd apps/android && ./gradlew testDebugUnitTest --tests <class>)` |
-| a browser test | on CI, the manual run with `specs: "<file>:<line>"` (`gh workflow run ci.yml --ref <branch> -f specs=<file>:<line> -f repeat=5`); on the Mac, `scripts/dev/repro.sh <run> <file>:<line> --project <p>` |
+| a browser test | on CI, the manual run with `specs: "<file>:<line>"` (`gh workflow run ci.yml --ref <branch> -f specs=<file>:<line> -f repeat=3`); on the Mac, `scripts/dev/repro.sh <run> <file>:<line> --project <p>` |
 | a job no test names | the area's own script, `BASE= scripts/ci/<area>.sh` |
 
 nextest, Surefire, Gradle, Xcode, swift test and Playwright run in a
 fixed order, and the issue says so. Under each red browser test the night
 gives its own verdict: `e2e-again` (the night only) runs up to eight of
-its reds alone, five times each with no retry, on the same page and a
-fresh stack: "fails 5/5, broken" or "fails k/5, flaky". The issue ends
+its reds alone, three times each with no retry, each on its own project
+(a --grep), on the same page and a fresh stack: "fails 3/3, broken" or
+"fails k/3, flaky"; over eight reds the night is broken, not flaky, and
+none is rerun. The issue ends
 with what the run ran on: each image's key on GHCR, Playwright's image
 and the browsers' versions, the FAA chart cycle and the data cache, Xcode
 and its simulator runtime (also the job log's "simulator runtime:" line), and the Android emulator's API.

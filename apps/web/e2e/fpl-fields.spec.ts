@@ -1,6 +1,9 @@
 import { test, expect } from "./test";
 import { controlsInSight, grabberTo, settle, sheetFoot } from "./helpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * FPL's own fields as the UI audit of 2026-11-17 found them: the airplane's
  * N-number field taking an N typed first as its own (B4), the departure's

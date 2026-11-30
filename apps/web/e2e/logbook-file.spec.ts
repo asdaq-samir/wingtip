@@ -1,6 +1,9 @@
 import { test, expect } from "./test";
 import { library, openConsole, showTabs } from "./helpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * The Logbook to and from a file (features/pilot/logbookCsv): ForeFlight's export
  * read on the device and its flights sent together, what was already

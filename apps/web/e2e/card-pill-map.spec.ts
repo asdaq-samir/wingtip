@@ -3,6 +3,9 @@ import { frontSheet, grabberTo, settle, settled, sideDrawer } from "./helpers";
 import { airportToTap, card, withPrivateFields } from "./placeCard";
 import { showPlan } from "./oneSearch";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * A card at the pill leaves the map the map's, as Apple Maps' place card
  * at its smallest size does: nothing of the sheet under it is drawn, and

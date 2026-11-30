@@ -5,10 +5,11 @@
 # follows a changed source file through the import graph to the specs that
 # draw it, and the @smoke set when the suite's own machinery changed; BASE
 # empty, every spec. PLAN=1 only works them out, for ci.yml's e2e-plan:
-# `specs=`, `shards=` (one for each three tests Playwright lists, about 20
-# s of a runner, at most 16; Playwright's --shard splits by test) and
-# `page=`, the page's key. SPECS, SHARD (i/n) and PAGE are then used as
-# given. WARM_ONLY=1 starts the planner alone on data/raw and stops it once
+# `specs=`, `shards=` and `assign=`, each shard's runs balanced by its
+# tests' measured seconds (e2e_shards.py, about six minutes of tests a
+# shard, at most 16), and `page=`, the page's key. RUNS (a shard's arguments),
+# or SPECS and SHARD (i/n, Playwright's own split), and PAGE are then used
+# as given. WARM_ONLY=1 starts the planner alone on data/raw and stops it once
 # warm: main's e2e-images does, so the FAA files and what the warm-up
 # keeps beside them are in CI's cache before a shard needs them. Each image is pulled by its key
 # (.github/e2e-keys.sh), which main's push builds (e2e_images.sh), and
@@ -41,24 +42,42 @@ if [ -z "$BASE" ] || [ "${FULL:-}" = true ]; then export E2E_FULL=1; fi
 keys=$(bash .github/e2e-keys.sh)
 PAGE=${PAGE:-$(awk '$1 == "page" { print $2 }' <<< "$keys")}
 if [ -n "${PLAN:-}" ]; then
-  n=0
+  assign='{}'
   if [ -z "$BASE" ] || [ -n "$specs" ]; then
     web_packages
-    # shellcheck disable=SC2086  # the specs are a word list
     # A suite Playwright cannot list (a spec that does not load) is red here,
     # not a night with no shards that looks green (2026-11-30: one import
     # stopped every spec loading, and the full run skipped the suite).
-    list=$(cd apps/web && CI=1 E2E_FULL=${E2E_FULL:-} npx playwright test --list $specs 2>&1) || {
-      echo "::error title=Browser specs::Playwright could not list the specs" >&2
-      tail -20 <<< "$list" >&2
+    listed() {
+      # shellcheck disable=SC2068  # the specs are a word list
+      (cd apps/web && CI=1 E2E_FULL=${E2E_FULL:-} IOS_AUDIT=${IOS_AUDIT:-} npx playwright test --list --reporter=json $@ 2> /dev/null) || {
+        echo "::error title=Browser specs::Playwright could not list the specs" >&2
+        exit 1
+      }
+    }
+    count() { jq '[.. | objects | select(has("specs")) | .specs[].tests | length] | add // 0'; }
+    # shellcheck disable=SC2086  # the specs are a word list
+    list=$(listed $specs)
+    # The shards by each test's measured seconds (e2e_shards.py): the
+    # night's timings (CI's cache, e2e-timings.json) or the committed ones.
+    timings=e2e-timings.json
+    [ -f "$timings" ] || timings=scripts/ci/e2e_timings.json
+    assign=$(SHARD_S=$((360 / ${REPEAT:-1} + 1)) python3 scripts/ci/e2e_shards.py plan "$timings" <<< "$list")
+    # The locations as given select their tests (a file:line Playwright
+    # read otherwise would leave tests out unsaid): listed again, the
+    # shards' whole locations give at least the tests the plan counted.
+    locs=$(jq -r '[.[][] | select(startswith("--") | not)] | unique | join(" ")' <<< "$assign")
+    want=$(python3 scripts/ci/e2e_shards.py count "$locs" <<< "$list")
+    # shellcheck disable=SC2086  # the locations are a word list
+    got=$(listed $locs | count)
+    [ "$got" -ge "$want" ] || {
+      echo "::error title=Browser specs::the shards' locations list $got tests, the plan $want" >&2
       exit 1
     }
-    tests=$(sed -nE 's/^Total: ([0-9]+) tests?.*/\1/p' <<< "$list")
-    n=$(((${tests:-48} * ${REPEAT:-1} + 2) / 3))
-    [ "$n" -le 16 ] || n=16
   fi
   echo "specs=$specs"
-  echo "shards=$(jq -nc --argjson n "$n" '[range(1; $n + 1) | "\(.)/\($n)"]')"
+  echo "shards=$(jq -c 'keys_unsorted' <<< "$assign")"
+  echo "assign=$(jq -c . <<< "$assign")"
   echo "page=$PAGE"
   # Every image's key on one line, for the night issue's record of what ran.
   echo "keys=$(awk '{ printf "%s%s:%s", NR > 1 ? " " : "", $1, $2 }' <<< "$keys")"
@@ -144,6 +163,23 @@ repeat=""
 [ "${REPEAT:-1}" -le 1 ] || repeat="--repeat-each=$REPEAT"
 # The night's verdict on its reds (ci.yml's e2e-again) runs each with no
 # retry (RETRIES=0) and a JSON report (REPORTER), to count its failures.
-# shellcheck disable=SC2086  # the specs are a word list
-run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
-  npx playwright test $specs ${SHARD:+--shard="$SHARD"} --reporter="${REPORTER:-list,github}" $repeat ${RETRIES:+--retries="$RETRIES"}
+# The stack's connections to the outside logged from here: a service that
+# reaches a host not in e2e_outside_known.txt fails the shard with it named
+# (e2e_closed.sh; docs/CI.md, "No live internet").
+scripts/ci/e2e_closed.sh on
+pw() {
+  # shellcheck disable=SC2086  # repeat is one word or none
+  run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
+    npx playwright test "$@" --reporter="${REPORTER:-list,github}" $repeat ${RETRIES:+--retries="$RETRIES"}
+}
+status=0
+if [ -n "${RUNS:-}" ]; then
+  # A balanced shard (e2e_shards.py): its arguments, a --grep among them, as given.
+  mapfile -t args < <(jq -r '.[]' <<< "$RUNS")
+  PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/timings-0.json pw "${args[@]}" || status=$?
+else
+  # shellcheck disable=SC2086  # the specs are a word list
+  pw $specs ${SHARD:+--shard="$SHARD"} || status=$?
+fi
+scripts/ci/e2e_closed.sh report || status=1
+exit "$status"

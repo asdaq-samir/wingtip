@@ -85,6 +85,12 @@ class Settings(BaseSettings):
     #: fetched. The browser suite's stack sets it (infra/docker-compose.ci.yml),
     #: so no spec depends on the day's weather; empty fetches everything.
     replay: str = ""
+    #: With a replay: fetch nothing else. The radar's and the satellite's times
+    #: are the only products a recording lacks that the browser suite's stack
+    #: would fetch (its flow layer is off), and its specs stub those answers,
+    #: so the stack reaches no outside host at all (docs/CI.md, "No live
+    #: internet"). Off, the rest is fetched as the recording leaves it.
+    replay_only: bool = False
 
 
 class SettingsError(ValueError):

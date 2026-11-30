@@ -77,6 +77,13 @@ services:
       # The NWS icing grids (app.icing, about 110 MB an hour) are not in the
       # recording and the icing spec mocks the planner's answer: not fetched.
       WEATHER_ICING_ON: "0"
+      # Nor the model weather layer (docker-compose.yml turns it on, for the
+      # local stack): weather-flow.spec stubs its timeline and pictures.
+      WEATHER_FLOW_ON: "0"
+      # Nor the radar's and the satellite's times (the recording lacks them,
+      # and weather-loop.spec and weather-map.spec stub the planner's loop):
+      # the weather service reaches no outside host in the suite.
+      WEATHER_REPLAY_ONLY: "1"
     healthcheck:
       start_interval: 1s
   planner:
