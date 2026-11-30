@@ -123,7 +123,8 @@ jobs:
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: apps/web/node_modules, key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
       - id: plan
-        run: PLAN=1 scripts/ci/e2e.sh | tee -a "$GITHUB_OUTPUT"
+        # pipefail: a plan that fails fails the job, not tee's success.
+        run: set -o pipefail; PLAN=1 scripts/ci/e2e.sh | tee -a "$GITHUB_OUTPUT"
         env: { BASE: "${{ needs.changes.outputs.base }}" }
 
   e2e:

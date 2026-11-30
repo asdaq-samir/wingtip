@@ -1,4 +1,5 @@
-import { test, expect, devices, type Page } from "../test";
+import { devices } from "@playwright/test";
+import { test, expect, type Page } from "../test";
 import { airportMarks, drawn, mapStill, openMapSettings, settle, slow } from "../helpers";
 import { hold } from "../pacing";
 
