@@ -24,13 +24,25 @@ final class DocumentsIPadTests: XCTestCase {
         return app
     }
 
+    /// Contents, from the toolbar or, on an iPhone, whose bar has no room
+    /// for every button, from the system's own overflow (More; the night of
+    /// 2026-11-29: "No matches found" for reader-contents).
+    @MainActor
+    private func contents(_ app: XCUIApplication) {
+        let button = app.buttons["reader-contents"].firstMatch
+        if !button.exists { app.buttons["OverflowBarButtonItem"].firstMatch.tap() }
+        let item = button.exists ? button : app.buttons["Contents"].firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "no Contents in the toolbar or its overflow")
+        item.tap()
+    }
+
     /// Contents opens beside the page (the inspector) and a heading tapped
     /// goes to its page; Bookmark This Page puts that page among the
     /// bookmarks under its heading.
     @MainActor
     func testContentsAndABookmark() throws {
         let app = openReader()
-        app.buttons["reader-contents"].firstMatch.tap()
+        contents(app)
         let heading = app.buttons["7-1-5. Preflight Briefings"].firstMatch
         XCTAssertTrue(heading.waitForExistence(timeout: 10), "the outline is not in Contents")
         heading.tap()
@@ -39,7 +51,7 @@ final class DocumentsIPadTests: XCTestCase {
         bookmark.tap()
         if !CardTests.split {
             // On an iPhone Contents is a sheet, gone with the row's tap.
-            app.buttons["reader-contents"].firstMatch.tap()
+            contents(app)
         }
         app.buttons["Bookmarks"].firstMatch.tap()
         XCTAssertTrue(app.descendants(matching: .any)["reader-bookmarks"].waitForExistence(timeout: 5), "no bookmarks listed")

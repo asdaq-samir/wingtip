@@ -12,14 +12,17 @@
 # profile's generator are left out (docs/NATIVE-ANDROID.md).
 set -euo pipefail
 cd "$(dirname "$0")/../../apps/android"
+# A red run names each failed test and its message (android_failures.py):
+# the night's said only "There were failing tests" (2026-11-29).
+report() { python3 ../../scripts/ci/android_failures.py .; exit 1; }
 # The site's host, whose links the app opens (build.gradle.kts's WINGTIP_HOST).
 WINGTIP_HOST="${WINGTIP_HOST:-$(python3 -c 'import sys, urllib.parse; print(urllib.parse.urlparse(sys.argv[1]).hostname)' "${WINGTIP_URL:?}")}"
 export WINGTIP_HOST
 if [[ "${DEVICE:-phone}" == tablet ]]; then
   ./gradlew --stacktrace --build-cache :app:connectedDebugAndroidTest \
-    -Pandroid.testInstrumentationRunnerArguments.annotation=app.wingtipmaps.android.LargeScreen
+    -Pandroid.testInstrumentationRunnerArguments.annotation=app.wingtipmaps.android.LargeScreen || report
   exit 0
 fi
-./gradlew --stacktrace --build-cache :app:connectedDebugAndroidTest
+./gradlew --stacktrace --build-cache :app:connectedDebugAndroidTest || report
 ./gradlew --stacktrace --build-cache :baselineprofile:connectedBenchmarkReleaseAndroidTest \
   -Pandroid.testInstrumentationRunnerArguments.class=app.wingtipmaps.android.baselineprofile.ReleaseEngineTest

@@ -43,4 +43,11 @@ run scripts/build/ios-strings.sh --check --derived-data "$DERIVED"
 run scripts/build/licences.sh ios --check "$DERIVED/SourcePackages"
 rm -rf "$OUT/Wingtip.xcresult"
 wait "$boot" || true
-run xcodebuild -quiet "${opts[@]}" -resultBundlePath "$OUT/Wingtip.xcresult" ${only[@]+"${only[@]}"} test-without-building
+# A red run names each failed test and why, from the result bundle: the
+# night's log said only the test's name (2026-11-29).
+run xcodebuild -quiet "${opts[@]}" -resultBundlePath "$OUT/Wingtip.xcresult" ${only[@]+"${only[@]}"} test-without-building || {
+  xcrun xcresulttool get test-results summary --path "$OUT/Wingtip.xcresult" --format json |
+    python3 -c 'import json, sys
+for f in json.load(sys.stdin).get("testFailures", []): print("::error title=" + f["testName"] + "::" + f["failureText"].replace("\n", " "))'
+  exit 1
+}
