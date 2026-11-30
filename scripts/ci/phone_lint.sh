@@ -128,8 +128,10 @@ android() {
   jar_cp=$(find "$sdk/platforms" -name android.jar 2> /dev/null | sort -V | tail -1)
   if [ ${#tests[@]} -gt 0 ] && ! $write; then
     # Findings only: full analysis also reports what it could not resolve
-    # without the app's classpath, which is no finding of ours.
-    out=$(java ${jflags[@]+"${jflags[@]}"} -jar "$jar" "${tests[@]}" --config "$cfg/detekt-tests.yml" --analysis-mode full ${jar_cp:+--classpath "$jar_cp"} 2>&1) ||
+    # without the app's classpath, which is no finding of ours. Over every
+    # test it took 40 s of the night's 45 s detekt (run 46453981042), so
+    # in parallel.
+    out=$(java ${jflags[@]+"${jflags[@]}"} -jar "$jar" "${tests[@]}" --config "$cfg/detekt-tests.yml" --analysis-mode full --parallel ${jar_cp:+--classpath "$jar_cp"} 2>&1) ||
       { grep -E '^e: ' <<< "$out" | sort -u; return 1; }
   fi
   # detekt 2 takes each path after an --input of its own.

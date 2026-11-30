@@ -71,6 +71,19 @@ planner 196 s (the engine wheel 43 s, every test 142 s with no testmon
 data), engine 128 s. A pull request reads only main's caches and its own,
 so main's push and the night write the ones it reads.
 
+The night's Android, split over four runners (run 46453981042, every
+cache cold on the branch): the checks 9 min 5 s (Gradle 7 min 18 s, lint
+the most of it; format 16 s, detekt 45 s), the APKs 6 min 39 s, the
+release 8 min 12 s (R8's build 5 min 32 s), each shard 2 min 15 s to
+2 min 31 s after the APKs (phone-1, CardRuleTest's 10 tests, 42 s;
+phone-2, 62 tests with 2 skipped, 18 s; the tablet's 6, 22 s). About
+9 min of runner time end to end, against one job's 18 min 24 s (run
+46446758118), and 72 phone tests and ReleaseEngineTest in both, with
+the tablet's 6 back. An emulator from the cached snapshot reports booted
+7 to 10 s after it starts (the snapshot loads in 1 to 2 s), against a
+cold boot's 26 to 35 s. The snapshot is saved only on main, so a branch's
+run, this one among them, takes it once (70 to 85 s) before its tests.
+
 A one-area change now skips what it does not reach and builds on the
 night's outputs. The planner's warm-up is in-process parsing of the FAA
 files, whose on-disk products are already in the cached data/raw; what

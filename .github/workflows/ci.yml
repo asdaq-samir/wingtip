@@ -512,9 +512,10 @@ jobs:
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -tcpdump ${{ runner.temp }}/net.pcap
           disable-animations: true
           script: scripts/ci/android_device_tests.sh
-      # What the tests reached on the network, from the emulator's packets.
+      # What the tests reached on the network, from the emulator's packets,
+      # in the log too (the API cannot read a job's summary).
       - if: always()
-        run: python3 scripts/ci/android_net.py "$RUNNER_TEMP/net.pcap" >> "$GITHUB_STEP_SUMMARY"
+        run: python3 scripts/ci/android_net.py "$RUNNER_TEMP/net.pcap" | tee -a "$GITHUB_STEP_SUMMARY"
       # A red shard's results and logcat (the APKs are android-apks), for
       # scripts/dev/repro-android.sh to name and run one test on the Mac.
       - if: failure()
