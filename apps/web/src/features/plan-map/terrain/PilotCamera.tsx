@@ -1,4 +1,4 @@
-import type { ColorReliefLayerSpecification } from "maplibre-gl";
+import type { ColorReliefLayerSpecification, MapSourceDataEvent } from "maplibre-gl";
 import { useEffect } from "react";
 import { useOwnShip } from "../../../lib/map/position/ownShip";
 import { positionAt, usePastFlight } from "../../plan";
@@ -44,6 +44,7 @@ export default function PilotCamera() {
     el.dataset.pilotView = "";
     let frame = 0,
       shownAt: number | null = null,
+      shownGround: number | null = null,
       tintFt: number | null = null;
     // Moved in the frame after the run's clock moves, not in a loop of
     // every frame that found nothing new while the run was paused.
@@ -57,6 +58,7 @@ export default function PilotCamera() {
       // No height is on the ground (lib/replay/replayed carries an
       // airborne report's last good one): over it, never at 0 ft.
       const ground = map.queryTerrainElevation([here.lon, here.lat]) ?? 0;
+      shownGround = ground;
       const altM = here.alt_ft == null ? ground + OVER_GROUND_M : Math.max(here.alt_ft * M_PER_FT, ground + OVER_GROUND_M);
       const altFt = altM / M_PER_FT;
       map.jumpTo(
@@ -74,10 +76,24 @@ export default function PilotCamera() {
       if (!frame) frame = requestAnimationFrame(step);
     };
     const unsubscribe = usePastFlight.subscribe(ask);
+    // The ground's tiles come in after the view is stood up, and a run held
+    // on the runway took the ground as 0 ft until its clock moved: the
+    // camera stayed at the field's own height, not over it, and its colours
+    // from there. Stood again once the ground under it is known, and only
+    // when that height has changed, so another tile's load moves nothing.
+    const onData = (e: MapSourceDataEvent) => {
+      if (e.sourceId !== DEM || shownAt === null) return;
+      const here = positionAt(usePastFlight.getState().points, shownAt);
+      if (!here || (map.queryTerrainElevation([here.lon, here.lat]) ?? 0) === shownGround) return;
+      shownAt = null;
+      ask();
+    };
+    map.on("sourcedata", onData);
     ask();
     return () => {
       cancelAnimationFrame(frame);
       unsubscribe();
+      map.off("sourcedata", onData);
       delete el.dataset.pilotView;
       delete el.dataset.pilotAltFt;
       if (!map.style) return;
