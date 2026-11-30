@@ -81,6 +81,17 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
 10 to 20 s on Linux and 20 to 40 s on macOS, and an iOS simulator's boot,
 30 to 60 s, which now overlaps the build.
 
+The full run of 2026-11-30, measured (claude/ci-speed): a browser shard's
+setup (the images pulled 9 to 24 s, the stack healthy at 43 to 85 s, the
+planner warm a second later) is about a minute and a half of a 10 to 26
+minute job: the tests are the time, about 480 serial minutes over sixteen
+shards of two workers, so fewer shards would be slower. Split by count
+(46446758118) the shards ran 9.4 to 25.9 minutes; balanced by seconds
+(46463481617) 11.6 to 23.8, the rest of the spread the iOS audit's own
+(one project's share took 7 to 16.5 minutes from one run to the next,
+its failures waiting out their timeouts). e2e-again, 30 minutes after
+"CI passed" in 46452324484, is 18 s when the night has over eight reds.
+
 ## Rules
 
 - **Nothing merges red.** "CI passed" is the one check main's ruleset
