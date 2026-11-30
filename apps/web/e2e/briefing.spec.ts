@@ -26,6 +26,12 @@ import {
 } from "./helpers";
 import { watchFor } from "./pacing";
 
+// The planner's answers from recordings, but for the journey that walks the real stack (@e2e).
+test.beforeEach(async ({ planner }, info) => {
+  if (info.tags.includes("@e2e")) return;
+  await planner.briefed();
+});
+
 /**
  * The flight planning panel: how it opens -- from its grabber, a pasted
  * link, a route arriving as it opens -- and closes, what its head

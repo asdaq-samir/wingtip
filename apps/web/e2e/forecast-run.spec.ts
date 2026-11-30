@@ -2,6 +2,11 @@ import { test, expect } from "./test";
 import { openPanel, openProfile, pressDryRunStart, settle, sideDrawer, slow } from "./helpers";
 import { pickAirplane } from "./startState";
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
+// The planner's answers for C81 to KDLH from recordings (e2e/recorded), not the stack's.
+test.beforeEach(async ({ planner }) => {
+  await planner.briefed();
+  await planner.dryRun();
+});
 
 /**
  * The dry run played against the forecast (features/plan-map/forecastRun):

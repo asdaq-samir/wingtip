@@ -2,6 +2,9 @@ import { test, expect, NOON } from "./test";
 import { drawn, frontSheet, grabberTo, inSheet, openSection, openTab, settle, sideDrawer, slow } from "./helpers";
 import { openSettingsPage } from "./mapCard";
 
+// The planner's answers for C81 to KDLH from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.briefed());
+
 /**
  * Each hazard in the Brief says which legs of the route it is on and when
  * the airplane is there against the hazard's own valid time -- the

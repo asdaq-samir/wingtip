@@ -2,6 +2,9 @@ import { test, expect, type Locator, type Page } from "./test";
 import { noTips } from "./helpers";
 import { tinyPdf } from "./tinyPdf";
 
+// The nearest airports from a recording (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.nearest());
+
 /**
  * The reader's markup and notes (features/documents, web.md 13a "Markup
  * and notes"): words highlighted with a note, a stroke drawn, undone and

@@ -2,6 +2,9 @@ import { test, expect } from "./test";
 import { consolePage, openSetup, settle } from "./helpers";
 import { openSettingsPage } from "./mapCard";
 
+// The nearest airports from a recording (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.nearest());
+
 /**
  * What the planner is not (components/planningAid, components/dataSources): said in About and at the
  * briefing's foot, not in a dialog to accept before the map, at the
