@@ -24,14 +24,19 @@ ref=$(gh api "repos/$repo/actions/runs/$run" --jq .head_branch)
 
 # The artifacts a job uploads (ci.yml), linked: by a name, or a name's start.
 artifact_links() {
-  local name=$1 index
-  case "$name" in
-    "e2e ("*) index=$((${name#e2e (} - 1)) && set -- "playwright-$index" "page-*-$index" ;;
-    "e2e-again") set -- "playwright-again" ;;
-    "ios ("*) set -- "ios-${name#ios (}" && set -- "${1%)}" ;;
-    android) set -- android-reports ;;
-    *) return 0 ;;
-  esac
+  local name=$1 index shard device
+  if [[ $name == "e2e ("* ]]; then
+    shard=${name#e2e \(}
+    index=$((${shard%%/*} - 1))
+    set -- "playwright-$index" "page-*-$index"
+  elif [[ $name == "ios ("* ]]; then
+    device=${name#ios \(}
+    set -- "ios-${device%\)}"
+  elif [ "$name" = android ]; then
+    set -- android-reports
+  else
+    return 0
+  fi
   for want in "$@"; do
     # shellcheck disable=SC2053  # the name is a pattern
     while IFS=$'\t' read -r have id; do
@@ -46,20 +51,21 @@ artifact_links() {
 # so the issue says why itself (proved on claude/canary, 2026-11-30: swift
 # test's ✘, Surefire's <<< FAILURE!, nextest's FAILED and panicked, pytest's
 # and vitest's FAILED and FAIL), and the seeds the shuffling runners print.
-why='^(✘ Test .*(issue|failed after)|.*<<< FAILURE!|\s*test .* \.\.\. FAILED|.*panicked at|FAILED |\s*FAIL |.*> .*FAILED|::error|Expecting|E   |Test Case .* failed)'
+why='^(✘ Test .*(issue|failed after)|\s*✘ +[0-9]+ \[.*\(retry|\s+Error: |.*<<< FAILURE!|\s*test .* \.\.\. FAILED|.*panicked at|FAILED |\s*FAIL |.*> .*FAILED|::error|Expecting|E   |Test Case .* failed)'
 seeds='Running tests with seed|--randomly-seed='
 failed=$(jq -r '.jobs[] | select(.conclusion == "failure" and .name != "CI passed") | "\(.id)\t\(.name)\t\(.html_url)"' <<< "$jobs" | while IFS=$'\t' read -r id name url; do
   echo "- [ ] [$name]($url)$(artifact_links "$name")"
   log=$(gh api "repos/$repo/actions/jobs/$id/logs" 2> /dev/null | cut -c30- | sed 's/\x1b\[[0-9;]*m//g' || true)
   lines=$(grep -E "$why" <<< "$log" | grep -v 'Process completed' || true)
-  head -6 <<< "$lines" | cut -c1-240 | sed '/^$/d; s/^/      /'
+  awk '!seen[$0]++' <<< "$lines" | head -6 | cut -c1-240 | sed '/^$/d; s/^/      /'
   # The annotations' titles too: the gateway's, Android's and iOS's name
   # each test there; a browser shard's run summary its hard reds.
   notes=$(gh api "repos/$repo/check-runs/$id/annotations" --jq '.[] | "title: \(.title)\n\(.message)"' 2> /dev/null || true)
-  case "$name" in
-    "e2e ("* | e2e-again) clues=$(python3 "$summary" reds <<< "$notes" | awk -F'\t' '{ print "[" $1 "] › " $2 }') ;;
-    *) clues=$(printf '%s\n%s\n%s' "$(grep -E "$seeds" <<< "$log" | head -2)" "$lines" "$notes") ;;
-  esac
+  if [[ $name == "e2e ("* ]]; then
+    clues=$(python3 "$summary" reds <<< "$notes" | awk -F'\t' '{ print "[" $1 "] › " $2 }')
+  else
+    clues=$(printf '%s\n%s\n%s' "$(grep -E "$seeds" <<< "$log" | head -2)" "$lines" "$notes")
+  fi
   echo "      Rerun:"
   python3 "$summary" commands "$name" "$run" "$ref" <<< "$clues" | sed 's/^/      - /'
   # The night's own verdict on each red browser test (e2e-again).
