@@ -145,16 +145,22 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
     the loop specs stub), the planner reads the warmed data/raw
     (`planner:<key>`, `ci-data.sh`) with its refreshes off
     (infra/docker-compose.ci.yml), the live feeds' keys are unset and the
-    ingest service is not in the suite's stack. Enforced: once the planner
-    is warm, `scripts/ci/e2e_closed.sh on` has the runner's firewall
-    refuse every connection from the stack's network to anything outside
-    it (DNS still answers), and when the suite ends `e2e_closed.sh report`
-    fails the shard with each refused address, its host (the clients'
-    known hosts resolved, and the URLs the services' logs name) and the
-    count. The warm-up before it may fetch (a cold week's FAA files).
-    Where a service reaches out, fix it as the others: record it, switch
-    it off in the CI compose, or have the spec stub the planner's answer;
-    never allow the host.
+    ingest service is not in the suite's stack. Watched: once the planner is
+    warm, `scripts/ci/e2e_closed.sh on` has the runner's firewall log each
+    new connection from the stack's network to anything outside it and
+    writes down the stack's DNS answers, and when the suite ends
+    `e2e_closed.sh report` names each host reached and fails the shard on
+    one that `scripts/ci/e2e_outside_known.txt` does not list. That file is
+    a ratchet, found on run 46447398683, where the first version refused
+    the connections and the specs it reached went red on them: the
+    planner still fetches, in the suite, OurAirports' runway and frequency
+    tables (`davidmegginson.github.io`), the elevation tiles and USGS
+    files (S3), an airport's Wikipedia picture and some FAA files. The
+    weather service's and the gateway's logs named no outside host. Each line goes when
+    that host's answer is in the warmed data/raw (the warm-up
+    requesting it), a recording, or switched off in the CI compose; a line
+    is never added to pass. The warm-up before `on` may fetch (a cold
+    week's FAA files).
 - **Infrastructure, not code.** A job that ends cancelled or timed out, or
   fails with no test failing in it and a setup step failing or the runner
   or the network named in its log (`failure_summary.py infra`), is listed

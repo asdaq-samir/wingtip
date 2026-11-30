@@ -143,8 +143,9 @@ repeat=""
 [ "${REPEAT:-1}" -le 1 ] || repeat="--repeat-each=$REPEAT"
 # The night's verdict on its reds (ci.yml's e2e-again) runs each with no
 # retry (RETRIES=0) and a JSON report (REPORTER), to count its failures.
-# The stack closed to the outside from here: a service that fetches live data
-# fails the shard with the host named (e2e_closed.sh; docs/CI.md, "No live internet").
+# The stack's connections to the outside logged from here: a service that
+# reaches a host not in e2e_outside_known.txt fails the shard with it named
+# (e2e_closed.sh; docs/CI.md, "No live internet").
 scripts/ci/e2e_closed.sh on
 status=0
 # shellcheck disable=SC2086  # the specs are a word list

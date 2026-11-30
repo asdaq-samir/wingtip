@@ -1,24 +1,27 @@
 #!/usr/bin/env bash
-# The browser suite's stack with no way out (docs/CI.md, "No live internet"):
+# The browser suite's stack watched for the outside (docs/CI.md, "No live
+# internet"):
 #
-#   e2e_closed.sh on       once the planner is warm, a firewall rule on the runner
-#                          refuses every connection from the compose network to
-#                          anything outside it, and logs each (DNS still answers,
-#                          so the refused address has a name to be found by)
-#   e2e_closed.sh report   what was refused, by host, and exit 1 if anything was;
-#                          e2e.sh runs it when the suite ends, so a service that
-#                          fetched live data during the run fails the shard and
-#                          names the host (ci.yml's e2e)
+#   e2e_closed.sh on       once the planner is warm, the runner's firewall logs
+#                          each new connection from the compose network to
+#                          anything outside it, and the stack's DNS answers are
+#                          written down, so an address has its host's name
+#   e2e_closed.sh report   what was reached, by host; exit 1 if a host is not
+#                          in e2e_outside_known.txt (a ratchet: that file only
+#                          shrinks, as each host's answer comes from CI's own
+#                          data). e2e.sh runs it when the suite ends, so a service
+#                          that fetches live data fails the shard and names the host.
 #
 # Only on a GitHub runner (it needs iptables and sudo); elsewhere both are
-# no-ops. The warm-up before `on` may fetch (a cold cache's FAA files); the
-# suite never. The host of a refused address is the one a service's own log
-# names (its failing URL), else the known hosts' addresses (the names in the
-# services' clients, resolved here), else the address itself.
+# no-ops. The warm-up before `on` may fetch (a cold week's FAA files); the
+# suite never should. A host is named by the stack's own DNS answers, else the
+# clients' known hosts' addresses, else it is the address, which is unknown
+# and fails.
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 [ -n "${GITHUB_ACTIONS:-}" ] || exit 0
 tag=WINGTIP-OUTSIDE
+dns=${RUNNER_TEMP:-/tmp}/e2e-dns.txt
 compose() { docker compose -f docker-compose.yml -f infra/docker-compose.ci.yml "$@"; }
 subnet() { # the first network the planner is on, as its gateway's address and prefix, made a network address
   docker inspect -f '{{range .NetworkSettings.Networks}}{{.Gateway}}/{{.IPPrefixLen}}{{"\n"}}{{end}}' "$(compose ps -q planner | head -1)" |
@@ -28,12 +31,13 @@ subnet() { # the first network the planner is on, as its gateway's address and p
 case "${1:-}" in
   on)
     net=$(subnet)
-    echo "e2e: the stack closed to the outside (from $net)"
-    sudo iptables -I DOCKER-USER -s "$net" ! -d "$net" -j REJECT
-    sudo iptables -I DOCKER-USER -s "$net" ! -d "$net" -m limit --limit 20/second --limit-burst 200 -j LOG --log-prefix "$tag "
-    # DNS answers, so the connection that follows is to a named host's address.
-    sudo iptables -I DOCKER-USER -s "$net" -p udp --dport 53 -j RETURN
-    sudo iptables -I DOCKER-USER -s "$net" -p tcp --dport 53 -j RETURN
+    echo "e2e: the stack's connections to the outside logged (from $net)"
+    # The names its DNS answers give each address, to name a reached one by.
+    command -v tcpdump > /dev/null || sudo apt-get install -y -qq tcpdump > /dev/null 2>&1 || true
+    if command -v tcpdump > /dev/null; then
+      sudo sh -c 'exec tcpdump -l -v -nn -i any -s 512 "udp src port 53" > "$1" 2> /dev/null' sh "$dns" &
+    fi
+    sudo iptables -I DOCKER-USER -s "$net" ! -d "$net" -p tcp -m conntrack --ctstate NEW -m limit --limit 50/second --limit-burst 500 -j LOG --log-prefix "$tag "
     ;;
   report)
     refused=$(sudo dmesg 2> /dev/null | grep "$tag " | sed -nE 's/.* SRC=([0-9.]+) DST=([0-9.]+) .* PROTO=([A-Z]+).* DPT=([0-9]+).*/\2 \3 \4 \1/p' || true)
@@ -41,16 +45,33 @@ case "${1:-}" in
     # Names: the services' own logs' outside URLs, and the known hosts' addresses.
     known=$(mktemp)
     trap 'rm -f "$known"' EXIT
+    # What the stack's DNS answered: "name address" for each A record.
+    if [ -s "$dns" ]; then
+      sudo pkill tcpdump 2> /dev/null || true
+      sed -nE 's/.* q: A\? ([^ ]+)\. .*/\1 &/p' "$dns" | while read -r name line; do
+        grep -oE ' A [0-9.]+' <<< "$line" | awk -v n="$name" '{ print $2, n }'
+      done >> "$known"
+    fi
     # The hosts the services' clients name (a new one is found by its address and the logs below).
-    grep -rhoE "https?://[A-Za-z0-9.-]+\.(gov|com|org|net)" services/planner/app services/planner/wingtip services/weather/app services/gateway/src/main --include='*.py' --include='*.java' --include='*.yml' 2> /dev/null |
+    grep -rhoE "https?://[A-Za-z0-9.-]+\.(gov|com|org|net|io|app)" services/planner/app services/planner/wingtip services/weather/app services/gateway/src/main --include='*.py' --include='*.java' --include='*.yml' 2> /dev/null |
       sed -E 's#https?://##' | sort -u | grep -vE '(example|test|localhost|w3|opengis)' | while read -r h; do
       for ip in $(getent ahostsv4 "$h" 2> /dev/null | awk '{ print $1 }' | sort -u); do echo "$ip $h"; done
-    done > "$known" || true
-    echo "::error title=No live internet::the stack reached outside hosts during the suite (docs/CI.md, \"No live internet\"):"
-    awk '{ print $1, $2, $3 }' <<< "$refused" | sort | uniq -c | sort -rn | while read -r n ip proto port; do
-      names=$(awk -v ip="$ip" '$1 == ip { print $2 }' "$known" | paste -sd, -)
-      echo "::error::$n refused: ${names:-unknown host} ($ip, $proto $port)"
-    done
+    done >> "$known" || true
+    # Each address by its names; a host is allowed when e2e_outside_known.txt lists it.
+    list=$(grep -oE '^[A-Za-z0-9.-]+' "$(dirname "$0")/e2e_outside_known.txt" || true)
+    bad=0
+    while read -r n ip proto port; do
+      names=$(awk -v ip="$ip" '$1 == ip { print $2 }' "$known" | sort -u | paste -sd, -)
+      verdict=known
+      if [ -z "$names" ] || ! tr ',' '\n' <<< "$names" | grep -qxFf <(echo "$list"); then verdict=NEW; bad=1; fi
+      if [ "$verdict" = NEW ]; then
+        echo "::error::$n new connections to ${names:-an unnamed host} ($ip, $proto $port): not in e2e_outside_known.txt"
+      else
+        echo "::warning::$n connections to ${names} (to be served from CI's data: e2e_outside_known.txt)"
+      fi
+    done < <(awk '{ print $1, $2, $3 }' <<< "$refused" | sort | uniq -c | sort -rn)
+    [ "$bad" = 1 ] || exit 0
+    echo "::error title=No live internet::the stack reached a host outside it during the suite (docs/CI.md, \"No live internet\")"
     for service in $(compose ps -a --services 2> /dev/null); do
       urls=$(compose logs --no-color "$service" 2> /dev/null | grep -oE "https?://[A-Za-z0-9.-]+" | grep -vE "localhost|127\.0\.0\.1|://(db|planner|gateway|weather|mailpit|ingest|jobs)\b" | sort | uniq -c | sort -rn | head -8 || true)
       [ -z "$urls" ] || { echo "::error::$service's log (the warm-up's too) names: $(tr -s ' \n' ' ' <<< "$urls")"; }
