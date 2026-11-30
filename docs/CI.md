@@ -17,6 +17,7 @@ the night is this workflow with `FULL`.
 | By hand with `full` (no `reach`), and the night's full run | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
 | By hand with `specs` (and `repeat`) | the named browser specs alone, each `repeat` times, on CI's built page and fresh stack, nothing else run: a CI failure reproduced where it happened in minutes (`specs: "undo.spec.ts:53 tfr-card.spec.ts"`). Every failed browser test on CI keeps its Playwright trace and a HAR in the shard's `playwright-<n>` artifact, and `scripts/dev/repro.sh` reruns it on the Mac from them ("Reproducing a failure") |
 | By hand with `full` and `areas` ("ios,android", "e2e") | those areas alone, each in full, so a dispatch proving one area takes no runner (above all no macOS slot, five at once) for the others; a name `scripts/areas.py names` does not give (or `e2e`) fails the run |
+| Saturday 14:17 UTC, `canary.yml` (or by hand with `full` and `canary`) | every area in full with one failure planted per area in each job's checkout, the browser suite on its planted spec alone; the `canary` job checks each went red on it ("The canary", below) |
 
 `release.yml` sends the phones' builds to TestFlight and Play's internal
 track from main once a phone's inputs changed, each once its store's keys
@@ -249,7 +250,14 @@ its failures waiting out their timeouts). e2e-again, 30 minutes after
     new connection from the stack's network to anything outside it and
     writes down the stack's DNS answers, and when the suite ends
     `e2e_closed.sh report` names each host reached and fails the shard on
-    one that `scripts/ci/e2e_outside_known.txt` does not list. That file is
+    one that `scripts/ci/e2e_outside_known.txt` does not list, with the
+    service that reached it (the source address's container). A host is
+    named by the server name of the stack's TLS hello to it (captured from
+    `on`, read by `e2e_closed.py sni`), its DNS answer, else Amazon's ranges
+    (S3's as `s3.amazonaws.com`; a CloudFront edge only as `cloudfront.net`,
+    which no line lists, as it says nothing of the host: run 46518095031's
+    e2e 14/16 failed on "amazonaws.com (99.86.101.12)", a CloudFront edge
+    no DNS answer in the capture named), else its reverse name. That file is
     a ratchet, found on run 46447398683, where the first version refused
     the connections and the specs it reached went red on them: the
     planner still fetches, in the suite, OurAirports' runway and frequency
@@ -287,6 +295,60 @@ its failures waiting out their timeouts). e2e-again, 30 minutes after
 - **Actions pinned** to a commit, its tag in a comment; permissions read
   only unless a job says otherwise; actionlint and zizmor hold both.
 
+## Tests ran
+
+A job that runs no test is green while broken (2026-11-30: the browser
+suite skipped on a full run while green, 2 of 197 specs type-checked, a
+stale string catalog that stopped the iPhone's 900-odd tests). Each test
+job counts what it ran from its tool's own report (`tests_ran.py report`,
+through `lib.sh`'s `tests_ran`): Vitest's, pytest's, Surefire's, Gradle's
+and `am instrument`'s JUnit, swift test's xunit, nextest's summary,
+Playwright's JSON, an xcresult. It prints `tests ran: N` and a "tests ran"
+notice, and is red on none where tests were asked for (a full run, a
+planned shard, a named selection; not a pull request's `--changed` or
+testmon that reached none). `web.sh` also holds `tsconfig.e2e.json` to
+type-check every spec on disk, and a full run's `e2e-plan` to list some.
+
+On a full run (`base` empty, not the canary) the `tests-ran` job adds the
+notices up by suite (a job's name before " (", a Python leg its own) and
+is red when an area the run ran reports none, or over 5% fewer than the
+last green full night's count, which it reads from the night's record
+(below). "CI passed" waits for it. The iOS shards count once `ios_test.sh`
+calls `tests_ran xcresult "$OUT/Wingtip.xcresult" --expect` (until then
+`ios` is not in `tests_ran.py`'s `EXPECT`).
+
+## The night's record
+
+`night-issue` keeps a folder, `night-record`, in CI's cache (restored and
+saved under the same path, as a cache's version is a hash of its paths),
+written by `night_watch.py` from every job's log: what the run ran on (the
+runner images' "Image"/"Version", Node, Python, Java and rustc as the logs
+name them, Xcode, the simulator runtime, Playwright's image and browsers,
+the emulator's API), the cache prefixes no job restored ("Cache not found
+for input keys"), and the last green full night's test counts. A version
+changed since the last green night is said at the top of the night issue
+("The runner changed since the last green night"), and a cache prefix
+missed two nights running goes under "Infrastructure, not code": its
+restore's key or paths differ from its save's (the Android and iOS builds
+were never restored so, 2026-11-30). Either writes the issue on a green
+night too. The versions move only on a green night, the counts only on a
+green full one, the misses every night.
+
+## The canary
+
+Once a week (`canary.yml`, Saturday 14:17 UTC) ci.yml is dispatched on
+main with `full` and `canary`: `lib.sh` plants each area's one failure in
+that job's checkout (`canary.sh plant`: a shellcheck finding for guards, a
+failing Vitest test, browser spec, Rust test, pytest per service, JUnit
+test, Android unit test, WingtipKit test and XCTest, each saying
+`CANARY_PLANTED`), so nothing is pushed and no branch is made; the browser
+suite runs the planted spec alone. The `canary` job then holds each area
+the run ran to a red job whose log names `CANARY_PLANTED`: one green, one
+that never ran, or one red for another reason (or saying nothing) fails it
+and goes on the one open issue "CI canary", in one write. The night issue,
+the test counts, testmon's data and the e2e timings are not written by a canary run.
+By hand: `gh workflow run ci.yml --ref main -f full=true -f canary=true`.
+
 ## Guards
 
 `scripts/ci/guards.sh`, one job, each a rule that has caught a real
@@ -303,6 +365,9 @@ defect, held against `BASE`:
 | The simplicity ratchet's counts never rise | `simplicity_ratchet.py` | `simplicity_baseline.json` |
 | No duplicated test or journey: one title a layer (browser, vitest, pytest, JUnit, XCTest, Android), no browser test walking another's path (from the same start: pages, routes mocked and their answers, init scripts, `test.use`, width skips and the helpers' arguments; the same actions with their values, or one walk wholly inside the other) unless it says `// unique: <why>`, no engine fixture's cases run again outside each platform's one wiring test | `test_dupes.py`, the walks `dupe_journeys.py` (`--list` prints every pair; its cases `test_test_dupes.py`) | `test_dupes_baseline.json` |
 | One version of each toolchain; the legal pages; the Python's layout; shellcheck; actionlint; zizmor | `toolchain.sh --check`, `legal_pages.py`, `format.sh`, `tool.sh` | none |
+| No `head` or `grep -q` after a producer under pipefail in `scripts/ci` (the producer dies of SIGPIPE and the pipeline fails, or flips an `if`: a passing iOS shard killed, `lib.sh`'s `touches` reading a long diff as no match); `sed -n 1p`, `grep … > /dev/null` or `< <(…)` instead | `pipe_lint.py` | `pipe_lint_allow.txt` |
+| Every job of ci.yml in "CI passed"'s needs and the night issue's, unless `NOT_GATED` says why (both lists are kept by hand: a job left out fails nothing) | `ci_gates.py` | none |
+| CI's own scripts on their failure paths, with stubs or a dry run: exit non-zero with the failure named (a red `run` names its command; `touches` on a long diff; `night_base.sh` with BSD `date`; `web.sh` installing when only the tools' cache made node_modules; the night issue naming each red job, its rerun, a changed runner and a cache missed twice; `e2e_closed.py` naming a line it cannot read; the tests-ran counts; the gates; the canary's verdict) | `test_ci_scripts.py` | none |
 | When an OpenAPI document changed: no break a released phone would meet | oasdiff `breaking` | `.github/api-breaks.txt` |
 | When `infra/` or `apps/site/` changed: cfn-lint and `health.sh`, the site built and checked | cfn-lint, `apps/site/check.py` | none |
 

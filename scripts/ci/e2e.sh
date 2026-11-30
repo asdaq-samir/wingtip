@@ -26,6 +26,9 @@ compose() { docker compose -f docker-compose.yml -f infra/docker-compose.ci.yml 
 web_packages() { [ -f apps/web/node_modules/.package-lock.json ] || (cd apps/web && npm ci --no-audit --no-fund >&2); }
 
 specs=${SPECS:-}
+# The weekly canary runs its planted spec alone (canary.sh): the question is
+# whether a red spec turns a shard red, which one shard answers.
+[ -z "${CANARY:-}" ] || specs=e2e/canary.spec.ts
 if [ -z "$specs" ] && [ -n "$BASE" ]; then
   web_packages # the selection runs depcruise
   specs=$(changed | (cd apps/web && node scripts/reached-specs.mjs))
@@ -67,6 +70,11 @@ if [ -n "${PLAN:-}" ]; then
     count() { jq '[.. | objects | select(has("specs")) | .specs[].tests | length] | add // 0'; }
     # shellcheck disable=SC2086  # the specs are a word list
     list=$(listed $specs)
+    # A full run lists every test: none is a suite that cannot load, not a green night.
+    [ -n "$BASE" ] || [ "$(count <<< "$list")" -gt 0 ] || {
+      echo "::error title=Browser specs::a full run lists no browser test" >&2
+      exit 1
+    }
     # The shards by each test's measured seconds (e2e_shards.py): the
     # night's timings (CI's cache, e2e-timings.json) or the committed ones.
     timings=e2e-timings.json
@@ -128,10 +136,10 @@ echo "e2e: images pulled in $((SECONDS - start)) s${missing[*]:+, building ${mis
 [ ${#missing[@]} = 0 ] || run docker buildx bake -f .github/ci-images.hcl "${missing[@]}" --load
 warmed() {
   for _ in $(seq 900); do
-    if curl -sf http://localhost:8084/ | grep -q '"warm":true'; then break; fi
+    if curl -sf http://localhost:8084/ | grep '"warm":true' > /dev/null; then break; fi
     sleep 1
   done
-  curl -sf http://localhost:8084/ | grep -q '"warm":true' || { echo "::error::the planner never reported itself warm" && compose logs --tail 80 planner && exit 1; }
+  curl -sf http://localhost:8084/ | grep '"warm":true' > /dev/null || { echo "::error::the planner never reported itself warm" && compose logs --tail 80 planner && exit 1; }
   # And the chart scorer: a route's first checkpoints read each hop's chart
   # and load the model, cold over a minute (de4acaf37: checkpoints.spec's
   # rows short at 30 s, its next test 1.7 min), so the specs' own route
@@ -158,7 +166,7 @@ for _ in $(seq 240); do
   sleep 1
 done
 warmed
-echo "e2e: gateway $(compose logs gateway 2> /dev/null | grep -om1 'Started [A-Za-z]* in [0-9.]* seconds' || true)"
+echo "e2e: gateway $(compose logs gateway 2> /dev/null | grep -o 'Started [A-Za-z]* in [0-9.]* seconds' | sed -n 1p || true)"
 # What this shard ran on, for the night issue (ci.yml's e2e outputs): the
 # FAA chart cycle the planner drew and the browsers' own versions.
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
@@ -179,16 +187,23 @@ scripts/ci/e2e_closed.sh on
 pw() {
   # shellcheck disable=SC2086  # repeat is one word or none
   run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
-    npx playwright test "$@" "${stack_only[@]}" --reporter="${REPORTER:-list,github}" $repeat ${RETRIES:+--retries="$RETRIES"}
+    npx playwright test "$@" "${stack_only[@]}" --reporter="${REPORTER:-list,github,json}" $repeat ${RETRIES:+--retries="$RETRIES"}
 }
+# Playwright's JSON report: each test's seconds for main's next plan, and
+# how many ran (tests_ran.py), a shard planned with tests that ran none red.
+# The canary's under its own name, so its one spec times no plan.
+json=test-results/timings-0.json
+[ -z "${CANARY:-}" ] || json=test-results/canary.json
+export PLAYWRIGHT_JSON_OUTPUT_NAME=${PLAYWRIGHT_JSON_OUTPUT_NAME:-$json}
 status=0
 if [ -n "${RUNS:-}" ]; then
   # A balanced shard (e2e_shards.py): its arguments, a --grep among them, as given.
   mapfile -t args < <(jq -r '.[]' <<< "$RUNS")
-  PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/timings-0.json pw "${args[@]}" || status=$?
+  pw "${args[@]}" || status=$?
 else
   # shellcheck disable=SC2086  # the specs are a word list
   pw $specs ${SHARD:+--shard="$SHARD"} || status=$?
 fi
+[ "$status" != 0 ] || tests_ran playwright "apps/web/$PLAYWRIGHT_JSON_OUTPUT_NAME" --expect || status=1
 scripts/ci/e2e_closed.sh report || status=1
 exit "$status"

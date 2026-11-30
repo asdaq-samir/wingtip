@@ -40,7 +40,7 @@ case $PART in
 esac
 if [ "$PART" = lint ]; then
   # As a pull request reaches it: lint only for a resource, a manifest or the build.
-  if [ -n "$BASE" ] && ! changed | grep '^apps/android/' | grep -qE "$build|^apps/android/app/src/[^/]+/res/|lint"; then
+  if [ -n "$BASE" ] && ! changed | grep '^apps/android/' | grep -E "$build|^apps/android/app/src/[^/]+/res/|lint" > /dev/null; then
     echo "android.sh: no resource, manifest or build changed; lint skipped"
     exit 0
   fi
@@ -59,8 +59,8 @@ if [ -n "$BASE" ]; then
   elif [ "$reach" != ALL ]; then
     for t in $reach; do tasks+=(--tests "*.$t"); done
   fi
-  [ "$PART" = checks ] || ! echo "$mine" | grep -qE "$build|^apps/android/app/src/[^/]+/res/|lint" || tasks+=(lintDebug)
-  ! echo "$mine" | grep -qE "$build" || tasks+=(assembleDebug)
+  [ "$PART" = checks ] || ! grep -E "$build|^apps/android/app/src/[^/]+/res/|lint" <<< "$mine" > /dev/null || tasks+=(lintDebug)
+  ! grep -E "$build" <<< "$mine" > /dev/null || tasks+=(assembleDebug)
 elif [ "$PART" = checks ]; then
   : # The APKs are the apks runner's, built once; detekt and lint the lint runner's.
 else
@@ -70,3 +70,5 @@ fi
 # as android_build.sh's does: CI runs this one, which never did (proved on
 # claude/canary, 2026-11-30: "canaryAndroid FAILED" in the log, no annotation).
 gradle "${tasks[@]}"
+# Gradle's JUnit reports count the unit tests that ran (tests_ran.py).
+[ "${tasks[0]}" != testDebugUnitTest ] || tests_ran junit apps/android/app/build/test-results/testDebugUnitTest --expect

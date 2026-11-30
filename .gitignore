@@ -90,6 +90,7 @@ apps/ios/WingtipWidgets/WingtipWidgets.entitlements
 apps/ios/WingtipKit/Engine/
 apps/ios/WingtipKit/Sources/WingtipEngine/
 apps/ios/WingtipKit/.build/
+apps/ios/WingtipKit/.xunit/
 
 # The Rust extension's build output (engine/, built by maturin)
 engine/target/
