@@ -15,23 +15,69 @@ final class CardRuleTests: XCTestCase {
         continueAfterFailure = true
     }
 
+    /// The cards in groups of three or four, each group a test at each
+    /// size, so CI's shards spread them: the whole table at one size was
+    /// one test of about 13 minutes on CI (run 46494668460), and no shard
+    /// finishes before its longest test. Every card is in one group
+    /// (testEveryCardIsInOneGroup).
+    static let groups: [[String]] = [
+        ["Map", "Airport", "Nearest"],
+        ["Brief", "Nav Log", "Profile"],
+        ["Airplane", "You", "Downloads"],
+        ["Ask", "Plate"],
+    ]
+
+    func testEveryCardIsInOneGroup() {
+        XCTAssertEqual(Self.groups.flatMap(\.self).sorted(), CardTests.cards.map(\.name).sorted())
+    }
+
     // @ipad: a thing's card closed from the inspector, a page Back off the sidebar's stack
     @MainActor
-    func testEveryCardOpensAndClosesTheSameWayFromEveryWayIn() throws {
-        everyCard(at: CardTests.sizes[0])
+    func testTheMapAirportAndNearestCardsOpenAndCloseTheSameWayFromEveryWayIn() throws {
+        everyCard(Self.groups[0], at: CardTests.sizes[0])
     }
 
-    /// The same at accessibility XXL: a test of its own, so CI's shards run
-    /// the two sizes side by side (together they were 13 minutes, the
-    /// longest test by far, in run 46405346682).
+    // @ipad: a thing's card closed from the inspector, a page Back off the sidebar's stack
     @MainActor
-    func testEveryCardOpensAndClosesTheSameWayAtAccessibilityXXL() throws {
-        everyCard(at: CardTests.sizes[1])
+    func testTheBriefNavLogAndProfileCardsOpenAndCloseTheSameWayFromEveryWayIn() throws {
+        everyCard(Self.groups[1], at: CardTests.sizes[0])
+    }
+
+    // @ipad: a thing's card closed from the inspector, a page Back off the sidebar's stack
+    @MainActor
+    func testTheAirplaneYouAndDownloadsCardsOpenAndCloseTheSameWayFromEveryWayIn() throws {
+        everyCard(Self.groups[2], at: CardTests.sizes[0])
+    }
+
+    // @ipad: a thing's card closed from the inspector, a page Back off the sidebar's stack
+    @MainActor
+    func testTheAskAndPlateCardsOpenAndCloseTheSameWayFromEveryWayIn() throws {
+        everyCard(Self.groups[3], at: CardTests.sizes[0])
     }
 
     @MainActor
-    private func everyCard(at size: (name: String, arguments: [String])) {
-        for card in CardTests.cards {
+    func testTheMapAirportAndNearestCardsOpenAndCloseTheSameWayAtAccessibilityXXL() throws {
+        everyCard(Self.groups[0], at: CardTests.sizes[1])
+    }
+
+    @MainActor
+    func testTheBriefNavLogAndProfileCardsOpenAndCloseTheSameWayAtAccessibilityXXL() throws {
+        everyCard(Self.groups[1], at: CardTests.sizes[1])
+    }
+
+    @MainActor
+    func testTheAirplaneYouAndDownloadsCardsOpenAndCloseTheSameWayAtAccessibilityXXL() throws {
+        everyCard(Self.groups[2], at: CardTests.sizes[1])
+    }
+
+    @MainActor
+    func testTheAskAndPlateCardsOpenAndCloseTheSameWayAtAccessibilityXXL() throws {
+        everyCard(Self.groups[3], at: CardTests.sizes[1])
+    }
+
+    @MainActor
+    private func everyCard(_ names: [String], at size: (name: String, arguments: [String])) {
+        for card in CardTests.cards where names.contains(card.name) {
             for entry in card.entries {
                 let context = "\(card.name) from \(entry) at \(size.name)"
                 let app = CardTests.open(entry, size: size.arguments)
