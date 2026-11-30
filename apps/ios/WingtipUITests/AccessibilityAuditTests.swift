@@ -34,6 +34,14 @@ final class AccessibilityAuditTests: XCTestCase {
     /// screenshot:
     @MainActor
     private static func known(_ issue: XCUIAccessibilityAuditIssue, screen: String, screenHeight: CGFloat, keyboard: CGRect) -> Bool {
+        // The map's own words (NightWordLabel: an airport's ident, a fix's,
+        // a TFR's number) keep the chart's printed sizes unless the pilot
+        // turns on Larger Map Labels, which grows them with the text size
+        // up to 1.2 times (MapLabelLook; the owner's recs 25 and 26,
+        // rules.md §13.6), as Apple Maps' own labels do not follow Dynamic
+        // Type. Not elements of their own (their mark is what VoiceOver
+        // reads), they come with no element, so they are told by name here.
+        if issue.auditType == .dynamicType, issue.detailedDescription.contains("NightWordLabel") { return true }
         guard let found = issue.element else { return unnamedUnderGlass(issue, screen: screen) }
         // The element read once, as one snapshot: each of its attributes
         // read off the element itself was a query of the app's whole tree
