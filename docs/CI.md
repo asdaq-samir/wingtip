@@ -108,12 +108,17 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
   (`test_dupes.py`). Two Playwright workers a shard on the four-core
   runner: at three the stack on the same cores answered late (#598).
 - **Calm browser specs** (the calm wave, 2026-11-29): every spec imports
-  `test` from `e2e/test.ts`, which opens each on the same day (page.clock
-  at `NOON`, 2026-11-27 12:00 UTC, a spec's own times made from it), the
+  `test` from `e2e/test.ts`, which opens each on the same day (`NOON`,
+  2026-11-27 12:00 UTC, a spec's own times made from it; Date and Intl's
+  "now" moved there and time going on, the page's timers and performance
+  timeline its own, as page.clock's fake ones broke the reload's and Web
+  Vitals' reads), the
   same FAA cycle (`CYCLE`, pinned in `/api/planner/chart`'s answer) and
   a page that does not move (`reducedMotion` and a CSS kill switch); a
   spec about motion says `test.use({ motion: true })`, one that runs the
-  clock itself `test.use({ clock: "own" })`. No sleep: ESLint refuses
+  clock itself `test.use({ clock: "own" })`, and one about records the
+  gateway dates by its own day (an instructor's sign-off)
+  `test.use({ clock: "real" })`. No sleep: ESLint refuses
   `waitForTimeout` outside `e2e/pacing.ts` and a `setTimeout` promise
   anywhere; a slow answer is held with pacing's `heldAnswer` and let go
   when the spec has seen what it is about. About twenty journeys, one a
