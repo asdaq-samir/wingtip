@@ -13,3 +13,6 @@ aeronav.faa.gov            wingtip/procedures.py, publications.py
 tfr.faa.gov                wingtip/tfr.py: the TFR shapes the planner reads itself
 akamaitechnologies.com     the FAA's Akamai edge (aeronav, tfr, registry), named by its reverse DNS
 basemap.nationalmap.gov    wingtip/airport_photos.py: the USGS export of an airport's picture (found on run 46451486526, one connection a shard)
+adsb.lol                   wingtip/traffic/adsb_lol.py: live traffic and an airplane's route (vrs-standing-data); found on run 46495266968, the first full run after the list, which run 46447398683 had not reached
+planespotters.net          wingtip/aircraft_photo.py: an airplane's photo (off with PLANESPOTTERS_CONTACT unset); found on run 46495266968
+wikimedia.org              wingtip/airport_photos.py: Wikimedia Commons' image servers for an airport's picture (as en.wikipedia.org); found on run 46495266968
