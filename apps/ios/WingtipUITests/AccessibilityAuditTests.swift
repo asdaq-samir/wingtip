@@ -14,7 +14,9 @@ import XCTest
 final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     private func launch(_ arguments: [String]) -> XCUIApplication {
-        // Its launch shared with the tests before it (LaunchReuse).
+        // On the recorded answers (Launch.app, through LaunchReuse): their
+        // airports on the map, each mark's tap area 44 points each way
+        // (AirportMarkView's tapFrame). Its launch shared with the tests before it.
         let app = LaunchReuse.app(arguments + ["-fresh"])
         // A label, or a field's placeholder: FPL with no route is the empty
         // route box, whose From and To are its only words.
