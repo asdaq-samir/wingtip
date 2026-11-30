@@ -1,5 +1,15 @@
 import { test, expect } from "./test";
 import { closeCard, grabberTo, settle, showPlan, showSearch, sideDrawer, slow, frontSheet } from "./helpers";
+import { fields, stopsNear } from "./fixtures/plannerFields";
+// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, the nearest airports, the KUGN card, the stops near 42.3,-88.05.
+// Not the nearest airports for the test of a place typed: the recording is
+// C81's, whatever place is asked.
+test.beforeEach(async ({ planner }, info) => {
+  await planner.briefed();
+  if (!info.title.startsWith("Nearest is from a place typed")) await planner.nearest();
+  await fields(planner, "KUGN");
+  await stopsNear(planner, "42.3,-88.05");
+});
 
 /**
  * Nearest as a card of the panel's (NearestCard), at the pilot's ask: half

@@ -3,6 +3,9 @@ import { noTips } from "./helpers";
 import { slow } from "./sheetHelpers";
 import { pickAirplane } from "./startState";
 import { heldAnswer } from "./pacing";
+import { fields } from "./fixtures/plannerFields";
+// The planner's answers from recordings (e2e/recorded), not the stack's: the KRST card.
+test.beforeEach(({ planner }) => fields(planner, "KRST"));
 
 /**
  * A shared airport link on a slow phone draws the place's card, never the

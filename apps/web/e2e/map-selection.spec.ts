@@ -1,6 +1,14 @@
 import { test, expect, type Page } from "./test";
 import { airportMarks, drawn, mapStill, settle, slow, tapTheChart } from "./helpers";
 import { drawnMarks, markWith, tapMark } from "./marks";
+import { fields, stopsNear } from "./fixtures/plannerFields";
+// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, the nearest airports, the KUGN card, the stops near 42.3,-88.05.
+test.beforeEach(async ({ planner }) => {
+  await planner.briefed();
+  await planner.nearest();
+  await fields(planner, "KUGN");
+  await stopsNear(planner, "42.3,-88.05");
+});
 
 /**
  * One thing picked on the map at a time, in one selection colour (the

@@ -1,6 +1,14 @@
 import { test, expect, type Page } from "./test";
 import { showPage } from "./oneSearch";
 import { closeCard, frontSheet, grabberTo, searchAirports, settle, settled, sheetUpToType, showTabs, slow } from "./helpers";
+import { fields, searched } from "./fixtures/plannerFields";
+// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, the nearest airports, the KUGN card, the search for KUGN.
+test.beforeEach(async ({ planner }) => {
+  await planner.briefed();
+  await planner.nearest();
+  await fields(planner, "KUGN");
+  await searched(planner, "KUGN");
+});
 
 // About motion: the page's transitions and animations as a pilot sees them (test.ts).
 test.use({ motion: true });

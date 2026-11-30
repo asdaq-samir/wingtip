@@ -15,6 +15,15 @@ import {
 } from "./helpers";
 import { card, cardWeather, holdPlannerSearch } from "./placeCard";
 import { ownHomeBase, showPage } from "./oneSearch";
+import { fields, live, searched } from "./fixtures/plannerFields";
+// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, the nearest airports, the 3CK, KDLH, KOSH cards, the search for C81 and duluth, KDLH's ATIS and RVR.
+test.beforeEach(async ({ planner }) => {
+  await planner.briefed();
+  await planner.nearest();
+  await fields(planner, "3CK", "KDLH", "KOSH");
+  await searched(planner, "C81", "duluth");
+  await live(planner, "KDLH");
+});
 
 // cardWeather's handler asks the planner for the card's real answer before it changes the weather; a card still asking as the test
 // ends found the page closed and failed the job with no red test (route.fetch: Test ended, KDLH, PR #591's shard 9): the handlers

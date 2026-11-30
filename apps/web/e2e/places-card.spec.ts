@@ -15,6 +15,14 @@ import {
 } from "./helpers";
 import { showPage } from "./oneSearch";
 import { card } from "./placeCard";
+import { fields, live } from "./fixtures/plannerFields";
+// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, the nearest airports, the C81, KBUR, KDLH cards, C81's ATIS and RVR.
+test.beforeEach(async ({ planner }) => {
+  await planner.briefed();
+  await planner.nearest();
+  await fields(planner, "C81", "KBUR", "KDLH");
+  await live(planner, "C81");
+});
 
 test(
   "an airport's card has four tabs right under its actions, in sight at half, Info first; a tab takes the panel up, and the open one again, down",

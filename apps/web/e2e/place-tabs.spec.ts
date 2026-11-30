@@ -3,6 +3,15 @@ import { frontSheet, grabberTo, searchAirports, settle, settled, sheetUpToType, 
 import { card } from "./placeCard";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { showPage } from "./oneSearch";
+import { fields, live, searched } from "./fixtures/plannerFields";
+// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, the nearest airports, the KDLH card, the search for KDLH, KDLH's ATIS and RVR.
+test.beforeEach(async ({ planner }) => {
+  await planner.briefed();
+  await planner.nearest();
+  await fields(planner, "KDLH");
+  await searched(planner, "KDLH");
+  await live(planner, "KDLH");
+});
 
 // Its own clock, run ahead by the spec (page.clock), from NOON.
 test.use({ clock: "own" });

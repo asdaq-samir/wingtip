@@ -3,6 +3,15 @@ import { consoleSheet, grabberTo, settle, settled, sideDrawer, sheetFoot, frontS
 import { expectPage, expectSearchInUse, expectShown, openAirport, showPage, toggle } from "./sheetPages";
 import { extrasOn } from "./extras";
 import { hold } from "./pacing";
+import { fields, searched, stopsNear } from "./fixtures/plannerFields";
+// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, the nearest airports, the KOSH card, the search for KOSH, the stops near 44,-88.55.
+test.beforeEach(async ({ planner }) => {
+  await planner.briefed();
+  await planner.nearest();
+  await fields(planner, "KOSH");
+  await searched(planner, "KOSH");
+  await stopsNear(planner, "44,-88.55");
+});
 
 // About motion: the page's transitions and animations as a pilot sees them (test.ts).
 test.use({ motion: true });
