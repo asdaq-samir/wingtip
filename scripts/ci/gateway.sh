@@ -17,4 +17,10 @@ if [ -z "${TESTS:-}" ] && [ -n "$BASE" ]; then
 fi
 narrow=()
 [ -z "${TESTS:-}" ] || narrow=("-Dtest=$TESTS" -Dsurefire.failIfNoSpecifiedTests=false)
-run_in services/gateway "$mvn" -B -ff spotless:check "$goal" ${narrow[@]+"${narrow[@]}"}
+# A red run names each failed test (junit_annotations.py), which 657038bb8
+# deleted with android_failures.py still importing it (found 2026-11-30 on
+# claude/canary: the planted CanaryTest had no annotation).
+run_in services/gateway "$mvn" -B -ff spotless:check "$goal" ${narrow[@]+"${narrow[@]}"} || {
+  ! command -v python3 > /dev/null || (cd services/gateway && python3 ../../scripts/ci/junit_annotations.py)
+  exit 1
+}
