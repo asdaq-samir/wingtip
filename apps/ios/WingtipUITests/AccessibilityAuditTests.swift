@@ -262,12 +262,16 @@ final class AccessibilityAuditTests: XCTestCase {
         }
         let grabber = app.buttons["Sheet Grabber"]
         XCTAssertTrue(grabber.waitForExistence(timeout: 20), "the sheet has no grabber to raise it by")
-        if grabber.value as? String != "Expanded" {
-            let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05))
+        // Dragged again if the first drag left it at half: with no motion a
+        // drag let go early can settle back (run 46456329118, the native
+        // look's strip), where the sheet's spring had carried it up.
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05))
+        let up = NSPredicate(format: "value == %@", "Expanded")
+        for _ in 0..<3 where grabber.value as? String != "Expanded" {
             grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: top)
+            _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: up, object: grabber)], timeout: 4)
         }
-        let up = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Expanded"), object: grabber)
-        XCTAssertEqual(XCTWaiter().wait(for: [up], timeout: 10), .completed, "the sheet did not come up: \(grabber.value ?? "no value")")
+        XCTAssertEqual(grabber.value as? String, "Expanded", "the sheet did not come up: \(grabber.value ?? "no value")")
         settled(grabber)
     }
 
@@ -328,7 +332,10 @@ final class AccessibilityAuditTests: XCTestCase {
     /// Until the map's loading mark is gone: the map is shown.
     @MainActor
     private func mapShown(_ app: XCUIApplication) {
-        let loading = app.descendants(matching: .any)["map-loading"]
+        // A typed query: one over every element type read the app's whole
+        // tree at each poll, and the five rebuilt pages took 56 s longer
+        // than with the fixed sleeps (run 46456329118).
+        let loading = app.activityIndicators["map-loading"]
         XCTAssertTrue(loading.waitForNonExistence(timeout: 15), "the map did not show")
     }
 

@@ -429,7 +429,9 @@ jobs:
     env: { DEVICE: "${{ matrix.device }}", SHARD: "${{ matrix.shard }}" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, sparse-checkout: "scripts\n.tool-versions", sparse-checkout-cone-mode: false }
+        # The whole tree: unit tests read the app's sources (StorePrivacyTests
+        # its privacy manifests), which a scripts-only checkout left out.
+        with: { persist-credentials: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: ios-products, path: "${{ runner.temp }}" }
       - run: unzip -q "$RUNNER_TEMP/ios-products.zip" -d "$RUNNER_TEMP/products"
