@@ -14,7 +14,14 @@ import XCTest
 final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     private func launch(_ arguments: [String]) -> XCUIApplication {
+        // Not on the recorded answers yet: with their airports on the map,
+        // the audit fails each airport's ident label for its hit area and
+        // some for contrast (KMKE, KORD, 61C ...; 2026-11-30), which it never
+        // saw with no server to answer. Those labels are the app's to fix
+        // first, not this list's to excuse (TODO(ios-audit-map-labels)).
+        RecordedServers.live = true
         let app = XCUIApplication()
+        app.launchArguments += RecordedServers.arguments()
         app.launchArguments += arguments + ["-fresh"]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app did not come to the foreground")

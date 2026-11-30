@@ -10,6 +10,8 @@ final class LaunchTests: XCTestCase {
     @MainActor
     func testTheAppLaunchesToItsMap() throws {
         let app = XCUIApplication()
+        // The servers' recorded answers (RecordedServers): no server asked.
+        app.launchArguments += RecordedServers.arguments()
         // Opened on the plan with no account: the first screen is the
         // chart under the sheet (RootView), whatever the pilot last had.
         app.launchArguments += ["-screen", "fpl"]
@@ -35,6 +37,8 @@ final class LaunchTests: XCTestCase {
     @MainActor
     func testTheAccountButtonOpensYou() throws {
         let app = XCUIApplication()
+        // The servers' recorded answers (RecordedServers): no server asked.
+        app.launchArguments += RecordedServers.arguments()
         // The Search page, the account button's (the FPL page has no bar),
         // fresh: else the pages the last test's scene kept come back
         // (RootView's SceneStorage), and on the iPad You stood pushed on

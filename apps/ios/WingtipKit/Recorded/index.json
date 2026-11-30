@@ -1,0 +1,462 @@
+[
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/me",
+  "status": 204
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-aircraft-profiles.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/aircraft-profiles",
+  "status": 200,
+  "type": "APIAircraftProfiles"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-airport-aerial-KOSH.jpg",
+  "contentType": "image/jpeg",
+  "method": "GET",
+  "path": "/api/planner/airport-aerial/KOSH.jpg",
+  "status": 200
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-airport-diagram-2612-KOSH.png",
+  "contentType": "image/png",
+  "method": "GET",
+  "path": "/api/planner/airport-diagram/2612/KOSH.png",
+  "status": 200
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-airport-photo-KOSH.jpg",
+  "contentType": "image/jpeg",
+  "method": "GET",
+  "path": "/api/planner/airport-photo/KOSH.jpg",
+  "status": 200
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-airport-KATW.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/airport/KATW",
+  "status": 200,
+  "type": "APIAirportPlace"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-airport-KATW-procedures.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/airport/KATW/procedures",
+  "status": 200,
+  "type": "APIProcedureList"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-airport-KOSH.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/airport/KOSH",
+  "status": 200,
+  "type": "APIAirportPlace"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-airport-KOSH-notams.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/airport/KOSH/notams",
+  "status": 200,
+  "type": "APINotamsRanked"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-airport-KOSH-photos.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/airport/KOSH/photos",
+  "status": 200,
+  "type": "APIAirportPhotos"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-airport-KOSH-procedures.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/airport/KOSH/procedures",
+  "status": 200,
+  "type": "APIProcedureList"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-airport-KOSH-procedures-I36.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/airport/KOSH/procedures/I36",
+  "status": 200,
+  "type": "APIProcedureDrawing"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-airport-KOSH-procedures-I36-plate.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/airport/KOSH/procedures/I36/plate",
+  "status": 200,
+  "type": "APIPlateOverlay"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-airport-KOSH-services.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/airport/KOSH/services",
+  "status": 200,
+  "type": "APIAirportServices"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": "south=-90.0&west=-180.0&north=90.0&east=-3.5&limit=1000&reporting=true"
+  },
+  "body": "get-planner-airports-in-view-reporting-true.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/airports/in-view",
+  "query": {
+   "reporting": "true"
+  },
+  "status": 200,
+  "type": "APIAirportsInView"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": "south=42.90741458862429&west=-89.23164318221463&north=44.84263416750569&east=-87.84447153778542&limit=1000"
+  },
+  "body": "get-planner-airports-in-view.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/airports/in-view",
+  "status": 200,
+  "type": "APIAirportsInView"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-approach-plate-page-2612-KOSH-I36.png",
+  "contentType": "image/png",
+  "method": "GET",
+  "path": "/api/planner/approach-plate-page/2612/KOSH/I36.png",
+  "status": 200
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": "dep=KATW&dest=KOSH"
+  },
+  "body": "get-planner-briefing-dep-KATW-dest-KOSH.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/briefing",
+  "query": {
+   "dep": "KATW",
+   "dest": "KOSH"
+  },
+  "status": 200,
+  "type": "APIBriefing"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-chart.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/chart",
+  "status": 200,
+  "type": "APIChartInfo"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": "dep=KATW&dest=KOSH"
+  },
+  "body": "get-planner-checkpoints-dep-KATW-dest-KOSH.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/checkpoints",
+  "query": {
+   "dep": "KATW",
+   "dest": "KOSH"
+  },
+  "status": 200,
+  "type": "APICheckpoints"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-class-b.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/class-b",
+  "status": 200,
+  "type": "APIClassBResponse"
+ },
+ {
+  "asked": {
+   "body": "",
+   "query": null
+  },
+  "body": "post-planner-clearance-places.json",
+  "contentType": "application/json",
+  "method": "POST",
+  "path": "/api/planner/clearance/places",
+  "status": 422
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-clearance-words.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/clearance/words",
+  "status": 200,
+  "type": "APIClearanceWords"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": "dep=KATW&dest=KOSH"
+  },
+  "body": "get-planner-course-dep-KATW-dest-KOSH.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/course",
+  "query": {
+   "dep": "KATW",
+   "dest": "KOSH"
+  },
+  "status": 200,
+  "type": "APICourse"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-library.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/library",
+  "status": 200,
+  "type": "APILibrary"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": "airport=KOSH"
+  },
+  "body": "get-planner-live-atis-airport-KOSH.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/live/atis",
+  "query": {
+   "airport": "KOSH"
+  },
+  "status": 200,
+  "type": "APIAirportAtis"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": "airports=KOSH"
+  },
+  "body": "get-planner-live-flow-airports-KOSH.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/live/flow",
+  "query": {
+   "airports": "KOSH"
+  },
+  "status": 200,
+  "type": "APIFlowAtAirports"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": "airport=KOSH"
+  },
+  "body": "get-planner-live-rvr-airport-KOSH.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/live/rvr",
+  "query": {
+   "airport": "KOSH"
+  },
+  "status": 200,
+  "type": "APIAirportRvr"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": "dep=KATW&dest=KOSH&wind_runways=true"
+  },
+  "body": "get-planner-navlog-dep-KATW-dest-KOSH.json",
+  "contentType": "application/x-ndjson",
+  "method": "GET",
+  "path": "/api/planner/navlog",
+  "query": {
+   "dep": "KATW",
+   "dest": "KOSH"
+  },
+  "status": 200
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-offline-charts.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/offline-charts",
+  "status": 200,
+  "type": "APIOfflineCatalog"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": "route=KATW%2CKOSH&fixes=44.2581%2C-88.5191%3B44.1897%2C-88.5286%3B44.1212%2C-88.5381%3B44.0528%2C-88.5476%3B43.9844%2C-88.5570"
+  },
+  "body": "get-planner-plates-flight.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/plates/flight",
+  "status": 200,
+  "type": "APIFlightPlates"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-plates-states.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/plates/states",
+  "status": 200,
+  "type": "APIPlateStates"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": "dep=KATW&dest=KOSH"
+  },
+  "body": "get-planner-route-options-dep-KATW-dest-KOSH.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/route-options",
+  "query": {
+   "dep": "KATW",
+   "dest": "KOSH"
+  },
+  "status": 200,
+  "type": "APIRouteOptions"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": "dep=KATW&dest=KOSH"
+  },
+  "body": "get-planner-route-profile-dep-KATW-dest-KOSH.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/route-profile",
+  "query": {
+   "dep": "KATW",
+   "dest": "KOSH"
+  },
+  "status": 200,
+  "type": "APIRouteProfile"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": null
+  },
+  "body": "get-planner-tfrs.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/tfrs",
+  "status": 200,
+  "type": "APITfrs"
+ },
+ {
+  "asked": {
+   "body": null,
+   "query": "lat=41.69992098010733&lon=-87.99999999999997&radius=60.0"
+  },
+  "body": "get-planner-traffic.json",
+  "contentType": "application/json",
+  "method": "GET",
+  "path": "/api/planner/traffic",
+  "status": 200,
+  "type": "APITraffic"
+ }
+]

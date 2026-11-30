@@ -10,7 +10,7 @@ import XCTest
 /// away, the toggle over a card closes it, an up or down drag still sizes
 /// the sheet on either page, and the
 /// first launch's welcome goes on to Search, and the route's ✕ asks
-/// "Clear Route?" before it clears. Offline, but for Fly Here, whose card needs the planner (PlannerHost).
+/// "Clear Route?" before it clears. On the recorded answers (RecordedServers).
 final class SheetPageToggleTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
