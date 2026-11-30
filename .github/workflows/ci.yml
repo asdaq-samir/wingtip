@@ -19,6 +19,11 @@ on:
   workflow_dispatch:
     inputs:
       full: { description: Every test of every area, type: boolean, default: true }
+      # The 03:00 night sends reach (scripts/dev/night-run.sh): with full, only
+      # what changed since the last green night, everything on a Sunday or
+      # when CI changed (scripts/ci/night_base.sh). A person's full is full.
+      reach: { description: "With full: only what changed since the last green night", type: boolean, default: false }
+      since: { description: "With full: only what changed since this commit, no full-run rule applied", type: string, default: "" }
       # A CI failure reproduced where it happened, in minutes: these browser
       # specs alone ("undo.spec.ts:53 tfr-card.spec.ts"), each `repeat`
       # times, on CI's own built page and fresh stack, nothing else run.
@@ -45,26 +50,34 @@ env:
 jobs:
   # The areas to run, and what each is held against: on a pull request its
   # merge's first parent (HEAD^1, the main it lands on), so a two-deep
-  # checkout is enough; at night nothing (everything runs).
+  # checkout is enough; at night the last green night's commit, whose
+  # history lib.sh fetches (night_base.sh), or nothing: everything runs.
   changes:
     runs-on: ubuntu-26.04
-    permissions: { contents: read, pull-requests: read }
+    permissions: { contents: read, pull-requests: read, actions: read }
     outputs:
       areas: ${{ steps.pick.outputs.areas || steps.areas.outputs.areas }}
       python: ${{ steps.pick.outputs.python || steps.areas.outputs.python }}
-      base: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
+      base: ${{ github.event_name == 'pull_request' && 'HEAD^1' || steps.night.outputs.base }}
+      night: ${{ steps.night.outputs.night }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4.0.3
         id: filter
         with: { filters: .github/filters.yml }
+      - id: night
+        if: env.FULL == 'true'
+        run: set -o pipefail; scripts/ci/night_base.sh | tee -a "$GITHUB_OUTPUT"
+        env: { GH_TOKEN: "${{ github.token }}", REACH: "${{ inputs.reach }}", SINCE: "${{ inputs.since }}" }
       - id: areas
-        env: { CHANGES: "${{ steps.filter.outputs.changes }}", EVENT: "${{ github.event_name }}", SPECS: "${{ inputs.specs }}" }
+        env: { CHANGES: "${{ steps.filter.outputs.changes }}", EVENT: "${{ github.event_name }}", SPECS: "${{ inputs.specs }}", NIGHT_BASE: "${{ steps.night.outputs.base }}" }
         run: |
           every='["web","e2e","engine","gateway","planner","wingtip","ingest","weather","jobs","xplane","sim","ios","android"]'
           if [ -n "$SPECS" ]; then
             areas='["e2e"]'
+          elif [ "$FULL" = true ] && [ -n "$NIGHT_BASE" ]; then
+            areas=$(BASE=$NIGHT_BASE bash -c '. scripts/ci/lib.sh && changed' | python3 scripts/areas.py areas | jq -Rnc '[inputs]')
           elif [ "$FULL" = true ] || { [ "$EVENT" = pull_request ] && jq -e 'index("ci")' <<< "$CHANGES" > /dev/null; }; then
             areas=$every
           elif [ "$EVENT" = pull_request ]; then
@@ -650,6 +663,8 @@ jobs:
   # A full run on main: what failed and what was flaky, in the one issue
   # "Night CI" (scripts/ci/night_issue.sh).
   night-issue:
+    # Its name says the night's kind, which night_base.sh reads back.
+    name: night (${{ needs.changes.outputs.night || 'full' }})
     needs: [changes, guards, web, e2e-plan, e2e, e2e-again, engine, python, gateway, ios, ios-logic, android, android-apks, android-device, android-release]
     if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
@@ -663,6 +678,7 @@ jobs:
       - run: scripts/ci/night_issue.sh
         env:
           GH_TOKEN: ${{ github.token }}
+          NIGHT: ${{ needs.changes.outputs.night }}
           VERDICTS: ${{ needs.e2e-again.outputs.verdicts }}
           KEYS: ${{ needs.e2e-plan.outputs.keys }}
           BROWSERS: ${{ needs.e2e.outputs.browsers }}

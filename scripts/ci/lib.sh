@@ -10,6 +10,21 @@ cd "$(dirname "${BASH_SOURCE[0]}")/../.."
 BASE=${BASE:-}
 PATH=$PATH:$HOME/.cargo/bin:$HOME/.local/bin
 
+# Whether BASE and HEAD share history here. A reached night's BASE is the
+# last green night's commit (night_base.sh), older than CI's two-deep
+# checkout: it is fetched, then the history back to its date, once, so
+# `BASE...HEAD` and every tool given BASE see it.
+have_base() {
+  git merge-base "$BASE" HEAD > /dev/null 2>&1 && return 0
+  git fetch -q --no-tags --depth=1 origin "$BASE" 2> /dev/null || git fetch -q --no-tags --depth=1 origin "$BASE" || return 1
+  git fetch -q --no-tags --shallow-since="$(git show -s --format=%cI "$BASE")" origin "$(git rev-parse HEAD)" 2> /dev/null || return 1
+  git merge-base "$BASE" HEAD > /dev/null 2>&1
+}
+if [ -n "$BASE" ] && [ -z "${CHANGED:-}" ] && ! have_base; then
+  echo "lib.sh: $BASE is not in this checkout's history; everything runs" >&2
+  BASE=
+fi
+
 # The paths the change touches, one a line; nothing when BASE is empty.
 changed() {
   if [ -n "${CHANGED:-}" ]; then

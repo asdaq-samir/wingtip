@@ -80,20 +80,27 @@ ios() {
   swiftlint lint --quiet --strict --config "$cfg/swiftlint.yml" --baseline "$cfg/swiftlint-baseline.json" $list
 }
 
-# The Android tests changed against BASE (all without one), one a line.
-android_tests() {
-  local tests='^apps/android/(app/src/(test|androidTest)|baselineprofile/src)/.*\.kt$'
-  if [ -n "$base" ]; then
-    { git diff --name-only --diff-filter=AMR "$base"; git ls-files --others --exclude-standard; } | grep -E "$tests" | sort -u
-  else
-    git ls-files | grep -E "$tests"
+android() {
+  # What changed first: with no Kotlin, detekt is not even fetched.
+  [ -n "$(files '^apps/android/app/src/main/.*\.kt$')" ] || { echo "phone_lint: no Kotlin changed"; return 0; }
+  detekt_ready || return
+  # detekt 2 takes each path after an --input of its own.
+  local inputs=()
+  while IFS= read -r f; do [ -n "$f" ] && inputs+=(--input "$f"); done <<< "$(files '^apps/android/app/src/main/.*\.kt$')"
+  [ ${#inputs[@]} -gt 0 ] || { echo "phone_lint: no Kotlin changed"; return 0; }
+  if $write; then
+    java ${jflags[@]+"${jflags[@]}"} -jar "$jar" "${inputs[@]}" --config "$cfg/detekt.yml" --create-baseline --baseline "$cfg/detekt-baseline.xml" > /dev/null
+    echo "phone_lint: wrote scripts/ci/phones/detekt-baseline.xml"
+    return 0
   fi
+  java ${jflags[@]+"${jflags[@]}"} -jar "$jar" "${inputs[@]}" --config "$cfg/detekt.yml" --baseline "$cfg/detekt-baseline.xml"
 }
 
-android() {
-  local v jar want
-  # What changed first: with no Kotlin, detekt is not even fetched.
-  [ -n "$(files '^apps/android/app/src/main/.*\.kt$')$(android_tests)" ] || { echo "phone_lint: no Kotlin changed"; return 0; }
+# detekt's jar, fetched once and checked (jar), and Java's flags (jflags).
+jar="" jflags=() detekt_ok=false
+detekt_ready() {
+  local v want major
+  ! $detekt_ok || return 0
   v=$(version detekt)
   [ "$v" = "${DETEKT_SHA1%% *}" ] || { echo "phone_lint: DETEKT_SHA1 is for ${DETEKT_SHA1%% *}, .tool-versions says $v"; return 1; }
   if ! java -version > /dev/null 2>&1; then
@@ -116,34 +123,51 @@ android() {
   fi
   # Java 24 on warns of the IntelliJ parser's sun.misc.Unsafe use, which is
   # no finding of ours: allowed, quietly, where the flag exists (23 on).
-  local jflags=() major
   major=$(java -XshowSettings:properties -version 2>&1 | awk '/java.specification.version/ { print $3 }')
   [ "${major%%.*}" -ge 23 ] 2> /dev/null && jflags=(--sun-misc-unsafe-memory-access=allow)
-  # The tests: no sleeping (detekt-tests.yml), with types resolved, as
-  # ForbiddenMethodCall needs them; the SDK's newest android.jar, where
-  # there is one, resolves SystemClock. No baseline: none sleeps today.
-  local tests=() sdk jar_cp out
-  while IFS= read -r f; do [ -n "$f" ] && tests+=(--input "$f"); done <<< "$(android_tests)"
-  sdk=${ANDROID_HOME:-$HOME/Library/Android/sdk}
-  jar_cp=$(find "$sdk/platforms" -name android.jar 2> /dev/null | sort -V | tail -1)
-  if [ ${#tests[@]} -gt 0 ] && ! $write; then
-    # Findings only: full analysis also reports what it could not resolve
-    # without the app's classpath, which is no finding of ours. Over every
-    # test it took 40 s of the night's 45 s detekt (run 46453981042), so
-    # in parallel.
-    out=$(java ${jflags[@]+"${jflags[@]}"} -jar "$jar" "${tests[@]}" --config "$cfg/detekt-tests.yml" --analysis-mode full --parallel ${jar_cp:+--classpath "$jar_cp"} 2>&1) ||
-      { grep -E '^e: ' <<< "$out" | sort -u; return 1; }
+  detekt_ok=true
+}
+
+# No sleep in a test (the owner, 2026-11-30), on every platform: the tests
+# a change touches (all without a base) through the one rule of
+# swiftlint-tests.yml or detekt-tests.yml. iOS's today are held in
+# swiftlint-tests-baseline.json, which only shrinks; Android has none.
+test_files() { # PATTERN
+  if [ -n "$base" ] && ! $write; then
+    { git diff --name-only --diff-filter=AMR "$base"; git ls-files --others --exclude-standard; } | grep -E "$1" | sort -u
+  else
+    git ls-files | grep -E "$1"
   fi
-  # detekt 2 takes each path after an --input of its own.
-  local inputs=()
-  while IFS= read -r f; do [ -n "$f" ] && inputs+=(--input "$f"); done <<< "$(files '^apps/android/app/src/main/.*\.kt$')"
-  [ ${#inputs[@]} -gt 0 ] || return 0
+}
+ios_tests() {
+  local list
+  list=$(test_files '^apps/ios/(WingtipTests|WingtipUITests|WingtipWatchTests|WingtipKit/Tests)/.*\.swift$')
+  [ -n "$list" ] || return 0
+  "$here/scripts/build/tool.sh" --have swiftlint || { echo "phone_lint: SwiftLint will not run here"; return "$skip"; }
   if $write; then
-    java ${jflags[@]+"${jflags[@]}"} -jar "$jar" "${inputs[@]}" --config "$cfg/detekt.yml" --create-baseline --baseline "$cfg/detekt-baseline.xml" > /dev/null
-    echo "phone_lint: wrote scripts/ci/phones/detekt-baseline.xml"
+    # shellcheck disable=SC2086  # one path a word
+    swiftlint lint --quiet --config "$cfg/swiftlint-tests.yml" --write-baseline "$cfg/swiftlint-tests-baseline.json" $list > /dev/null
+    echo "phone_lint: wrote scripts/ci/phones/swiftlint-tests-baseline.json"
     return 0
   fi
-  java ${jflags[@]+"${jflags[@]}"} -jar "$jar" "${inputs[@]}" --config "$cfg/detekt.yml" --baseline "$cfg/detekt-baseline.xml"
+  # shellcheck disable=SC2086
+  swiftlint lint --quiet --strict --config "$cfg/swiftlint-tests.yml" --baseline "$cfg/swiftlint-tests-baseline.json" $list
+}
+android_tests() {
+  local inputs=() sdk
+  while IFS= read -r f; do [ -n "$f" ] && inputs+=(--input "$f"); done <<< "$(test_files '^apps/android/app/src/(test|androidTest)/.*\.kt$')"
+  [ ${#inputs[@]} -gt 0 ] || return 0
+  detekt_ready || return
+  # ForbiddenMethodCall needs the types: the JDK's for Thread.sleep, the
+  # SDK's android.jar (the newest platform there) for SystemClock.sleep.
+  # In parallel: over every test it was 40 s of the night's 45 s of
+  # detekt (run 46453981042).
+  local cp=()
+  sdk=$(ls -d "${ANDROID_HOME:-$HOME/Library/Android/sdk}"/platforms/android-*/android.jar 2> /dev/null | sort -V | tail -1)
+  [ -z "$sdk" ] || cp=(--classpath "$sdk")
+  java ${jflags[@]+"${jflags[@]}"} -jar "$jar" "${inputs[@]}" --config "$cfg/detekt-tests.yml" --analysis-mode full --parallel ${cp[@]+"${cp[@]}"} 2>&1 |
+    grep -v 'compiler errors found during analysis\|with --debug or set'
+  return "${PIPESTATUS[0]}"
 }
 
 # --write only lowers a baseline (CLAUDE.md, "Simplicity rules": never
@@ -161,7 +185,8 @@ shrinks() { # FILE PATTERN
 }
 
 case $platform in
-  ios) ios && { ! $write || shrinks scripts/ci/phones/swiftlint-baseline.json '"ruleIdentifier"'; } ;;
-  android) android && { ! $write || shrinks scripts/ci/phones/detekt-baseline.xml '<ID>'; } ;;
+  ios) ios && { ! $write || shrinks scripts/ci/phones/swiftlint-baseline.json '"ruleIdentifier"'; } &&
+    ios_tests && { ! $write || shrinks scripts/ci/phones/swiftlint-tests-baseline.json '"ruleIdentifier"'; } ;;
+  android) android && { $write || android_tests; } ;;
   *) echo "usage: scripts/ci/phone_lint.sh ios|android [--base REF | --write]" >&2; exit 64 ;;
 esac

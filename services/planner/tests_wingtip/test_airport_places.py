@@ -104,7 +104,7 @@ def test_the_us_table_is_built_once_however_many_ask_at_once(tmp_path, monkeypat
 
     def slow(*args):
         built.append(1)
-        time.sleep(0.2)
+        time.sleep(0.2)  # noqa: TID251
         return pd.DataFrame()
 
     monkeypatch.setattr(airport_us, "_us_airports_of", functools.lru_cache(maxsize=2)(slow))

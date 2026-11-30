@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # The night's one issue (ci.yml's "CI passed", a full run on main): what
-# failed and what passed only on a retry, as one checklist, in the one open
+# failed and what passed only on a retry, and which night it was (NIGHT:
+# "full: <why>" or "changed since <sha>"), as one checklist, in the one open
 # issue "Night CI", labelled ready; a green night with nothing flaky writes
 # nothing. A flaky test is a failure that hides (the owner, 2026-11-30): it
 # is listed every night it retries, and one listed twice is fixed as a red
@@ -84,7 +85,11 @@ flaky=$(jq -r '.jobs[] | select(.name | startswith("e2e (")) | .id' <<< "$jobs" 
 done)
 
 [ -n "$failed$flaky" ] || { echo "night: green, nothing flaky" && exit 0; }
-body="Night of $(date -u +%F), [run $run]($server/$repo/actions/runs/$run). Each one's annotations on the run say why; fix the root cause, never a retry or a longer wait."
+# Which night it was (ci.yml's changes job, night_base.sh): everything, or
+# only what changed since the last green night.
+kind=${NIGHT:-full}
+[[ $kind != "changed since "* ]] || kind="only what changed since [${kind#changed since }]($server/$repo/compare/${kind#changed since }...${GITHUB_SHA:-HEAD})"
+body="Night of $(date -u +%F) ($kind), [run $run]($server/$repo/actions/runs/$run). Each one's annotations on the run say why; fix the root cause, never a retry or a longer wait."
 [ -z "$failed" ] || body+=$'\n\n**Failed**\n'"$failed"
 [ -z "$flaky" ] || body+=$'\n\n**Flaky** (passed on a retry)\n'"$flaky"
 # What the run ran on, as its jobs reported it (ci.yml passes their outputs).
