@@ -1,8 +1,11 @@
-import { test, expect, type Page, NOON } from "./test";
+import { test, expect, NOON } from "./test";
 import { settle, sideDrawer, slow, openBrief } from "./helpers";
 import { pickAirplane } from "./startState";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { hold, steady } from "./pacing";
+
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**
@@ -16,22 +19,11 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
  * a crosswind past the airplane's demonstrated on the departure.
  */
 
-/** The briefing's answer, changed by `change` on its way in. */
-async function briefingAs(page: Page, change: (json: Record<string, unknown>) => void) {
-  await page.route("**/api/planner/briefing?*", async (route) => {
-    const response = await route.fetch().catch(() => null);
-    if (!response) return;
-    const json = await response.json();
-    change(json);
-    await route.fulfill({ response, json }).catch(() => {});
-  });
-}
-
 test(
   "the Brief opens on the verdict and at most three one-sentence lines, each unfolding to why it matters",
   { tag: "@layout" },
-  async ({ page }) => {
-    await briefingAs(page, (json) => {
+  async ({ page, planner }) => {
+    await planner.briefingAs((json) => {
       // Every runway at C81 with 18 kt across, gusting 22: past the 15 kt
       // the C172's POH demonstrates (data/aircraft/c172.json).
       const airports = json.airports as Record<string, { runways: { wind: unknown }[] }>;
@@ -136,7 +128,7 @@ test(
   },
 );
 
-test("while the briefing timed to the flight is out, the verdict reads still checking, never clear", async ({ page }) => {
+test("while the briefing timed to the flight is out, the verdict reads still checking, never clear", async ({ page, planner }) => {
   // The briefing asked with the course alone comes first, a quiet day; the
   // one timed by the nav log's ETE is held. The verdict read "No problems
   // found; not checked: weight & balance" on the first, then "No-go as
@@ -145,15 +137,11 @@ test("while the briefing timed to the flight is out, the verdict reads still che
   // (14 CFR 91.103(a), 91.3).
   let release!: () => void;
   const released = new Promise<void>((done) => (release = done));
-  await page.route("**/api/planner/briefing?*", async (route) => {
-    const timed = new URL(route.request().url()).searchParams.has("ete_min");
+  await planner.briefingAs(async (json, url) => {
+    const timed = url.searchParams.has("ete_min");
     if (timed) await released;
-    const response = await route.fetch().catch(() => null);
-    if (!response) return;
-    const json = await response.json();
     if (!timed)
       Object.assign(json, { vfr_not_recommended: [], fields_below_vfr: [], hazards: [], gairmets: [], tfrs: [], weather_unavailable: [] });
-    await route.fulfill({ response, json }).catch(() => {});
   });
   await page.goto("/app/plan?dep=C81&dest=KMSN&view=full");
   await settle(page);

@@ -29,6 +29,9 @@ import {
 } from "./routeFitProbes";
 import { watchFor } from "./pacing";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * The map and the sheet move together, as in Maps: opened fresh, the map
  * is on the pilot's position in the middle of what the half sheet leaves,

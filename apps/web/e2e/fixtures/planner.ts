@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import type { paths } from "../../src/lib/api/schema";
-import { answerRoutes, briefingAs } from "./routes";
+import { answerRoutes, briefingAs, recordedAt } from "./routes";
 
 /*
  * The planner's answers from recordings (e2e/recorded), for the specs of
@@ -249,7 +249,12 @@ export class Planner {
   }
 
   /** The recorded briefing of a recorded route, changed by `change`. */
-  briefingAs(change: (json: Record<string, unknown>) => void) {
+  briefingAs(change: (json: Record<string, unknown>, url: URL) => void | Promise<void>) {
     return briefingAs(this, change);
+  }
+
+  /** The recording of an ask by its path and query (recorded/asks.json), for a spec that changes it. */
+  recordedAt(url: URL) {
+    return recordedAt(url);
   }
 }

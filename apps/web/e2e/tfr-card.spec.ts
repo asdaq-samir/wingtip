@@ -2,6 +2,9 @@ import { test, expect, type Page } from "./test";
 import { drawn, mapStill, settle, settled, sideDrawer, slow } from "./helpers";
 import { setMap3d } from "./mapCard";
 import { extrasOn } from "./extras";
+
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 test.beforeEach(({ page }) => extrasOn(page, "threeD"));
 

@@ -67,6 +67,7 @@ export type Fields = FitFields<JsonOf<typeof import("../recorded/airports.json")
 type FitSearches<T extends Record<string, Search>> = T;
 export type Searches = FitSearches<JsonOf<typeof import("../recorded/searches.json")>>;
 
+type Ask = unknown;
 const tables = new Map<string, Record<string, unknown>>();
 const table = <T>(name: string) => {
   if (!tables.has(name)) tables.set(name, existsSync(recorded(name)) ? JSON.parse(read(name)) : {});
@@ -76,6 +77,9 @@ const fields = () => table<Field>("airports.json");
 
 /** What a card of a recorded field asks beside the field: the part of it the path ends with. */
 const cardPart = (url: URL) => /\/airport\/([^/]+)\/(notams|photos|services)$/.exec(url.pathname);
+
+/** Any other answer, by its path and query as the page sends them (e2e/recorded/asks.json): its type is the planner's, the file holds no check. */
+export const recordedAt = (url: URL) => table<Ask>("asks.json")[url.pathname.slice("/api/planner".length) + url.search];
 
 export async function answerRoutes(planner: Planner, page: Page) {
   await planner.answer(
@@ -128,6 +132,10 @@ export async function answerRoutes(planner: Planner, page: Page) {
   await planner.answer("/api/airport/{ident}/photos", (url) => fields()[cardPart(url)![1]!]!.photos!, { when: card("photos") });
   await planner.answer("/api/airport/{ident}/services", (url) => fields()[cardPart(url)![1]!]!.services!, { when: card("services") });
   const searched = (url: URL) => table<Search>("searches.json")[url.search.slice(1)];
+  await page.route(
+    (url) => url.pathname.startsWith("/api/planner/") && recordedAt(url) !== undefined,
+    (route) => route.fulfill({ json: recordedAt(new URL(route.request().url())) }),
+  );
   await planner.answer("/api/airports/search", (url) => searched(url)!, { when: (url) => !!searched(url) });
   await planner.answer("/api/airport/{ident}/forecast-wind", null, { when: (url) => url.pathname.endsWith("/forecast-wind") });
 }
@@ -135,12 +143,12 @@ export async function answerRoutes(planner: Planner, page: Page) {
 /** The recorded briefing of the route asked, changed by `change` on its way
  *  in (a spec that puts a crosswind or a quiet day into the weather). It
  *  answers after `answerRoutes`, so it takes the asks of a recorded route. */
-export const briefingAs = (planner: Planner, change: (json: Record<string, unknown>) => void) =>
+export const briefingAs = (planner: Planner, change: (json: Record<string, unknown>, url: URL) => void | Promise<void>) =>
   planner.answer(
     "/api/briefing",
-    (url) => {
+    async (url) => {
       const json = structuredClone(asked(url)!.briefing!);
-      change(json as Record<string, unknown>);
+      await change(json as Record<string, unknown>, url);
       return json;
     },
     { when: has("briefing") },

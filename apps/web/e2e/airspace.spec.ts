@@ -3,6 +3,9 @@ import { closeCard, grabberTo, mapLayersOn, mapStill, settle, slow } from "./hel
 import { stopsAre } from "./stopsParam";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's; the @e2e journey walks the stack.
+test.beforeEach(({ planner }, info) => (info.tags.includes("@e2e") ? undefined : planner.routes()));
+
 // A route's handler still running as the test ends -- the Recents and
 // Saved planned ahead at idle ask the planner then -- found the page
 // closed and failed the test (navlog-fit.spec, CI, 2026-10-28): the
@@ -54,6 +57,7 @@ test("a right-click on the chart asks what is there, and Close puts the card awa
 
 test("a point held on the chart goes into the route as the pilot's own point off the nearest fix: added, flown to direct, or held at", async ({
   page,
+  planner,
 }) => {
   // The owner's pick (mock 2 of the canvas's points, 2026-10-20): the
   // dropped point's card with Add to Route, Direct To and Hold Here. Its
@@ -61,7 +65,7 @@ test("a point held on the chart goes into the route as the pilot's own point off
   await page.route(
     (url) => url.pathname.endsWith("/airspace/at"),
     async (route) => {
-      const real = await (await route.fetch()).json();
+      const real = planner.recordedAt(new URL(route.request().url())) as object;
       await route.fulfill({
         json: {
           ...real,

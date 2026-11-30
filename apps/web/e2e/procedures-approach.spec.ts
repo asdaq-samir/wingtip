@@ -4,6 +4,9 @@ import { procedureRuns as runs } from "./marks";
 import { pickAirplane } from "./startState";
 import { circuitsOf, easterly, openRunways, LIST, DRAWN, ARRIVAL_DRAWN, unfoldProcedure } from "./procedureStubs";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 test(

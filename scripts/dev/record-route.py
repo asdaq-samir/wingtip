@@ -16,7 +16,7 @@ day reads as the page's day. A nav log that needs a fuel stop is followed by
 the route through that stop, as the page plans it next, and each field of
 the route goes into recorded/airports.json; `--fields KDLH` adds a field's NOTAMs,
 photos and services (its card's asks) and `--search "q=madison&fixes=true"` a search
-(recorded/searches.json). Then
+(recorded/searches.json); `--ask "/stops/near?lat=42.3&lon=-88.05&nm=25"` any other\nanswer by its path and query as the page sends them (recorded/asks.json). Then
 `scripts/dev/record-route.py --index` writes the typed list of recordings
 (apps/web/e2e/fixtures/routeRecordings.ts) from the folder.
 """
@@ -141,6 +141,16 @@ def search(gateway: Gateway, asks: list[str]):
     path.write_text(json.dumps(dict(sorted(have.items())), separators=(",", ":")) + "\n")
 
 
+def asks(gateway: Gateway, urls: list[str]):
+    """Any other answer by its path and query as the page sends them (recorded/asks.json)."""
+    path = WEB / "recorded/asks.json"
+    have = json.loads(path.read_text()) if path.exists() else {}
+    for url in urls:
+        if url not in have:
+            have[url] = json.loads(gateway.ask(url))
+    path.write_text(json.dumps(dict(sorted(have.items())), separators=(",", ":")) + "\n")
+
+
 def index():
     names = sorted(p.stem for p in OUT.glob("*.json"))
     lines = [
@@ -162,6 +172,9 @@ def main():
     course_only = "--course-only" in args
     if "--fields" in args:  # --fields KDLH KMSN: fields with their NOTAMs, photos and services
         fields(Gateway(base), [a for a in args if not a.startswith("--") and a != base], more=True)
+        return
+    if "--ask" in args:  # --ask "/stops/near?lat=42.3&lon=-88.05&nm=25" ...
+        asks(Gateway(base), [a for a in args if a.startswith("/")])
         return
     if "--search" in args:  # --search "q=madison&fixes=true" ...
         search(Gateway(base), [a for a in args if "=" in a])
