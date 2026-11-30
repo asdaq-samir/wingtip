@@ -71,7 +71,7 @@ PY
     done
     rm -f "$aws"
     # The hosts the services' clients name (a new one is found by its address and the logs below).
-    grep -rhoE "https?://[A-Za-z0-9.-]+\.(gov|com|org|net|io|app)" services/planner/app services/planner/wingtip services/weather/app services/gateway/src/main --include='*.py' --include='*.java' --include='*.yml' 2> /dev/null |
+    grep -rhoE "https?://[A-Za-z0-9.-]+\.[a-z]{2,}" services/planner/app services/planner/wingtip services/weather/app services/gateway/src/main --include='*.py' --include='*.java' --include='*.yml' 2> /dev/null |
       sed -E 's#https?://##' | sort -u | grep -vE '(example|test|localhost|w3|opengis)' | while read -r h; do
       for ip in $(getent ahostsv4 "$h" 2> /dev/null | awk '{ print $1 }' | sort -u); do echo "$ip $h"; done
     done >> "$known" || true
