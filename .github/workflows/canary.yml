@@ -1,0 +1,24 @@
+name: Canary
+
+# Once a week, CI is asked to catch one planted failure per area (docs/CI.md,
+# "The canary"): ci.yml dispatched on main with `canary`, which plants each
+# area's failure in that job's checkout alone (scripts/ci/canary.sh, through
+# lib.sh), so nothing is pushed and no branch is made. ci.yml's canary job
+# then fails, and writes the one issue "CI canary", if any area stayed green.
+# Saturday afternoon (UTC), clear of the night and of Sunday's full night.
+
+on:
+  schedule:
+    - cron: "17 14 * * 6"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  dispatch:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions: { actions: write }
+    steps:
+      - run: gh workflow run ci.yml --repo "$GITHUB_REPOSITORY" --ref main -f full=true -f canary=true
+        env: { GH_TOKEN: "${{ github.token }}" }

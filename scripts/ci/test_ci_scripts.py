@@ -1,0 +1,297 @@
+#!/usr/bin/env python3
+"""CI's own scripts on their failure paths (guards.sh; docs/CI.md, "Guards"):
+each case a way CI passed while broken, or failed saying nothing, on
+2026-11-30, run in a dry run or against stubs and held to exit non-zero
+with the failure named. The standard library only:
+`python3 scripts/ci/test_ci_scripts.py`, or pytest.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import textwrap
+import unittest
+from pathlib import Path
+
+CI = Path(__file__).resolve().parent
+ROOT = CI.parents[1]
+sys.path.insert(0, str(CI))
+import ci_gates  # noqa: E402
+import e2e_closed  # noqa: E402
+import pipe_lint  # noqa: E402
+import tests_ran  # noqa: E402
+
+
+def sh(script: str, env: dict | None = None, cwd: Path = ROOT) -> subprocess.CompletedProcess:
+    # Never the canary's run's CANARY: these scripts plant nothing here.
+    base = {k: v for k, v in os.environ.items() if k != "CANARY"}
+    return subprocess.run(["bash", "-c", script], cwd=cwd, env={**base, **(env or {})}, capture_output=True, text=True, timeout=120)
+
+
+def stub(folder: Path, name: str, body: str) -> None:
+    f = folder / name
+    f.write_text("#!/usr/bin/env python3\n" + textwrap.dedent(body))
+    f.chmod(0o755)
+
+
+class Pipefail(unittest.TestCase):
+    def test_the_lint_names_head_and_grep_q_and_lets_safe_forms_be(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "x.sh"
+            f.write_text(
+                "set -euo pipefail\nx=$(find . | head -1)\nif git diff | grep -q a; then :; fi\n"
+                "y=$(find . | sed -n 1p)\nz=$(ls | head -1 || true)\n"
+            )
+            found = pipe_lint.findings(f)
+        self.assertEqual([p.split(":")[1] for p in found], ["2", "3"])
+        self.assertIn("SIGPIPE", found[0])
+
+    def test_touches_finds_a_match_at_the_top_of_a_long_diff(self):
+        # lib.sh's `changed | grep -q` said no match on a diff past the pipe's buffer.
+        with tempfile.NamedTemporaryFile("w", suffix=".txt") as f:
+            f.write("engine/x.rs\n" + "apps/web/y.ts\n" * 200000)
+            f.flush()
+            r = sh(". scripts/ci/lib.sh && touches '^engine/'", {"CHANGED": f.name, "BASE": ""})
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+
+class RedSaysWhy(unittest.TestCase):
+    def test_a_failed_command_is_named(self):
+        r = sh(". scripts/ci/lib.sh && run false")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("::error title=", r.stderr)
+        self.assertIn("false exited 1", r.stderr)
+
+    def test_run_ok_is_a_pass_said_nothing_of(self):
+        r = sh(". scripts/ci/lib.sh && RUN_OK=5 run bash -c 'exit 5' || [ $? = 5 ]")
+        self.assertEqual(r.returncode, 0)
+        self.assertNotIn("::error", r.stderr)
+
+    def test_night_issue_names_each_red_job_and_its_rerun_and_the_record(self):
+        with tempfile.TemporaryDirectory() as d:
+            bin_, record = Path(d) / "bin", Path(d) / "record"
+            bin_.mkdir()
+            record.mkdir()
+            (record / "misses.json").write_text('{"misses": ["cargo-v2-Linux-X64"]}')
+            (record / "versions.json").write_text('{"runner ubuntu-26.04": "20261123.1"}')
+            stamp = "2026-11-30T03:00:00.0000000Z "
+            stub(
+                bin_,
+                "gh",
+                f"""
+                import json, sys
+                a = " ".join(sys.argv[1:])
+                jobs = [{{"id": 11, "name": "python (planner)", "conclusion": "failure", "html_url": "u11",
+                          "steps": [{{"name": "Run scripts/ci/python.sh", "conclusion": "failure"}}]}},
+                        {{"id": 12, "name": "engine", "conclusion": "failure", "html_url": "u12",
+                          "steps": [{{"name": "Run scripts/ci/engine.sh", "conclusion": "failure"}}]}}]
+                if a.endswith("/jobs?per_page=100 --paginate"):
+                    print(json.dumps({{"jobs": jobs}}))
+                elif "jobs/11/logs" in a:
+                    print("{stamp}FAILED tests/test_x.py::test_y - assert 1 == 2")
+                elif "jobs/12/logs" in a:
+                    print("{stamp}Cache not found for input keys: cargo-v2-Linux-X64-abc1234def")
+                    print("{stamp}Image: ubuntu-26.04")
+                    print("{stamp}Version: 20261130.1")
+                    print("{stamp}error: could not compile")
+                elif "--jq .head_branch" in a:
+                    print("main")
+            """,
+            )
+            r = sh(
+                "scripts/ci/night_issue.sh",
+                {
+                    "PATH": f"{bin_}:{os.environ['PATH']}",
+                    "DRY_RUN": "1",
+                    "GITHUB_REPOSITORY": "o/r",
+                    "GITHUB_RUN_ID": "1",
+                    "RECORD": str(record),
+                },
+            )
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("[python (planner)](u11)", r.stdout)
+            self.assertIn("pytest tests/test_x.py::test_y", r.stdout)
+            self.assertIn("[engine](u12)", r.stdout)
+            self.assertIn("BASE= scripts/ci/engine.sh", r.stdout)
+            self.assertIn("runner ubuntu-26.04: 20261123.1 → 20261130.1", r.stdout)
+            self.assertIn("`cargo-v2-Linux-X64` was not restored two nights running", r.stdout)
+            self.assertLess(r.stdout.index("The runner changed"), r.stdout.index("**Failed**"))
+
+
+class TheMac(unittest.TestCase):
+    def night_base(self, date: str) -> subprocess.CompletedProcess:
+        head = sh("git rev-parse HEAD").stdout.strip()
+        with tempfile.TemporaryDirectory() as d:
+            bin_ = Path(d)
+            stub(bin_, "date", date)
+            stub(
+                bin_,
+                "gh-api",
+                f"""
+                import json, sys
+                if "workflows/ci.yml/runs" in sys.argv[1]:
+                    print(json.dumps({{"workflow_runs": [{{"created_at": "2026-11-29T09:00:00Z", "id": 7, "head_sha": "{head}"}}]}}))
+                else:
+                    print(json.dumps({{"jobs": [{{"name": "night (full: weekly (Sunday))", "conclusion": "success"}}]}}))
+            """,
+            )
+            r = sh(
+                "scripts/ci/night_base.sh",
+                {
+                    "PATH": f"{bin_}:{os.environ['PATH']}",
+                    "GH_API": str(bin_ / "gh-api"),
+                    "REACH": "true",
+                    "TODAY": "1",
+                    "GITHUB_REPOSITORY": "o/r",
+                },
+            )
+        return r, head
+
+    BSD = """
+        import calendar, sys, time
+        a = sys.argv[1:]
+        if "-d" in a:
+            sys.exit("date: illegal option -- d")
+        if "-f" in a:
+            print(calendar.timegm(time.strptime(a[a.index("-f") + 2], "%Y-%m-%dT%H:%M:%SZ")))
+        else:
+            print(calendar.timegm(time.strptime("2026-11-30", "%Y-%m-%d")))
+    """
+
+    def test_night_base_reads_a_date_with_bsd_date(self):
+        r, head = self.night_base(self.BSD)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(f"base={head}", r.stdout)
+
+    def test_night_base_fails_loud_when_no_date_reads_it(self):
+        r, _ = self.night_base(self.BSD.replace('if "-f" in a:', 'if "-f" in a:\n    sys.exit("no")'))
+        self.assertNotEqual(r.returncode, 0)
+
+    def test_web_installs_when_only_the_tools_cache_made_node_modules(self):
+        with tempfile.TemporaryDirectory() as d:
+            for f in ("lib.sh", "web.sh", "canary.sh"):
+                (Path(d) / "scripts/ci").mkdir(parents=True, exist_ok=True)
+                shutil.copy(CI / f, Path(d) / "scripts/ci" / f)
+            cache = Path(d) / "apps/web/node_modules/.cache"
+            cache.mkdir(parents=True)
+            r = sh("bash scripts/ci/web.sh", {"DRY_RUN": "1", "BASE": ""}, cwd=Path(d))
+            self.assertIn("npm ci", r.stderr)
+            (cache.parent / ".package-lock.json").write_text("{}")
+            r = sh("bash scripts/ci/web.sh", {"DRY_RUN": "1", "BASE": ""}, cwd=Path(d))
+            self.assertNotIn("npm ci", r.stderr)
+
+
+class TestsRan(unittest.TestCase):
+    def test_none_ran_where_some_were_asked_for_is_red(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "r.xml"
+            f.write_text('<testsuite><testcase name="a"><skipped/></testcase></testsuite>')
+            r = sh(f"python3 scripts/ci/tests_ran.py report junit {f} --expect")
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("No tests ran", r.stdout)
+            f.write_text('<testsuites><testsuite><testcase name="a"/><testcase name="b"/></testsuite></testsuites>')
+            self.assertEqual(tests_ran.junit([d]), 2)
+
+    def test_playwright_counts_tests_that_ran(self):
+        ran, skipped, retried = ({"status": "passed"},), ({"status": "skipped"},), ({"status": "failed"}, {"status": "passed"})
+        tests = [{"results": list(r)} for r in (ran, skipped)]
+        report = {"suites": [{"specs": [{"tests": tests}], "suites": [{"specs": [{"tests": [{"results": list(retried)}]}]}]}]}
+        with tempfile.NamedTemporaryFile("w", suffix=".json") as f:
+            json.dump(report, f)
+            f.flush()
+            self.assertEqual(tests_ran.playwright([f.name]), 2)
+
+    def test_a_suite_skipped_or_shrunk_on_a_full_run_is_named(self):
+        now = tests_ran.summed(
+            [
+                "e2e (1/2)\tsuccess\t",
+                "web\tsuccess\t2300",
+                "ios (iPhone 1)\tfailure\t",
+                "python (planner)\tsuccess\t1000",
+                "python (planner)\tsuccess\t",
+            ]
+        )
+        base = {"run": "9", "counts": {"web": 2408, "python (planner)": 1412}}
+        problems = tests_ran.compare(base, now, ["web", "e2e", "planner"])
+        self.assertEqual(len(problems), 2)
+        self.assertIn("e2e ran no tests", problems[0])
+        self.assertIn("python (planner) ran 1000 tests, 1412", problems[1])
+        self.assertEqual(tests_ran.compare(base, now, ["web"]), [])  # 2300 is within 5% of 2408
+
+
+class Gates(unittest.TestCase):
+    def test_a_job_left_out_of_passed_is_named(self):
+        found = ci_gates.jobs(ci_gates.WORKFLOW.read_text())
+        found["passed"] = [j for j in found["passed"] if j != "gateway"]
+        self.assertEqual(
+            [p for p in ci_gates.problems(found) if "gateway" in p],
+            ["`gateway` is not in `passed`'s needs: add it, or name it in ci_gates.py's NOT_GATED with why"],
+        )
+        self.assertEqual(ci_gates.problems(ci_gates.jobs(ci_gates.WORKFLOW.read_text())), [])
+
+
+class OutsideHosts(unittest.TestCase):
+    def test_a_misparsed_line_is_named_not_a_traceback(self):
+        good = "[ 9.1] WINGTIP-OUTSIDE IN=br0 OUT=eth0 SRC=172.18.0.3 DST=52.216.1.2 LEN=60 PROTO=TCP SPT=4 DPT=443 SYN"
+        bad = "[ 9.2] WINGTIP-OUTSIDE IN=br0 OUT=eth0 SRC=172.18.0.3 DST=TCP PROTO=TCP DPT=443"
+        r = subprocess.run(
+            [sys.executable, str(CI / "e2e_closed.py"), "parse", "WINGTIP-OUTSIDE"],
+            input=f"{good}\n{bad}\n",
+            capture_output=True,
+            text=True,
+        )
+        self.assertEqual(r.returncode, 0)
+        self.assertEqual(r.stdout.strip(), "52.216.1.2 TCP 443 172.18.0.3")
+        self.assertIn("could not be read", r.stderr)
+        self.assertIn("DST=TCP", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        self.assertEqual(e2e_closed.aws({"prefixes": [{"ip_prefix": "52.216.0.0/15", "service": "S3"}]}, "TCP"), "")
+        self.assertEqual(e2e_closed.aws({"prefixes": [{"ip_prefix": "52.216.0.0/15", "service": "S3"}]}, "52.216.1.2"), "s3.amazonaws.com")
+
+
+class Canary(unittest.TestCase):
+    def test_an_area_that_stays_green_fails_the_canary(self):
+        with tempfile.TemporaryDirectory() as d:
+            (Path(d) / "scripts/ci").mkdir(parents=True)
+            shutil.copy(CI / "canary.sh", Path(d) / "scripts/ci/canary.sh")
+            r = sh("scripts/ci/canary.sh plant web.sh", cwd=Path(d))
+            self.assertIn("CANARY_PLANTED", (Path(d) / "apps/web/src/lib/canary.test.ts").read_text(), r.stderr)
+            stub(
+                Path(d),
+                "gh",
+                """
+                import sys
+                a = " ".join(sys.argv[1:])
+                if "/jobs?" in a:
+                    print("1\\tguards\\tfailure\\n2\\tweb\\tsuccess\\n3\\tengine\\tfailure")
+                elif "jobs/1/logs" in a:
+                    print("echo $CANARY_PLANTED  SC2086")
+                elif "jobs/3/logs" in a:
+                    print("error: could not compile")
+            """,
+            )
+            r = sh(
+                "scripts/ci/canary.sh check",
+                {
+                    "PATH": f"{d}:{os.environ['PATH']}",
+                    "DRY_RUN": "1",
+                    "GITHUB_REPOSITORY": "o/r",
+                    "GITHUB_RUN_ID": "1",
+                    "AREAS": '["web", "engine", "gateway"]',
+                },
+                cwd=Path(d),
+            )
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertNotIn("guards (guards)", r.stdout)
+        self.assertIn("web (web): success, not red", r.stdout)
+        self.assertIn("engine (engine): red, but its log never names", r.stdout)
+        self.assertIn("gateway (gateway): never ran", r.stdout)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=1)

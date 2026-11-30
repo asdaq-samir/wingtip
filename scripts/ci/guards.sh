@@ -11,6 +11,9 @@
 #   no count above its baseline                               simplicity_ratchet.py
 #   no duplicated test or journey                             test_dupes.py
 #   one version of each toolchain                             toolchain.sh --check
+#   no head or grep -q after a producer under pipefail         pipe_lint.py
+#   every job in "CI passed"'s needs and the night issue's     ci_gates.py
+#   CI's scripts fail loud on their failure paths              test_ci_scripts.py
 #   the legal pages, the Python's layout, the shell and the workflows
 #   and, when they changed: no API break a released phone would meet
 #   (oasdiff), the infrastructure's templates, the website
@@ -27,6 +30,9 @@ run python3 scripts/ci/jscpd_check.py --base "$base"
 run python3 scripts/ci/simplicity_ratchet.py --base "$base"
 run python3 scripts/ci/test_test_dupes.py
 run python3 scripts/ci/test_dupes.py --base "$base"
+run python3 scripts/ci/pipe_lint.py
+run python3 scripts/ci/ci_gates.py
+run python3 scripts/ci/test_ci_scripts.py
 run scripts/build/toolchain.sh --check
 run scripts/build/legal_pages.py --check
 run scripts/dev/format.sh --check python

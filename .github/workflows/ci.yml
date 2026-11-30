@@ -32,6 +32,9 @@ on:
       # A dispatch that proves one area spends no runner, above all no macOS
       # slot (five at once), on the others: "ios,android", "e2e".
       areas: { description: "Only these areas, comma-separated (empty: as the run would)", type: string, default: "" }
+      # The weekly canary (canary.yml, scripts/ci/canary.sh): with full, one
+      # failure planted per area in each job's checkout, which must turn it red.
+      canary: { description: "With full: plant one failure per area; the canary job checks each went red", type: boolean, default: false }
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
@@ -46,6 +49,8 @@ env:
   # The night's Android emulator, named once for the night issue's record.
   ANDROID_API: "35"
   WINGTIP_URL: ${{ vars.WINGTIP_URL || 'https://wingtipmaps.app/app/plan' }}
+  # Read by scripts/ci/lib.sh, which plants the area's failure (canary.sh).
+  CANARY: ${{ inputs.canary && '1' || '' }}
 
 jobs:
   # The areas to run, and what each is held against: on a pull request its
@@ -805,12 +810,57 @@ jobs:
       - run: scripts/ci/e2e_raw_image.sh
         env: { KEY: "e2e-raw-v2-${{ steps.week.outputs.week }}" }
 
+  # A full run's tests counted (docs/CI.md, "Tests ran"): each job's "tests
+  # ran" notice (tests_ran.py report) added up by suite; an area that ran
+  # none, or over 5% fewer than the last green full night (the night's
+  # record, kept by night-issue in CI's cache), is red, named.
+  tests-ran:
+    needs: [changes, web, e2e, engine, python, gateway, ios-test, ios-logic, android, android-device]
+    if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && needs.changes.outputs.base == '' && !inputs.canary
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions: { contents: read, actions: read, checks: read }
+    outputs:
+      counts: ${{ steps.count.outputs.counts }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { sparse-checkout: scripts/ci/tests_ran.py, sparse-checkout-cone-mode: false, persist-credentials: false }
+      # The same path as night-issue saves: a cache's version is a hash of its paths.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: night-record, key: "night-record-v1-${{ github.run_id }}", restore-keys: night-record-v1- }
+      - id: count
+        env: { GH_TOKEN: "${{ github.token }}", AREAS: "${{ needs.changes.outputs.areas }}" }
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --paginate \
+            --jq '.jobs[] | select(.conclusion != null) | "\(.id)\t\(.name)\t\(.conclusion)"' > jobs.tsv
+          while IFS=$'\t' read -r id name conclusion; do
+            n=$(gh api "repos/$GITHUB_REPOSITORY/check-runs/$id/annotations?per_page=100" --jq '[.[] | select(.title == "tests ran") | .message | tonumber] | add // ""')
+            printf '%s\t%s\t%s\n' "$name" "$conclusion" "$n"
+          done < jobs.tsv | python3 scripts/ci/tests_ran.py sum | jq -c --arg run "$GITHUB_RUN_ID" '. + {run: $run}' > counts.json
+          echo "counts=$(cat counts.json)" >> "$GITHUB_OUTPUT"
+          python3 scripts/ci/tests_ran.py compare night-record/counts.json counts.json "$AREAS"
+
+  # The weekly canary's verdict (canary.yml): every area the run ran went red
+  # on its planted failure; one that stayed green goes on the issue "CI canary".
+  canary:
+    needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios, ios-test, ios-logic, android]
+    if: always() && inputs.canary
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions: { contents: read, actions: read, issues: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { sparse-checkout: scripts/ci/canary.sh, sparse-checkout-cone-mode: false, persist-credentials: false }
+      - run: scripts/ci/canary.sh check
+        env: { GH_TOKEN: "${{ github.token }}", AREAS: "${{ needs.changes.outputs.areas }}" }
+
   # The one check main's ruleset requires: every area that ran passed, the
   # phones and the browser specs among them; one not reached is skipped and
-  # does not count. Nothing is cancelled when one is red.
+  # does not count. Nothing is cancelled when one is red. scripts/ci/ci_gates.py
+  # (guards) holds this list and night-issue's to every job ci.yml has.
   passed:
     name: CI passed
-    needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release]
+    needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release, tests-ran]
     if: always()
     runs-on: ubuntu-26.04
     steps:
@@ -824,18 +874,26 @@ jobs:
   night-issue:
     # Its name says the night's kind, which night_base.sh reads back.
     name: night (${{ needs.changes.outputs.night || 'full' }})
-    needs: [changes, guards, web, e2e-plan, e2e, e2e-again, engine, python, gateway, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release]
-    if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main'
+    needs: [changes, guards, web, e2e-plan, e2e, e2e-again, engine, python, gateway, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release, tests-ran]
+    if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main' && !inputs.canary
     runs-on: ubuntu-26.04
-    timeout-minutes: 5
+    # Every job's log read once (the caches, the runner): about a minute more.
+    timeout-minutes: 10
     permissions: { contents: read, actions: write, checks: read, issues: write }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { sparse-checkout: "scripts/ci/night_issue.sh\nscripts/ci/failure_summary.py", sparse-checkout-cone-mode: false, persist-credentials: false }
+        with: { sparse-checkout: "scripts/ci/night_issue.sh\nscripts/ci/failure_summary.py\nscripts/ci/night_watch.py", sparse-checkout-cone-mode: false, persist-credentials: false }
       - id: week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      # The night's record (night_watch.py): what it ran on, the caches each
+      # night missed, the last green full night's test counts. Read here and by
+      # tests-ran, saved below every night under the same path.
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: night-record, key: "night-record-v1-${{ github.run_id }}", restore-keys: night-record-v1- }
       - run: scripts/ci/night_issue.sh
         env:
+          RECORD: night-record
+          COUNTS: ${{ needs.tests-ran.outputs.counts }}
           GH_TOKEN: ${{ github.token }}
           INFRA_IDS: ${{ runner.temp }}/infra-ids
           NIGHT: ${{ needs.changes.outputs.night }}
@@ -846,6 +904,9 @@ jobs:
           DATA_KEY: e2e-raw-v2-${{ steps.week.outputs.week }}
           XCODE: ${{ needs.ios.outputs.xcode }}
           RUNTIME: ${{ needs.ios.outputs.runtime }}
+      - if: always() && hashFiles('night-record/*.json') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: night-record, key: "night-record-v1-${{ github.run_id }}" }
       # The jobs the infrastructure failed, rerun once (night-rerun.yml waits
       # for this run to be complete: GitHub reruns only a completed run's
       # jobs). Only this first attempt asks; the rerun's own never does.
