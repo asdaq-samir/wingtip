@@ -235,7 +235,7 @@ its failures waiting out their timeouts). e2e-again, 30 minutes after
     the connections and the specs it reached went red on them: the
     planner still fetches, in the suite, OurAirports' runway and frequency
     tables (`davidmegginson.github.io`), the elevation tiles and USGS
-    files (S3), an airport's Wikipedia picture and some FAA files. The
+    files (S3), an airport's Wikipedia picture and the USGS's export of it, and some FAA files (aeronav, nfdc, TFRs). The
     weather service's and the gateway's logs named no outside host. Each line goes when
     that host's answer is in the warmed data/raw (the warm-up
     requesting it), a recording, or switched off in the CI compose; a line

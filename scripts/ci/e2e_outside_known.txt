@@ -12,3 +12,4 @@ raw.githubusercontent.com  wingtip/water.py
 aeronav.faa.gov            wingtip/procedures.py, publications.py
 tfr.faa.gov                wingtip/tfr.py: the TFR shapes the planner reads itself
 akamaitechnologies.com     the FAA's Akamai edge (aeronav, tfr, registry), named by its reverse DNS
+basemap.nationalmap.gov    wingtip/airport_photos.py: the USGS export of an airport's picture (found on run 46451486526, one connection a shard)

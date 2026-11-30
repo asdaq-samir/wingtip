@@ -175,12 +175,12 @@ repeat=""
 # reaches a host not in e2e_outside_known.txt fails the shard with it named
 # (e2e_closed.sh; docs/CI.md, "No live internet").
 scripts/ci/e2e_closed.sh on
-status=0
 pw() {
   # shellcheck disable=SC2086  # repeat is one word or none
   run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
     npx playwright test "$@" "${stack_only[@]}" --reporter="${REPORTER:-list,github}" $repeat ${RETRIES:+--retries="$RETRIES"}
 }
+status=0
 if [ -n "${RUNS:-}" ]; then
   # A balanced shard (e2e_shards.py): its arguments, a --grep among them, as given.
   mapfile -t args < <(jq -r '.[]' <<< "$RUNS")
