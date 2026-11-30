@@ -431,7 +431,9 @@ jobs:
       - id: derived
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
-          path: ${{ env.DERIVED }}
+          # The same paths as the save below: a cache's version is a hash of
+          # them, and a restore listing other paths never finds the entry.
+          path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs"
           key: ios-derived-v4-${{ hashFiles('.tool-versions') }}-${{ github.sha }}
           restore-keys: ios-derived-v4-${{ hashFiles('.tool-versions') }}-
       - run: command -v xcodegen > /dev/null || brew install xcodegen
@@ -523,7 +525,10 @@ jobs:
       - id: build
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
-          path: "apps/android/app/build\napps/android/.gradle"
+          # The same paths as the save below: a cache's version is a hash of
+          # them, and with the save's `!…/outputs` missing here no night's
+          # entry was ever restored (run 46452324484: not found, main's two there).
+          path: "apps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle"
           key: android-build-v1-${{ hashFiles('.tool-versions') }}-${{ hashFiles('apps/android/**', '!apps/android/app/engine/**') }}
           restore-keys: android-build-v1-${{ hashFiles('.tool-versions') }}-
       - run: scripts/ci/android.sh
