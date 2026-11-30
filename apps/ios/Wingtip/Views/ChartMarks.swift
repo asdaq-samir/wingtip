@@ -194,7 +194,9 @@ final nonisolated class SpecialUseRenderer: MKPolylineRenderer {
 
     init(line: SpecialUseLine) {
         ink = line.ink
-        super.init(polyline: line)
+        // init(overlay:), as CourseEdgeRenderer's: init(polyline:) calls
+        // it on the object, which this class does not inherit.
+        super.init(overlay: line)
         strokeColor = ink
         lineWidth = 2
         lineJoin = .round

@@ -441,12 +441,20 @@ targets:
     platform: iOS
     sources:
       - path: WingtipUITests
+      # The planner's and gateway's recorded answers (RecordedAnswers,
+      # scripts/dev/record-ios.py), as a folder the app reads them from;
+      # WingtipKit's, where RecordedAnswersTests checks them on Linux.
+      - path: WingtipKit/Recorded
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: Wingtip
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: Wingtip
+        # RecordedServers' watcher, made as the bundle loads.
+        INFOPLIST_KEY_NSPrincipalClass: RecordedServersWatcher
         # Not main actor by default: every class here is an XCTestCase,
         # whose initialisers and setUp are XCTest's nonisolated ones, and
         # the tests that drive the app already say @MainActor.
@@ -463,10 +471,6 @@ schemes:
     test:
       config: Debug
       targets: [WingtipTests, WingtipUITests]
-      # The planner's host, for PlannerHost to see whether it answers before
-      # driving flows that need it; Xcode fills the build setting in.
-      environmentVariables:
-        WINGTIP_HOST: $(WINGTIP_HOST)
     archive:
       config: Release
   # The app and its unit tests alone, for a pull request (ci.yml's
