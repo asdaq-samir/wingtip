@@ -227,6 +227,10 @@ final class AccessibilityAuditTests: XCTestCase {
         // made: a mask with no iOS check in it was taken as all of them,
         // the text-clipped check at the default size too, which then
         // failed Setup's rows (a local run of 2026-11-22).
+        // Issues judged once each call is done: `known` reads the element, a
+        // query of the app's tree that inside the handler counts against the
+        // audit's time (15.7 s on CI's iPad, code -56, run 46534593712).
+        var found: [XCUIAccessibilityAuditIssue] = []
         for group in Self.groups {
             let type = group.intersection(types)
             if type.isEmpty { continue }
@@ -234,12 +238,13 @@ final class AccessibilityAuditTests: XCTestCase {
             let start = Date()
             defer { print("audit \(screen) \(type.rawValue): \(Int(Date().timeIntervalSince(start))) s") }
             try app.performAccessibilityAudit(for: type) { issue in
-                if Self.known(issue, screen: screen, screenHeight: height, keyboard: keyboard) { return true }
-                // Said as it is found: the audit throws once it is done, so a
-                // list printed after it never was.
-                print("audit kept \(screen): \(issue.compactDescription) – \(issue.element?.debugDescription ?? "no element")")
-                return false
+                found.append(issue)
+                return true
             }
+        }
+        for issue in found where !Self.known(issue, screen: screen, screenHeight: height, keyboard: keyboard) {
+            let element = issue.element?.debugDescription ?? "no element"
+            XCTFail("audit kept \(screen): \(issue.compactDescription) – \(issue.detailedDescription) – \(element)")
         }
     }
 
