@@ -29,6 +29,9 @@ on:
       # times, on CI's own built page and fresh stack, nothing else run.
       specs: { description: "Browser specs alone (file or file:line, space-separated)", type: string, default: "" }
       repeat: { description: Times each of those specs runs, type: number, default: 1 }
+      # A dispatch that proves one area spends no runner, above all no macOS
+      # slot (five at once), on the others: "ios,android", "e2e".
+      areas: { description: "Only these areas, comma-separated (empty: as the run would)", type: string, default: "" }
 
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
@@ -53,8 +56,8 @@ jobs:
     runs-on: ubuntu-26.04
     permissions: { contents: read, pull-requests: read, actions: read }
     outputs:
-      areas: ${{ steps.areas.outputs.areas }}
-      python: ${{ steps.areas.outputs.python }}
+      areas: ${{ steps.pick.outputs.areas || steps.areas.outputs.areas }}
+      python: ${{ steps.pick.outputs.python || steps.areas.outputs.python }}
       base: ${{ github.event_name == 'pull_request' && 'HEAD^1' || steps.night.outputs.base }}
       night: ${{ steps.night.outputs.night }}
     steps:
@@ -82,6 +85,19 @@ jobs:
           else
             areas=$(jq -c 'map(select(. == "images"))' <<< "$CHANGES")
           fi
+          echo "areas=$areas" | tee -a "$GITHUB_OUTPUT"
+          echo "python=$(jq -c 'map(select(IN("planner","wingtip","ingest","weather","jobs","xplane","sim")))' <<< "$areas")" >> "$GITHUB_OUTPUT"
+      # By hand, `areas`: those alone, each one areas.py names (or e2e, the
+      # browser suite's), an unknown name failing the run.
+      - id: pick
+        if: inputs.areas != '' && inputs.specs == ''
+        env: { PICK: "${{ inputs.areas }}" }
+        run: |
+          known=$(python3 scripts/areas.py names; echo e2e)
+          areas=$(jq -cn --arg p "$PICK" '$p | split(",") | map(gsub("\\s"; "")) | map(select(. != "")) | unique')
+          for a in $(jq -r '.[]' <<< "$areas"); do
+            grep -qx "$a" <<< "$known" || { echo "::error title=areas::unknown area \"$a\"; known: $(paste -sd, - <<< "$known")"; exit 1; }
+          done
           echo "areas=$areas" | tee -a "$GITHUB_OUTPUT"
           echo "python=$(jq -c 'map(select(IN("planner","wingtip","ingest","weather","jobs","xplane","sim")))' <<< "$areas")" >> "$GITHUB_OUTPUT"
 

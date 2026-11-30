@@ -37,10 +37,11 @@ export function LegLine({ leg, at, phase }: { leg: Leg; at: { name: string; lat:
   return (
     // mb-5: the links' 44-point hit areas (index.css) reach 11 below them,
     // and the checkpoint's note's own tap band (DescriptionCell's label) 9
-    // above it -- 20 between them, so neither takes the other's taps. pt-2:
-    // a shorthand's area reaches 13 over its line, which took the selected
-    // row's foot above the note.
-    <div className="mb-5 space-y-1 pt-2 print:hidden">
+    // above it -- 20 between them, so neither takes the other's taps.
+    // pt-4.5: a shorthand's 44-point square reaches 13 over its line, into
+    // the selected row above, whose MH explains itself too; 8 left TC's
+    // square under MH's, and 14 still did (#601, the owner, 2026-11-30).
+    <div className="mb-5 space-y-1 pt-4.5 print:hidden">
       {/* Rows 44 apart (a figure's 38 and 6), so one shorthand's square
           meets the one under it rather than taking it. */}
       <dl className="grid grid-cols-[repeat(auto-fill,minmax(3.75rem,1fr))] gap-x-2 gap-y-1.5">

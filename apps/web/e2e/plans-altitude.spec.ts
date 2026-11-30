@@ -2,6 +2,15 @@ import { test, expect } from "./test";
 import { controlsInSight, openProfile, settle, slow, openPanel } from "./helpers";
 import { pickAirplane } from "./startState";
 import { heldAnswer } from "./pacing";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search, and the dry run's asks.
+// Not for the tests of an altitude the pilot sets: the recorded nav log is
+// the planned cruise's, whatever altitude the page asks it for.
+const ON_THE_STACK = ["plan page: an altitude of the pilot's own", "an altitude typed is the field's at once"];
+test.beforeEach(async ({ planner }, info) => {
+  if (ON_THE_STACK.some((title) => info.title.startsWith(title))) return;
+  await planner.routes();
+  await planner.dryRun();
+});
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 

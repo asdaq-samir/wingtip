@@ -16,6 +16,7 @@ the night is this workflow with `FULL`.
 | The night (03:00 on the Mac mini's clock, asked for by its LaunchAgent, `scripts/dev/install-night-run.sh`, since GitHub's own schedule ran hours late, with `full` and `reach`); what failed or was flaky goes to the one open issue "Night CI" (`scripts/ci/night_issue.sh`), which says which night it was | only what changed since the last green night ("The night", below): the areas those commits reach, each running only the tests they reach, as a pull request does but with the night's phones, emulator and iOS audit; on a Sunday, or when CI changed, the full run below |
 | By hand with `full` (no `reach`), and the night's full run | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
 | By hand with `specs` (and `repeat`) | the named browser specs alone, each `repeat` times, on CI's built page and fresh stack, nothing else run: a CI failure reproduced where it happened in minutes (`specs: "undo.spec.ts:53 tfr-card.spec.ts"`). Every failed browser test on CI keeps its Playwright trace and a HAR in the shard's `playwright-<n>` artifact, and `scripts/dev/repro.sh` reruns it on the Mac from them ("Reproducing a failure") |
+| By hand with `full` and `areas` ("ios,android", "e2e") | those areas alone, each in full, so a dispatch proving one area takes no runner (above all no macOS slot, five at once) for the others; a name `scripts/areas.py names` does not give (or `e2e`) fails the run |
 
 `release.yml` sends the phones' builds to TestFlight and Play's internal
 track from main once a phone's inputs changed, each once its store's keys
@@ -254,13 +255,70 @@ same layer, since a map never asks for exactly the same boxes and tiles
 twice; Playwright's exact `routeFromHAR` missed 101 of 612 requests and
 the test passed), and runs the test alone, no retry, in CI's browser
 image with no network. `--cpus <n>` gives it a runner's share of the
-Mac; `--harness` takes the replay's own files from your checkout for a
-run older than them. It opens nothing; it prints the result, its first error
+Mac, and `--cpu-gl` (on by itself for a map, 3D or terrain spec) two
+CPUs, CI's share for its software WebGL (below); `--harness` takes the
+replay's own files from your checkout for a run older than them. It opens nothing; it prints the result, its first error
 beside CI's, the time, and both traces (`npx playwright show-trace
 <path>`). It never builds a page: a run without a HAR or a page (one
 before them) says so, names the traces it has and the CI rerun that
 would keep one. A test that passes there failed on timing or the
 browser, not on what the planner answered: rerun it on CI with `repeat`.
+
+### The same test, alone and on the Mac
+
+A red test reproduces on the Mac, alone, only if nothing but the test
+decides how it runs. Three things did not, and now do (2026-11-30):
+
+- **One account a worker, put back before each test.** Every spec ran as
+  developer@example.com on one Postgres, two workers at once, so a test
+  that wrote to the account (its home base, number, photo, a saved
+  flight, airplane or logbook entry) changed what every later test
+  opened with, and its victim passed alone. The specs had fenced it one
+  write at a time with mocks (`oneSearch`'s `ownHomeBase`, flight-plan's
+  Pilot details, the setup's `blankHomeBase`); the gateway's writes the
+  specs make (openapi.json's POST, PUT, PATCH and DELETE, 60 of them)
+  are all mocked today but `instructor` and `delete-account`, which sign
+  in addresses of their own. Now `e2e/account.ts` gives each worker its
+  own developer (worker 0 the setup's, worker n `developer-n@example.com`,
+  signed in once by its emailed link and its session kept on the Mac as
+  the setup's is), and before each test that opens the setup's session
+  puts that account back as the setup left it: no home base or number,
+  no photo, no flight, airplane or logbook entry (four reads, about
+  30 ms, and a write only for what is there). A spec's own session
+  (signed out) is left alone; a replay has no gateway and resets
+  nothing. Per test, a fresh account was a sign-in link a test, which
+  the gateway's 200 an hour from one caller would not take for a night's
+  818 mobile tests. The addresses are developers only by
+  `docker-compose.yml`'s `APP_DEVELOPER_EMAILS` (the local and CI
+  stacks); production's list is `infra/docker-compose.prod.yml`'s and the
+  CloudFormation secret's, without them, and no gateway code changed. On
+  a stack started before that list, a worker past 0 says so once and
+  runs as the setup's developer, still reset before each test. Proof
+  (the live stack, 2026-11-30): a writer (Pilot details' home base set
+  to KMSN, unmocked) and a reader (Fly Here from KDLH departs no home),
+  serial in one worker: before, reader then writer passed and writer then
+  reader failed ("dep=KMSN&dest=KDLH"); after, both orders passed twice.
+- **CI's zone and language.** `playwright.config.ts` sets the browser's
+  `timezoneId` and `locale` to UTC and en-US, CI's runners', and Node's
+  `TZ` to UTC before any spec makes a date, so a spec's own dates and the
+  page's agree as on CI whatever the Mac's zone; `branch-specs.sh` passes
+  the Mac's `TZ` and `LANG` in as they are, and repro.sh's runs read the
+  same config. With `TZ=America/Chicago`, plans.spec:125 (the departure
+  day from the calendar) failed before and passes after, as does
+  stops.spec:247.
+- **CI's cores for the map's WebGL.** WebGL is ANGLE on SwiftShader
+  (Vulkan) in CI's browser image on the runner and in the Mac's
+  containers alike: there is no GPU in either, and `--use-angle=swiftshader`
+  or `--disable-gpu` change nothing (Chromium 158, probed on the Mac; the
+  setup prints the renderer and cores in every run's log). What differs
+  is the cores it draws on, twelve here and about two of a runner's four
+  there. `branch-specs.sh --cpu-gl` and `repro.sh --cpu-gl` give the
+  browsers two CPUs (`docker run --cpus 2`, `E2E_GL_CPUS` for another
+  figure) and two workers, as CI does, by themselves for a spec whose
+  file name says map, 3d or terrain (`--no-cpu-gl` off).
+  airspace-3d.spec on the Mac: 34 s alone and 40 to 44 s two at once
+  without it, 43 s alone and 72 s two at once with it; on CI 31 s to
+  2 min.
 
 Anything else: the job's script with the pull request's base, as its
 log's first `+` lines show (`BASE=origin/main scripts/dev/check.sh
