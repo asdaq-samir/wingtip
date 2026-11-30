@@ -281,8 +281,10 @@ export default function RouteBox({
                       className={cn(
                         // Its 44-point area 4 over and under its one line's
                         // 36 (index.css's rule; the iOS audit's P1): the box
-                        // round it took the taps at its edge.
-                        "relative min-h-7 min-w-full font-sans font-semibold uppercase outline-none hit-y-1",
+                        // round it took the taps at its edge. Under its own
+                        // pieces (isolate, after:-z-10), so a pill's tap is
+                        // still the pill's.
+                        "relative isolate min-h-7 min-w-full font-sans font-semibold uppercase outline-none hit-y-1 after:-z-10",
                         // Wrapped, the line runs 8 past the field into the row's
                         // pr-2, so the gap each route piece keeps at its end
                         // (RouteToken) hangs there at a line's end rather than
