@@ -64,20 +64,28 @@ struct WingtipApp: App {
         // > New Window, Stage Manager, an external display), each its own
         // map and cards over the one flight (MainWindow).
         WindowGroup {
-            MainWindow(session: session, charts: charts, screens: screens)
-                // A function, not a closure: a closure written here is the
-                // main actor's, and SwiftUI calls a transaction's off it while
-                // a material animates, which trapped on the actor check
-                // (run 46467894153, SheetPageToggleTests' drag).
-                .transaction(UITestMotion.still)
-                // A UI test's reset (UITestReset): the window built again
-                // over new screen models, as a fresh launch builds it.
-                .id(ObjectIdentifier(screens))
-                .environment(\.uiTestReset, reset)
-                .onChange(of: reset.generation) {
-                    screens = ScreenModels()
-                    session.flight = screens.flight
+            Group {
+                if reset.down {
+                    // A UI test's reset (UITestReset): the window taken down
+                    // first, then, once UIKit has put its sheet away, built
+                    // again over new screen models, as a fresh launch builds
+                    // it (built at once, the old sheet's search stayed up
+                    // over the next card).
+                    WhenSheetsAreGone {
+                        screens = ScreenModels()
+                        session.flight = screens.flight
+                        reset.up()
+                    }
+                } else {
+                    MainWindow(session: session, charts: charts, screens: screens)
+                        // A function, not a closure: a closure written here is
+                        // the main actor's, and SwiftUI calls a transaction's
+                        // off it while a material animates, which trapped on
+                        // the actor check (run 46467894153, SheetPageToggleTests' drag).
+                        .transaction(UITestMotion.still)
                 }
+            }
+            .environment(\.uiTestReset, reset)
         }
         .commands { WingtipCommands() }
         .backgroundTask(.appRefresh(WeatherWatch.taskId)) { [watch = flight.weatherWatch] in

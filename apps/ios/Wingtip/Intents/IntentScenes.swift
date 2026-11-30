@@ -11,7 +11,6 @@ struct CommandHost: ViewModifier {
     /// The root view's run of a command, then the screen named after it.
     let run: @MainActor (AppCommand, Screen?) async -> Void
     @Environment(Session.self) private var session
-    @Environment(\.uiTestReset) private var reset
 
     func body(content: Content) -> some View {
         content.modifier(IntentScenes { command in Task { await run(command, nil) } })
@@ -21,8 +20,6 @@ struct CommandHost: ViewModifier {
             // handed to the gateway, and the pilot is signed in without a
             // browser (Session.open).
             .onOpenURL { url in
-                // A UI test's reset or open, under its launch argument alone.
-                if reset?.take(url) == true { return }
                 guard let command = Links.command(for: url) else {
                     Task { await session.open(url) }
                     return

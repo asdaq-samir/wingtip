@@ -49,11 +49,6 @@ rm -rf "$OUT/Wingtip.xcresult"
 status=0
 start=$SECONDS
 began=$(date +%s)
-# Where xcodebuild's setup goes, sampled a minute in (macOS's sample),
-# printed after the run beside the setup's seconds.
-if [ -z "${DRY_RUN:-}" ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
-  (sleep 60 && pgrep -nx xcodebuild | xargs -I{} sample {} 3 -file "$OUT/xcodebuild-sample.txt" > /dev/null 2>&1) &
-fi
 run xcodebuild -quiet test-without-building -xctestrun "$xctestrun" -destination "platform=iOS Simulator,id=$sim" \
   -resultBundlePath "$OUT/Wingtip.xcresult" "${only[@]}" || status=$?
 echo "ios_test.sh: tests $((SECONDS - start)) s"
@@ -61,14 +56,6 @@ echo "ios_test.sh: tests $((SECONDS - start)) s"
 [ -n "${DRY_RUN:-}" ] || [ ! -d "$OUT/Wingtip.xcresult" ] ||
   xcrun xcresulttool get log --path "$OUT/Wingtip.xcresult" --type action --compact 2> /dev/null |
   python3 scripts/ci/ios_shards.py setup "$began" || true
-if [ -s "$OUT/xcodebuild-sample.txt" ]; then
-  echo "::group::xcodebuild sampled a minute in"
-  # head closes the pipe early: under pipefail that failed the script
-  # before the red shard's summary and the timings (run 46494668460).
-  sed -n '/Call graph:/,/Total number in stack/p' "$OUT/xcodebuild-sample.txt" | cut -c1-220 | head -120 || true
-  sed -n '/Sort by top of stack/,$p' "$OUT/xcodebuild-sample.txt" | head -25 || true
-  echo "::endgroup::"
-fi
 [ -n "${DRY_RUN:-}" ] || [ ! -d "$OUT/Wingtip.xcresult" ] ||
   python3 scripts/ci/ios_shards.py timings "$OUT/Wingtip.xcresult" "$OUT/ios-timings.json" || true
 if [ "$status" != 0 ]; then

@@ -24,7 +24,13 @@ enum RecordedServers {
         // TEST_RUNNER_RECORDED_OFF=1: the whole run against the build's host,
         // to tell a recording's part in a failure from the app's.
         guard !live, ProcessInfo.processInfo.environment["RECORDED_OFF"] == nil else { return [] }
-        let file = FileManager.default.temporaryDirectory.appendingPathComponent("recorded-misses-\(UUID().uuidString).txt")
+        // One misses file for the runner, emptied here: the path the same
+        // each launch, so LaunchReuse can share a launch between tests (its
+        // arguments unchanged), and each test, launched or reset, checks
+        // only the misses made since (LaunchReuse builds its arguments for
+        // every test, and one test runs at a time).
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("recorded-misses.txt")
+        try? FileManager.default.removeItem(at: file)
         Watcher.current?.addTeardownBlock { assertNoMisses(in: file) }
         // record-ios.py's discovery: each miss asked of the live stack
         // (TEST_RUNNER_RECORDED_FROM), so the run walks the whole flow.

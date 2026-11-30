@@ -3,19 +3,20 @@ import SwiftUI
 /// One launch shared by the UI tests (WingtipUITests' LaunchReuse): between
 /// tests the app is put back to the start a fresh launch gives, without a
 /// new process, which cost 15 to 30 seconds a launch on CI's simulators
-/// (runs 46467894153, 46477445518). Two links, taken only under the tests'
-/// `-uitest` launch argument, never a pilot's:
+/// (runs 46467894153, 46477445518). The test asks by a line written to a
+/// command file the app watches (`-uitest-commands <file>`, with the
+/// tests' `-uitest`; never a pilot's launch): a link opened by
+/// XCUIApplication.open took 7 to 10 s each (run 46494668460), a file's
+/// line is read at once.
 ///
-/// - `wingtipmaps://uitest-reset`: the app's window built again over new
-///   screen models (WingtipApp), so the cards, the pages, the sheet's
-///   size, the search, the selection, the route and the map with its
-///   camera are each what a launch with `-fresh` makes, from the same
-///   code. The new window shows a start mark (LaunchedScreen), which the
-///   test waits for before it goes on, so no test begins on the last
-///   one's screen.
-/// - `wingtipmaps://uitest-open?arg=-screen&arg=setup`: what the launch's
-///   `-screen` or `-card` argument opened, opened now, and the start mark
-///   taken away.
+/// - `reset`: the app's window built again over new screen models
+///   (WingtipApp), so the cards, the pages, the sheet's size, the search,
+///   the selection, the route and the map with its camera are each what a
+///   launch with `-fresh` makes, from the same code. The new window shows
+///   a start mark (LaunchedScreen), which the test waits for before it
+///   goes on, so no test begins on the last one's screen.
+/// - `open -screen setup` (or `-card +map`): what the launch's `-screen`
+///   or `-card` argument opened, opened now, and the start mark taken away.
 ///
 /// What a launch argument sets in UserDefaults (`-layout`, `-look`, the
 /// text size) is the process's and is not changed here: the tests' helper
@@ -34,31 +35,66 @@ final class UITestReset {
     /// then the last reset's or open's.
     private(set) var arguments = CommandLine.arguments
     /// Whether the start mark shows: from a reset until the next open
-    /// (never on a launch, whose test opens nothing by a link).
+    /// (never on a launch, whose test opens nothing by a command).
     private(set) var atStart = true
 
-    /// Whether the link was one of the tests', handled here.
-    func take(_ url: URL) -> Bool {
-        guard Self.on, url.scheme == "wingtipmaps", let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
-        // The launch's own, without the screen or card it opened.
+    /// Whether the window is down for a reset (WingtipApp), until `up`.
+    private(set) var down = false
+
+    /// The window built again after a reset.
+    func up() { down = false }
+
+    /// The command file's watch and how much of it has been read.
+    @ObservationIgnored private var watch: (any DispatchSourceFileSystemObject)?
+    @ObservationIgnored private var read: UInt64 = 0
+
+    init() {
+        let launched = CommandLine.arguments
+        guard Self.on, let at = launched.firstIndex(of: "-uitest-commands"), at + 1 < launched.count else { return }
+        let path = launched[at + 1]
+        let fd = open(path, O_EVTONLY)
+        guard fd >= 0 else { return }
+        let source = DispatchSource.makeFileSystemObjectSource(fileDescriptor: fd, eventMask: [.write, .extend], queue: .main)
+        source.setEventHandler { [weak self] in MainActor.assumeIsolated { self?.readCommands(path) } }
+        source.setCancelHandler { close(fd) }
+        source.resume()
+        watch = source
+        readCommands(path)
+    }
+
+    /// The lines written since the last read, each run.
+    private func readCommands(_ path: String) {
+        guard let file = FileHandle(forReadingAtPath: path) else { return }
+        defer { try? file.close() }
+        try? file.seek(toOffset: read)
+        guard let data = try? file.readToEnd(), let end = data.lastIndex(of: UInt8(ascii: "\n")) else { return }
+        read += UInt64(end + 1)
+        for line in String(decoding: data[...end], as: UTF8.self).split(separator: "\n") {
+            run(line.split(separator: " ").map(String.init))
+        }
+    }
+
+    /// A test's command: `reset`, or `open` and the arguments to open.
+    private func run(_ words: [String]) {
+        // The launch's own arguments, without the screen or card it opened.
         var base: [String] = [], at = 0
         let launched = CommandLine.arguments
         while at < launched.count {
             if ["-screen", "-card"].contains(launched[at]) { at += 2 } else { base.append(launched[at]); at += 1 }
         }
-        switch parts.host {
-        case "uitest-reset":
+        switch words.first {
+        case "reset":
             arguments = base
             atStart = true
             generation += 1
-        case "uitest-open":
-            arguments = base + (parts.queryItems ?? []).filter { $0.name == "arg" }.compactMap(\.value)
+            down = true
+        case "open":
+            arguments = base + words.dropFirst()
             atStart = false
             opens += 1
         default:
-            return false
+            break
         }
-        return true
     }
 }
 
@@ -109,5 +145,41 @@ struct LaunchedScreen: ViewModifier {
             return false
         }
         return true
+    }
+}
+
+/// An empty view that calls `then` once no sheet is up over its window:
+/// the old window's sheet put away by UIKit before a reset's new window
+/// is built (WingtipApp), looked at every 50 ms for at most 5 s.
+struct WhenSheetsAreGone: UIViewRepresentable {
+    let then: @MainActor () -> Void
+
+    func makeUIView(context: Context) -> Probe { Probe(then: then) }
+    func updateUIView(_ view: Probe, context: Context) {}
+
+    final class Probe: UIView {
+        private let then: @MainActor () -> Void
+        private var looking = false
+
+        init(then: @escaping @MainActor () -> Void) {
+            self.then = then
+            super.init(frame: .zero)
+        }
+
+        required init?(coder: NSCoder) { nil }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            guard window != nil, !looking else { return }
+            looking = true
+            look(tries: 100)
+        }
+
+        private func look(tries: Int) {
+            guard tries > 0, window?.rootViewController?.presentedViewController != nil else { return then() }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+                MainActor.assumeIsolated { self.look(tries: tries - 1) }
+            }
+        }
     }
 }
