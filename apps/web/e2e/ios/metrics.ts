@@ -129,6 +129,7 @@ export function hitAreaMisses(page: Page, scope = "body", size = 44): Promise<Hi
         [-1, 1],
         [1, 1],
       ];
+      const CLEAR = 2;
       const nameOf = (hit: Element) =>
         `${hit.tagName.toLowerCase()}${(hit as HTMLElement).dataset.testid ? `[${(hit as HTMLElement).dataset.testid}]` : ""} "${(hit.getAttribute("aria-label") ?? hit.textContent ?? "").trim().slice(0, 20)}"`;
       const missOf = (el: HTMLElement, r: DOMRect, lost: number, by: string): HitMiss => {
@@ -245,9 +246,13 @@ export function hitAreaMisses(page: Page, scope = "body", size = 44): Promise<Hi
         const scroller = scrollerOf(el, bar)!;
         const was = scroller.scrollTop;
         const r = el.getBoundingClientRect();
-        scroller.scrollTop += r.top + r.height / 2 + half + 1 - bar.getBoundingClientRect().top;
+        // Two points over the bar's top, not a fraction: Chromium hit-tests a
+        // probe at 813.2 as on a bar whose top is 814 (the airport card's
+        // phone row on the iPhone 16 Pro, run 46510828495), so a square
+        // scrolled a fraction clear was still lost to the glass.
+        scroller.scrollTop += r.top + r.height / 2 + half + CLEAR - bar.getBoundingClientRect().top;
         const now = el.getBoundingClientRect();
-        const clear = now.top + now.height / 2 + half < bar.getBoundingClientRect().top;
+        const clear = now.top + now.height / 2 + half + CLEAR - 1 <= bar.getBoundingClientRect().top;
         const { miss, glass } = judge(el);
         if (!clear || glass)
           misses.push({
