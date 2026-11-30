@@ -34,10 +34,16 @@ run python3 scripts/ci/content-mtimes.py apps/ios apps/web/src/lib/fixtures apps
 
 # For any simulator, the iPhone's and the iPad's alike: arm64 alone (the
 # runners' and the Mac's), and every device's resources kept rather than
-# the one destination's.
+# the one destination's. A debug build's debug information in the objects
+# (dwarf, no dSYM to make), no code coverage, no index; Xcode's compilation
+# cache on, as scripts/dev/xcodebuild.sh has it on the Mac, its store in
+# DerivedData, which CI's cache keeps.
 opts=(-project apps/ios/Wingtip.xcodeproj -scheme Wingtip -configuration Debug -derivedDataPath "$DERIVED"
   -destination "generic/platform=iOS Simulator" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES ENABLE_ONLY_ACTIVE_RESOURCES=NO
-  COMPILER_INDEX_STORE_ENABLE=NO
+  DEBUG_INFORMATION_FORMAT=dwarf CLANG_ENABLE_CODE_COVERAGE=NO -enableCodeCoverage NO COMPILER_INDEX_STORE_ENABLE=NO
+  COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$DERIVED/CompilationCache.noindex"
+  SWIFT_ENABLE_PREFIX_MAPPING=YES CLANG_ENABLE_PREFIX_MAPPING=YES
+  SWIFT_ENABLE_PROJECT_PREFIX_MAPPING=YES CLANG_ENABLE_PROJECT_PREFIX_MAPPING=YES
   CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= WINGTIP_HOST="$host"
   # Every target's words for the catalog, WingtipKit's too: project.yml's
   # setting reaches the app's targets, not the package's (2026-11-30: its 111
