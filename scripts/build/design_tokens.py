@@ -255,6 +255,8 @@ def gen_ts(tree):
         "export const CATEGORY_CHIP: Record<string, string> = %s;" % ts_obj(chip),
         "/** A field with no report: unknown, not fine. */\nexport const CATEGORY_UNKNOWN = %s;"
         % q(hex6(flat_colours(tree, "color.category")["unknown"])),
+        "/** No report as a chip's fill under white words, as CATEGORY_CHIP's are. */\nexport const CATEGORY_UNKNOWN_CHIP = %s;"
+        % q(hex6(cats["unknown-chip"])),
         "/** Wingtip's mark. */\nexport const BRAND = %s;" % ts_obj(brand),
         swatch_ts(tree, theme_group, lookup, ALIAS, NATIVE_WEB, ts_obj),
         *["export const %s = %s;" % (g.upper(), ts_obj(d)) for g, d in shared.items()],

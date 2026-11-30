@@ -132,6 +132,8 @@ nonisolated enum WingtipColor {
         static let lifrChip = rgb(0x7E3FB8)
         /// A dot or mark with no report, 3:1 and more on every surface by day and at night (WCAG 1.4.11): 4.2:1 on white, 3.7:1 on the sheet, 3.0:1 on the night's muted, where #8fa3b0 was 2.6:1 on white and 2.3:1 on the sheet (the themes audit, 2026-11-27). Its words are the scheme's category-unknown-ink.
         static let unknown = rgb(0x6B7F8C)
+        /// No report as a chip's or a badge's fill under white words (a forecast's leg with no category, the training workspace's 0, a rejection): #6b7f8c is 4.17:1 under white and as much under the darkest ink, so neither word colour read at 4.5:1; this 4.79:1 under white (WCAG 1.4.3), and 3.1:1 and more as a shape on every day and night surface (1.4.11; the iOS audit, 2026-11-30).
+        static let unknownChip = rgb(0x627581)
     }
     nonisolated enum Brand {
         /// Airspace Magenta, the ring round the mark.
