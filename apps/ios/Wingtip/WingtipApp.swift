@@ -60,7 +60,11 @@ struct WingtipApp: App {
         // map and cards over the one flight (MainWindow).
         WindowGroup {
             MainWindow(session: session, charts: charts, screens: screens)
-                .transaction { UITestMotion.still(&$0) }
+                // A function, not a closure: a closure written here is the
+                // main actor's, and SwiftUI calls a transaction's off it while
+                // a material animates, which trapped on the actor check
+                // (run 46467894153, SheetPageToggleTests' drag).
+                .transaction(UITestMotion.still)
         }
         .commands { WingtipCommands() }
         .backgroundTask(.appRefresh(WeatherWatch.taskId)) { [watch = flight.weatherWatch] in
@@ -95,10 +99,11 @@ struct WingtipApp: App {
 /// and SwiftUI's, ends at once, so a test waits on the screen's state and
 /// not on a spring. Never set for a pilot: the argument is the tests'
 /// alone, and without it nothing here changes a transaction.
-enum UITestMotion {
+nonisolated enum UITestMotion {
     static let off = CommandLine.arguments.contains("-uitest-no-motion")
 
-    /// SwiftUI's animations in this transaction dropped, when off.
+    /// SwiftUI's animations in this transaction dropped, when off; called
+    /// on whatever thread SwiftUI updates the transaction.
     static func still(_ transaction: inout Transaction) {
         guard off else { return }
         transaction.disablesAnimations = true
