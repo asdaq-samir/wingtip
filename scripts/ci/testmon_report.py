@@ -4,11 +4,12 @@ testmon (on a copy of the recorded data, which it would otherwise rewrite)
 what pytest will ask it, and says whether the installed packages or Python
 differ from the recorded ones (testmon then re-runs every test), how many
 tests are recorded and which files it finds changed.
-  TESTMON_DATAFILE=.testmon/wingtip python3 scripts/ci/testmon_report.py
+  TESTMON_DATAFILE=.testmon/wingtip python3 scripts/ci/testmon_report.py [IGNORED PACKAGE...]
 """
 
 import os
 import shutil
+import sys
 import sqlite3
 import tempfile
 
@@ -18,7 +19,7 @@ from testmon.testmon_core import TestmonData
 copy = os.path.join(tempfile.mkdtemp(), "data")
 shutil.copy(os.environ["TESTMON_DATAFILE"], copy)
 os.environ["TESTMON_DATAFILE"] = copy
-packages = get_system_packages()
+packages = get_system_packages(ignore=sys.argv[1:])
 for (recorded,) in sqlite3.connect(copy).execute("select system_packages from environment"):
     old, new = set(recorded.split(", ")), set(drop_patch_version(packages).split(", "))
     if old != new:

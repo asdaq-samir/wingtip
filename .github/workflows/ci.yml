@@ -397,7 +397,7 @@ jobs:
       - if: (matrix.service == 'planner' || matrix.service == 'wingtip') && github.ref == 'refs/heads/main' && steps.raw.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: data/raw, key: "${{ steps.raw.outputs.cache-primary-key }}" }
-      - if: env.FULL == 'true' && github.ref == 'refs/heads/main'
+      - if: env.FULL == 'true' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/py-android')
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: .testmon, key: "testmon-v2-${{ matrix.service }}-${{ github.run_id }}" }
 
@@ -526,9 +526,9 @@ jobs:
         with: { path: "${{ env.SWIFT_BUILD }}", key: "${{ steps.build.outputs.cache-primary-key }}" }
 
   # The night only (the owner, 2026-11-28): a pull request waits on no
-  # phone build or simulator; a red night is fixed first. Four runners at
-  # once (docs/CI.md, "Android"): the checks (the layout, detekt, the unit
-  # tests, lint), the APKs built once for the emulator shards, R8's release
+  # phone build or simulator; a red night is fixed first. Five runners at
+  # once (docs/CI.md, "Android"): the checks (the layout, the unit tests),
+  # detekt and lint (android-lint), the APKs built once for the emulator shards, R8's release
   # build with ReleaseEngineTest, and the shards themselves, which wait only
   # for the APKs. One Gradle job did it all in turn in 18 min (run
   # 46446758118).
@@ -555,6 +555,29 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: android-reports-checks, path: "apps/android/app/build/reports\napps/android/app/build/test-results", if-no-files-found: ignore, retention-days: 30 }
+
+  # Detekt and Android lint, beside the checks: lint was most of their 9 min,
+  # so the two together take the longer, not the sum.
+  android-lint:
+    needs: changes
+    if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'android')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    env: { WINGTIP_ENGINE_ABIS: "x86_64 arm64-v8a", WINGTIP_HOST: wingtipmaps.app }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - id: gradle
+        uses: ./.github/actions/android-gradle
+        with: { part: lint }
+      - run: scripts/ci/android.sh
+        env: { BASE: "${{ needs.changes.outputs.base }}", PART: lint }
+      - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: "apps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle", key: "${{ steps.gradle.outputs.cache-key }}" }
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: android-reports-lint, path: "apps/android/app/build/reports", if-no-files-found: ignore, retention-days: 30 }
 
   # The debug and androidTest APKs, built once, kept as android-apks for
   # the emulator shards to install and for scripts/dev/repro-android.sh.
@@ -742,7 +765,7 @@ jobs:
   # does not count. Nothing is cancelled when one is red.
   passed:
     name: CI passed
-    needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios, ios-logic, android, android-apks, android-device, android-release]
+    needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios, ios-logic, android, android-lint, android-apks, android-device, android-release]
     if: always()
     runs-on: ubuntu-26.04
     steps:
@@ -756,7 +779,7 @@ jobs:
   night-issue:
     # Its name says the night's kind, which night_base.sh reads back.
     name: night (${{ needs.changes.outputs.night || 'full' }})
-    needs: [changes, guards, web, e2e-plan, e2e, e2e-again, engine, python, gateway, ios, ios-logic, android, android-apks, android-device, android-release]
+    needs: [changes, guards, web, e2e-plan, e2e, e2e-again, engine, python, gateway, ios, ios-logic, android, android-lint, android-apks, android-device, android-release]
     if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
