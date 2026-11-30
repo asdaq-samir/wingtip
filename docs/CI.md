@@ -13,7 +13,7 @@ the night is this workflow with `FULL`.
 |---|---|
 | Pull request | `guards`, and each area its paths reach (`.github/filters.yml`), each running only what the change touches; no browser spec (the owner, 2026-11-29: the suite needs the whole stack, about 20 minutes, and gated merges for weeks), so a pull request is about 3 minutes |
 | Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`), `e2e-images` the browser suite's three by key, and `e2e-images` also the planner's warmed data/raw once a week (`WARM_ONLY=1 e2e.sh`, the shards' cache), `caches` the exact-key caches a pull request reads (the web's packages and the engine's wheel), since a pull request's own caches are its own |
-| The night (09:17 UTC), or by hand with `full` | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
+| The night (03:00 on the Mac mini's clock, asked for by its LaunchAgent, `scripts/dev/install-night-run.sh`, since GitHub's own schedule ran hours late), or by hand with `full`; what failed or was flaky goes to the one open issue "Night CI" (`scripts/ci/night_issue.sh`) | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
 
 `release.yml` sends the phones' builds to TestFlight and Play's internal
 track from main once a phone's inputs changed, each once its store's keys
