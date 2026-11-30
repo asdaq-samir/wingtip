@@ -24,7 +24,7 @@
 # no stack (E2E_NO_STACK, e2e/noStack.ts): it runs so here too, CI's page and
 # the recordings of its commit answering, not its HAR, and no sign-in.
 #   GH_API     a script that reads GitHub's API as you (default:
-#              ~/wingtip-audits/gh-api.sh; `<path> [curl args]`, token unprinted)
+#              scripts/dev/gh-api.sh; `<path> [curl args]`, token unprinted)
 #   REPRO_DIR  where runs are kept (~/.cache/wingtip/repro)
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -46,7 +46,7 @@ while [ $# -gt 0 ]; do
     *) echo "repro: what is $1?" >&2 && exit 64 ;;
   esac
 done
-api=${GH_API:-$HOME/wingtip-audits/gh-api.sh}
+api=${GH_API:-$root/scripts/dev/gh-api.sh}
 pw=$(sed -nE 's/^ *PLAYWRIGHT_IMAGE: *//p' .github/workflows/ci.yml | head -1)
 dir=${REPRO_DIR:-$HOME/.cache/wingtip/repro}/$run
 mkdir -p "$dir"

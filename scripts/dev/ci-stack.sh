@@ -155,11 +155,7 @@ seed_data() {
     say "moving data/raw/faa_registry aside to data/raw/.faa_registry.ci-stack (CI has no registry)"
     rm -rf "$raw/.faa_registry.ci-stack" && mv "$raw/faa_registry" "$raw/.faa_registry.ci-stack"
   fi
-  [ -e "$raw/elevation_cache.csv" ] || cp "$here/apps/web/e2e/fixtures/elevation_cache.csv" "$raw/elevation_cache.csv"
-  mkdir -p "$raw/packs/tiles"
-  rm -f "$raw/packs/tiles/"*.pmtiles
-  cp "$here/apps/web/e2e/fixtures/overlay-tiles/"* "$raw/packs/tiles/"
-  chmod -R a+rwX "$here/data" 2>/dev/null || true
+  "$here/scripts/ci/e2e_data.sh" "$raw"
 }
 
 up() {
@@ -184,8 +180,8 @@ up() {
   fi
   ports || { say "no published ports"; return 1; }
   for _ in $(seq 1 240); do curl -sf -o /dev/null "http://localhost:$gateway_port/app/plan" && break; sleep 1; done
-  for _ in $(seq 1 1200); do curl -sf "http://localhost:$planner_port/" | grep -q '"warm":true' && break; sleep 1; done
-  if ! curl -sf "http://localhost:$planner_port/" | grep -q '"warm":true'; then
+  # lib.sh's wait, BASE unset so it fetches nothing.
+  if ! env -u BASE -u CHANGED bash -c '. "$0/scripts/ci/lib.sh" && planner_warm "$1" 1200' "$here" "$planner_port"; then
     say "the planner never said it was warm"
     stack logs --no-color --tail 60 planner
     return 1

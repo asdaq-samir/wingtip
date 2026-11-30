@@ -1,7 +1,6 @@
 """scripts/areas.py reads .github/filters.yml, the one table of which area a
-changed path reaches: ci.yml's `changes` job reads it through
-dorny/paths-filter, scripts/dev/check.sh all-changed and the pre-push hook
-through areas.py (decision 0068). An area missed here is a check that passes
+changed path reaches: ci.yml's `changes` job, scripts/dev/check.sh
+all-changed and the pre-push hook all through areas.py (decision 0068). An area missed here is a check that passes
 on the Mac and fails in CI; an area added for nothing is minutes for nothing.
 """
 
@@ -12,13 +11,9 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[3]
 
 
-def areas(*paths: str) -> list[str]:
+def areas(*paths: str, cmd: str = "areas") -> list[str]:
     run = subprocess.run(
-        [sys.executable, str(ROOT / "scripts" / "areas.py"), "areas"],
-        input="\n".join(paths) + "\n",
-        capture_output=True,
-        text=True,
-        check=True,
+        [sys.executable, str(ROOT / "scripts" / "areas.py"), cmd], input="\n".join(paths) + "\n", capture_output=True, text=True, check=True
     )
     return run.stdout.split()
 
@@ -47,3 +42,9 @@ def test_a_change_to_ci_reaches_every_area():
 
 def test_words_alone_reach_nothing():
     assert areas("docs/CI.md") == []
+
+
+def test_hits_keep_ci_and_the_deploy_images_for_the_changes_job():
+    # ci.yml reads `ci` (every area on a pull request) and `images` (main's
+    # deploy build) from these; neither is an area.
+    assert areas(".github/workflows/ci.yml", "services/gateway/pom.xml", cmd="hits") == ["ci", "gateway", "images"]

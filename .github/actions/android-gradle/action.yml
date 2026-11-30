@@ -5,13 +5,14 @@ description: >
   cache, the SDK's licences, the engine's libraries by the engine's source
   hash, and this part's build folder and configuration cache from the
   night (its own key a part, so the four save side by side; the old
-  shared key as a fallback). The caller saves the folder (cache-key) on a
-  full run's miss.
+  shared key as a fallback). The caller saves the folder (cache-path,
+  cache-key) on a full run's miss.
 inputs:
   part: { description: "checks, lint, apks or release (android.sh's PART)", required: true }
 outputs:
   cache-hit: { description: The build folder's exact hit, value: "${{ steps.build.outputs.cache-hit }}" }
   cache-key: { description: The build folder's key, value: "${{ steps.build.outputs.cache-primary-key }}" }
+  cache-path: { description: "The build folder's paths, for the caller's save", value: "${{ steps.folder.outputs.path }}" }
 runs:
   using: composite
   steps:
@@ -27,14 +28,18 @@ runs:
       with:
         path: apps/android/app/engine
         key: engine-android-x86_64-arm64-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
+    # The paths, named once for this restore and the callers' save (cache-path):
+    # a cache's version is a hash of its paths, and when the two lists
+    # differed no saved entry was ever restored (run 46452324484).
+    - id: folder
+      shell: bash
+      run: printf 'path<<EOF\napps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle\nEOF\n' >> "$GITHUB_OUTPUT"
     - id: build
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
       with:
-        # The same paths as the callers' save: a cache's version is a hash of
-        # its paths, and without `!…/outputs` here no saved entry was ever
-        # restored (run 46452324484). Keyed by the app's sources, not the
-        # commit, so a night that changed no Kotlin reuses its folder.
-        path: "apps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle"
+        # Keyed by the app's sources, not the commit, so a night that
+        # changed no Kotlin reuses its folder.
+        path: ${{ steps.folder.outputs.path }}
         key: android-build-v2-${{ inputs.part }}-${{ hashFiles('.tool-versions') }}-${{ hashFiles('apps/android/**', '!apps/android/app/engine/**') }}
         restore-keys: |
           android-build-v2-${{ inputs.part }}-${{ hashFiles('.tool-versions') }}-

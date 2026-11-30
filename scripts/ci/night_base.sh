@@ -9,8 +9,8 @@
 # for everything) and `night=`, the kind the night issue and the night-issue
 # job's name say: "changed since <sha>" or "full: <why>".
 #
-# A green night is a successful workflow_dispatch or schedule run of ci.yml on
-# main whose night-issue job ran: "night (full …)" or the older "night-issue"
+# A green night is a successful workflow_dispatch run of ci.yml on main (the
+# night is a dispatch, scripts/dev/night-run.sh) whose night-issue job ran: "night (full …)" or the older "night-issue"
 # is a full one, "night (changed since …)" a reached one.
 #   REACH=true GITHUB_REPOSITORY=o/r scripts/ci/night_base.sh
 #   GH_API=/path/to/gh-api-like  answers `GH_API <path>` with the JSON (the Mac)
@@ -35,10 +35,8 @@ fi
 
 # The green runs, newest first, then each one's night job: the newest green
 # night of either kind and the newest full one. 20 runs at most.
-runs=$(for event in workflow_dispatch schedule; do
-  api "actions/workflows/ci.yml/runs?branch=main&event=$event&status=success&per_page=10" |
-    jq -r '.workflow_runs[] | "\(.created_at)\t\(.id)\t\(.head_sha)"'
-done | sort -r)
+runs=$(api "actions/workflows/ci.yml/runs?branch=main&event=workflow_dispatch&status=success&per_page=20" |
+  jq -r '.workflow_runs[] | "\(.created_at)\t\(.id)\t\(.head_sha)"' | sort -r)
 green="" full_at=""
 while IFS=$'\t' read -r at id sha; do
   [ -n "$id" ] || continue

@@ -6,11 +6,14 @@
 #   BASE=origin/main scripts/ci/python.sh planner
 #   INSTALL=1 ...   installs the service's requirements first (CI)
 #   --where SERVICE  prints its directory and requirements (check.sh's image)
+#   --list           prints every service, one a line (ci.yml's python matrix)
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
+services=(planner wingtip ingest weather jobs xplane sim)
+[ "${1:-}" != --list ] || { printf '%s\n' "${services[@]}" && exit 0; }
 where=
 [ "${1:-}" != --where ] || { where=1 && shift; }
-leg=${1:?a service: planner, wingtip, ingest, weather, jobs, xplane or sim}
+leg=${1:?a service: ${services[*]}}
 case "$leg" in
   planner) dir=services/planner req=requirements-dev.txt code="app tests" tests=tests ;;
   wingtip) dir=services/planner req=requirements-dev-wingtip.txt code="wingtip tests_wingtip" tests=tests_wingtip ;;

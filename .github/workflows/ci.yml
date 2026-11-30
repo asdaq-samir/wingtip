@@ -36,24 +36,39 @@ on:
       # failure planted per area in each job's checkout, which must turn it red.
       canary: { description: "With full: plant one failure per area; the canary job checks each went red", type: boolean, default: false }
 
+# A new run on a branch replaces the older one there: a pull request's
+# push, and a dispatch to prove a branch (2026-11-30: superseded proofs
+# held their runners while the new one sat "pending" behind them). Main's
+# runs and the night's dispatch on main queue, so none is lost.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') }}
 
 permissions:
   contents: read
 
 env:
-  FULL: ${{ github.event_name == 'schedule' || (inputs.full == true && !inputs.specs) }}
+  # A full run: the night, or one asked for in full. A job's `if` cannot read
+  # env, so the jobs read it as `changes`'s output `full`.
+  FULL: ${{ inputs.full == true && !inputs.specs }}
   PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.0-noble
   # The no-stack specs' runners (e2e-recorded): one for each MIN_TESTS tests,
   # at most RUNNERS, WORKERS browsers each (docs/CI.md, "No-stack specs").
   RECORDED_MIN_TESTS: "15"
-  RECORDED_RUNNERS: "16"
+  # The recorded browser shards' runners: 16 at night and on a dispatch, 8 on
+  # a pull request, so one pull request reaching every spec leaves room in
+  # the account's ~20 jobs at once (the five macOS among them) for the
+  # others (2026-11-30: one script change's 16 shards held an iOS proof's).
+  RECORDED_RUNNERS: ${{ github.event_name == 'pull_request' && '8' || '16' }}
   RECORDED_WORKERS: "2"
   # The night's Android emulator, named once for the night issue's record.
   ANDROID_API: "35"
   WINGTIP_URL: ${{ vars.WINGTIP_URL || 'https://wingtipmaps.app/app/plan' }}
+  # The Android builds' engine, for the emulator's x86_64 and the Mac's arm64
+  # emulator, so a red run's APKs install there (scripts/dev/repro-android.sh),
+  # and the site the app talks to.
+  WINGTIP_ENGINE_ABIS: x86_64 arm64-v8a
+  WINGTIP_HOST: wingtipmaps.app
   # Read by scripts/ci/lib.sh, which plants the area's failure (canary.sh).
   CANARY: ${{ inputs.canary && '1' || '' }}
 
@@ -64,52 +79,53 @@ jobs:
   # history lib.sh fetches (night_base.sh), or nothing: everything runs.
   changes:
     runs-on: ubuntu-26.04
-    permissions: { contents: read, pull-requests: read, actions: read }
+    permissions: { contents: read, actions: read }
     outputs:
-      areas: ${{ steps.pick.outputs.areas || steps.areas.outputs.areas }}
-      python: ${{ steps.pick.outputs.python || steps.areas.outputs.python }}
+      areas: ${{ steps.areas.outputs.areas }}
+      python: ${{ steps.areas.outputs.python }}
       base: ${{ github.event_name == 'pull_request' && 'HEAD^1' || steps.night.outputs.base }}
       night: ${{ steps.night.outputs.night }}
+      full: ${{ env.FULL }}
+      # The ISO week the FAA data is cached by, one for the whole run.
+      week: ${{ steps.areas.outputs.week }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4.0.3
-        id: filter
-        with: { filters: .github/filters.yml }
       - id: night
         if: env.FULL == 'true'
         run: set -o pipefail; scripts/ci/night_base.sh | tee -a "$GITHUB_OUTPUT"
         env: { GH_TOKEN: "${{ github.token }}", REACH: "${{ inputs.reach }}", SINCE: "${{ inputs.since }}" }
+      # The areas, by .github/filters.yml through areas.py, the one matcher
+      # the Mac's check.sh uses too. The commit's own change: a pull
+      # request's merge against the main it lands on, main's push's merged
+      # pull request. By hand, `areas`: those alone, an unknown name failing
+      # the run.
       - id: areas
-        env: { CHANGES: "${{ steps.filter.outputs.changes }}", EVENT: "${{ github.event_name }}", SPECS: "${{ inputs.specs }}", NIGHT_BASE: "${{ steps.night.outputs.base }}" }
+        env: { EVENT: "${{ github.event_name }}", SPECS: "${{ inputs.specs }}", PICK: "${{ inputs.areas }}", NIGHT_BASE: "${{ steps.night.outputs.base }}" }
         run: |
-          every='["web","e2e","engine","gateway","planner","wingtip","ingest","weather","jobs","xplane","sim","ios","android"]'
+          list() { jq -Rnc '[inputs]'; }
+          hits=$(git diff --name-only HEAD^1 HEAD | python3 scripts/areas.py hits | list)
           if [ -n "$SPECS" ]; then
             areas='["e2e"]'
+          elif [ -n "$PICK" ]; then
+            # And the browser suite on recordings, run beside e2e, not a filter of its own.
+            known=$(python3 scripts/areas.py names; echo e2e-recorded)
+            areas=$(jq -cn --arg p "$PICK" '$p | split(",") | map(gsub("\\s"; "")) | map(select(. != "")) | unique')
+            for a in $(jq -r '.[]' <<< "$areas"); do
+              grep -qx "$a" <<< "$known" || { echo "::error title=areas::unknown area \"$a\"; known: $(paste -sd, - <<< "$known")"; exit 1; }
+            done
           elif [ "$FULL" = true ] && [ -n "$NIGHT_BASE" ]; then
-            areas=$(BASE=$NIGHT_BASE bash -c '. scripts/ci/lib.sh && changed' | python3 scripts/areas.py areas | jq -Rnc '[inputs]')
-          elif [ "$FULL" = true ] || { [ "$EVENT" = pull_request ] && jq -e 'index("ci")' <<< "$CHANGES" > /dev/null; }; then
-            areas=$every
+            areas=$(BASE=$NIGHT_BASE bash -c '. scripts/ci/lib.sh && changed' | python3 scripts/areas.py areas | list)
+          elif [ "$FULL" = true ] || { [ "$EVENT" = pull_request ] && jq -e 'index("ci")' <<< "$hits" > /dev/null; }; then
+            areas=$(python3 scripts/areas.py names | list)
           elif [ "$EVENT" = pull_request ]; then
-            areas=$CHANGES
+            areas=$hits
           else
-            areas=$(jq -c 'map(select(. == "images"))' <<< "$CHANGES")
+            areas=$(jq -c 'map(select(. == "images"))' <<< "$hits")
           fi
           echo "areas=$areas" | tee -a "$GITHUB_OUTPUT"
-          echo "python=$(jq -c 'map(select(IN("planner","wingtip","ingest","weather","jobs","xplane","sim")))' <<< "$areas")" >> "$GITHUB_OUTPUT"
-      # By hand, `areas`: those alone, each one areas.py names (or e2e, the
-      # browser suite's), an unknown name failing the run.
-      - id: pick
-        if: inputs.areas != '' && inputs.specs == ''
-        env: { PICK: "${{ inputs.areas }}" }
-        run: |
-          known=$(python3 scripts/areas.py names; echo e2e; echo e2e-recorded)
-          areas=$(jq -cn --arg p "$PICK" '$p | split(",") | map(gsub("\\s"; "")) | map(select(. != "")) | unique')
-          for a in $(jq -r '.[]' <<< "$areas"); do
-            grep -qx "$a" <<< "$known" || { echo "::error title=areas::unknown area \"$a\"; known: $(paste -sd, - <<< "$known")"; exit 1; }
-          done
-          echo "areas=$areas" | tee -a "$GITHUB_OUTPUT"
-          echo "python=$(jq -c 'map(select(IN("planner","wingtip","ingest","weather","jobs","xplane","sim")))' <<< "$areas")" >> "$GITHUB_OUTPUT"
+          echo "python=$(jq -c --argjson py "$(scripts/ci/python.sh --list | list)" 'map(select(IN($py[])))' <<< "$areas")" >> "$GITHUB_OUTPUT"
+          echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
 
   guards:
     needs: changes
@@ -139,11 +155,7 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 2 }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with: { node-version-file: .tool-versions }
-      # Main's push saves the packages (caches, below); every other run reads.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: "apps/web/node_modules\n~/.cache/wingtip/swift-openapi-generator"
-          key: web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}
+      - uses: ./.github/actions/web-packages
       # tsc's build info and ESLint's and Prettier's caches: main's last run's.
       - id: tools
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -161,7 +173,7 @@ jobs:
   # 2026-11-29); its failures are the night's one issue.
   e2e-plan:
     needs: changes
-    if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs) || inputs.specs) && contains(fromJSON(needs.changes.outputs.areas), 'e2e')
+    if: (needs.changes.outputs.full == 'true' || inputs.specs) && contains(fromJSON(needs.changes.outputs.areas), 'e2e')
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
@@ -175,9 +187,7 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 2 }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with: { node-version-file: .tool-versions }
-      # The same paths as main's push saves (caches, below): one entry, not two.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "apps/web/node_modules\n~/.cache/wingtip/swift-openapi-generator", key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
+      - uses: ./.github/actions/web-packages
       # Each test's seconds from main's last full run (e2e-timings, below).
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: e2e-timings.json, key: "e2e-timings-${{ github.run_id }}", restore-keys: e2e-timings- }
@@ -210,15 +220,9 @@ jobs:
       - uses: ./.github/actions/hub-mirror
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with: { node-version-file: .tool-versions }
-      # The same paths as main's push saves (caches, below): one entry, not two.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "apps/web/node_modules\n~/.cache/wingtip/swift-openapi-generator", key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
-      # The planner's FAA data, a week at a time (no FAA outage fails a run).
-      - id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-      # Saved by main's e2e-images, read here.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: data/raw, key: "e2e-raw-v2-${{ steps.week.outputs.week }}", restore-keys: e2e-raw-v2- }
+      - uses: ./.github/actions/web-packages
+      - uses: ./.github/actions/e2e-data
+        with: { week: "${{ needs.changes.outputs.week }}" }
       # The page, built once per key (.github/e2e-keys.sh), saved by main's
       # first shard alone.
       - id: page
@@ -337,8 +341,8 @@ jobs:
   # Main's full run: each test's seconds, all shards' JSON reports merged
   # (e2e_shards.py merge), saved for the next run's plan to balance by.
   e2e-timings:
-    needs: e2e
-    if: always() && needs.e2e.result != 'skipped' && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main'
+    needs: [changes, e2e]
+    if: always() && needs.e2e.result != 'skipped' && needs.changes.outputs.full == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
@@ -359,7 +363,7 @@ jobs:
   # Each red runs on its own project alone (a --grep), about ten minutes at most.
   e2e-again:
     needs: [changes, e2e-plan, e2e]
-    if: always() && needs.e2e.result == 'failure' && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs))
+    if: always() && needs.e2e.result == 'failure' && needs.changes.outputs.full == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions: { contents: read, packages: read, checks: read }
@@ -388,15 +392,11 @@ jobs:
       - if: steps.reds.outputs.specs != ''
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with: { node-version-file: .tool-versions }
-      # The same paths as main's push saves (caches, below): one entry, not two.
       - if: steps.reds.outputs.specs != ''
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "apps/web/node_modules\n~/.cache/wingtip/swift-openapi-generator", key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
-      - id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+        uses: ./.github/actions/web-packages
       - if: steps.reds.outputs.specs != ''
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: data/raw, key: "e2e-raw-v2-${{ steps.week.outputs.week }}", restore-keys: e2e-raw-v2- }
+        uses: ./.github/actions/e2e-data
+        with: { week: "${{ needs.changes.outputs.week }}" }
       - if: steps.reds.outputs.specs != ''
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: apps/web/dist, key: "e2e-page-v1-${{ needs.e2e-plan.outputs.page }}" }
@@ -463,12 +463,10 @@ jobs:
         with: { python-version-file: .tool-versions }
       - if: matrix.service != 'xplane' && matrix.service != 'sim'
         uses: ./.github/actions/engine-wheel
-      - id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - id: raw
         if: matrix.service == 'planner' || matrix.service == 'wingtip'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: data/raw, key: "raw-${{ matrix.service }}-v3-${{ steps.week.outputs.week }}", restore-keys: "raw-${{ matrix.service }}-v3-" }
+        with: { path: data/raw, key: "raw-${{ matrix.service }}-v3-${{ needs.changes.outputs.week }}", restore-keys: "raw-${{ matrix.service }}-v3-" }
       # testmon's data, recorded by the night's full run.
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: .testmon, key: "testmon-v2-${{ matrix.service }}-${{ github.run_id }}", restore-keys: "testmon-v2-${{ matrix.service }}-" }
@@ -661,13 +659,9 @@ jobs:
   # 46446758118).
   android:
     needs: changes
-    if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'android')
+    if: needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')
     runs-on: ubuntu-26.04
     timeout-minutes: 30
-    # The engine for the emulator's x86_64 and the Mac's arm64 emulator, so
-    # a red run's APKs install there (scripts/dev/repro-android.sh); the
-    # same in the three Gradle jobs, which share its cache.
-    env: { WINGTIP_ENGINE_ABIS: "x86_64 arm64-v8a", WINGTIP_HOST: wingtipmaps.app }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
@@ -675,10 +669,10 @@ jobs:
         uses: ./.github/actions/android-gradle
         with: { part: checks }
       - run: scripts/ci/android.sh
-        env: { BASE: "${{ needs.changes.outputs.base }}", PART: "${{ env.FULL == 'true' && 'checks' || '' }}" }
+        env: { BASE: "${{ needs.changes.outputs.base }}", PART: checks }
       - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "apps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle", key: "${{ steps.gradle.outputs.cache-key }}" }
+        with: { path: "${{ steps.gradle.outputs.cache-path }}", key: "${{ steps.gradle.outputs.cache-key }}" }
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: android-reports-checks, path: "apps/android/app/build/reports\napps/android/app/build/test-results", if-no-files-found: ignore, retention-days: 30 }
@@ -687,10 +681,9 @@ jobs:
   # together take the longer, not the sum.
   android-lint:
     needs: changes
-    if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'android')
+    if: needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')
     runs-on: ubuntu-26.04
     timeout-minutes: 30
-    env: { WINGTIP_ENGINE_ABIS: "x86_64 arm64-v8a", WINGTIP_HOST: wingtipmaps.app }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
@@ -701,7 +694,7 @@ jobs:
         env: { BASE: "${{ needs.changes.outputs.base }}", PART: lint }
       - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "apps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle", key: "${{ steps.gradle.outputs.cache-key }}" }
+        with: { path: "${{ steps.gradle.outputs.cache-path }}", key: "${{ steps.gradle.outputs.cache-key }}" }
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: android-reports-lint, path: "apps/android/app/build/reports", if-no-files-found: ignore, retention-days: 30 }
@@ -710,10 +703,9 @@ jobs:
   # the emulator shards to install and for scripts/dev/repro-android.sh.
   android-apks:
     needs: changes
-    if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'android')
+    if: needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')
     runs-on: ubuntu-26.04
     timeout-minutes: 30
-    env: { WINGTIP_ENGINE_ABIS: "x86_64 arm64-v8a", WINGTIP_HOST: wingtipmaps.app }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
@@ -726,7 +718,7 @@ jobs:
         with: { name: android-apks, path: "apps/android/app/build/outputs/apk/debug/*.apk\napps/android/app/build/outputs/apk/androidTest/debug/*.apk", compression-level: 0, retention-days: 30 }
       - if: always() && github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "apps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle", key: "${{ steps.gradle.outputs.cache-key }}" }
+        with: { path: "${{ steps.gradle.outputs.cache-path }}", key: "${{ steps.gradle.outputs.cache-key }}" }
 
   # The instrumented tests, from android-apks with no Gradle: the phone's
   # classes in shards balanced by measured time (android_shards.py,
@@ -735,7 +727,7 @@ jobs:
   android-device:
     name: android-device (${{ matrix.name }})
     needs: [changes, android-apks]
-    if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'android')
+    if: needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     strategy:
@@ -745,24 +737,14 @@ jobs:
           - { name: phone-1, device: phone, shard: "1/2", profile: "" }
           - { name: phone-2, device: phone, shard: "2/2", profile: "" }
           - { name: tablet, device: tablet, shard: "", profile: pixel_tablet }
-    env: { WINGTIP_HOST: wingtipmaps.app, DEVICE: "${{ matrix.device }}", SHARD: "${{ matrix.shard }}", APKS: "${{ github.workspace }}/apks" }
+    env: { DEVICE: "${{ matrix.device }}", SHARD: "${{ matrix.shard }}", APKS: "${{ github.workspace }}/apks" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, sparse-checkout: "scripts/ci\napps/android/app/src/androidTest\n.github/actions", sparse-checkout-cone-mode: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: android-apks, path: apks }
       - uses: ./.github/actions/android-avd
-        with: { profile: "${{ matrix.profile }}", cores: "4" }
-      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
-        with:
-          api-level: ${{ env.ANDROID_API }}
-          arch: x86_64
-          profile: ${{ matrix.profile }}
-          cores: 4
-          force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -tcpdump ${{ runner.temp }}/net.pcap
-          disable-animations: true
-          script: scripts/ci/android_device_tests.sh
+        with: { profile: "${{ matrix.profile }}", cores: "4", options: "-tcpdump ${{ runner.temp }}/net.pcap", script: scripts/ci/android_device_tests.sh }
       # What the tests reached on the network, from the emulator's packets,
       # in the log too (the API cannot read a job's summary).
       - if: always()
@@ -777,10 +759,10 @@ jobs:
   # (ReleaseEngineTest), built before its emulator boots.
   android-release:
     needs: changes
-    if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'android')
+    if: needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')
     runs-on: ubuntu-26.04
     timeout-minutes: 30
-    env: { WINGTIP_ENGINE_ABIS: "x86_64 arm64-v8a", WINGTIP_HOST: wingtipmaps.app, DEVICE: release }
+    env: { DEVICE: release }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
@@ -790,20 +772,10 @@ jobs:
       - run: scripts/ci/android.sh
         env: { PART: release }
       - uses: ./.github/actions/android-avd
-        with: { cores: "4" }
-      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
-        with:
-          api-level: ${{ env.ANDROID_API }}
-          arch: x86_64
-          cores: 4
-          force-avd-creation: false
-          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: true
-          working-directory: apps/android
-          script: ../../scripts/ci/android_device_tests.sh
+        with: { cores: "4", working-directory: apps/android, script: ../../scripts/ci/android_device_tests.sh }
       - if: always() && github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "apps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle", key: "${{ steps.gradle.outputs.cache-key }}" }
+        with: { path: "${{ steps.gradle.outputs.cache-path }}", key: "${{ steps.gradle.outputs.cache-key }}" }
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: android-reports-release, path: "apps/android/app/build/reports\napps/android/baselineprofile/build/outputs/androidTest-results", if-no-files-found: ignore, retention-days: 30 }
@@ -841,11 +813,8 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with: { node-version-file: .tool-versions }
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: "apps/web/node_modules\n~/.cache/wingtip/swift-openapi-generator"
-          key: web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}
-      - run: "[ -d apps/web/node_modules ] || (cd apps/web && npm ci --no-audit --no-fund)"
+      - uses: ./.github/actions/web-packages
+        with: { save: "true" }
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
         with: { python-version-file: .tool-versions }
       - uses: ./.github/actions/engine-wheel
@@ -853,6 +822,7 @@ jobs:
   # Main's push and the night: each browser-suite image whose key
   # (.github/e2e-keys.sh) no commit has pushed, for the shards to pull.
   e2e-images:
+    needs: changes
     if: github.event_name != 'pull_request'
     runs-on: ubuntu-26.04
     timeout-minutes: 30
@@ -870,22 +840,20 @@ jobs:
       # the warm-up keeps beside them, so no shard downloads or parses them
       # cold (PR #596's sixteen did, 113 s each, and two specs met a
       # planner short of its charts).
-      - id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - id: raw
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: data/raw, key: "e2e-raw-v2-${{ steps.week.outputs.week }}", restore-keys: e2e-raw-v2- }
+        uses: ./.github/actions/e2e-data
+        with: { week: "${{ needs.changes.outputs.week }}" }
       - if: steps.raw.outputs.cache-hit != 'true'
         uses: ./.github/actions/hub-mirror
       - if: steps.raw.outputs.cache-hit != 'true'
         run: WARM_ONLY=1 scripts/ci/e2e.sh
       - if: github.ref == 'refs/heads/main' && steps.raw.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: data/raw, key: "${{ steps.raw.outputs.cache-primary-key }}" }
+        with: { path: data/raw, key: "${{ steps.raw.outputs.key }}" }
       # And pushed as an image once per key, as a cache cannot be
       # downloaded: scripts/dev/ci-data.sh fetches a run's to the Mac.
       - run: scripts/ci/e2e_raw_image.sh
-        env: { KEY: "e2e-raw-v2-${{ steps.week.outputs.week }}" }
+        env: { KEY: "${{ steps.raw.outputs.key }}" }
 
   # A full run's tests counted (docs/CI.md, "Tests ran"): each job's "tests
   # ran" notice (tests_ran.py report) added up by suite; an area that ran
@@ -893,7 +861,7 @@ jobs:
   # record, kept by night-issue in CI's cache), is red, named.
   tests-ran:
     needs: [changes, web, e2e, engine, python, gateway, ios-test, ios-logic, android, android-device]
-    if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && needs.changes.outputs.base == '' && !inputs.canary
+    if: always() && needs.changes.outputs.full == 'true' && needs.changes.outputs.base == '' && !inputs.canary
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: { contents: read, actions: read, checks: read }
@@ -952,7 +920,7 @@ jobs:
     # Its name says the night's kind, which night_base.sh reads back.
     name: night (${{ needs.changes.outputs.night || 'full' }})
     needs: [changes, guards, web, e2e-plan, e2e, e2e-again, e2e-recorded-plan, e2e-recorded, engine, python, gateway, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release, tests-ran]
-    if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main' && !inputs.canary
+    if: always() && needs.changes.outputs.full == 'true' && github.ref == 'refs/heads/main' && !inputs.canary
     runs-on: ubuntu-26.04
     # Every job's log read once (the caches, the runner): about a minute more.
     timeout-minutes: 10
@@ -978,7 +946,7 @@ jobs:
           KEYS: ${{ needs.e2e-plan.outputs.keys }}
           BROWSERS: ${{ needs.e2e.outputs.browsers }}
           CYCLE: ${{ needs.e2e.outputs.cycle }}
-          DATA_KEY: e2e-raw-v2-${{ steps.week.outputs.week }}
+          DATA_KEY: e2e-raw-v2-${{ needs.changes.outputs.week }}
           XCODE: ${{ needs.ios.outputs.xcode }}
           RUNTIME: ${{ needs.ios.outputs.runtime }}
       - if: always() && hashFiles('night-record/*.json') != ''
@@ -999,8 +967,8 @@ jobs:
   # for a day, deleted gently (scripts/ci/cache_prune.sh), so the repository
   # stays under GitHub's 10 GB and main's own are not the ones evicted.
   cache-prune:
-    needs: [passed]
-    if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main'
+    needs: [changes, passed]
+    if: always() && needs.changes.outputs.full == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions: { actions: write }
