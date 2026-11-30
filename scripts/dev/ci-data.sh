@@ -45,10 +45,12 @@ fi
 run=${1:?usage: ci-data.sh <run-id> [--live] | --back}
 
 key=$(scripts/dev/gh-api.sh "actions/runs/$run/jobs?per_page=100" | python3 -c 'import json, sys
-jobs = [j for j in json.load(sys.stdin)["jobs"] if j["name"].startswith("e2e (") or j["name"] == "e2e-images"]
+jobs = [j for j in json.load(sys.stdin)["jobs"] if j["status"] == "completed" and (j["name"].startswith("e2e (") or j["name"] == "e2e-images")]
 jobs.sort(key=lambda j: (j["conclusion"] != "failure", j["name"] == "e2e-images"))
-print(jobs[0]["id"] if jobs else "")' | while read -r job; do
-  [ -z "$job" ] || scripts/dev/gh-api.sh "actions/jobs/$job/logs" -L | sed -n 's/.*Cache restored from key: \(e2e-raw-[^ ]*\).*/\1/p' | head -1
+for j in jobs[:3]: print(j["id"])' | while read -r job; do
+  # A failed shard first; a log not yet kept is passed over.
+  k=$(scripts/dev/gh-api.sh "actions/jobs/$job/logs" -L 2> /dev/null | sed -n 's/.*Cache restored from key: \(e2e-raw-[^ ]*\).*/\1/p' | head -1 || true)
+  [ -z "$k" ] || { echo "$k" && break; }
 done)
 [ -n "$key" ] || { echo "ci-data: run $run restored no e2e-raw cache (no browser shard ran, or its log has gone)" >&2 && exit 1; }
 dest=$root/$key

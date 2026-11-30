@@ -254,6 +254,7 @@ jobs:
       matrix:
         device: ${{ fromJSON((github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && '["iPhone","iPad"]' || '["iPhone"]') }}
     env:
+      DERIVED: ${{ github.workspace }}/../derived
       DEVICE: ${{ matrix.device }}
       WINGTIP_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'app.wingtipmaps.ios' }}
     steps:
@@ -264,11 +265,7 @@ jobs:
           # The XCFramework and the Swift over it, WingtipKit's WingtipEngine.
           path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine"
           key: engine-ios-sim-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
-      # DerivedData, gigabytes: saved by the night, read by the next. In the
-      # runner's temp folder, ios.sh's default: actions/cache refuses a path
-      # with "..", and the workspace's ../derived was never saved ("Invalid
-      # pattern", run 46405346682), so every night built from nothing.
-      - run: echo "DERIVED=$RUNNER_TEMP/derived" >> "$GITHUB_ENV"
+      # DerivedData, gigabytes: saved by the night, read by a pull request.
       - id: derived
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
