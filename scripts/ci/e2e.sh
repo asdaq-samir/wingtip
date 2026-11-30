@@ -143,6 +143,13 @@ repeat=""
 [ "${REPEAT:-1}" -le 1 ] || repeat="--repeat-each=$REPEAT"
 # The night's verdict on its reds (ci.yml's e2e-again) runs each with no
 # retry (RETRIES=0) and a JSON report (REPORTER), to count its failures.
+# The stack's connections to the outside logged from here: a service that
+# reaches a host not in e2e_outside_known.txt fails the shard with it named
+# (e2e_closed.sh; docs/CI.md, "No live internet").
+scripts/ci/e2e_closed.sh on
+status=0
 # shellcheck disable=SC2086  # the specs are a word list
 run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
-  npx playwright test $specs ${SHARD:+--shard="$SHARD"} --reporter="${REPORTER:-list,github}" $repeat ${RETRIES:+--retries="$RETRIES"}
+  npx playwright test $specs ${SHARD:+--shard="$SHARD"} --reporter="${REPORTER:-list,github}" $repeat ${RETRIES:+--retries="$RETRIES"} || status=$?
+scripts/ci/e2e_closed.sh report || status=1
+exit "$status"

@@ -1,0 +1,14 @@
+# The outside hosts CI's stack still reaches during the browser suite, found by
+# e2e_closed.sh on run 46447398683 (docs/CI.md, "No live internet"). A ratchet:
+# a host not listed here fails the shard, and each line goes when the host's
+# answer is served from CI's own data (the warmed data/raw, a recording) or the
+# fetch is switched off in infra/docker-compose.ci.yml. Never add a line to pass.
+# host, then where the planner fetches it
+davidmegginson.github.io   wingtip/airport_tables.py: OurAirports' runways and frequencies, lazily, not in the warmed data/raw
+s3.amazonaws.com           wingtip/elevation.py, ground_grid.py: the terrarium elevation tiles; nearby.py
+prd-tnm.s3.amazonaws.com   wingtip/elevation_sources.py, places.py: USGS elevation and places
+en.wikipedia.org           wingtip/airport_photos.py: an airport's picture
+raw.githubusercontent.com  wingtip/water.py
+aeronav.faa.gov            wingtip/procedures.py, publications.py
+tfr.faa.gov                wingtip/tfr.py: the TFR shapes the planner reads itself
+akamaitechnologies.com     the FAA's Akamai edge (aeronav, tfr, registry), named by its reverse DNS
