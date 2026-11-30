@@ -18,6 +18,9 @@ struct MapLoading: View {
                 ProgressView(Wording.fetchingTheMap)
                     .labelsHidden()
                     .controlSize(.large)
+                    // The UI tests wait for this to go, the map shown, in
+                    // place of a fixed wait past the reveal's cap.
+                    .accessibilityIdentifier("map-loading")
                     .position(x: proxy.size.width / 2,
                               y: MapOpening.middle(height: proxy.size.height, top: proxy.safeAreaInsets.top, bottomInset: bottom))
             }
