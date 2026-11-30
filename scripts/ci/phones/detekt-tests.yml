@@ -15,3 +15,8 @@ style:
         reason: 'No sleep in a test: wait for the state (composeTestRule.waitUntil, onNodeWithTag(...).assertExists() after waitForIdle, an IdlingResource, runTest with advanceTimeBy), never a time slept.'
       - value: 'android.os.SystemClock.sleep'
         reason: 'No sleep in a test: wait for the state (composeTestRule.waitUntil, an IdlingResource, runTest with advanceTimeBy), never a time slept.'
+  ForbiddenImport:
+    active: true
+    forbiddenImports:
+      - value: 'kotlinx.coroutines.delay'
+        reason: 'No sleep in a test: wait for the state (withTimeout { flow.first { ... } }, runTest with advanceTimeBy), never a time slept.'

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # One Android instrumented test that failed on CI, run again on the Mac in
-# about a minute, without building: the red job's android-reports artifact
-# (the emulator's results and, since ci.yml keeps them, the debug APK and
-# its androidTest APK) downloaded through ci-artifact.sh, both installed on
+# about a minute, without building: the run's android-apks artifact (the
+# debug APK and its androidTest APK, built once for every emulator shard)
+# and the red shards' android-reports-<shard> (the emulator's results and
+# logcat) downloaded through ci-artifact.sh, both APKs installed on
 # the local emulator, and the one test run with `adb shell am instrument -e
 # class`, in a turn of one-at-a-time.sh. One emulator at most (CLAUDE.md):
 # a running one is used; else the first AVD (AVD= to choose) is started
@@ -17,18 +18,21 @@ cd "$(dirname "$0")/../.."
 usage='usage: repro-android.sh <run-id> <Class#method|pkg.Class#method>|--list'
 run=${1:?$usage}
 which=${2:?$usage}
-dir=$(scripts/dev/ci-artifact.sh "$run" android-reports)
-app=$(find "$dir" -path '*apk/debug/*.apk' | head -1)
-tests=$(find "$dir" -path '*apk/androidTest/debug/*.apk' | head -1)
+dir=$(scripts/dev/ci-artifact.sh "$run" android-apks)
+app=$(find "$dir" -path '*debug/*.apk' ! -name '*androidTest*' | head -1)
+tests=$(find "$dir" -name '*androidTest*.apk' | head -1)
 
 if [ "$which" = --list ]; then
+  for name in $(scripts/dev/ci-artifact.sh "$run" --names | awk '$1 ~ /^android-reports/ { print $1 }'); do
+    ln -sfn "$(scripts/dev/ci-artifact.sh "$run" "$name")" "$dir/$name"
+  done
   python3 - "$dir" << 'EOF'
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 found = 0
-for path in sorted(Path(sys.argv[1]).rglob("*.xml")):
+for path in sorted(p for d in [Path(sys.argv[1]), *Path(sys.argv[1]).glob("android-reports*")] for p in d.rglob("*.xml")):
     if "androidTest-results" not in str(path) and "test-results" not in str(path):
         continue
     for case in ET.parse(path).getroot().iter("testcase"):
@@ -46,7 +50,7 @@ EOF
 fi
 
 [ -n "$app" ] && [ -n "$tests" ] || {
-  echo "repro-android: run $run kept no APKs: the emulator's tests passed, or it ran before ci.yml kept them" >&2
+  echo "repro-android: run $run kept no APKs: it ran before ci.yml kept them" >&2
   exit 1
 }
 sdk=${ANDROID_HOME:-$HOME/Library/Android/sdk}

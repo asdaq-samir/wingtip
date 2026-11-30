@@ -160,10 +160,12 @@ android_tests() {
   detekt_ready || return
   # ForbiddenMethodCall needs the types: the JDK's for Thread.sleep, the
   # SDK's android.jar (the newest platform there) for SystemClock.sleep.
+  # In parallel: over every test it was 40 s of the night's 45 s of
+  # detekt (run 46453981042).
   local cp=()
   sdk=$(ls -d "${ANDROID_HOME:-$HOME/Library/Android/sdk}"/platforms/android-*/android.jar 2> /dev/null | sort -V | tail -1)
   [ -z "$sdk" ] || cp=(--classpath "$sdk")
-  java ${jflags[@]+"${jflags[@]}"} -jar "$jar" "${inputs[@]}" --config "$cfg/detekt-tests.yml" --analysis-mode full ${cp[@]+"${cp[@]}"} 2>&1 |
+  java ${jflags[@]+"${jflags[@]}"} -jar "$jar" "${inputs[@]}" --config "$cfg/detekt-tests.yml" --analysis-mode full --parallel ${cp[@]+"${cp[@]}"} 2>&1 |
     grep -v 'compiler errors found during analysis\|with --debug or set'
   return "${PIPESTATUS[0]}"
 }
