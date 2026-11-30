@@ -22,6 +22,12 @@
 # reruns it once (night_rerun.sh, from the ids this writes to INFRA_IDS). The
 # rerun's attempt (GITHUB_RUN_ATTEMPT 2) comes back here and writes only
 # whether each such job then passed.
+#
+# RECORD, a folder CI's cache keeps from night to night (night_watch.py):
+# what the run ran on, against the last green night, a change said at the
+# top of the issue; a cache prefix restored by no job two nights running,
+# with the infrastructure; and the last green full night's test counts
+# (COUNTS, ci.yml's tests-ran), which that job holds the next full run to.
 set -euo pipefail
 repo=$GITHUB_REPOSITORY
 run=$GITHUB_RUN_ID
@@ -53,6 +59,14 @@ if [ "${GITHUB_RUN_ATTEMPT:-1}" -gt 1 ]; then
   post "$body"
   exit 0
 fi
+
+# Every finished job's log, once: the failures below quote theirs, and
+# night_watch.py reads them all for the caches and what the run ran on.
+logs=$(mktemp -d)
+trap 'rm -rf "$infra_file" "$logs"' EXIT
+jq -r '.jobs[] | select(.conclusion != null) | .id' <<< "$jobs" | while read -r id; do
+  gh api "repos/$repo/actions/jobs/$id/logs" 2> /dev/null | cut -c30- | sed 's/\x1b\[[0-9;]*m//g' > "$logs/$id" || true
+done
 
 # The artifacts a job uploads (ci.yml), linked: by a name, or a name's start.
 artifact_links() {
@@ -91,7 +105,7 @@ seeds='Running tests with seed|--randomly-seed='
 failed=$(jq -r '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out") | select(.name != "CI passed" and .name != "night-issue") |
     "\(.id)\t\(.name)\t\(.html_url)\t\(.conclusion)\t\([.steps[] | select(.conclusion == "failure" or .conclusion == "cancelled" or .conclusion == "timed_out")][0].name // "")"' <<< "$jobs" |
   while IFS=$'\t' read -r id name url conclusion step; do
-    log=$(gh api "repos/$repo/actions/jobs/$id/logs" 2> /dev/null | cut -c30- | sed 's/\x1b\[[0-9;]*m//g' || true)
+    log=$(cat "$logs/$id" 2> /dev/null || true)
     lines=$(grep -E "$why" <<< "$log" | grep -v 'Process completed' || true)
     # The annotations' titles too: the gateway's, Android's and iOS's name
     # each test there; a browser shard's run summary its hard reds.
@@ -113,11 +127,11 @@ failed=$(jq -r '.jobs[] | select(.conclusion == "failure" or .conclusion == "can
       continue
     fi
     echo "- [ ] [$name]($url)$(artifact_links "$name")"
-    awk '!seen[$0]++' <<< "$lines" | head -6 | cut -c1-240 | sed '/^$/d; s/^/      /'
+    awk '!seen[$0]++' <<< "$lines" | sed -n 1,6p | cut -c1-240 | sed '/^$/d; s/^/      /'
     if [[ $name == "e2e ("* ]]; then
       clues=$(python3 "$summary" reds <<< "$notes" | awk -F'\t' '{ print "[" $1 "] › " $2 }')
     else
-      clues=$(printf '%s\n%s\n%s' "$(grep -E "$seeds" <<< "$log" | head -2)" "$lines" "$notes")
+      clues=$(printf '%s\n%s\n%s' "$(grep -E "$seeds" <<< "$log" | sed -n 1,2p)" "$lines" "$notes")
     fi
     echo "      Rerun:"
     python3 "$summary" commands "$name" "$run" "$ref" <<< "$clues" | sed 's/^/      - /'
@@ -138,12 +152,29 @@ flaky=$(jq -r '.jobs[] | select(.name | startswith("e2e (")) | .id' <<< "$jobs" 
     awk '/^ *[0-9]+ flaky/ { on = 1; next } /^ *[0-9]+ [a-z]/ { on = 0 } on && /\[/ { sub(/^ +/, ""); print "- [ ] " $0 }'
 done)
 
-[ -n "$failed$flaky$infra" ] || { echo "night: green, nothing flaky" && exit 0; }
+# The night's record (night_watch.py): the runner's changes since the last
+# green night, and the caches missed two nights running.
+top="" missed=""
+if [ -n "${RECORD:-}" ]; then
+  scan=$(mktemp) prev=$(mktemp -d)
+  cat "$logs"/* 2> /dev/null | python3 "$(dirname "$0")/night_watch.py" scan > "$scan"
+  cp -R "$RECORD"/. "$prev"/ 2> /dev/null || true
+  green=1 full=1
+  [ -z "$failed$infra" ] || green=0
+  [[ ${NIGHT:-full} == full* ]] || full=0
+  watch=$(python3 "$(dirname "$0")/night_watch.py" record "$prev" "$RECORD" "$scan" "${COUNTS:-}" "$green" "$full")
+  top=$(sed -n 's/^top: /- /p' <<< "$watch")
+  missed=$(sed -n 's/^infra: /- [ ] /p' <<< "$watch")
+  infra+=${missed:+${infra:+$'\n'}$missed}
+fi
+
+[ -n "$failed$flaky$infra$top" ] || { echo "night: green, nothing flaky" && exit 0; }
 # Which night it was (ci.yml's changes job, night_base.sh): everything, or
 # only what changed since the last green night.
 kind=${NIGHT:-full}
 [[ $kind != "changed since "* ]] || kind="only what changed since [${kind#changed since }]($server/$repo/compare/${kind#changed since }...${GITHUB_SHA:-HEAD})"
 body="Night of $(date -u +%F) ($kind), [run $run]($server/$repo/actions/runs/$run). Each one's annotations on the run say why; fix the root cause, never a retry or a longer wait."
+[ -z "$top" ] || body+=$'\n\n**The runner changed since the last green night** (a red that started tonight may be this)\n'"$top"
 [ -z "$failed" ] || body+=$'\n\n**Failed**\n'"$failed"
 [ -z "$infra" ] || body+=$'\n\n**Infrastructure, not code** (the runner or the network, not a test; rerun once)\n'"$infra"
 [ -z "$flaky" ] || body+=$'\n\n**Flaky** (passed on a retry)\n'"$flaky"
