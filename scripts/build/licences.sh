@@ -156,7 +156,11 @@ EOF
       [ -f "$sources/checkouts/$package/NOTICE.txt" ] || { echo "licences.sh: $package has no NOTICE.txt in $sources" >&2; exit 1; }
       settle "$sources/checkouts/$package/NOTICE.txt" "$notice"
     done
+    # WingtipKit's Package.swift too: its packages (Nuke, swift-collections, the
+    # OpenAPI runtime) ship in the app but are no longer the project's own, so
+    # read from the project alone their notices were dropped (2026-11-30).
     (cd "$here/apps/ios" && "$tool" --config-path license_plist.yml --xcodeproj-path "$project" \
+      --package-paths "$here/apps/ios/WingtipKit/Package.swift" \
       --package-sources-path "$sources" --sandbox-mode --force --fail-if-missing-license \
       --suppress-opening-directory --no-color --silence-mode --output-path "$out/bundle")
     mkdir -p "$out/acknowledgements"
