@@ -333,7 +333,6 @@ jobs:
       xcode: ${{ steps.ran.outputs.xcode }}
       runtime: ${{ steps.ran.outputs.runtime }}
     env:
-      DERIVED: ${{ github.workspace }}/../derived
       DEVICE: ${{ matrix.device }}
       WINGTIP_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'app.wingtipmaps.ios' }}
     steps:
@@ -344,13 +343,19 @@ jobs:
           # The XCFramework and the Swift over it, WingtipKit's WingtipEngine.
           path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine"
           key: engine-ios-sim-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
-      # DerivedData, gigabytes: saved by the night, read by a pull request.
+      # DerivedData, gigabytes, in the runner's temp: a path with ".." is one
+      # the cache refuses ("Invalid pattern"), so it was never saved and every
+      # night built the app from nothing (found 2026-11-30, run 46405346682).
+      - run: echo "DERIVED=$RUNNER_TEMP/derived" >> "$GITHUB_ENV"
+      # One for both devices, as both build for the same simulator SDK, saved
+      # by the iPhone's job alone: one copy of gigabytes a night, not two, in
+      # a repository whose caches are near GitHub's 10 GB.
       - id: derived
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           path: ${{ env.DERIVED }}
-          key: ios-derived-v3-${{ matrix.device }}-${{ hashFiles('.tool-versions') }}-${{ github.sha }}
-          restore-keys: ios-derived-v3-${{ matrix.device }}-${{ hashFiles('.tool-versions') }}-
+          key: ios-derived-v4-${{ hashFiles('.tool-versions') }}-${{ github.sha }}
+          restore-keys: ios-derived-v4-${{ hashFiles('.tool-versions') }}-
       - run: command -v xcodegen > /dev/null || brew install xcodegen
       - run: scripts/ci/ios.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
@@ -361,7 +366,7 @@ jobs:
           DEVELOPER_DIR=$(scripts/ci/select-xcode.sh) && export DEVELOPER_DIR
           echo "xcode=$(xcodebuild -version 2> /dev/null | paste -sd' ' -)" >> "$GITHUB_OUTPUT"
           echo "runtime=$(xcrun simctl list runtimes available 2> /dev/null | grep -E '^iOS' | tail -1 | cut -d' ' -f1-3)" >> "$GITHUB_OUTPUT"
-      - if: always() && env.FULL == 'true' && steps.derived.outputs.cache-hit != 'true'
+      - if: always() && env.FULL == 'true' && matrix.device == 'iPhone' && steps.derived.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs", key: "${{ steps.derived.outputs.cache-primary-key }}" }
       # A red run's result bundle, and the tests as built (ios.sh's
