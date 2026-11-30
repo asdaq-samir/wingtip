@@ -9,6 +9,11 @@
 # `xcode`, select-xcode.sh): the job log's is checked against it. A
 # simulator this boots is shut down after.
 #
+# The simulator runs the iOS runtime CI's job did (its log's "simulator
+# runtime:" line, else the result bundle's own), not the Mac's newest: a
+# failure can depend on the runtime. When the Mac lacks it the script prints
+# the one command that installs it and stops (several GB: the owner's call).
+#
 #   scripts/dev/repro-ios.sh <run-id> <Class/method | Target/Class/method> [--device iPhone|iPad]
 #   scripts/dev/repro-ios.sh <run-id> --list [--device iPhone|iPad]   what failed, and what was kept
 set -euo pipefail
@@ -51,12 +56,23 @@ job=$(scripts/dev/gh-api.sh "actions/runs/$run/jobs?per_page=100" |
   python3 -c 'import json, sys
 print(next((str(j["id"]) for j in json.load(sys.stdin)["jobs"] if j["name"] == "ios (" + sys.argv[1] + ")"), ""))' "$device")
 ci=""
-[ -z "$job" ] || ci=$(scripts/dev/gh-api.sh "actions/jobs/$job/logs" -L | sed -n 's/.*Z Build version //p' | head -1)
+runtime=""
+if [ -n "$job" ]; then
+  log=$(scripts/dev/gh-api.sh "actions/jobs/$job/logs" -L)
+  ci=$(sed -n 's/.*Z Build version //p' <<< "$log" | head -1)
+  runtime=$(sed -n 's/.*Z simulator runtime: iOS \([0-9][0-9.]*\).*/\1/p' <<< "$log" | head -1)
+fi
+# A run before the log line: the version the result bundle's test ran on.
+if [ -z "$runtime" ] && [ -d "$bundle" ]; then
+  runtime=$(xcrun xcresulttool get test-results summary --path "$bundle" --format json 2> /dev/null |
+    python3 -c 'import json, sys
+print(json.load(sys.stdin)["devicesAndConfigurations"][0]["device"]["osVersion"].split()[0])' 2> /dev/null || true)
+fi
 if [ -n "$ci" ] && [ "$ci" != "$mine" ]; then
   echo "repro-ios: CI built with Xcode $ci, this Mac has $mine: install CI's (.tool-versions) or the run means nothing here" >&2
   exit 1
 fi
-echo "repro-ios: Xcode $mine${ci:+, matching CI}"
+echo "repro-ios: Xcode $mine${ci:+, matching CI}${runtime:+, iOS $runtime as on CI}"
 
 products=$dir/products
 [ -d "$products" ] || { mkdir -p "$products.tmp" && unzip -q "$dir/ios-products.zip" -d "$products.tmp" && mv "$products.tmp" "$products"; }
@@ -72,8 +88,18 @@ if [ "$(tr -cd / <<< "$which" | wc -c)" -lt 2 ]; then
   target=$(cut -d/ -f3 <<< "$file")/$which
 fi
 
-sim=$(xcrun simctl list devices available -j | python3 scripts/dev/newest_simulator.py "$device")
-[ -n "$sim" ] || { echo "repro-ios: no $device simulator for this Xcode" >&2 && exit 1; }
+if [ -n "$runtime" ]; then
+  xcrun simctl list runtimes available -j | python3 scripts/dev/ios_runtime.py has "$runtime" || {
+    echo "repro-ios: CI ran iOS $runtime, which this Mac does not have (it has: $(xcrun simctl list runtimes available | grep -E '^iOS' | cut -d' ' -f1-2 | paste -sd, -))." >&2
+    echo "Install it (several GB; the owner decides), then run this again:" >&2
+    echo "  xcodebuild -downloadPlatform iOS -buildVersion $runtime" >&2
+    exit 1
+  }
+else
+  echo "repro-ios: CI's runtime unknown (no log line, no result bundle): the Mac's newest simulator" >&2
+fi
+sim=$(xcrun simctl list devices available -j | python3 scripts/dev/newest_simulator.py "$device" ${runtime:+"$runtime"})
+[ -n "$sim" ] || { echo "repro-ios: no $device simulator${runtime:+ on iOS $runtime} for this Xcode" >&2 && exit 1; }
 if ! xcrun simctl list devices | grep -q "$sim) (Booted)"; then
   trap 'xcrun simctl shutdown "$sim" 2> /dev/null || true' EXIT
 fi
