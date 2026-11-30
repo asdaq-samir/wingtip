@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { ListRow } from "../../components/GroupedList";
 import { DepartureWindowStrip } from "../departureWindow";
 import { NotamsRow } from "../notamRanking";
 import type { PanelTab } from "../plan";
@@ -20,18 +19,5 @@ const NOTAMS_SECTION = "NOTAMs";
  */
 export default function BriefOverview({ onOpen }: { onOpen: (tab: PanelTab, section?: string) => void; notice?: ReactNode }) {
   const openNotams = () => onOpen("preflight", NOTAMS_SECTION);
-  return (
-    <BriefGlance
-      onOpen={onOpen}
-      notams={
-        <NotamsRow
-          onOpen={openNotams}
-          // Its count comes with its chunk: the row is there from the first frame.
-          fallback={<ListRow title="NOTAMs" chevron onClick={openNotams} data-testid="brief-notams-row" />}
-        />
-      }
-      foot={<DepartureWindowStrip />}
-      after={<FlightWatch />}
-    />
-  );
+  return <BriefGlance onOpen={onOpen} notams={<NotamsRow onOpen={openNotams} />} foot={<DepartureWindowStrip />} after={<FlightWatch />} />;
 }
