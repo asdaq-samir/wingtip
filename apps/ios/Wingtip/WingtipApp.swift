@@ -78,6 +78,11 @@ struct WingtipApp: App {
                     }
                 } else {
                     MainWindow(session: session, charts: charts, screens: screens)
+                        // One window per set of models: new models (a UI
+                        // test's reset) build it again whole, its navigator
+                        // and its sheet's measures with them, never the old
+                        // window's state over the new models' environment.
+                        .id(screens.id)
                         // A function, not a closure: a closure written here is
                         // the main actor's, and SwiftUI calls a transaction's
                         // off it while a material animates, which trapped on

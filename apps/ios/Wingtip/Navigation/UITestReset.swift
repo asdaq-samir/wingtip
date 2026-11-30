@@ -176,7 +176,13 @@ struct WhenSheetsAreGone: UIViewRepresentable {
         }
 
         private func look(tries: Int) {
-            guard tries > 0, window?.rootViewController?.presentedViewController != nil else { return then() }
+            guard tries > 0, window?.rootViewController?.presentedViewController != nil else {
+                // On the main queue's next turn, never inside the view update
+                // that moved this view to its window: the new models and the
+                // window's rebuild then land in one update together.
+                DispatchQueue.main.async { MainActor.assumeIsolated { self.then() } }
+                return
+            }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
                 MainActor.assumeIsolated { self.look(tries: tries - 1) }
             }
