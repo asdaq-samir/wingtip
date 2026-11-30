@@ -49,6 +49,10 @@ async function openHost(page: Page, origin: string) {
     flight: { ...fixture.flight, procedures: "KDLH:I27" },
     view: {
       ...fixture.view,
+      // The stack's own address, as the first answer's: the fixture's
+      // https://wingtip.test is no host, and the view's next draw asked it
+      // for tiles, refused (runs 46517768690 and 46518095031).
+      origin,
       seq: 2,
       approaches: [{ ...fixture.view.approaches[0], loaded: false, state: "active, missed approach suspended" }],
     },
