@@ -222,14 +222,18 @@ test("the Map card's gear opens Settings on top of it, and its close goes back t
 /** Another field in sight on the chart, opened as a tap on its symbol
  *  opens it: by the chart's list of its marks (MapMarksList), the same
  *  select, which needs no WebGL to find where it is drawn. */
-async function otherField(page: Page, not: string) {
+async function otherField(page: Page, which: { not: string } | { ident: string }) {
   // The chart at rest first, as a pilot picks a field they can see: a
   // place opened by its link comes up while the map is still flying there
   // from where it opened, and a row read on the way was another by the
   // time it was focused (KEED read over Kansas, KLWC focused at Waukegan).
   await mapStill(page);
   const marks = page.getByRole("navigation", { name: "Airports on the map" }).getByRole("button");
-  const field = marks.filter({ hasNotText: new RegExp(`^${not},`) }).first();
+  const field = (
+    "ident" in which
+      ? marks.filter({ hasText: new RegExp(`^${which.ident},`) })
+      : marks.filter({ hasNotText: new RegExp(`^${which.not},`) })
+  ).first();
   await expect(field).toBeAttached({ timeout: slow(30_000) });
   const ident = (await field.textContent())!.split(",")[0]!;
   return {
@@ -250,7 +254,7 @@ test("a field tapped on the chart over another's card comes up at half from its 
   const first = page.locator("[data-sheet-card]").filter({ has: page.getByTestId("place-card") });
   await expect(first).toHaveAttribute("data-panel", "half");
   await settled(first);
-  const other = await otherField(page, "KUGN");
+  const other = await otherField(page, { not: "KUGN" });
   // One drawer for the new card, at half from its first frame, never all
   // the way up for one; the map's buttons on its top, never off the screen.
   await expectDrawnOnce(
@@ -277,7 +281,12 @@ test("a field tapped on the chart with You open comes up once over it", { tag: "
   await page.getByTestId("account-button").tap();
   await expect(youCard(page)).toHaveAttribute("data-panel", "half");
   await settled(youCard(page));
-  const other = await otherField(page, "-");
+  // A field named, not the one nearest the middle: the map comes to rest
+  // round the airplane's position a little differently from run to run
+  // (KPWK nearest on the Mac, 1C5 30 nm south on CI's run 46522460438), and
+  // a field none of the recordings answer failed the test with no stack.
+  // Schaumburg is in sight at either, and its card is recorded.
+  const other = await otherField(page, { ident: "06C" });
   await expectDrawnOnce(
     page,
     async () => {
