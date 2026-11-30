@@ -20,6 +20,9 @@
 # --harness takes the replay's own files (e2e/test.ts, account.ts,
 # replay.ts, auth.setup.ts and playwright.config.ts) from this checkout,
 # for a run made before they changed.
+# A test that failed in e2e-recorded (its playwright-recorded-<n>) ran with
+# no stack (E2E_NO_STACK, e2e/noStack.ts): it runs so here too, CI's page and
+# the recordings of its commit answering, not its HAR, and no sign-in.
 #   GH_API     a script that reads GitHub's API as you (default:
 #              ~/wingtip-audits/gh-api.sh; `<path> [curl args]`, token unprinted)
 #   REPRO_DIR  where runs are kept (~/.cache/wingtip/repro)
@@ -89,7 +92,9 @@ if [ -z "$pick" ]; then
   exit 2
 fi
 kept=$(dirname "$pick")
-shard=$(sed -E "s#^$dir/playwright-([0-9]+)/.*#\1#" <<< "$kept")
+shard=$(sed -E "s#^$dir/playwright-(recorded-)?([0-9]+)/.*#\2#" <<< "$kept")
+nostack=""
+case "$kept" in "$dir"/playwright-recorded-*) nostack=1 ;; esac
 
 # CI's page, for the run's page key: never one built here.
 git cat-file -e "$sha^{commit}" 2> /dev/null || git fetch -q origin "$sha"
@@ -131,10 +136,15 @@ out=$dir/out
 rm -rf "$out" && mkdir -p "$out"
 begin=$SECONDS
 set +e
-docker run --rm --network none ${cpus[@]+"${cpus[@]}"} -e CI=1 -e E2E_FULL=1 -e IOS_AUDIT=1 -e E2E_REPLAY=/replay/network.har \
+# With no stack, the recordings answer and the page is read from /page; else the HAR.
+answers=(-e E2E_REPLAY=/replay/network.har)
+[ -z "$nostack" ] || answers=(-e E2E_NO_STACK=1 -e E2E_PAGE=/page)
+# No way out, but a network: with none Chromium is offline (e2e_recorded.sh).
+docker network inspect wingtip-offline > /dev/null 2>&1 || docker network create --internal wingtip-offline > /dev/null
+docker run --rm --network wingtip-offline ${cpus[@]+"${cpus[@]}"} -e CI=1 -e E2E_FULL=1 -e IOS_AUDIT=1 "${answers[@]}" \
   -v "$src/apps/web:/w" -v "$modules:/w/node_modules" -v "$dir/$page:/page:ro" -v "$dir/replay:/replay:ro" \
   -v "$root/scripts/dev/repro_page.mjs:/repro_page.mjs:ro" -v "$out:/w/test-results" -w /w "$pw" \
-  sh -c 'node /repro_page.mjs /page 8080 & exec npx playwright test "$0" --project="$1" --retries=0 --reporter=list --trace=on' \
+  sh -c '[ -n "$E2E_NO_STACK" ] || node /repro_page.mjs /page 8080 & exec npx playwright test "$0" --project="$1" --retries=0 --reporter=list --trace=on' \
   "$file:$line" "$project" > "$dir/run.log" 2>&1
 status=$?
 set -e

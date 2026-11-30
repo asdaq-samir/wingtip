@@ -32,6 +32,8 @@ e2e:
   - docker-compose.yml
   - infra/docker-compose.ci.yml
   - scripts/ci/e2e.sh
+  - scripts/ci/e2e_recorded.sh
+  - apps/web/scripts/recorded-specs.mjs
 engine:
   - engine/**
   - apps/web/src/lib/fixtures/**

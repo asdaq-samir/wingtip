@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import type { paths } from "../../src/lib/api/schema";
+import { NO_STACK } from "../noStack";
 import { answerRoutes, answerSent, briefingAs, recordedAt } from "./routes";
 
 /*
@@ -147,7 +148,8 @@ export class Planner {
       "/api/course",
       async (url, route) => {
         url.searchParams.delete("stops");
-        const chart: Answer<"/api/course"> = await (await route.fetch({ url: url.toString() })).json();
+        // With no stack (e2e/noStack.ts) the recording is the chart too.
+        const chart = NO_STACK ? course : ((await (await route.fetch({ url: url.toString() })).json()) as Answer<"/api/course">);
         const { departure, destination, stops, distance_nm, bearing_deg, course_line } = course;
         return { ...chart, departure, destination, stops, distance_nm, bearing_deg, course_line };
       },

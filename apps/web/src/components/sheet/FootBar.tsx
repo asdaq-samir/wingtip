@@ -55,9 +55,9 @@ function foldedHeight(el: HTMLElement): number | undefined {
  * pill the sheet stands wholly behind it, its grabber alone over it.
  * Opaque on the sheet's own ground, with no fade or scrim over the content
  * above it (the owner, 2026-11-23: "the strip fades the route buttons
- * above it"). The page's end room and its scroll padding, the bar's
- * height (SheetScroller), let its last row scroll, and a focused row
- * stop, clear above it.
+ * above it"). The sheet's scroll area ends at its top (SheetScroller's
+ * BAR_END), so no row rests under it, and its last row scrolls, and a
+ * focused row stops, clear above it.
  *
  * Its ground takes no touch at any size, its controls alone do: a drag on
  * it is the sheet's under it (the Drawer starts a swipe only where what is
