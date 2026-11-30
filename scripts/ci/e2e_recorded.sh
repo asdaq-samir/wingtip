@@ -8,8 +8,9 @@
 # test with its path. On a pull request (BASE set), those of them the change
 # reaches (reached-specs.mjs); BASE empty, all of them; SPECS (ci.yml's
 # `specs`) names them, those on recordings kept. SHARD (i/n) splits them by
-# test. The page is apps/web/dist when it holds this commit's key (CI's
-# cache), else built. Needs PLAYWRIGHT_IMAGE.
+# test, WORKERS the browsers a runner. The page is apps/web/dist when it
+# holds this commit's key (CI's cache, the stack shards' too), else built.
+# Needs PLAYWRIGHT_IMAGE.
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 PW=${PLAYWRIGHT_IMAGE:?the image ci.yml names}
@@ -29,6 +30,25 @@ fi
 [ -n "$specs" ] || { echo "e2e-recorded: no spec on recordings asked" && exit 0; }
 echo "e2e-recorded: $(wc -w <<< "$specs" | tr -d ' ') specs: $specs"
 
+# PLAN=1 (ci.yml's e2e-recorded-plan): the specs and the shards only, a
+# runner for each MIN_TESTS tests, at most RUNNERS, as Playwright lists them.
+if [ -n "${PLAN:-}" ]; then
+  # shellcheck disable=SC2086  # the specs are a word list
+  list=$(cd apps/web && CI=1 E2E_NO_STACK=1 E2E_FULL=${E2E_FULL:-} npx playwright test --list $specs --grep-invert @e2e 2>&1) || {
+    echo "::error title=No-stack specs::Playwright could not list the specs" >&2
+    tail -20 <<< "$list" >&2
+    exit 1
+  }
+  tests=$(sed -nE 's/^Total: ([0-9]+) tests?.*/\1/p' <<< "$list")
+  n=$(((${tests:-0} * ${REPEAT:-1} + ${MIN_TESTS:-15} - 1) / ${MIN_TESTS:-15}))
+  [ "$n" -le "${RUNNERS:-8}" ] || n=${RUNNERS:-8}
+  echo "e2e-recorded: ${tests:-0} tests over $n runners" >&2
+  echo "specs=$specs"
+  echo "shards=$(jq -nc --argjson n "$n" '[range(1; $n + 1) | "\(.)/\($n)"]')"
+  echo "page=$(bash .github/e2e-keys.sh | awk '$1 == "page" { print $2 }')"
+  exit 0
+fi
+
 page=$(bash .github/e2e-keys.sh | awk '$1 == "page" { print $2 }')
 if [ "$(cat apps/web/dist/.page-key 2> /dev/null)" != "$page" ]; then
   run_in apps/web npx vite build
@@ -44,6 +64,6 @@ t=$SECONDS
 status=0
 # shellcheck disable=SC2086  # the specs are a word list
 run docker run --rm --network none -e CI=1 -e E2E_NO_STACK=1 -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
-  npx playwright test $specs --grep-invert @e2e --pass-with-no-tests ${SHARD:+--shard="$SHARD"} --reporter="${REPORTER:-list,github}" $repeat || status=$?
+  npx playwright test $specs --grep-invert @e2e --pass-with-no-tests ${WORKERS:+--workers="$WORKERS"} ${SHARD:+--shard="$SHARD"} --reporter="${REPORTER:-list,github}" $repeat || status=$?
 echo "e2e-recorded: the specs ran in $((SECONDS - t)) s, $((SECONDS - start)) s in all"
 exit "$status"
