@@ -37,6 +37,17 @@ changed() {
 # Whether a changed path matches the extended regex $1.
 touches() { changed | grep -qE "$1"; }
 
+# Whether the planner on localhost:$1 says it is warm within $2 seconds,
+# asked once a second (e2e.sh's stack and scripts/dev/ci-stack.sh's).
+planner_warm() {
+  local _
+  for _ in $(seq "$2"); do
+    if curl -sf "http://localhost:$1/" | grep -q '"warm":true'; then return 0; fi
+    sleep 1
+  done
+  return 1
+}
+
 # Each command echoed before it runs; in a dry run, only echoed.
 run() {
   echo "+ $*" >&2

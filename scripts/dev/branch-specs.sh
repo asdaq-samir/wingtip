@@ -40,11 +40,7 @@
 # run, down), taken down again after; that one is CI's already, so it
 # takes the specs and --repeat and no throttle. Playwright's --global-timeout
 # ends a run of the branch's own specs at three minutes, its summary
-# written; a run of named specs or with --repeat has no cap. A clean pass
-# of the branch's own specs, once, adds "<commit> <tree>" to the git dir's
-# branch-specs-passed, which the pre-push hook reads before a push that
-# changes the web app; a run of named specs or with --repeat records
-# nothing.
+# written; a run of named specs or with --repeat has no cap.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/../.." && pwd)
@@ -60,25 +56,18 @@ while [ $# -gt 0 ]; do
     --project) project=${2:?--project wants a name}; shift ;;
     --cpu-gl) gl=1 ;;
     --no-cpu-gl) gl="" ;;
-    -*) sed -n '2,49p' "$0" | sed 's/^# \{0,1\}//'; exit 64 ;;
+    -*) sed -n '2,45p' "$0" | sed 's/^# \{0,1\}//'; exit 64 ;;
     *) named="$named ${1#apps/web/}" ;;
   esac
   shift
 done
 case $repeat in '' | *[!0-9]* | 0) echo "branch-specs: --repeat wants a whole number, 1 or more" >&2; exit 64 ;; esac
 named=$(xargs <<<"$named")
-# Only the branch's own specs, run once, are the pre-push record's and the
-# three-minute cap's; a run of named specs or of repeats is neither.
-gate=1
-if [ -n "$named" ] || [ "$repeat" != 1 ]; then gate=""; fi
-stamp="$(git -C "$here" rev-parse --git-dir)/branch-specs-passed"
-case "$stamp" in /*) ;; *) stamp="$here/$stamp" ;; esac
+# Only the branch's own specs, run once, have the three-minute cap; a run
+# of named specs or of repeats has none.
+cap=""
+if [ -z "$named" ] && [ "$repeat" = 1 ]; then cap="--global-timeout=$CAP_MS"; fi
 tree=$(git -C "$here" rev-parse 'HEAD^{tree}')
-record() {
-  [ -n "$gate" ] || return 0
-  { tail -n 49 "$stamp" 2>/dev/null || true; echo "$(git -C "$here" rev-parse HEAD) $tree"; } > "$stamp.new"
-  mv "$stamp.new" "$stamp"
-}
 
 if [ -n "$named" ]; then
   specs=$named
@@ -87,7 +76,6 @@ else
   specs=$(git -C "$here" diff --name-only --diff-filter=AM "$base" -- apps/web/e2e | grep '\.spec\.ts$' | sed 's|^apps/web/||' | xargs || true)
   if [ -z "$specs" ]; then
     echo "branch-specs: the branch adds or edits no browser spec"
-    [ -n "$list" ] || record
     exit 0
   fi
   echo "branch-specs: $(wc -w <<<"$specs" | tr -d ' ') specs added or edited: $specs"
@@ -96,12 +84,6 @@ if [ -n "$list" ]; then
   [ -z "$named" ] || echo "branch-specs: named: $named"
   exit 0
 fi
-if [ -n "$gate" ] && [ -n "$(git -C "$here" status --porcelain --untracked-files=no)" ]; then
-  echo "branch-specs: commit first; the pass is recorded against the commit's tree" >&2
-  exit 2
-fi
-cap=""
-[ -z "$gate" ] || cap="--global-timeout=$CAP_MS"
 # CI's cores for the browsers' software WebGL, for a map or 3D spec.
 if [ "$gl" = auto ]; then
   gl=""
@@ -124,7 +106,6 @@ if ! curl -sf -o /dev/null http://localhost:8080/app/; then
   "$here/scripts/dev/ci-stack.sh" up
   # shellcheck disable=SC2086 # $cap is one option or none; one argument per spec file
   "$here/scripts/dev/ci-stack.sh" run --retries=0 --repeat-each="$repeat" $cap $specs
-  record
   echo "branch-specs: passed on a ci-stack"
   exit 0
 fi
@@ -177,9 +158,4 @@ INNER
   -e E2E_CPU_THROTTLE="${E2E_CPU_THROTTLE:-1.5}" \
   -v "$here:/repo" -v "$vol:/repo/apps/web/node_modules" -v wingtip-web-dist:/dist-cache \
   -w /repo/apps/web "$image" sh -c "$inner" sh $specs
-record
-if [ -n "$gate" ]; then
-  echo "branch-specs: passed; recorded for commit $(git -C "$here" rev-parse --short=12 HEAD), tree ${tree:0:12}"
-else
-  echo "branch-specs: passed; nothing recorded (named specs or --repeat)"
-fi
+echo "branch-specs: passed"

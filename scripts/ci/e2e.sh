@@ -33,8 +33,6 @@ if [ -z "$specs" ] && [ -n "$BASE" ]; then
     specs="$specs $(cd apps/web && grep -rlE "[\"']@smoke[\"']" --include='*.spec.ts' e2e | sort)"
   fi
   specs=$(tr ' ' '\n' <<< "$specs" | sort -u | xargs)
-  # The iOS audit (e2e/ios) is the night's, never a pull request's (#601).
-  [ "${FULL:-}" = true ] || specs=$(tr ' ' '\n' <<< "$specs" | grep -v '^e2e/ios/' | xargs)
 fi
 # A full run (the night, or one asked for in full) takes the iOS audit's
 # projects too (playwright.config.ts's E2E_FULL), a reached night on the
@@ -86,11 +84,8 @@ if [ -n "${PLAN:-}" ]; then
 fi
 [ -n "$specs" ] || [ -z "$BASE" ] || [ -n "${WARM_ONLY:-}" ] || { echo "e2e: the change reaches no spec" && exit 0; }
 
-mkdir -p data/raw/packs/tiles data/raw/gateway-cds apps/web/dist
-[ -e data/raw/elevation_cache.csv ] || cp apps/web/e2e/fixtures/elevation_cache.csv data/raw/
-rm -f data/raw/packs/tiles/*.pmtiles
-cp apps/web/e2e/fixtures/overlay-tiles/* data/raw/packs/tiles/
-chmod -R a+rwX data
+mkdir -p apps/web/dist
+scripts/ci/e2e_data.sh data/raw
 
 # Started at once, waited for below: the browsers' image, each service's
 # image by its key (a miss is built), and the page.
@@ -119,11 +114,7 @@ for p in "${pulls[@]}"; do wait "${p%%:*}" || missing+=("${p#*:}"); done
 echo "e2e: images pulled in $((SECONDS - start)) s${missing[*]:+, building ${missing[*]}}"
 [ ${#missing[@]} = 0 ] || run docker buildx bake -f .github/ci-images.hcl "${missing[@]}" --load
 warmed() {
-  for _ in $(seq 900); do
-    if curl -sf http://localhost:8084/ | grep -q '"warm":true'; then break; fi
-    sleep 1
-  done
-  curl -sf http://localhost:8084/ | grep -q '"warm":true' || { echo "::error::the planner never reported itself warm" && compose logs --tail 80 planner && exit 1; }
+  planner_warm 8084 900 || { echo "::error::the planner never reported itself warm" && compose logs --tail 80 planner && exit 1; }
   # And the chart scorer: a route's first checkpoints read each hop's chart
   # and load the model, cold over a minute (de4acaf37: checkpoints.spec's
   # rows short at 30 s, its next test 1.7 min), so the specs' own route
