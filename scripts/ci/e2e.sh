@@ -22,9 +22,13 @@
 . "$(dirname "$0")/lib.sh"
 PW=${PLAYWRIGHT_IMAGE:?the image ci.yml names}
 compose() { docker compose -f docker-compose.yml -f infra/docker-compose.ci.yml "$@"; }
-web_packages() { [ -d apps/web/node_modules ] || (cd apps/web && npm ci --no-audit --no-fund >&2); }
+# npm's own record of an install, not a bare folder a cache restore can make (as web.sh).
+web_packages() { [ -f apps/web/node_modules/.package-lock.json ] || (cd apps/web && npm ci --no-audit --no-fund >&2); }
 
 specs=${SPECS:-}
+# The weekly canary runs its planted spec alone (canary.sh): the question is
+# whether a red spec turns a shard red, which one shard answers.
+[ -z "${CANARY:-}" ] || specs=e2e/canary.spec.ts
 if [ -z "$specs" ] && [ -n "$BASE" ]; then
   web_packages # the selection runs depcruise
   specs=$(changed | (cd apps/web && node scripts/reached-specs.mjs))
@@ -32,13 +36,19 @@ if [ -z "$specs" ] && [ -n "$BASE" ]; then
     specs="$specs $(cd apps/web && grep -rlE "[\"']@smoke[\"']" --include='*.spec.ts' e2e | sort)"
   fi
   specs=$(tr ' ' '\n' <<< "$specs" | sort -u | xargs)
-  # The iOS audit (e2e/ios) is the night's, never a pull request's (#601).
-  [ "${FULL:-}" = true ] || specs=$(tr ' ' '\n' <<< "$specs" | grep -v '^e2e/ios/' | xargs)
 fi
 # A full run (the night, or one asked for in full) takes the iOS audit's
 # projects too (playwright.config.ts's E2E_FULL), a reached night on the
 # specs it reaches.
 if [ -z "$BASE" ] || [ "${FULL:-}" = true ]; then export E2E_FULL=1; fi
+# The tests that run with no stack (scripts/ci/e2e_recorded.sh, ci.yml's
+# e2e-recorded) are left out here: a spec on recordings keeps only its @e2e
+# journeys on the stack (apps/web/scripts/recorded-specs.mjs).
+# (WARM_ONLY's job has no Node and runs no spec.)
+stack_only=()
+if [ -z "${WARM_ONLY:-}" ]; then
+  stack_only=(--grep-invert "$(cd apps/web && node scripts/recorded-specs.mjs --stack-grep)" --pass-with-no-tests)
+fi
 keys=$(bash .github/e2e-keys.sh)
 PAGE=${PAGE:-$(awk '$1 == "page" { print $2 }' <<< "$keys")}
 if [ -n "${PLAN:-}" ]; then
@@ -50,7 +60,7 @@ if [ -n "${PLAN:-}" ]; then
     # stopped every spec loading, and the full run skipped the suite).
     listed() {
       # shellcheck disable=SC2068  # the specs are a word list
-      (cd apps/web && CI=1 E2E_FULL=${E2E_FULL:-} IOS_AUDIT=${IOS_AUDIT:-} npx playwright test --list --reporter=json $@ 2> /dev/null) || {
+      (cd apps/web && CI=1 E2E_FULL=${E2E_FULL:-} IOS_AUDIT=${IOS_AUDIT:-} npx playwright test --list --reporter=json $@ "${stack_only[@]}" 2> /dev/null) || {
         echo "::error title=Browser specs::Playwright could not list the specs" >&2
         exit 1
       }
@@ -58,6 +68,22 @@ if [ -n "${PLAN:-}" ]; then
     count() { jq '[.. | objects | select(has("specs")) | .specs[].tests | length] | add // 0'; }
     # shellcheck disable=SC2086  # the specs are a word list
     list=$(listed $specs)
+    # A full run lists every test: none is a suite that cannot load, not a green night.
+    [ -n "$BASE" ] || [ "$(count <<< "$list")" -gt 0 ] || {
+      echo "::error title=Browser specs::a full run lists no browser test" >&2
+      exit 1
+    }
+    # None left for the stack (every spec asked runs without it, in
+    # e2e-recorded): no shard. A shard with no locations ran Playwright
+    # with none, which is every spec: a 28-minute stack suite for a
+    # dispatch of two recorded specs (2026-11-30, run 46528970790).
+    if [ "$(count <<< "$list")" -eq 0 ]; then
+      echo "specs=$specs"
+      echo "shards=[]"
+      echo "assign={}"
+      echo "page=$PAGE"
+      exit 0
+    fi
     # The shards by each test's measured seconds (e2e_shards.py): the
     # night's timings (CI's cache, e2e-timings.json) or the committed ones.
     timings=e2e-timings.json
@@ -85,11 +111,8 @@ if [ -n "${PLAN:-}" ]; then
 fi
 [ -n "$specs" ] || [ -z "$BASE" ] || [ -n "${WARM_ONLY:-}" ] || { echo "e2e: the change reaches no spec" && exit 0; }
 
-mkdir -p data/raw/packs/tiles data/raw/gateway-cds apps/web/dist
-[ -e data/raw/elevation_cache.csv ] || cp apps/web/e2e/fixtures/elevation_cache.csv data/raw/
-rm -f data/raw/packs/tiles/*.pmtiles
-cp apps/web/e2e/fixtures/overlay-tiles/* data/raw/packs/tiles/
-chmod -R a+rwX data
+mkdir -p apps/web/dist
+scripts/ci/e2e_data.sh data/raw
 
 # Started at once, waited for below: the browsers' image, each service's
 # image by its key (a miss is built), and the page.
@@ -118,11 +141,7 @@ for p in "${pulls[@]}"; do wait "${p%%:*}" || missing+=("${p#*:}"); done
 echo "e2e: images pulled in $((SECONDS - start)) s${missing[*]:+, building ${missing[*]}}"
 [ ${#missing[@]} = 0 ] || run docker buildx bake -f .github/ci-images.hcl "${missing[@]}" --load
 warmed() {
-  for _ in $(seq 900); do
-    if curl -sf http://localhost:8084/ | grep -q '"warm":true'; then break; fi
-    sleep 1
-  done
-  curl -sf http://localhost:8084/ | grep -q '"warm":true' || { echo "::error::the planner never reported itself warm" && compose logs --tail 80 planner && exit 1; }
+  planner_warm 8084 900 || { echo "::error::the planner never reported itself warm" && compose logs --tail 80 planner && exit 1; }
   # And the chart scorer: a route's first checkpoints read each hop's chart
   # and load the model, cold over a minute (de4acaf37: checkpoints.spec's
   # rows short at 30 s, its next test 1.7 min), so the specs' own route
@@ -149,7 +168,7 @@ for _ in $(seq 240); do
   sleep 1
 done
 warmed
-echo "e2e: gateway $(compose logs gateway 2> /dev/null | grep -om1 'Started [A-Za-z]* in [0-9.]* seconds' || true)"
+echo "e2e: gateway $(compose logs gateway 2> /dev/null | grep -o 'Started [A-Za-z]* in [0-9.]* seconds' | sed -n 1p || true)"
 # What this shard ran on, for the night issue (ci.yml's e2e outputs): the
 # FAA chart cycle the planner drew and the browsers' own versions.
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
@@ -170,16 +189,23 @@ scripts/ci/e2e_closed.sh on
 pw() {
   # shellcheck disable=SC2086  # repeat is one word or none
   run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
-    npx playwright test "$@" --reporter="${REPORTER:-list,github}" $repeat ${RETRIES:+--retries="$RETRIES"}
+    npx playwright test "$@" "${stack_only[@]}" --reporter="${REPORTER:-list,github,json}" $repeat ${RETRIES:+--retries="$RETRIES"}
 }
+# Playwright's JSON report: each test's seconds for main's next plan, and
+# how many ran (tests_ran.py), a shard planned with tests that ran none red.
+# The canary's under its own name, so its one spec times no plan.
+json=test-results/timings-0.json
+[ -z "${CANARY:-}" ] || json=test-results/canary.json
+export PLAYWRIGHT_JSON_OUTPUT_NAME=${PLAYWRIGHT_JSON_OUTPUT_NAME:-$json}
 status=0
 if [ -n "${RUNS:-}" ]; then
   # A balanced shard (e2e_shards.py): its arguments, a --grep among them, as given.
   mapfile -t args < <(jq -r '.[]' <<< "$RUNS")
-  PLAYWRIGHT_JSON_OUTPUT_NAME=test-results/timings-0.json pw "${args[@]}" || status=$?
+  pw "${args[@]}" || status=$?
 else
   # shellcheck disable=SC2086  # the specs are a word list
   pw $specs ${SHARD:+--shard="$SHARD"} || status=$?
 fi
+[ "$status" != 0 ] || tests_ran playwright "apps/web/$PLAYWRIGHT_JSON_OUTPUT_NAME" --expect || status=1
 scripts/ci/e2e_closed.sh report || status=1
 exit "$status"

@@ -4,10 +4,9 @@ import { grabberTo, inSheet, settle, showSearch, sideDrawer, slow, frontSheet } 
 import { stopsAre } from "./stopsParam";
 import { drawnMarks } from "./marks";
 import { noCheckpoints } from "./startState";
+import { origin } from "./routeFitProbes";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
-
-const origin = new URL(process.env.BASE_URL ?? "http://localhost:8080").origin;
 
 /**
  * The map's Stops, one sheet near the pilot and along a route, at the

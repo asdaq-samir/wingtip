@@ -28,7 +28,7 @@ busiest() {
     for (i = 1; i <= n; i++) s = s * 60 + t[i]
     name = $0; sub(/^ *[^ ]+ +[^ ]+ +/, "", name); sub(/.*\//, "", name); gsub(/ /, "_", name)
     printf "%s %.0f %s\n", $1, s, name }' |
-    sort -rn -k"$col" | head -8 | awk '{ printf "  %5s%% %5ss %s\n", $1, $2, $3 }'
+    sort -rn -k"$col" | awk 'NR <= 8 { printf "  %5s%% %5ss %s\n", $1, $2, $3 }'
 }
 # On a runner (3 cores), the background services a fresh simulator runs
 # that the tests never use, put out of the way once it has booted: the Mac

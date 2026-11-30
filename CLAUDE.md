@@ -111,10 +111,10 @@ integration branch"):
   `scripts/dev/branch-specs.sh` runs only those, three minutes at most, on
   the branch's own page over the owner's live stack (a ci-stack only when
   it is down), the one browser run the guard lets through while coding.
-  The browser specs a change
-  reaches run on its pull request and gate the merge (decision 0068); one
-  red there is run on `scripts/dev/ci-stack.sh up|run <spec>|down`, a copy
-  of CI's stack, and fixed, never skipped, loosened or moved to the night.
+  The browser suite runs at night and on a full dispatch of ci.yml, not
+  on a pull request (the owner, 2026-11-29); a red spec is rerun with
+  `scripts/dev/repro.sh` (CI's page and recorded answers) or a `specs`
+  dispatch, and fixed, never skipped or loosened.
 - Work that builds on an unmerged branch merges that branch in; nothing
   waits for a merge.
 - **The order, a hard rule** (the owner, 2026-11-14: "make all the code
@@ -146,9 +146,10 @@ integration branch"):
   narrow test run at any time and refuses a whole suite on the Mac,
   always: the Mac runs only narrow tests and quick checks.
 - **Then the wave's pull request to `main`** (decision 0068): its CI runs
-  every area the wave reaches, the browser specs and both phones among
-  them, each only what changed, in about the slowest area's time; "CI
-  passed" waits for every area that ran. A failure is reproduced with its
+  the checks and unit tests of every area the wave reaches, each only what
+  changed, in about three minutes (iOS's logic tests on Linux among them);
+  the browser suite and the phones' builds and UI tests run at night and
+  on a full dispatch (docs/CI.md). "CI passed" waits for every area that ran. A failure is reproduced with its
   job's script (docs/CI.md, "Reproducing a failure"), fixed in one commit
   set and pushed once; the pull request merges by itself once "CI passed"
   is green (auto-merge-agents.yml). Nothing merges red. An asked-for
@@ -172,13 +173,12 @@ integration branch"):
   stay on the strongest. Owner decisions are gathered onto one page with a
   recommendation each, not asked mid-wave. Briefs are short and point at
   files.
-- **Smarter validation (the owner, 2026-11-28, docs/CI.md):** a red run is
-  never cancelled (the phones finish); a fix reruns only what failed
-  (`scripts/dev/rerun-failed.sh <pr|sha>`, `--pin` for the failed specs
-  alone); a pull request opens only through `scripts/dev/pr.sh <branch>`
-  (its `claude/check-<topic>` green first; the guard refuses any other
-  creation); a spec a change touches runs `--repeat-each 5` at `--cpus 4`
-  on `scripts/dev/ci-stack.sh` before the push.
+- **Smarter validation (the owner, 2026-11-28, docs/CI.md):** a red run's
+  summary names each failure and its rerun command; a fix reruns only what
+  failed (a `specs` and `repeat` dispatch of ci.yml for browser specs,
+  `repro-ios.sh` or `repro-android.sh` for the phones, the named unit
+  command otherwise), and a branch is proved by one dispatch before its
+  pull request opens.
 - Never push to `main`. Never force-push. Merge to bring a branch up to
   date; never rebase a pushed one.
 - Claude's review is on demand (the "review" label), not a gate. The
@@ -224,16 +224,16 @@ caches (docs/LOCAL-DEV.md, "Shared build caches").
 **One stack on the Mac, the owner's live stack** (2026-11-29): no session
 starts its own; a ci-stack only to reproduce a CI failure, then down.
 
-| Area | Script | What it runs on a pull request (the night: everything) |
+| Area | Script | What it runs on a pull request (the night and a full dispatch: everything, the browser suite and the phones too) |
 |---|---|---|
 | `guards` | `guards.sh` | file sizes, Semgrep, the rules boundary, the brand and shared-parts guards, jscpd, the ratchet, the toolchain, shellcheck, actionlint, zizmor; oasdiff, cfn-lint, the site when changed |
 | `web` | `web.sh` | types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build and its first-load budget, the generated files touched |
-| `e2e` | `e2e.sh` | the stack and the browser specs the change reaches (`reached-specs.mjs`) |
+| `e2e` | `e2e.sh` | nothing; at night and on a dispatch, the stack and the browser specs the change reaches (`reached-specs.mjs`) |
 | `engine` | `engine.sh` | the layers, rustfmt, clippy `-D warnings`, cargo-machete, the wasm when a crate changed, nextest over `rdeps()` of the changed crates |
 | `planner`, `wingtip`, `ingest`, `weather`, `jobs`, `xplane`, `sim` | `python.sh <service>` | ruff, import-linter, pytest with testmon |
 | `gateway` | `gateway.sh` | Spotless and `mvn -ff test`, one shared Postgres |
-| `ios` | `ios.sh` | SwiftLint on what changed, build-for-testing, the unit tests, the card smoke and the UI test classes changed |
-| `android` | `android.sh` | detekt on what changed, the unit tests, lint, the debug build |
+| `ios` | `ios.sh` | the Swift package's logic tests on Linux (`ios_logic.sh`); at night and on a dispatch, the build, the unit tests and the UI test classes reached, in parallel shards |
+| `android` | `android.sh` | nothing; at night and on a dispatch, detekt, the unit tests, lint, the debug build and the emulator tests |
 
 - **Python outside check.sh** wants `pip install -r requirements-dev.txt`
   (the app) or `requirements-dev-wingtip.txt` (wingtip) in `services/planner`.
@@ -246,17 +246,17 @@ starts its own; a ci-stack only to reproduce a CI failure, then down.
   simplicity rules on that file, a second or two; a break comes back to
   be fixed at once.
 - **Pre-push hook** (`scripts/dev/install-hooks.sh` once per clone): the
-  guards and each area the push changes, through check.sh, held against
-  the branch's base; the browser specs and the phones are left to the pull
-  request. Don't skip it (decision 0044): `SKIP_HOOKS=1` is for a hook that
+  guards and the generated files, held against the branch's base, in
+  seconds; the tests are the pull request's. Don't skip it (decision 0044): `SKIP_HOOKS=1` is for a hook that
   is itself broken, and the push's report says so.
 - **An API that changes changes its document:** `python -m app.openapi`
   (the planner; then `scripts/build/planner-calls.sh` for the MCP connector's calls) or `WRITE_OPENAPI=1 mvn -B test` (the
   gateway), then `npm run types` and `scripts/build/api-models-apps.sh`;
   commit them all.
-- **Browser tests** (`apps/web/e2e`) need the whole stack: write or update
-  the spec for a change a pilot sees, with the code; its run is the pull
-  request's (the owner, 2026-11-14). Mobile runs every test, desktop only
+- **Browser tests** (`apps/web/e2e`) need the whole stack, or the
+  recorded answers (`E2E_NO_STACK=1`): write or update the spec for a
+  change a pilot sees, with the code; it runs at night and on a dispatch
+  (the owner, 2026-11-29). Mobile runs every test, desktop only
   those tagged `@layout`: tag a test that measures positions, sizes,
   overlaps or detents, branches on the viewport, or is a desktop's own.
 - **CI stays lean** (decision 0068): one job per area, run only when its

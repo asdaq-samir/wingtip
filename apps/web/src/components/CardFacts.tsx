@@ -14,9 +14,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "./ui/popover";
  *  in the tint and a tap on the fact opens the tip in a popover over it
  *  (the airplane card's Seats, Engines and Weight, the owner, 2026-11-28),
  *  the value as wide as the fact's column and a 44-point band over it
- *  taking in the name above, never past the column's sides (the last
- *  fact's would overflow the strip, which never scrolls), so nothing grows
- *  and no ⓘ is added. */
+ *  taking in the name above, as wide as 44 on a narrower column but never
+ *  past the last fact's side (it would overflow the strip, which never
+ *  scrolls), so nothing grows and no ⓘ is added. */
 export function CardFact({
   label,
   testId,
@@ -41,7 +41,18 @@ export function CardFact({
   children: ReactNode;
 }) {
   return (
-    <div className={cn("flex flex-col gap-0.5", shrink ? "min-w-0 shrink" : "shrink-0")} data-testid={testId}>
+    <div
+      className={cn(
+        "flex flex-col gap-0.5",
+        shrink ? "min-w-0 shrink" : "shrink-0",
+        // A tip's area at least 44 wide on a column narrower (Seats' "4" under
+        // its name, 33), reaching into the gap on each side just as far as it
+        // needs, as the slim pills' (SLIM_PILL); never the last fact's, whose
+        // side is the strip's own (#601).
+        tip && "not-last:[--hit-x:min(0px,calc((100%_-_44px)/2))]",
+      )}
+      data-testid={testId}
+    >
       <dt className={cn(tip ? "text-tint" : "text-muted-foreground", shrink && "truncate", TEXT.note)}>{label}</dt>
       <dd
         className={cn(
@@ -58,7 +69,10 @@ export function CardFact({
                 <Button
                   variant="link"
                   size="inline"
-                  className="relative w-full justify-start font-semibold text-foreground no-underline hit-y-5"
+                  // Over what follows (the card's next section title, whose
+                  // own area reaches up to the strip): where the two meet
+                  // under the fact the tip's square is the fact's (#601).
+                  className="relative z-1 w-full justify-start font-semibold text-foreground no-underline hit-y-5"
                   data-testid={`${testId}-open`}
                 />
               }

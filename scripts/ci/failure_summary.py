@@ -209,7 +209,7 @@ def verdicts(report: dict) -> list[str]:
 
 # A job's steps that are the runner's or an action's, not the area's own script
 # (ci.yml's "Run scripts/ci/<area>.sh"): their failing is the setup's.
-SETUP_STEP = re.compile(r"^(Set up job|Initialize containers|Complete job|Post |Run (actions|docker|dorny|\./\.github)/)")
+SETUP_STEP = re.compile(r"^(Set up job|Initialize containers|Complete job|Post |Run (actions|docker|\./\.github)/)")
 # What a log says when the runner or the network failed, not a test.
 LOST = re.compile(
     r"runner has received a shutdown signal|lost communication with the server|operation was canceled"

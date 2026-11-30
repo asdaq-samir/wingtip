@@ -127,9 +127,8 @@ export default function MapPanel(props: Props) {
   // own (SheetFoot's BesideSheet). A top sheet's and the side panel's are in it.
   const footBar = bottomSheet && !!foot;
   const fplBar = footBar && !flying && !!props.pages?.floats;
-  // In sight on FPL's page alone, as its foot was (SheetPages), and not
-  // under a card; FPL's put away while the keyboard is up, as iOS puts a tab
-  // bar away, so the field typed in keeps the screen.
+  // In sight on FPL's page alone, as its foot was (SheetPages), not under a
+  // card, and put away while the keyboard is up, as iOS puts a tab bar away.
   const keyboard = useKeyboardUp();
   const footBarUp = fplBar && footShown && props.pages?.at === 1 && !keyboard;
   // A card or a page open is the whole sheet (one card rule, 2026-11-10); closed, the search is back.
@@ -239,6 +238,7 @@ export default function MapPanel(props: Props) {
       desktop,
       footShown,
       footBar,
+      barUp: footBarUp,
       cardsUp: covering,
       barShown,
       toEdge,

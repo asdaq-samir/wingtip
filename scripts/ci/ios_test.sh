@@ -45,7 +45,7 @@ print("\n".join(shards[n - 1] if n <= len(shards) else []))' "$plan" "$DEVICE" "
 [ ${#only[@]} -gt 0 ] || { echo "ios_test.sh: $DEVICE shard $SHARD has no tests" && exit 0; }
 echo "ios_test.sh: $DEVICE shard $SHARD: ${only[*]}"
 
-xctestrun=$(find "$PRODUCTS" -maxdepth 1 -name '*.xctestrun' | head -1)
+xctestrun=$(find "$PRODUCTS" -maxdepth 1 -name '*.xctestrun' | sed -n 1p)
 [ -n "$xctestrun" ] || [ -n "${DRY_RUN:-}" ] || { echo "ios_test.sh: no .xctestrun in $PRODUCTS" >&2 && exit 1; }
 rm -rf "$OUT/Wingtip.xcresult"
 status=0
@@ -53,6 +53,9 @@ start=$SECONDS
 began=$(date +%s)
 run xcodebuild -quiet test-without-building -xctestrun "$xctestrun" -destination "platform=iOS Simulator,id=$sim" \
   -resultBundlePath "$OUT/Wingtip.xcresult" "${only[@]}" || status=$?
+# A shard that ran no test is red, named (tests_ran.py): a stale catalog
+# once hid 900 of them while the run stayed green.
+[ "$status" != 0 ] || [ ! -d "$OUT/Wingtip.xcresult" ] || tests_ran xcresult "$OUT/Wingtip.xcresult" --expect || status=1
 echo "ios_test.sh: tests $((SECONDS - start)) s"
 [ ! -s "$OUT/ios-sim-booted" ] || echo "ios_test.sh: the simulator booted in $(cat "$OUT/ios-sim-booted")"
 # Where the runner's CPU went: the simulator's busiest processes over the

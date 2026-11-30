@@ -1,12 +1,13 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { airportMark, mapStill, sideDrawer, slow } from "./helpers";
 import { courseBox } from "./mapProbes";
+import { NO_STACK, NO_STACK_BASE_URL } from "./noStack";
 import { middleOfMap, shipAt } from "./ownShipProbes";
 import { steady } from "./pacing";
 
 // Geolocation is a secure origin's only: the suite's address must be one
 // (CI's is localhost; locally, a localhost port forwarded to the stack).
-export const origin = new URL(process.env.BASE_URL ?? "http://localhost:8080").origin;
+export const origin = new URL(process.env.BASE_URL ?? (NO_STACK ? NO_STACK_BASE_URL : "http://localhost:8080")).origin;
 
 /** Nothing of `a` under `b`. */
 const apart = (a: { x: number; y: number; width: number; height: number }, b: { x: number; y: number; width: number; height: number }) =>

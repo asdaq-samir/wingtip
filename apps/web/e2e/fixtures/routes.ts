@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
+import { NO_STACK } from "../noStack";
 import type { Answer, Planner, Recorded } from "./planner";
 import type { RouteRecordings } from "./routeRecordings";
 
@@ -78,8 +79,32 @@ const table = <T>(name: string) => {
 };
 const fields = () => table<Field>("airports.json");
 
+/** Whether a field's card is recorded whole: the field and what its card asks beside it. */
+export const cardRecorded = (ident: string) => {
+  const field = fields()[ident];
+  return !!field?.field && (["notams", "photos", "services"] as const).every((part) => field[part] !== undefined);
+};
+
 /** What a card of a recorded field asks beside the field: the part of it the path ends with. */
 const cardPart = (url: URL) => /\/airport\/([^/]+)\/(notams|photos|services)$/.exec(url.pathname);
+
+/** A recorded field's answer for an ask of it or a part of its card, and the
+ *  recorded search for a search, whatever spec asks (e2e/noStack.ts's
+ *  fallback): undefined where none is recorded. */
+export function recordedPlace(url: URL): { status: number; json: unknown } | undefined {
+  const path = url.pathname.slice("/api/planner".length);
+  if (path === "/airports/search") {
+    const found = table<Search>("searches.json")[url.search.slice(1)];
+    return found === undefined ? undefined : { status: 200, json: found };
+  }
+  const asked = /^\/airport\/([^/]+)(?:\/(notams|photos|services))?$/.exec(path);
+  const field = asked ? fields()[decodeURIComponent(asked[1]!)] : undefined;
+  if (!field) return undefined;
+  if (field.missing) return { status: 404, json: { detail: field.missing } };
+  const part = asked![2] as "notams" | "photos" | "services" | undefined;
+  const json = part ? field[part] : field.field;
+  return json === undefined ? undefined : { status: 200, json };
+}
 
 /** Any other answer, by its path and query as the page sends them (e2e/recorded/asks.json): its type is the planner's, the file holds no check. */
 export const recordedAt = (url: URL) => table<Ask>("asks.json")[url.pathname.slice("/api/planner".length) + url.search];
@@ -88,10 +113,23 @@ export async function answerRoutes(planner: Planner, page: Page) {
   await planner.answer(
     "/api/course",
     async (url, route) => {
-      const { departure, destination, stops, distance_nm, bearing_deg, course_line } = asked(url)!.course;
-      // The chart is the live planner's, for the course without its stops, so the tiles still draw.
+      const recorded = asked(url)!.course;
+      const { departure, destination, stops, distance_nm, bearing_deg, course_line } = recorded;
+      // The chart is the live planner's, for the course without its stops, so the tiles still draw;
+      // with no stack (e2e/noStack.ts), the recording's own.
       url.searchParams.delete("stops");
-      const chart: Answer<"/api/course"> = await (await route.fetch({ url: url.toString() })).json();
+      // A test that ends while the live chart is still asked closes the page
+      // under the fetch; its failure then belonged to no test and failed the
+      // shard ("1 error was not a part of any test", e2e 15/16 of run
+      // 46518095031). Once the page is closed the answer is no one's, so the
+      // recording stands in; a failure while the page is open still fails.
+      const live = async () => (await (await route.fetch({ url: url.toString() })).json()) as Answer<"/api/course">;
+      const chart = NO_STACK
+        ? recorded
+        : await live().catch((error: unknown) => {
+            if (page.isClosed()) return recorded;
+            throw error;
+          });
       return { ...chart, departure, destination, stops, distance_nm, bearing_deg, course_line };
     },
     { when: has("course") },

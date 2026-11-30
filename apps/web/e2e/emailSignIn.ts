@@ -13,8 +13,10 @@ import { consolePage, openConsole } from "./helpers";
  *  whatever .env lists (docker-compose.yml's APP_DEVELOPER_EMAILS). */
 export const DEVELOPER = "developer@example.com";
 /** That developer's session, written by auth.setup.ts and opened by
- *  every test that does not say otherwise (playwright.config.ts). */
-export const DEVELOPER_STATE = "e2e/.auth/developer.json";
+ *  every test that does not say otherwise (playwright.config.ts). With no
+ *  stack (e2e/noStack.ts) a file of its own, so its stand-in session never
+ *  takes the place of the live stack's real one. */
+export const DEVELOPER_STATE = process.env.E2E_NO_STACK ? "e2e/.auth/no-stack.json" : "e2e/.auth/developer.json";
 
 const auth = process.env.MAILPIT_UI_AUTH;
 

@@ -33,6 +33,9 @@ export interface SheetLayout {
   /** The foot is FPL's fixed bar beside the Drawer's popup (sheet/FootBar),
    *  not drawn in the sheet. */
   footBar: boolean;
+  /** FPL's solid foot bar in sight (MapPanel's footBarUp): the sheet's
+   *  scroll area ends at its top (SheetScroller's BAR_END). */
+  barUp?: boolean;
   cardsUp: boolean;
   barShown: boolean;
   toEdge: boolean;

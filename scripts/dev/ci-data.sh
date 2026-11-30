@@ -5,8 +5,8 @@
 # week>, read from a shard's log), and e2e-images pushes each key's as the
 # image planner:<key> (scripts/ci/e2e_raw_image.sh): one gzipped layer,
 # fetched with curl from GHCR (the package is public) and unpacked into
-# ${CI_DATA_DIR:-~/wingtip-ci-data}/<key>/raw, once. Then e2e.sh's own
-# touches (the elevation seed, the overlay tiles), and compose.ci-data.yml
+# ${CI_DATA_DIR:-~/wingtip-ci-data}/<key>/raw, once. Then CI's own
+# touches (scripts/ci/e2e_data.sh), and compose.ci-data.yml
 # beside it: the snapshot mounted over /workspace/data/raw in the planner
 # and weather, with the CI stack's settings for them (no chart or FAA
 # refresh, the recorded weather; infra/docker-compose.ci.yml). The live
@@ -68,12 +68,7 @@ print(m["layers"][0]["digest"], m["layers"][0]["size"])' <<< "$manifest")
   echo "ci-data: fetching $((${layer#* } / 1000000)) MB into $dest"
   rm -rf "$dest" && mkdir -p "$dest"
   curl -fsSL -H "Authorization: Bearer $token" "https://ghcr.io/v2/$image/blobs/${layer%% *}" | tar -xzf - -C "$dest"
-  # What e2e.sh does to data/raw before the stack starts.
-  mkdir -p "$dest/raw/packs/tiles" "$dest/raw/gateway-cds"
-  [ -e "$dest/raw/elevation_cache.csv" ] || cp apps/web/e2e/fixtures/elevation_cache.csv "$dest/raw/"
-  rm -f "$dest"/raw/packs/tiles/*.pmtiles
-  cp apps/web/e2e/fixtures/overlay-tiles/* "$dest/raw/packs/tiles/"
-  chmod -R a+rwX "$dest/raw"
+  scripts/ci/e2e_data.sh "$dest/raw"
   touch "$dest/.complete"
 fi
 echo "ci-data: $(du -sh "$dest/raw" | cut -f1) in $dest/raw"
