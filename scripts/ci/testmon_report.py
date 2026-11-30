@@ -9,15 +9,21 @@ tests are recorded and which files it finds changed.
 
 import os
 import shutil
+import sqlite3
 import tempfile
 
-from testmon.common import get_system_packages
+from testmon.common import drop_patch_version, get_system_packages
 from testmon.testmon_core import TestmonData
 
 copy = os.path.join(tempfile.mkdtemp(), "data")
 shutil.copy(os.environ["TESTMON_DATAFILE"], copy)
 os.environ["TESTMON_DATAFILE"] = copy
-data = TestmonData.for_local_run(os.getcwd(), system_packages=get_system_packages())
+packages = get_system_packages()
+for (recorded,) in sqlite3.connect(copy).execute("select system_packages from environment"):
+    old, new = set(recorded.split(", ")), set(drop_patch_version(packages).split(", "))
+    if old != new:
+        print(f"testmon: packages only recorded: {sorted(old - new)}; only here: {sorted(new - old)}")
+data = TestmonData.for_local_run(os.getcwd(), system_packages=packages)
 data.determine_stable()
 print(
     f"testmon: packages changed: {data.system_packages_change}; {len(data.all_tests)} tests recorded, {len(data.unstable_test_names)} affected"
