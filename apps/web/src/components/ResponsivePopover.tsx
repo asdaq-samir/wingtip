@@ -115,7 +115,16 @@ export function ResponsivePopoverTrigger({
     render: child,
     ref: own?.ref,
     props: mergeProps<"button">(
-      { type: asChild ? undefined : "button", "aria-expanded": own?.open, children: asChild ? undefined : children },
+      // A dialog's opener, as Base UI's trigger says it is: what holds
+      // still while a popup of theirs is open asks this (RouteGrid's swap
+      // to its drag list, which on a phone took the Departure's button
+      // away from under its open card, and the card with it).
+      {
+        type: asChild ? undefined : "button",
+        "aria-haspopup": own ? "dialog" : undefined,
+        "aria-expanded": own?.open,
+        children: asChild ? undefined : children,
+      },
       // As Base UI's trigger marks itself while its popover is open.
       { "data-popup-open": own?.open ? "" : undefined } as ComponentProps<"button">,
       // Base UI's own, which the phone's plain button has no use for.
