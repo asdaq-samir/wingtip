@@ -17,6 +17,8 @@ import {
 import { tapMark } from "./marks";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { extrasOn } from "./extras";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * On a phone, what a control opens (ResponsivePopover) and what a tap on

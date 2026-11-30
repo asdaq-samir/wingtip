@@ -3,6 +3,8 @@ import { noTips } from "./helpers";
 import { slow } from "./sheetHelpers";
 import { pickAirplane } from "./startState";
 import { heldAnswer } from "./pacing";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * A shared airport link on a slow phone draws the place's card, never the

@@ -3,6 +3,8 @@ import { frontSheet, grabberTo, searchAirports, settle, settled, sheetUpToType, 
 import { card } from "./placeCard";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { showPage } from "./oneSearch";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 // Its own clock, run ahead by the spec (page.clock), from NOON.
 test.use({ clock: "own" });
