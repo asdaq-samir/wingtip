@@ -17,7 +17,7 @@ final class ApproachActionsTests: XCTestCase {
 
     @MainActor
     func testAnApproachOnTheLineIsBriefedFlownDryAndItsPlateOpened() throws {
-        let app = XCUIApplication()
+        let app = Launch.app()
         app.launchArguments += ["-layout", "plan", "-screen", "fpl", "-fresh", "-traffic", "<false/>"]
         app.launch()
         let from = app.textFields["From"]

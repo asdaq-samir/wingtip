@@ -14,7 +14,7 @@ import XCTest
 final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     private func launch(_ arguments: [String]) -> XCUIApplication {
-        let app = XCUIApplication()
+        let app = Launch.app()
         app.launchArguments += arguments + ["-fresh"]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app did not come to the foreground")
@@ -252,23 +252,26 @@ final class AccessibilityAuditTests: XCTestCase {
     /// Not on an iPad, whose full-screen layout has no sheet to raise
     /// (SplitLayout: the plan in the sidebar, the figures over the map):
     /// there the drag only panned the map. It waits instead for the map to
-    /// show, past its reveal (ChartMap.revealCap, 2.5 s), so the audit
-    /// reads the map and not the loading mark.
+    /// show, its loading mark gone (MapLoading, at ChartMap.revealCap's
+    /// 2.5 s at most), so the audit reads the map and not the mark.
     @MainActor
     private func raiseTheSheet(_ app: XCUIApplication) {
         if UIDevice.current.userInterfaceIdiom == .pad {
-            // The map is a canvas with no element to ask; past its reveal cap, a fixed wait.
-            sleep(4)
+            mapShown(app)
             return
         }
         let grabber = app.buttons["Sheet Grabber"]
         XCTAssertTrue(grabber.waitForExistence(timeout: 20), "the sheet has no grabber to raise it by")
-        if grabber.value as? String != "Expanded" {
-            let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05))
+        // Dragged again if the first drag left it at half: with no motion a
+        // drag let go early can settle back (run 46456329118, the native
+        // look's strip), where the sheet's spring had carried it up.
+        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05))
+        let up = NSPredicate(format: "value == %@", "Expanded")
+        for _ in 0..<3 where grabber.value as? String != "Expanded" {
             grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: top)
+            _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: up, object: grabber)], timeout: 4)
         }
-        let up = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", "Expanded"), object: grabber)
-        XCTAssertEqual(XCTWaiter().wait(for: [up], timeout: 10), .completed, "the sheet did not come up: \(grabber.value ?? "no value")")
+        XCTAssertEqual(grabber.value as? String, "Expanded", "the sheet did not come up: \(grabber.value ?? "no value")")
         settled(grabber)
     }
 
@@ -287,6 +290,7 @@ final class AccessibilityAuditTests: XCTestCase {
         XCTFail("the sheet was still moving after 10 s")
     }
 
+    // @ipad: the plan and the search in the sidebar, the map beside them, audited
     /// The plan, the one search up with its suggestions (what was the
     /// Airport tab), and the pages that were the Airplane and Setup tabs.
     @MainActor
@@ -294,7 +298,7 @@ final class AccessibilityAuditTests: XCTestCase {
         for screen in ["fpl", "airport", "airplane", "setup"] {
             // The layout said, as the simulator keeps the last one picked.
             let app = launch(["-layout", "plan", "-screen", screen])
-            if screen == "fpl" { raiseTheSheet(app) } else { settle() }
+            if screen == "fpl" { raiseTheSheet(app) } else { settle(app) }
             try audit(app, screen)
             app.terminate()
         }
@@ -308,19 +312,31 @@ final class AccessibilityAuditTests: XCTestCase {
     func testTheRebuiltPagesPassTheAudit() throws {
         for screen in ["brief", "navlog", "emergency", "downloads", "about"] {
             let app = launch(["-layout", "plan", "-screen", screen])
-            settle()
+            settle(app)
             try audit(app, screen)
             app.terminate()
         }
     }
 
     /// A page or the search opened by its link brings the sheet up by
-    /// itself (RootView.openScreen): the audit waits for it to settle, and
-    /// on the iPad for the map past its reveal, as raiseTheSheet does.
+    /// itself (RootView.openScreen): the audit waits for the map shown, as
+    /// raiseTheSheet does on the iPad, and for the sheet's grabber, where
+    /// the page has one, at rest. Was a fixed 2 s (4 s on the iPad).
     @MainActor
-    private func settle() {
-        // The sheet's rise and the iPad's map reveal have no element state to wait on (the grabber is not on every page), so a fixed wait.
-        sleep(UIDevice.current.userInterfaceIdiom == .pad ? 4 : 2)
+    private func settle(_ app: XCUIApplication) {
+        mapShown(app)
+        let grabber = app.buttons["Sheet Grabber"]
+        if grabber.exists { settled(grabber) }
+    }
+
+    /// Until the map's loading mark is gone: the map is shown.
+    @MainActor
+    private func mapShown(_ app: XCUIApplication) {
+        // A typed query: one over every element type read the app's whole
+        // tree at each poll, and the five rebuilt pages took 56 s longer
+        // than with the fixed sleeps (run 46456329118).
+        let loading = app.activityIndicators["map-loading"]
+        XCTAssertTrue(loading.waitForNonExistence(timeout: 15), "the map did not show")
     }
 
     /// The Native look (Look.native: iOS out of the box, no tint, type or
@@ -335,7 +351,7 @@ final class AccessibilityAuditTests: XCTestCase {
         for (screen, arguments) in [("fpl", ["-layout", "plan", "-screen", "fpl"]), ("airport", ["-layout", "plan", "-screen", "airport"]),
                                     ("setup", ["-layout", "plan", "-screen", "setup"]), ("strip", ["-layout", "strip"])] {
             let app = launch(arguments + ["-look", "native"])
-            if screen == "fpl" || screen == "strip" { raiseTheSheet(app) } else { settle() }
+            if screen == "fpl" || screen == "strip" { raiseTheSheet(app) } else { settle(app) }
             try audit(app, screen)
             app.terminate()
         }

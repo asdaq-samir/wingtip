@@ -17,6 +17,10 @@ Three counts, each a layer's, none allowed to rise:
             one's (four or more) wholly inside the other's, in order. A test
             that carries `// unique: <what it checks that the other does
             not>` (three words or more, above it or in its body) is left out.
+            The same for the iPhone's UI tests across classes, from the same
+            launch arguments, by their taps, typing, swipes and drags
+            (dupe_swift_journeys.py); the xctest titles take in WingtipKit's
+            own tests, so a unit test copied into the app's is found.
   engine    a web, phone or Python test file that runs a shared fixture's
             cases through the engine (callEngine, Engine.call*, wingtip_native
             .call) against their answers, where the Rust tests (engine/) read
@@ -44,6 +48,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from dupe_journeys import TS_TEST, same_journeys
+from dupe_swift_journeys import same_swift_journeys
 
 ROOT = Path(__file__).resolve().parents[2]
 BASELINE_PATH = "scripts/ci/test_dupes_baseline.json"
@@ -54,7 +59,7 @@ LAYERS = {
     "vitest": re.compile(r"^apps/web/(src|scripts)/.*\.test\.tsx?$"),
     "pytest": re.compile(r"^(services|scripts)/.*(^|/)test_\w+\.py$"),
     "junit": re.compile(r"^services/gateway/src/test/.*\.java$"),
-    "xctest": re.compile(r"^apps/ios/\w*Tests/.*\.swift$"),
+    "xctest": re.compile(r"^apps/ios/(\w*Tests|WingtipKit/Tests)/.*\.swift$"),
     "android": re.compile(r"^apps/android/.*/src/(test|androidTest)/.*\.kt$"),
 }
 # The one test a platform keeps that passes the shared fixtures through its
@@ -161,7 +166,8 @@ def engine_reruns(by_layer: dict[str, list[str]], files: list[str]) -> dict[str,
 def findings() -> dict[str, dict[str, list[str]]]:
     files = tracked()
     by_layer: dict[str, list[str]] = {k: [p for p in files if rx.search(p)] for k, rx in LAYERS.items()}
-    return {"titles": same_titles(by_layer), "journeys": {"e2e": same_journeys(by_layer["e2e"])}, "engine": engine_reruns(by_layer, files)}
+    journeys = {"e2e": same_journeys(by_layer["e2e"]), "xctest": same_swift_journeys(by_layer["xctest"])}
+    return {"titles": same_titles(by_layer), "journeys": journeys, "engine": engine_reruns(by_layer, files)}
 
 
 def raised(base: str | None, now: dict) -> list[str]:

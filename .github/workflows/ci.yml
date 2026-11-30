@@ -424,21 +424,20 @@ jobs:
         with: { path: ~/.m2/repository, key: "${{ steps.m2.outputs.cache-primary-key }}" }
 
   # The night only (the owner, 2026-11-28): a pull request waits on no
-  # phone build or simulator; a red night is fixed first.
+  # phone build or simulator; a red night is fixed first. Built once, for
+  # the iPhone and the iPad alike, and its tests split into shards of about
+  # equal time (ios_shards.py), run side by side by ios-test (docs/CI.md, "iOS").
   ios:
     needs: changes
     if: (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && contains(fromJSON(needs.changes.outputs.areas), 'ios')
     runs-on: xcode-27
-    timeout-minutes: ${{ (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && 100 || 30 }}
-    strategy:
-      fail-fast: false
-      matrix:
-        device: ${{ fromJSON((github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && '["iPhone","iPad"]' || '["iPhone"]') }}
+    timeout-minutes: 45
     outputs:
       xcode: ${{ steps.ran.outputs.xcode }}
       runtime: ${{ steps.ran.outputs.runtime }}
+      shards: ${{ steps.plan.outputs.shards }}
     env:
-      DEVICE: ${{ matrix.device }}
+      IOS_SPLIT: "1"
       WINGTIP_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'app.wingtipmaps.ios' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -454,20 +453,35 @@ jobs:
       # the cache refuses ("Invalid pattern"), so it was never saved and every
       # night built the app from nothing (found 2026-11-30, run 46405346682).
       - run: echo "DERIVED=$RUNNER_TEMP/derived" >> "$GITHUB_ENV"
-      # One for both devices, as both build for the same simulator SDK, saved
-      # by the iPhone's job alone: one copy of gigabytes a night, not two, in
-      # a repository whose caches are near GitHub's 10 GB.
       - id: derived
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           # The same paths as the save below: a cache's version is a hash of
           # them, and a restore listing other paths never finds the entry.
           path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs"
-          key: ios-derived-v4-${{ hashFiles('.tool-versions') }}-${{ github.sha }}
-          restore-keys: ios-derived-v4-${{ hashFiles('.tool-versions') }}-
-      - run: command -v xcodegen > /dev/null || brew install xcodegen
+          key: ios-derived-v5-${{ hashFiles('.tool-versions') }}-${{ github.sha }}
+          restore-keys: ios-derived-v5-${{ hashFiles('.tool-versions') }}-
+      # SwiftFormat, SwiftLint and XcodeGen at .tool-versions' versions,
+      # through scripts/build/tool.sh's mise: fetched once and kept, where
+      # each job had fetched them (brew's XcodeGen alone 9.5 s, run 46405346682).
+      - id: tools
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: ~/.cache/wingtip-tools, key: "tools-macos-${{ hashFiles('.tool-versions') }}" }
       - run: scripts/ci/ios.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
+      # Each shard a leg of ios-test's matrix: the device and its number;
+      # planned even when the catalog's or licences' check is red, so the
+      # tests still run (ios.sh reports those and goes on).
+      - id: plan
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/ios-products.zip" ] || exit 0
+          echo "shards=$(jq -c '[to_entries[] | .key as $d | range(.value | length) as $i | {device: $d, shard: ($i + 1)}]' "$RUNNER_TEMP/ios-shards.json")" | tee -a "$GITHUB_OUTPUT"
+      # The tests as built and the plan, for the shards and, kept a week,
+      # for scripts/dev/repro-ios.sh to run a red shard's test on the Mac.
+      - if: always() && steps.plan.outputs.shards != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: ios-products, path: "${{ runner.temp }}/ios-products.zip", compression-level: 0, retention-days: 7 }
       # What it ran on, for the night issue: Xcode and the newest simulator runtime
       # (the one newest_simulator.py's pick runs on, as the runner image has one).
       - id: ran
@@ -479,17 +493,48 @@ jobs:
           runtime=$(xcrun simctl list runtimes available -j 2> /dev/null | python3 scripts/dev/ios_runtime.py)
           echo "simulator runtime: $runtime"
           echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
-      - if: always() && github.ref == 'refs/heads/main' && matrix.device == 'iPhone' && steps.engine.outputs.cache-hit != 'true' && hashFiles('apps/ios/WingtipKit/Engine/apple/**') != ''
+      - if: always() && github.ref == 'refs/heads/main' && steps.tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: ~/.cache/wingtip-tools, key: "${{ steps.tools.outputs.cache-primary-key }}" }
+      - if: always() && github.ref == 'refs/heads/main' && steps.engine.outputs.cache-hit != 'true' && hashFiles('apps/ios/WingtipKit/Engine/apple/**') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine", key: "${{ steps.engine.outputs.cache-primary-key }}" }
-      - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main' && matrix.device == 'iPhone' && steps.derived.outputs.cache-hit != 'true'
+      # Saved by main's full run alone: one copy of gigabytes a night, in a
+      # repository whose caches are near GitHub's 10 GB.
+      - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main' && steps.derived.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs", key: "${{ steps.derived.outputs.cache-primary-key }}" }
-      # A red run's result bundle, and the tests as built (ios.sh's
-      # ios-products.zip) for scripts/dev/repro-ios.sh to run one on the Mac.
+
+  # A shard of the iOS tests on its own runner: the products downloaded, its
+  # device's newest simulator, test-without-building (ios_test.sh).
+  ios-test:
+    needs: [changes, ios]
+    if: ${{ !cancelled() && needs.ios.outputs.shards != '' && needs.ios.outputs.shards != '[]' }}
+    name: ios (${{ matrix.device }} ${{ matrix.shard }})
+    runs-on: xcode-27
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.ios.outputs.shards) }}
+    env: { DEVICE: "${{ matrix.device }}", SHARD: "${{ matrix.shard }}" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        # The whole tree: unit tests read the app's sources (StorePrivacyTests
+        # its privacy manifests), which a scripts-only checkout left out.
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: ios-products, path: "${{ runner.temp }}" }
+      - run: unzip -q "$RUNNER_TEMP/ios-products.zip" -d "$RUNNER_TEMP/products"
+      - run: scripts/ci/ios_test.sh
+      # Each test's seconds, for ios-timings.json's next refresh.
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: "ios-timings-${{ matrix.device }}-${{ matrix.shard }}", path: "${{ runner.temp }}/ios-timings.json", if-no-files-found: ignore, retention-days: 7 }
+      # A red shard's result bundle, for scripts/dev/repro-ios.sh beside ios-products.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "ios-${{ matrix.device }}", path: "${{ runner.temp }}/Wingtip.xcresult\n${{ runner.temp }}/ios-products.zip", if-no-files-found: ignore, retention-days: 14 }
+        with: { name: "ios-${{ matrix.device }}-${{ matrix.shard }}", path: "${{ runner.temp }}/Wingtip.xcresult", if-no-files-found: ignore, retention-days: 14 }
 
   # The iPhone's logic on every run that reaches the app (PR #597's ask,
   # docs/NATIVE.md, "WingtipKit"): the view models' tests with `swift test`
@@ -742,7 +787,7 @@ jobs:
   # does not count. Nothing is cancelled when one is red.
   passed:
     name: CI passed
-    needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios, ios-logic, android, android-apks, android-device, android-release]
+    needs: [changes, guards, web, e2e-plan, e2e, engine, python, gateway, ios, ios-test, ios-logic, android, android-apks, android-device, android-release]
     if: always()
     runs-on: ubuntu-26.04
     steps:
@@ -756,7 +801,7 @@ jobs:
   night-issue:
     # Its name says the night's kind, which night_base.sh reads back.
     name: night (${{ needs.changes.outputs.night || 'full' }})
-    needs: [changes, guards, web, e2e-plan, e2e, e2e-again, engine, python, gateway, ios, ios-logic, android, android-apks, android-device, android-release]
+    needs: [changes, guards, web, e2e-plan, e2e, e2e-again, engine, python, gateway, ios, ios-test, ios-logic, android, android-apks, android-device, android-release]
     if: always() && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs)) && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 5

@@ -9,6 +9,7 @@ import XCTest
 /// (ci.yml), as they took the job past its forty minutes on three
 /// simulators.
 final class CardSmokeTests: XCTestCase {
+    // @ipad: the card in the inspector beside the map, not over the search
     @MainActor
     func testTheAirportCardOpensScrollsAndCloses() throws {
         let app = CardTests.open(.card("@KOSH"), size: [])

@@ -20,7 +20,7 @@ final class StoreShotsTests: XCTestCase {
 
     @MainActor
     private func launch(screen: String) -> XCUIApplication {
-        let app = XCUIApplication()
+        let app = Launch.app()
         // Traffic off: the live airplanes round Chicago bury the chart.
         app.launchArguments += ["-layout", "plan", "-screen", screen, "-fresh", "-traffic", "<false/>"]
         app.launch()
