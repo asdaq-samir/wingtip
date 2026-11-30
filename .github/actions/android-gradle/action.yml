@@ -12,7 +12,7 @@ inputs:
 outputs:
   cache-hit: { description: The build folder's exact hit, value: "${{ steps.build.outputs.cache-hit }}" }
   cache-key: { description: The build folder's key, value: "${{ steps.build.outputs.cache-primary-key }}" }
-  cache-path: { description: The build folder's paths, for the caller's save, value: "${{ steps.folder.outputs.path }}" }
+  cache-path: { description: "The build folder's paths, for the caller's save", value: "${{ steps.folder.outputs.path }}" }
 runs:
   using: composite
   steps:
