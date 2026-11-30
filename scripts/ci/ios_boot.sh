@@ -66,8 +66,16 @@ rm -f "$OUT/ios-sim-booted"
 # keeps what launchctl disables), its log in $OUT/ios-sim-quiet.log.
 quiet=""
 [ -z "${GITHUB_ACTIONS:-}" ] || quiet=$0
+# The boot's end is noted first and the quieting runs after it, alone and
+# for 60 s at most: run 46516007358's iPhone shards 1 and 3 waited the boot
+# step's 5 minutes out with the quieting inside the boot, where a
+# launchctl call into the simulator can hang. A quieting that hangs now
+# costs nothing; ios_test.sh's `total` still shows what ran.
 nohup bash -c 'xcrun simctl bootstatus "$1" -b > /dev/null 2>&1; rc=$?
-  [ -z "$4" ] || "$4" quiet "$1" > "$5" 2>&1
-  echo "$(($(date +%s) - $2)) s, exit $rc" > "$3"' \
+  echo "$(($(date +%s) - $2)) s, exit $rc" > "$3"
+  if [ -n "$4" ]; then
+    "$4" quiet "$1" > "$5" 2>&1 & q=$!
+    (sleep 60 && kill -9 "$q" 2> /dev/null && echo "quieting stopped at 60 s" >> "$5") &
+  fi' \
   _ "$sim" "$(($(date +%s) - (SECONDS - start)))" "$OUT/ios-sim-booted" "$quiet" "$OUT/ios-sim-quiet.log" > /dev/null 2>&1 &
 echo "ios_boot.sh: $DEVICE $sim booting, found in $((SECONDS - start)) s"
