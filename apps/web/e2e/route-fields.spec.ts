@@ -2,6 +2,9 @@ import { test, expect, type Page } from "./test";
 import { openPanel, settle, sideDrawer, slow, timelineLine } from "./helpers";
 import { airportMarks } from "./mapHelpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * FPL's route on the ground, its timeline (the owner, 2026-11-17: "Yes
  * let's try that"), read and edited at once with the sheet at half: a line

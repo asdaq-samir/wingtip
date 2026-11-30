@@ -277,6 +277,22 @@ tsconfig.e2e.json` (the web area) checks it against the generated
 required fails there, not as a blank page. What a spec does not answer
 still goes to the stack.
 
+Any route a spec plans is `planner.routes()`: the course, checkpoints, nav
+log, briefing, route options, stops along and notes of the route an ask
+names (its departure, stops and destination), the fields, NOTAMs, photos and
+services of its points, the searches, the TFRs, the airports nearest and the
+live feeds, from `e2e/recorded/routes/<route>.json`, `airports.json`,
+`searches.json` and `tfrs.json`. A route nobody recorded goes to the stack,
+so a spec's first run on the stack logs what it still asks (a response with
+a `date` header is the stack's own), and
+`scripts/dev/record-route.py C81+KUGN+KPWK` records it (stops joined by `+`;
+`--brief` adds the NOTAMs and the departure window, `--fields KDLH` a field's
+card, `--search "q=madison&fixes=true"` a search), then `--index` lists the
+recordings for `tsc`. Every ask that takes a time is recorded with `depart`
+at e2e/test.ts's NOON, so the plan reads as the page's day whenever it was
+recorded; the weather in it is the day it was recorded. The chart, its tiles,
+the map's layers and the airports' pictures stay the stack's.
+
 To record one again, against the live stack (`go-live.sh --up`), on
 the day and cycle of `e2e/test.ts`:
 

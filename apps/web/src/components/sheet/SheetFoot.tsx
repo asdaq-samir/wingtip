@@ -63,8 +63,10 @@ export function SheetFoot(p: {
               // A floating bar in it (FPL's actions) keeps its own room
               // under it (FplTabBar, floatingBarLook's FLOATING_BAR_SHEET_ROOM).
               // Beside the side panel too, off the pill, its room the
-              // panel's own (SIDE_FLOAT_ROOM).
-              floats && (fromBottom || !pillFoot) ? "pb-0" : fromBottom || size !== "half" ? "pb-1" : "pb-4",
+              // panel's own (SIDE_FLOAT_ROOM). The side panel's figures 6
+              // more over its grabber at the foot (pb-2.5), whose 44 reaches
+              // up from its box and took the Distance's foot (the iOS audit's P1).
+              floats && (fromBottom || !pillFoot) ? "pb-0" : fromBottom || size !== "half" ? (onPhone ? "pb-1" : "pb-2.5") : "pb-4",
               size === "half" ? "min-h-0" : "min-h-[3.875rem]",
               ROW_PAD,
             ),

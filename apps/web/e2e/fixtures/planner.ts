@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import type { paths } from "../../src/lib/api/schema";
+import { answerRoutes, briefingAs, recordedAt } from "./routes";
 
 /*
  * The planner's answers from recordings (e2e/recorded), for the specs of
@@ -103,6 +104,7 @@ type Recordings = {
     JsonOf<typeof import("../recorded/c81-kmsn-kdlh/checkpoints.json")>,
     Recorded<Answer<"/api/checkpoints">>
   >;
+  "tfrs.json": Is<JsonOf<typeof import("../recorded/tfrs.json")>, Recorded<Answer<"/api/tfrs">>>;
   "nearest/c81.json": Is<JsonOf<typeof import("../recorded/nearest/c81.json")>, Recorded<Answer<"/api/airports/nearest">>>;
 };
 
@@ -231,5 +233,28 @@ export class Planner {
    *  been read on CI's runner. */
   throughMadison() {
     return this.flight("c81-kmsn-kdlh", (url) => url.searchParams.get("stops") === "KMSN");
+  }
+
+  /** Any recorded route (e2e/recorded/routes, scripts/dev/record-route.py):
+   *  its course, checkpoints, nav log, briefing, route options, stops along
+   *  and notes, and the fields of its points, for the asks that name it,
+   *  the live feeds quiet, the TFRs of the day it was recorded and the
+   *  airports nearest. */
+  async routes() {
+    await answerRoutes(this, this.page);
+    await this.answer("/api/live/itws", recording("c81-kdlh/itws.json"));
+    await this.answer("/api/live/saa", recording("c81-kdlh/saa.json"));
+    await this.answer("/api/tfrs", recording("tfrs.json"));
+    await this.nearest();
+  }
+
+  /** The recorded briefing of a recorded route, changed by `change`. */
+  briefingAs(change: (json: Record<string, unknown>, url: URL) => void | Promise<void>) {
+    return briefingAs(this, change);
+  }
+
+  /** The recording of an ask by its path and query (recorded/asks.json), for a spec that changes it. */
+  recordedAt(url: URL) {
+    return recordedAt(url);
   }
 }

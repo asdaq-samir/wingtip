@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { wcagContrast as contrast, type Color } from "culori";
 import { lookTokens, over, parseColour, type Look } from "./contrast";
-import { BADGE, CATEGORY, CATEGORY_CHIP, CATEGORY_UNKNOWN } from "./tokens";
+import { BADGE, CATEGORY, CATEGORY_CHIP, CATEGORY_UNKNOWN, CATEGORY_UNKNOWN_CHIP } from "./tokens";
 
 /**
  * Every look the pilot can pick, by day, at night and in sunlight, and
@@ -149,9 +149,12 @@ describe.each(LOOKS)("$name", (look) => {
 describe("the flight categories' colours", () => {
   /** White words on a category's chip (lib/map/marks/flightCategory
    *  chipFillOf), as the nearest list and a place's card set them. */
-  it.each(Object.entries(CATEGORY_CHIP))("white words read 4.5:1 or more on %s's chip", (_, fill) => {
-    expect(contrast(colour("#ffffff", "white"), colour(fill, "chip"))).toBeGreaterThanOrEqual(4.5);
-  });
+  it.each([...Object.entries(CATEGORY_CHIP), ["no report", CATEGORY_UNKNOWN_CHIP]])(
+    "white words read 4.5:1 or more on %s's chip",
+    (_, fill) => {
+      expect(contrast(colour("#ffffff", "white"), colour(fill, "chip"))).toBeGreaterThanOrEqual(4.5);
+    },
+  );
 
   /** The map's discs on the white ring they are drawn in
    *  (lib/map/marks/airportMark): 3:1, a graphic that carries meaning. */

@@ -1,17 +1,9 @@
 import { test, expect, type Page } from "./test";
-import {
-  closeSidebarWithTheStockKey,
-  expectDrawerClosed,
-  mapStill,
-  openPanel,
-  settle,
-  settled,
-  sideDrawer,
-  slow,
-  typeRoute,
-  grabberTo,
-} from "./helpers";
+import { expectDrawerClosed, mapStill, openPanel, settle, settled, sideDrawer, slow, typeRoute, grabberTo } from "./helpers";
 import { courseBox } from "./mapProbes";
+
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * The route changed in its box: every point sits as close to the next
@@ -34,6 +26,29 @@ async function centredAboveSheet(page: Page) {
       24,
     );
   }).toPass({ timeout: slow(10_000) });
+}
+
+type Lowered = Window & { __loweredInFlight?: boolean };
+
+/** The sheet's stock key (Escape, on its trigger) pressed in the task the
+ *  map's next fitBounds is made in, the fit just started: whether the map
+ *  was moving then is kept on window.__loweredInFlight. The map is the one
+ *  the app puts on window.__wingtipMaps in a browser a test drives. */
+async function lowerAsTheFitStarts(page: Page) {
+  await page.evaluate(() => {
+    type GlMap = { fitBounds: (...a: unknown[]) => unknown };
+    const map = (window as unknown as { __wingtipMaps: GlMap[] }).__wingtipMaps.at(-1)!;
+    const fitBounds = map.fitBounds;
+    map.fitBounds = function (this: unknown, ...a: unknown[]) {
+      map.fitBounds = fitBounds;
+      const made = fitBounds.apply(this, a);
+      (window as Lowered).__loweredInFlight = document.querySelector("[data-testid=gl-map]")!.hasAttribute("data-moving");
+      document
+        .querySelector("[data-testid=sidebar-trigger-button]")!
+        .dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
+      return made;
+    };
+  });
 }
 
 test(
@@ -103,15 +118,19 @@ test.describe("the fit flying", () => {
       await typeRoute(page);
       await settled(sideDrawer(page));
       await mapStill(page);
+      // Lowered while the fit flies, as the keyboard going or a flick of the
+      // grabber turns it: the sheet's own ease of the padding stopped the
+      // fit where it was, the course off the middle and part under the sheet.
+      // The stock key is sent from the page as the fit starts: the fit flies
+      // CAMERA_MS (400 ms), and on CI's slowed runner the Enter, the URL's
+      // check and a look for data-moving took longer, so the fit was over
+      // before the sheet was touched (full run 46428728597, mobile, twice).
+      await lowerAsTheFitStarts(page);
       const field = sideDrawer(page).getByTestId("route-type");
       await field.fill("KPWK");
       await field.press("Enter");
       await expect(page).toHaveURL(/[?&]dest=KPWK(&|$)/);
-      // Lowered while the fit flies, as the keyboard going or a flick of the
-      // grabber turns it: the sheet's own ease of the padding stopped the
-      // fit where it was, the course off the middle and part under the sheet.
-      await expect(page.getByTestId("gl-map")).toHaveAttribute("data-moving", "", { timeout: slow(10_000) });
-      await closeSidebarWithTheStockKey(page);
+      await expect.poll(() => page.evaluate(() => (window as Lowered).__loweredInFlight), { timeout: slow(10_000) }).toBe(true);
       await expectDrawerClosed(page);
       await mapStill(page);
       await centredAboveSheet(page);

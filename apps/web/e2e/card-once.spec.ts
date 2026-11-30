@@ -19,6 +19,9 @@ import {
 } from "./helpers";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * A card opens once and closes once, never put back for a moment: the
  * owner's iPhone, 2026-11-14. Fly Here on KUGN's card closed it, brought it

@@ -4,6 +4,9 @@ import { procedureRuns as runs } from "./marks";
 import { pickAirplane } from "./startState";
 import { circuitsOf, easterly, openRunways, LIST, DRAWN, ARRIVAL_DRAWN, unfoldProcedure } from "./procedureStubs";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 test(
@@ -164,6 +167,8 @@ test(
     // 27 has none: the menu opens on every runway's and says so (2026-11-26),
     // Runway 9's page a tap on.
     await expect(menu.getByTestId("procedure-menu-none-here")).toHaveText("No approaches to Runway 27", { timeout: slow(10000) });
+    // The field's whole list still at its foot, as on a runway's page.
+    await expect(menu.getByTestId("procedure-menu-all")).toBeVisible();
     await menu.getByTestId("procedure-menu-runway").filter({ hasText: "Runway 9" }).click();
     // Picked at one tap, from vectors; its transition then from its menu's
     // Transition › (2026-11-25), a submenu on the screen: a phone's ran off
