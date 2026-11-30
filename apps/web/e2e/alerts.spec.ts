@@ -201,7 +201,7 @@ async function listening(page: Page) {
 test("spoken, each alert ahead is said once as it comes, and turned on it says so", async ({ page }) => {
   await flying(page);
   const said = await listening(page);
-  let answer = [CLASS_B];
+  let answer: (typeof CLASS_B | typeof TOWER)[] = [CLASS_B];
   await ahead(page, (route) => route.fulfill({ json: { alerts: answer, unavailable: [] } }));
   await page.goto("/app/plan");
   await settle(page);

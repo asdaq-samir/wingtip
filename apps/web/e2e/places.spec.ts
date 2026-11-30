@@ -1,5 +1,5 @@
 import { test, expect, NOON } from "./test";
-import { closeCard, firstRow, grabberTo, settle, sideDrawer, slow, frontSheet, withFoot } from "./helpers";
+import { closeCard, firstRow, grabberTo, settle, sideDrawer, slow, frontSheet, withFoot, boxOf } from "./helpers";
 import { card, cardWeather, tafFromNow } from "./placeCard";
 import { pickAirplane } from "./startState";
 import { steady } from "./pacing";
@@ -60,9 +60,10 @@ test(
       /^Info\|Weather(, \w+)?\|Runways\|Charts(, \d+)?$/,
     );
     await expect(withFoot(card(page)).getByTestId("place-tab-radio")).toHaveAttribute("aria-selected", "true");
-    const [actions, bar] = await Promise.all(
-      [card(page).getByTestId("place-actions"), withFoot(card(page)).getByRole("tablist")].map(async (l) => (await l.boundingBox())!),
-    );
+    const [actions, bar] = await Promise.all([
+      boxOf(card(page).getByTestId("place-actions")),
+      boxOf(withFoot(card(page)).getByRole("tablist")),
+    ]);
     expect(bar.y).toBeGreaterThanOrEqual(actions.y + actions.height);
 
     // Weather: the panel all the way up, the weather's card at the tab's top, its category in the FAA's colour:
@@ -299,9 +300,11 @@ test(
       // From the pictures' top, wherever the card has scrolled to: the
       // actions under them, and the name's lines inside them.
       const measure = async () => {
-        const [head, tiles, where] = await Promise.all(
-          ["place-head", "fly-here", "place-full-name"].map(async (id) => (await card(page).getByTestId(id).boundingBox())!),
-        );
+        const [head, tiles, where] = await Promise.all([
+          boxOf(card(page).getByTestId("place-head")),
+          boxOf(card(page).getByTestId("fly-here")),
+          boxOf(card(page).getByTestId("place-full-name")),
+        ]);
         return {
           tiles: Math.round(tiles.y - head.y),
           whereFoot: Math.round(where.y + where.height - head.y),

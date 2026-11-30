@@ -1,4 +1,5 @@
-import { test, expect, type CDPSession, type Page } from "./test";
+import type { CDPSession } from "@playwright/test";
+import { test, expect, type Page } from "./test";
 import { chartZoom, mapStill, settle, slow } from "./helpers";
 import { hold, watchFor } from "./pacing";
 
@@ -19,11 +20,11 @@ async function fingers(
   page: Page,
 ): Promise<{
   cdp: CDPSession;
-  touch: (type: string, at?: [Finger, Finger]) => Promise<unknown>;
+  touch: (type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel", at?: [Finger, Finger]) => Promise<unknown>;
   map: { x: number; y: number; width: number; height: number };
 }> {
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type: string, at?: [Finger, Finger]) =>
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel", at?: [Finger, Finger]) =>
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints: at ? at.map((p, i) => ({ ...p, id: i + 1 })) : [] });
   const map = (await page.locator(".maplibregl-map").boundingBox())!;
   return { cdp, touch, map };

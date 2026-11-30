@@ -10,6 +10,8 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
  */
 export async function fillDate(field: Locator, iso: string) {
   const [year, month] = iso.split("-");
+  const monthName = MONTHS[Number(month) - 1];
+  if (monthName === undefined) throw new Error(`fillDate: no month in "${iso}"`);
   const page = field.page();
   // In a card opened half way, the field may be under its edge (inSheet).
   await inSheet(page, field);
@@ -21,7 +23,7 @@ export async function fillDate(field: Locator, iso: string) {
   const pulls = calendar.locator('[aria-haspopup="listbox"]');
   for (const [i, name] of [
     [1, String(Number(year))],
-    [0, MONTHS[Number(month) - 1]],
+    [0, monthName],
   ] as const) {
     const pull = pulls.nth(i);
     if ((await pull.innerText()).includes(name)) continue;

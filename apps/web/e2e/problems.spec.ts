@@ -270,10 +270,10 @@ test(
     expect(box.height).toBeLessThanOrEqual(48);
 
     const arrow = (await page.getByTestId("my-position-button").boundingBox())!;
-    const hit = await page.evaluate(
-      ([x, y]) => document.elementFromPoint(x, y)?.closest("[data-testid=my-position-button]") !== null,
-      [arrow.x + arrow.width / 2, arrow.y + arrow.height / 2],
-    );
+    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("[data-testid=my-position-button]") !== null, [
+      arrow.x + arrow.width / 2,
+      arrow.y + arrow.height / 2,
+    ] as [number, number]);
     expect(hit).toBe(true);
   },
 );
@@ -296,10 +296,10 @@ test("the panel all the way out goes over the line, and its grabber still lowers
   await settled(page, '[data-slot="map-panel"]');
 
   const box = (await line.boundingBox())!;
-  const over = await page.evaluate(
-    ([x, y]) => document.elementFromPoint(x, y)?.closest('[data-slot="map-panel"]') !== null,
-    [box.x + box.width / 2, box.y + box.height / 2],
-  );
+  const over = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-slot="map-panel"]') !== null, [
+    box.x + box.width / 2,
+    box.y + box.height / 2,
+  ] as [number, number]);
   expect(over).toBe(true);
   // A tap: down a size, to half (MapPanel's three sizes).
   await page.getByTestId("sidebar-trigger-button").click();
@@ -366,7 +366,7 @@ test(
         const el = document.elementFromPoint(x, y);
         return el?.closest("[data-slot=toast]") ? "the toast" : "something under it";
       },
-      [box.x + box.width / 2, box.y + box.height / 2],
+      [box.x + box.width / 2, box.y + box.height / 2] as [number, number],
     );
     expect(beneath).toBe("something under it");
   },

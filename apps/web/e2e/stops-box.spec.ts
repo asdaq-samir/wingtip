@@ -115,6 +115,7 @@ test(
 
 test("a town's name typed with the airports shown takes the first of them at Enter, before the planner's waypoints answer", async ({
   page,
+  planner,
 }) => {
   // The planner's search held back: what is shown is the airports' copy
   // alone (lib/airportIndex). "madison" is no point's ident, so Enter

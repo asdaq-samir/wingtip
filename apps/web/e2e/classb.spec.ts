@@ -187,7 +187,7 @@ test(
     await expect
       .poll(
         async () => {
-          const [lat, lon] = await middle();
+          const [lat = NaN, lon = NaN] = await middle();
           return Math.hypot(lat - 41.978, lon + 87.908);
         },
         { timeout: 20000 },

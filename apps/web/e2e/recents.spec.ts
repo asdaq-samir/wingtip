@@ -110,7 +110,7 @@ test(
   async ({ page }) => {
     await seed(page, [
       // Where it is kept, its card is the sectional round it (RecentCards).
-      { ...AIRPORTS[0], lat: 46.8421, lon: -92.1936 },
+      { ...AIRPORTS[0]!, lat: 46.8421, lon: -92.1936 },
       ...AIRPORTS.slice(1),
       { ident: "KMSN", name: "Dane County Regional Airport", municipality: "Madison" },
       { ident: "KOSH", name: "Wittman Regional Airport", municipality: "Oshkosh" },

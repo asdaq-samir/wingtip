@@ -75,7 +75,7 @@ for (const screen of SCREENS) {
     const contrastDark = await contrastFindings(page);
     await page.emulateMedia({ colorScheme: "light" });
     await still(page);
-    await instant.evaluate((style) => style.remove());
+    await instant.evaluate((style) => (style as Element).remove());
     const overflow = await horizontalOverflow(page);
     // One device is enough to see a change and to read the page's markup.
     const shots = process.env.SCREENSHOTS;

@@ -260,7 +260,7 @@ test("a route made goes to FPL; Search puts FPL's figures away with its page", {
  *  let go (Chromium's CDP, as swipe-rows.spec's swipe). */
 async function fingerDown(page: Page, x: number, y: number, dy: number) {
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type: string, p?: { x: number; y: number }) =>
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel", p?: { x: number; y: number }) =>
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ ...p, id: 1 }] : [] });
   await touch("touchStart", { x, y });
   for (let i = 1; i <= 12; i++) {

@@ -20,7 +20,7 @@ test.use({ hasTouch: true });
  *  rather than thrown there. */
 async function fingerDrag(page: Page, at: { x: number; y: number }, dy: number, heldMs = 0) {
   const cdp = await page.context().newCDPSession(page);
-  const touch = (type: string, p?: { x: number; y: number }) =>
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel", p?: { x: number; y: number }) =>
     cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ ...p, id: 1 }] : [] });
   await touch("touchStart", at);
   for (let i = 1; i <= 20; i++) {
@@ -179,7 +179,7 @@ test("a flick goes on the way it was thrown: up from the pill, down from all the
     // on main's build as on this one).
     const start = Date.now() / 1000;
     let frame = 0;
-    const touch = (type: string, p?: { x: number; y: number }) =>
+    const touch = (type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel", p?: { x: number; y: number }) =>
       cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ ...p, id: 1 }] : [], timestamp: start + 0.016 * frame++ });
     await touch("touchStart", at);
     for (let i = 1; i <= 2; i++) await touch("touchMove", { x: at.x, y: at.y + (dy * i) / 2 });
