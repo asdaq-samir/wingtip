@@ -65,7 +65,7 @@ if [ -n "${PLAN:-}" ]; then
     # The locations as given select their tests (a file:line Playwright
     # read otherwise would leave tests out unsaid): listed again, the
     # shards' whole locations give at least the tests the plan counted.
-    locs=$(jq -r '[.[][] | select(startswith("--") | not)] | join(" ")' <<< "$assign")
+    locs=$(jq -r '[.[][] | select(startswith("--") | not)] | unique | join(" ")' <<< "$assign")
     want=$(python3 scripts/ci/e2e_shards.py count "$locs" <<< "$list")
     # shellcheck disable=SC2086  # the locations are a word list
     got=$(listed $locs | count)

@@ -188,14 +188,16 @@ linked, its failing lines quoted, then the rerun that
 | the gateway | `(cd services/gateway && ./mvnw -B test -Dtest=<Class>#<method>)`, or `TESTS=<Class> scripts/dev/check.sh java` |
 | iOS | `scripts/dev/xcodebuild.sh ... test -only-testing:<Target>/<Class>/<test>`; `swift test --filter` for WingtipKit (ios-logic) |
 | Android | `(cd apps/android && ./gradlew testDebugUnitTest --tests <class>)` |
-| a browser test | on CI, the manual run with `specs: "<file>:<line>"` (`gh workflow run ci.yml --ref <branch> -f specs=<file>:<line> -f repeat=5`); on the Mac, `scripts/dev/repro.sh <run> <file>:<line> --project <p>` |
+| a browser test | on CI, the manual run with `specs: "<file>:<line>"` (`gh workflow run ci.yml --ref <branch> -f specs=<file>:<line> -f repeat=3`); on the Mac, `scripts/dev/repro.sh <run> <file>:<line> --project <p>` |
 | a job no test names | the area's own script, `BASE= scripts/ci/<area>.sh` |
 
 nextest, Surefire, Gradle, Xcode, swift test and Playwright run in a
 fixed order, and the issue says so. Under each red browser test the night
 gives its own verdict: `e2e-again` (the night only) runs up to eight of
-its reds alone, five times each with no retry, on the same page and a
-fresh stack: "fails 5/5, broken" or "fails k/5, flaky". The issue ends
+its reds alone, three times each with no retry, each on its own project
+(a --grep), on the same page and a fresh stack: "fails 3/3, broken" or
+"fails k/3, flaky"; over eight reds the night is broken, not flaky, and
+none is rerun. The issue ends
 with what the run ran on: each image's key on GHCR, Playwright's image
 and the browsers' versions, the FAA chart cycle and the data cache, Xcode
 and its simulator runtime (also the job log's "simulator runtime:" line), and the Android emulator's API.

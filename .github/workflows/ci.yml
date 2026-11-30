@@ -255,57 +255,73 @@ jobs:
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: e2e-timings.json, key: "e2e-timings-${{ github.run_id }}" }
 
-  # The night's verdict on each red browser test: run alone five times, no
-  # retry, on the same page and a fresh stack, "fails 5/5, broken" or "fails
-  # k/5, flaky" in the night issue. The night only (tier 3); at most eight
-  # tests, the rest named "not rerun", so it stays within the e2e job's 35
-  # minutes.
+  # The night's verdict on each red browser test: run alone three times, no
+  # retry, on the same page and a fresh stack, "fails 3/3, broken" or "fails
+  # k/3, flaky" in the night issue. The night only (tier 3). Over eight red
+  # tests the night is broken, not flaky, and nothing is rerun (each named
+  # "not rerun"): run 46452324484's 30 reds took 30 minutes here after "CI
+  # passed" for eight of them five times each, every project of every one.
+  # Each red runs on its own project alone (a --grep), about ten minutes at most.
   e2e-again:
     needs: [changes, e2e-plan, e2e]
     if: always() && needs.e2e.result == 'failure' && (github.event_name == 'schedule' || (inputs.full == true && !inputs.specs))
     runs-on: ubuntu-26.04
-    timeout-minutes: 35
+    timeout-minutes: 20
     permissions: { contents: read, packages: read, checks: read }
     outputs:
       verdicts: ${{ steps.verdicts.outputs.verdicts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: ./.github/actions/hub-mirror
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        with: { node-version-file: .tool-versions }
-      # The same paths as main's push saves (caches, below): one entry, not two.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "apps/web/node_modules\n~/.cache/wingtip/swift-openapi-generator", key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
-      - id: week
-        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: data/raw, key: "e2e-raw-v2-${{ steps.week.outputs.week }}", restore-keys: e2e-raw-v2- }
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: apps/web/dist, key: "e2e-page-v1-${{ needs.e2e-plan.outputs.page }}" }
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
-        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
+      # The reds first: none to rerun, no stack.
       - id: reds
         run: |
           for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?per_page=100" --jq '.jobs[] | select(.name | startswith("e2e (")) | .id'); do
             gh api "repos/$GITHUB_REPOSITORY/check-runs/$id/annotations" --jq '.[] | select(.title == "🎭 Playwright Run Summary") | .message'
-          done | python3 scripts/ci/failure_summary.py reds | head -8 > reds.tsv
+          done | python3 scripts/ci/failure_summary.py reds | sort -u > reds.tsv
+          n=$(wc -l < reds.tsv)
+          if [ "$n" -gt 8 ]; then
+            echo "e2e-again: $n red tests, over eight: the night is broken, not flaky, and none is rerun"
+            exit 0
+          fi
           echo "specs=$(cut -f2 reds.tsv | sort -u | xargs)" >> "$GITHUB_OUTPUT"
-          echo "projects=$(cut -f1 reds.tsv | sort -u | sed 's/^/--project=/' | xargs)" >> "$GITHUB_OUTPUT"
+          # Each red on its own project: Playwright greps " <project> <file> <titles>".
+          echo "grep=$(python3 scripts/ci/failure_summary.py grep < reds.tsv)" >> "$GITHUB_OUTPUT"
         env: { GH_TOKEN: "${{ github.token }}" }
+      - if: steps.reds.outputs.specs != ''
+        uses: ./.github/actions/hub-mirror
+      - if: steps.reds.outputs.specs != ''
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with: { node-version-file: .tool-versions }
+      # The same paths as main's push saves (caches, below): one entry, not two.
+      - if: steps.reds.outputs.specs != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: "apps/web/node_modules\n~/.cache/wingtip/swift-openapi-generator", key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
+      - id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - if: steps.reds.outputs.specs != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: data/raw, key: "e2e-raw-v2-${{ steps.week.outputs.week }}", restore-keys: e2e-raw-v2- }
+      - if: steps.reds.outputs.specs != ''
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/web/dist, key: "e2e-page-v1-${{ needs.e2e-plan.outputs.page }}" }
+      - if: steps.reds.outputs.specs != ''
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
+      - if: steps.reds.outputs.specs != ''
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
+        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - if: steps.reds.outputs.specs != ''
         run: scripts/ci/e2e.sh || true
         env:
-          SPECS: ${{ steps.reds.outputs.projects }} ${{ steps.reds.outputs.specs }}
-          REPEAT: "5"
+          SPECS: --grep=${{ steps.reds.outputs.grep }} ${{ steps.reds.outputs.specs }}
+          REPEAT: "3"
           RETRIES: "0"
           REPORTER: list,json
           PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/again.json
           PAGE: ${{ needs.e2e-plan.outputs.page }}
           REGISTRY: ghcr.io/${{ github.repository }}
           IOS_AUDIT: "1"
-      - if: always()
+      - if: always() && steps.reds.outputs.specs != ''
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: playwright-again, path: apps/web/test-results, if-no-files-found: ignore, retention-days: 30 }
       - id: verdicts
