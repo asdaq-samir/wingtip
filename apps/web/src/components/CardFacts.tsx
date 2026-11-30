@@ -69,7 +69,10 @@ export function CardFact({
                 <Button
                   variant="link"
                   size="inline"
-                  className="relative w-full justify-start font-semibold text-foreground no-underline hit-y-5"
+                  // Over what follows (the card's next section title, whose
+                  // own area reaches up to the strip): where the two meet
+                  // under the fact the tip's square is the fact's (#601).
+                  className="relative z-1 w-full justify-start font-semibold text-foreground no-underline hit-y-5"
                   data-testid={`${testId}-open`}
                 />
               }
