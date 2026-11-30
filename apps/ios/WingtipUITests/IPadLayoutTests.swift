@@ -21,13 +21,13 @@ final class IPadLayoutTests: XCTestCase {
     func testAHiddenSidebarComesBack() throws {
         let app = CardTests.launch(["-screen", "search"], size: [])
         let search = app.searchFields[CardTests.searchPrompt]
-        XCTAssertTrue(search.waitForExistence(timeout: 20) && search.isHittable, "no search in the sidebar")
+        XCTAssertTrue(search.appears(timeout: 20) && search.isHittable, "no search in the sidebar")
         let hide = app.buttons["Hide Sidebar"].firstMatch
-        XCTAssertTrue(hide.waitForExistence(timeout: 10), "no Hide Sidebar")
+        XCTAssertTrue(hide.appears(timeout: 10), "no Hide Sidebar")
         hide.tap()
         XCTAssertTrue(search.waitForHittable(false, timeout: 10), "the sidebar did not go")
         let show = app.buttons["Show Sidebar"].firstMatch
-        XCTAssertTrue(show.waitForExistence(timeout: 10) && show.isHittable, "no Show Sidebar with the sidebar put away")
+        XCTAssertTrue(show.appears(timeout: 10) && show.isHittable, "no Show Sidebar with the sidebar put away")
         show.tap()
         XCTAssertTrue(search.waitForHittable(true, timeout: 10), "Show Sidebar did not bring the search back")
     }
@@ -38,14 +38,14 @@ final class IPadLayoutTests: XCTestCase {
     func testTheMenuBarsKeysOpenTheBriefAndTheSearch() throws {
         let app = CardTests.launch(["-screen", "search"], size: [])
         let search = app.searchFields[CardTests.searchPrompt]
-        XCTAssertTrue(search.waitForExistence(timeout: 20), "no search in the sidebar")
+        XCTAssertTrue(search.appears(timeout: 20), "no search in the sidebar")
         XCTAssertTrue(Self.keyboardAttached(app), "⌘2 never turned the plan to FPL: no menu bar keys at all")
         app.buttons["Hide Sidebar"].firstMatch.tap()
         XCTAssertTrue(search.waitForHittable(false, timeout: 10), "the sidebar did not go")
         app.typeKey("f", modifierFlags: .command)
         XCTAssertTrue(search.waitForHittable(true, timeout: 10), "⌘F did not bring the sidebar and its search back")
         app.typeKey("b", modifierFlags: .command)
-        XCTAssertTrue(CardTests.card(app, "card-brief").waitForExistence(timeout: 10), "⌘B did not open the Brief")
+        XCTAssertTrue(CardTests.card(app, "card-brief").appears(timeout: 10), "⌘B did not open the Brief")
     }
 
     /// A field's card beside the map: where the window has the width the
@@ -56,14 +56,14 @@ final class IPadLayoutTests: XCTestCase {
     func testACardKeepsTheMapInSight() throws {
         let app = CardTests.open(.card("@KOSH"), size: [])
         let card = CardTests.card(app, "card-airport")
-        XCTAssertTrue(card.waitForExistence(timeout: 20), "the airport card did not open")
+        XCTAssertTrue(card.appears(timeout: 20), "the airport card did not open")
         let search = app.searchFields[CardTests.searchPrompt]
         let roomy = app.frame.width >= 1125
         XCTAssertTrue(search.waitForHittable(roomy, timeout: 10), roomy ? "the sidebar went with room for it" : "the sidebar stayed with no room for the map")
         let map = app.frame.width - card.frame.width - (roomy ? search.frame.maxX : 0)
         XCTAssertGreaterThanOrEqual(map, 320, "the map is \(map) points wide between the sidebar and the card")
         CardTests.close(app).tap()
-        XCTAssertTrue(card.waitForNonExistence(timeout: 10), "the close did not put the card away")
+        XCTAssertTrue(card.disappears(timeout: 10), "the close did not put the card away")
         XCTAssertTrue(search.waitForHittable(true, timeout: 10), "the sidebar did not come back with the card closed")
     }
 }
@@ -81,7 +81,7 @@ extension IPadLayoutTests {
         let fpl = app.textFields["To"]
         for _ in 0..<3 {
             app.typeKey("2", modifierFlags: .command)
-            if fpl.waitForExistence(timeout: 3) { return true }
+            if fpl.appears(timeout: 3) { return true }
         }
         return false
     }

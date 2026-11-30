@@ -25,7 +25,7 @@ final class LaunchTests: XCTestCase {
         let anyText = app.descendants(matching: .any).matching(NSPredicate(
             format: "elementType == %d OR elementType == %d",
             XCUIElement.ElementType.staticText.rawValue, XCUIElement.ElementType.textField.rawValue)).firstMatch
-        XCTAssertTrue(anyText.waitForExistence(timeout: 20), "no text on the first screen")
+        XCTAssertTrue(anyText.appears(timeout: 20), "no text on the first screen")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "first screen"
         shot.lifetime = .keepAlways
@@ -46,9 +46,9 @@ final class LaunchTests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app did not come to the foreground")
         let account = app.buttons["account-button"]
-        XCTAssertTrue(account.waitForExistence(timeout: 20), "no account button")
+        XCTAssertTrue(account.appears(timeout: 20), "no account button")
         account.tap()
-        XCTAssertTrue(app.navigationBars["You"].waitForExistence(timeout: 10), "You did not open")
+        XCTAssertTrue(app.navigationBars["You"].appears(timeout: 10), "You did not open")
         XCTAssertTrue(app.buttons["settings-gear"].exists, "no Settings gear on You")
     }
 }

@@ -21,10 +21,10 @@ final class DocumentsIPadTests: XCTestCase {
     private func openReader() -> XCUIApplication {
         let app = CardTests.launch(["-screen", "documents", "-sample-document"], size: [])
         let row = app.buttons["own-document"].firstMatch
-        XCTAssertTrue(row.waitForExistence(timeout: 20), "the sample document is not among Your Documents")
+        XCTAssertTrue(row.appears(timeout: 20), "the sample document is not among Your Documents")
         XCTAssertTrue(app.buttons["documents-add"].exists, "no Add a PDF")
         row.tap()
-        XCTAssertTrue(app.otherElements["reader-pdf"].firstMatch.waitForExistence(timeout: 15), "the reader did not open the PDF")
+        XCTAssertTrue(app.descendants(matching: .any)["reader-pdf"].appears(timeout: 15), "the reader did not open the PDF")
         return app
     }
 
@@ -36,7 +36,7 @@ final class DocumentsIPadTests: XCTestCase {
         let button = app.buttons["reader-contents"].firstMatch
         if !button.exists { app.buttons["OverflowBarButtonItem"].firstMatch.tap() }
         let item = button.exists ? button : app.buttons["Contents"].firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 5), "no Contents in the toolbar or its overflow")
+        XCTAssertTrue(item.appears(timeout: 5), "no Contents in the toolbar or its overflow")
         item.tap()
     }
 
@@ -48,17 +48,17 @@ final class DocumentsIPadTests: XCTestCase {
         let app = openReader()
         contents(app)
         let heading = app.buttons["7-1-5. Preflight Briefings"].firstMatch
-        XCTAssertTrue(heading.waitForExistence(timeout: 10), "the outline is not in Contents")
+        XCTAssertTrue(heading.appears(timeout: 10), "the outline is not in Contents")
         heading.tap()
         let bookmark = app.buttons["reader-bookmark"].firstMatch
-        XCTAssertTrue(bookmark.waitForExistence(timeout: 5))
+        XCTAssertTrue(bookmark.appears(timeout: 5))
         bookmark.tap()
         if !CardTests.split {
             // On an iPhone Contents is a sheet, gone with the row's tap.
             contents(app)
         }
         app.buttons["Bookmarks"].firstMatch.tap()
-        XCTAssertTrue(app.collectionViews["reader-bookmarks"].firstMatch.waitForExistence(timeout: 5), "no bookmarks listed")
+        XCTAssertTrue(app.descendants(matching: .any)["reader-bookmarks"].appears(timeout: 5), "no bookmarks listed")
         XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Preflight Briefings")).firstMatch.exists,
                       "the bookmark is not named for its heading")
         let shot = XCTAttachment(screenshot: app.screenshot())
@@ -76,15 +76,15 @@ final class DocumentsIPadTests: XCTestCase {
         let app = openReader()
         app.typeKey("f", modifierFlags: .command)
         let search = app.searchFields["Search This Document"].firstMatch
-        XCTAssertTrue(search.waitForExistence(timeout: 10), "⌘F did not put the reader's search up")
+        XCTAssertTrue(search.appears(timeout: 10), "⌘F did not put the reader's search up")
         search.typeText("Inflight")
         let matches = app.staticTexts["reader-matches"].firstMatch
-        XCTAssertTrue(matches.waitForExistence(timeout: 10), "no matches counted")
+        XCTAssertTrue(matches.appears(timeout: 10), "no matches counted")
         XCTAssertTrue(NSPredicate(format: "label == %@", "1 of 1").evaluate(with: matches) || matches.label.hasPrefix("1 of"), "the match was not found: \(matches.label)")
         let back = app.buttons["reader-back"].firstMatch
-        XCTAssertTrue(back.waitForExistence(timeout: 5))
+        XCTAssertTrue(back.appears(timeout: 5))
         app.typeKey("[", modifierFlags: .command)
-        XCTAssertTrue(app.buttons["reader-forward"].firstMatch.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["reader-forward"].firstMatch.appears(timeout: 5))
         app.typeKey("]", modifierFlags: .command)
         app.terminate()
     }
@@ -94,7 +94,7 @@ final class DocumentsIPadTests: XCTestCase {
     func testTheReaderClosesBackToTheLibrary() throws {
         let app = openReader()
         app.buttons["Close"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["own-document"].firstMatch.waitForExistence(timeout: 10), "the library is not back under the reader")
+        XCTAssertTrue(app.buttons["own-document"].firstMatch.appears(timeout: 10), "the library is not back under the reader")
         app.terminate()
     }
 }

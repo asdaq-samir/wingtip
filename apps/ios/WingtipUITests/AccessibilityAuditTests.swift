@@ -23,7 +23,7 @@ final class AccessibilityAuditTests: XCTestCase {
         let readable = app.descendants(matching: .any).matching(NSPredicate(
             format: "elementType == %d OR elementType == %d",
             XCUIElement.ElementType.staticText.rawValue, XCUIElement.ElementType.textField.rawValue)).firstMatch
-        XCTAssertTrue(readable.waitForExistence(timeout: 20), "no text on the screen")
+        XCTAssertTrue(readable.appears(timeout: 20), "no text on the screen")
         return app
     }
 
@@ -199,10 +199,10 @@ final class AccessibilityAuditTests: XCTestCase {
     @MainActor
     private func answerTheSystemsQuestion() {
         let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        guard alert.waitForExistence(timeout: 2) else { return }
+        guard alert.appears(timeout: 2) else { return }
         let allow = alert.buttons["Allow While Using App"]
         (allow.exists ? allow : alert.buttons.firstMatch).tap()
-        XCTAssertTrue(alert.waitForNonExistence(timeout: 5), "the system's alert stayed up")
+        XCTAssertTrue(alert.disappears(timeout: 5), "the system's alert stayed up")
     }
 
     @MainActor
@@ -269,7 +269,7 @@ final class AccessibilityAuditTests: XCTestCase {
             return
         }
         let grabber = app.buttons["Sheet Grabber"]
-        XCTAssertTrue(grabber.waitForExistence(timeout: 20), "the sheet has no grabber to raise it by")
+        XCTAssertTrue(grabber.appears(timeout: 20), "the sheet has no grabber to raise it by")
         // Dragged again if the first drag left it at half: with no motion a
         // drag let go early can settle back (run 46456329118, the native
         // look's strip), where the sheet's spring had carried it up.
@@ -342,7 +342,7 @@ final class AccessibilityAuditTests: XCTestCase {
         // tree at each poll, and the five rebuilt pages took 56 s longer
         // than with the fixed sleeps (run 46456329118).
         let loading = app.activityIndicators["map-loading"]
-        XCTAssertTrue(loading.waitForNonExistence(timeout: 15), "the map did not show")
+        XCTAssertTrue(loading.disappears(timeout: 15), "the map did not show")
     }
 
     /// The Native look (Look.native: iOS out of the box, no tint, type or

@@ -81,12 +81,12 @@ enum CardTests {
             // field (the FPL page has no bar of its own).
             let app = launch(["-screen", "search"], size: size)
             let button = app.buttons[handle]
-            XCTAssertTrue(button.waitForExistence(timeout: 20), "no \(handle) button")
+            XCTAssertTrue(button.appears(timeout: 20), "no \(handle) button")
             button.tap()
             return app
         case .youRow(let words):
             let app = launch(["-screen", "setup"], size: size)
-            XCTAssertTrue(card(app, "card-setup").waitForExistence(timeout: 20), "You did not open")
+            XCTAssertTrue(card(app, "card-setup").appears(timeout: 20), "You did not open")
             let row = app.buttons[words].firstMatch
             scrollTo(row, in: app)
             row.tap()

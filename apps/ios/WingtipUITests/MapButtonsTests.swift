@@ -20,8 +20,8 @@ final class MapButtonsTests: XCTestCase {
             let app = CardTests.launch(["-screen", "search"], size: size.arguments)
             let map = app.buttons["map-settings"]
             let search = app.searchFields[CardTests.searchPrompt]
-            XCTAssertTrue(map.waitForExistence(timeout: 20), "no map button at \(size.name)")
-            XCTAssertTrue(search.waitForExistence(timeout: 20), "no search at \(size.name)")
+            XCTAssertTrue(map.appears(timeout: 20), "no map button at \(size.name)")
+            XCTAssertTrue(search.appears(timeout: 20), "no search at \(size.name)")
             if CardTests.split {
                 assertBesideTheSidebar(map, in: app, at: size.name)
                 continue
