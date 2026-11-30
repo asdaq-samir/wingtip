@@ -63,8 +63,10 @@ echo "ios_test.sh: tests $((SECONDS - start)) s"
   python3 scripts/ci/ios_shards.py setup "$began" || true
 if [ -s "$OUT/xcodebuild-sample.txt" ]; then
   echo "::group::xcodebuild sampled a minute in"
-  sed -n '/Call graph:/,/Total number in stack/p' "$OUT/xcodebuild-sample.txt" | cut -c1-220 | head -120
-  sed -n '/Sort by top of stack/,$p' "$OUT/xcodebuild-sample.txt" | head -25
+  # head closes the pipe early: under pipefail that failed the script
+  # before the red shard's summary and the timings (run 46494668460).
+  sed -n '/Call graph:/,/Total number in stack/p' "$OUT/xcodebuild-sample.txt" | cut -c1-220 | head -120 || true
+  sed -n '/Sort by top of stack/,$p' "$OUT/xcodebuild-sample.txt" | head -25 || true
   echo "::endgroup::"
 fi
 [ -n "${DRY_RUN:-}" ] || [ ! -d "$OUT/Wingtip.xcresult" ] ||

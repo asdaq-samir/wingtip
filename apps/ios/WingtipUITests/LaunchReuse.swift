@@ -42,26 +42,28 @@ enum LaunchReuse {
         }
         let fresh = Launch.app(motion: motion)
         fresh.launchArguments += process + ["-uitest"]
-        let app: XCUIApplication
-        if let running, arguments == fresh.launchArguments, running.state == .runningForeground {
-            generation += 1
-            running.open(link("uitest-reset", []))
-            app = running
-        } else {
+        guard let running, arguments == fresh.launchArguments, running.state == .runningForeground else {
+            // A launch of its own: the screen or card as its arguments, as
+            // before, with no link to pay for (each XCUIApplication.open
+            // took 7 to 10 s on CI, run 46494668460).
+            arguments = fresh.launchArguments
+            fresh.launchArguments += open
             fresh.launch()
             XCTAssertTrue(fresh.wait(for: .runningForeground, timeout: 30), "the app did not come to the foreground")
-            (running, arguments, generation) = (fresh, fresh.launchArguments, 0)
-            app = fresh
+            (Self.running, generation) = (fresh, 0)
+            return fresh
         }
         // The start a fresh launch gives, before anything of the test's:
         // the new window's mark, up only while no card is open.
-        let start = app.descendants(matching: .any)["uitest-start-\(generation)"]
+        generation += 1
+        running.open(link("uitest-reset", []))
+        let start = running.descendants(matching: .any)["uitest-start-\(generation)"]
         XCTAssertTrue(start.waitForExistence(timeout: 20), "the app is not at its start (reset \(generation))")
         // Opened even with nothing to open, which takes the mark away
         // before the test looks (the accessibility audits among them).
-        app.open(link("uitest-open", open))
+        running.open(link("uitest-open", open))
         XCTAssertTrue(start.waitForNonExistence(timeout: 10), "the start mark stayed up")
-        return app
+        return running
     }
 
     private static func link(_ host: String, _ arguments: [String]) -> URL {

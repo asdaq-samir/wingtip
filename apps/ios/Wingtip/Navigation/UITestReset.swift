@@ -33,19 +33,26 @@ final class UITestReset {
     /// The `-screen` and `-card` arguments the root opens: the launch's,
     /// then the last reset's or open's.
     private(set) var arguments = CommandLine.arguments
-    /// Whether the start mark shows: from a reset until the next open.
+    /// Whether the start mark shows: from a reset until the next open
+    /// (never on a launch, whose test opens nothing by a link).
     private(set) var atStart = true
 
     /// Whether the link was one of the tests', handled here.
     func take(_ url: URL) -> Bool {
         guard Self.on, url.scheme == "wingtipmaps", let parts = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return false }
+        // The launch's own, without the screen or card it opened.
+        var base: [String] = [], at = 0
+        let launched = CommandLine.arguments
+        while at < launched.count {
+            if ["-screen", "-card"].contains(launched[at]) { at += 2 } else { base.append(launched[at]); at += 1 }
+        }
         switch parts.host {
         case "uitest-reset":
-            arguments = CommandLine.arguments.filter { !["-screen", "-card"].contains($0) }
+            arguments = base
             atStart = true
             generation += 1
         case "uitest-open":
-            arguments = CommandLine.arguments + (parts.queryItems ?? []).filter { $0.name == "arg" }.compactMap(\.value)
+            arguments = base + (parts.queryItems ?? []).filter { $0.name == "arg" }.compactMap(\.value)
             atStart = false
             opens += 1
         default:
@@ -78,7 +85,7 @@ struct LaunchedScreen: ViewModifier {
                 if let reset { _ = Self.open(reset.arguments, screen: screen, card: { nav.open($0) }) }
             }
             .overlay(alignment: .topLeading) {
-                if UITestReset.on, let reset, reset.atStart, nav.stored.isEmpty {
+                if UITestReset.on, let reset, reset.generation > 0, reset.atStart, nav.stored.isEmpty {
                     Color.clear.frame(width: 1, height: 1)
                         .accessibilityElement()
                         .accessibilityLabel(Text(verbatim: "start"))
