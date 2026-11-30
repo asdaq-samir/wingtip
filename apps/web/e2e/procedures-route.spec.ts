@@ -5,7 +5,12 @@ import { pickAirplane } from "./startState";
 import { LIST, DRAWN, toggleFixes, unfoldProcedure } from "./procedureStubs";
 import { hold } from "./pacing";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
-test.beforeEach(({ planner }) => planner.routes());
+// Not for the time a procedure adds: the recorded nav log is the route's
+// without one, whatever procedure the page asks it with.
+test.beforeEach(async ({ planner }, info) => {
+  if (info.title.startsWith("a procedure picked lengthens the plan")) return;
+  await planner.routes();
+});
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
