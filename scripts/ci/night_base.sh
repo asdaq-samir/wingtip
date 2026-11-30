@@ -4,7 +4,7 @@
 # runs only if the commits since reach it, and within it only the tests they
 # reach, as a pull request does. Everything runs instead on a Sunday (UTC),
 # when no night has passed yet, when the last green full night is over seven
-# days old, or when CI itself changed since (the workflows, scripts/ci, the
+# days old, or when CI itself changed since (the workflows, scripts/ci's code, the
 # areas, the toolchain, the services' shared base image). Prints `base=` (empty
 # for everything) and `night=`, the kind the night issue and the night-issue
 # job's name say: "changed since <sha>" or "full: <why>".
@@ -58,7 +58,7 @@ age=$((($(date -u +%s) - $(date -u -d "$full_at" +%s 2> /dev/null || date -ju -f
 [ "$age" -lt 7 ] || say "" "full: the last green full night is $age days old"
 BASE=$green
 have_base || say "" "full: ${green:0:9} could not be fetched"
-if touches '^(\.github/|scripts/ci/|scripts/areas\.|\.tool-versions$|services/Dockerfile\.base$|engine/rust-toolchain\.toml$)'; then
+if touches '^(\.github/|scripts/ci/[^/]*\.(sh|py)$|scripts/areas\.|\.tool-versions$|services/Dockerfile\.base$|engine/rust-toolchain\.toml$)'; then
   say "" "full: CI changed since ${green:0:9}"
 fi
 say "$green" "changed since ${green:0:9}"

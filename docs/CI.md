@@ -42,7 +42,7 @@ Everything runs instead (`base` empty, `night (full: <why>)`):
 - on a Sunday (UTC), the weekly full night;
 - when no green night is found, or the last green full night is 7 days
   old or more;
-- when CI itself changed since: `.github/`, `scripts/ci/`,
+- when CI itself changed since: `.github/`, `scripts/ci/`'s scripts (not its baselines),
   `scripts/areas.*`, `.tool-versions`, `services/Dockerfile.base`,
   `engine/rust-toolchain.toml`;
 - when asked by hand: `full` without `reach` is a full run.
