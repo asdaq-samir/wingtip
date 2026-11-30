@@ -1,9 +1,11 @@
 """The areas a change reaches, and the design generators.
 
   areas.py areas        reads paths on stdin, prints the areas of
-                        .github/filters.yml they touch (ci.yml's `changes`
-                        job reads the same file through dorny/paths-filter);
-                        a change to CI itself (`ci`) reaches every area
+                        .github/filters.yml they touch; a change to CI
+                        itself (`ci`) reaches every area
+  areas.py hits         reads paths on stdin, prints every filter they
+                        touch, `ci` and `images` among them (ci.yml's
+                        `changes` job)
   areas.py names        every area, in order
   areas.py generators   scripts/areas.yml's design generators, one a line,
                         tab-separated: name, title, script, its sources and
@@ -61,7 +63,7 @@ def parse(text):
 
 
 def glob_regex(pattern):
-    """picomatch's reading of a filter glob, as dorny/paths-filter uses it."""
+    """A filter glob as picomatch reads it: `**/` any folders or none, `*` and `?` within one."""
     out, i = "", 0
     while i < len(pattern):
         if pattern.startswith("**/", i):
@@ -75,9 +77,14 @@ def glob_regex(pattern):
     return re.compile(out + r"\Z")
 
 
+def hits(paths):
+    filters = parse(FILTERS.read_text())
+    return [name for name, globs in filters.items() if any(glob_regex(g).match(p) for p in paths for g in globs)]
+
+
 def areas_for(paths):
     filters = parse(FILTERS.read_text())
-    hit = [name for name, globs in filters.items() if any(glob_regex(g).match(p) for p in paths for g in globs)]
+    hit = hits(paths)
     if "ci" in hit:
         return [name for name in filters if name not in NOT_AREAS]
     return [name for name in hit if name not in NOT_AREAS]
@@ -85,8 +92,9 @@ def areas_for(paths):
 
 def main(argv):
     cmd = argv[1] if len(argv) > 1 else ""
-    if cmd == "areas":
-        found = areas_for([p for p in (line.strip() for line in sys.stdin) if p])
+    if cmd in ("areas", "hits"):
+        paths = [p for p in (line.strip() for line in sys.stdin) if p]
+        found = areas_for(paths) if cmd == "areas" else hits(paths)
         if found:
             print("\n".join(found))
     elif cmd == "names":

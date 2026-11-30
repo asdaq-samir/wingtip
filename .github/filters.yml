@@ -1,9 +1,9 @@
-# Which area a changed path reaches: dorny/paths-filter's format, read by
-# ci.yml's `changes` job and by scripts/dev/check.sh all-changed (one table,
-# decision 0068). The engine reaches the web, the Python and the phones only
-# through what it builds into them: the committed WebAssembly (which changes
-# whenever a rule does), the contract and the bindings. A change to CI itself
-# (`ci`) runs every area.
+# Which area a changed path reaches, read through scripts/areas.py by
+# ci.yml's `changes` job and by scripts/dev/check.sh all-changed (one table
+# and one matcher, decision 0068), in picomatch's globs. The engine reaches
+# the web, the Python and the phones only through what it builds into them:
+# the committed WebAssembly (which changes whenever a rule does), the
+# contract and the bindings. A change to CI itself (`ci`) runs every area.
 ci:
   - .github/workflows/ci.yml
   - .github/filters.yml
@@ -32,6 +32,7 @@ e2e:
   - docker-compose.yml
   - infra/docker-compose.ci.yml
   - scripts/ci/e2e.sh
+  - scripts/ci/e2e_data.sh
 engine:
   - engine/**
   - apps/web/src/lib/fixtures/**

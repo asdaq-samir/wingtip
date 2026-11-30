@@ -5,7 +5,8 @@ Each job runs one script, `scripts/ci/<area>.sh`, which the Mac runs too
 (`scripts/dev/check.sh <area>`), so a red job is reproduced with the same
 command it ran. Every job runs on GitHub's own runners (the owner,
 2026-11-28): no self-hosted runner, nothing tested again after merge, and
-the night is this workflow with `FULL`.
+the night is this workflow with `FULL`, which every job's `if` reads as the
+`changes` job's output `full`.
 
 ## When it runs
 
@@ -26,7 +27,7 @@ passed"; `claude-review.yml` reviews on its label; `codeql.yml` runs weekly.
 ## The night
 
 `scripts/ci/night_base.sh`, in the `changes` job, holds the night against
-the newest green night: a successful dispatched (or scheduled) run of
+the newest green night: a successful dispatched run of
 ci.yml on main whose night-issue job ran, named `night (full: …)` or
 `night (changed since <sha>)` so the next night can read it back from the
 API with the workflow's token. Its commit is `BASE` for every area: the
@@ -63,7 +64,7 @@ main.
 
 | Job | Script | Runs on a pull request |
 |---|---|---|
-| `changes` | dorny/paths-filter over `.github/filters.yml`; at night `night_base.sh` | the areas to run; a change to CI itself reaches all; at night those the commits since the last green night reach ("The night") |
+| `changes` | `scripts/areas.py hits` over `git diff HEAD^1 HEAD` (`.github/filters.yml`, the matcher `check.sh all-changed` uses); at night `night_base.sh` | the areas to run (the Python ones as `python.sh --list` names them); a change to CI itself reaches all; at night those the commits since the last green night reach ("The night"); `full`, and the ISO `week` the FAA data is cached by, one for the run |
 | `guards` | `guards.sh` | the repository's rules, below |
 | `web` | `web.sh` | the API types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build (beside the checks) within its first-load budget, the generated files touched; tsc's, ESLint's and Prettier's caches kept between runs |
 | `e2e-plan` | `PLAN=1 e2e.sh` | the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches (and the @smoke set when the suite's machinery changed), once, and the shards: each test location's measured seconds (main's last full run's JSON reports merged by `e2e-timings` into the `e2e-timings-<run>` cache, else the committed `scripts/ci/e2e_timings.json`; a new test the median) dealt longest first to the shard with the fewest seconds so far (`e2e_shards.py`), a location over half a shard's share (the iOS audit's loop of every screen at one line) split by project; enough shards for about six minutes of tests each on two workers, at most 16; every location listed again to check it selects its tests; and the page's key; none reached, no shard. Playwright's own `--shard` splits by count: run 46428728597's sixteen took 6 to 28 minutes of tests |
@@ -77,7 +78,7 @@ main.
 | `android` | `android.sh` | the night only (the owner, 2026-11-28; `PART=checks` there, the APKs being `android-apks`'s and lint `android-lint`'s): ktlint when Kotlin changed, detekt on what changed, Gradle (build and configuration caches, the app's build folder from the night) with the unit test classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource or the build, all; none, compiled only), lint when a resource, manifest or the build changed, the debug build when the build changed; one ABI (x86_64) |
 | `android-lint` | `PART=lint android.sh` | the night only, beside `android`: Android lint (on a reached night, only when a resource, a manifest or the build changed), so the night's critical path is the longer of the two jobs, not their sum |
 | `android-apks` | `PART=apks android.sh` | the night only: the debug and androidTest APKs, built once and kept as `android-apks` for the shards and `repro-android.sh` |
-| `android-device (<shard>)` | `android_device_tests.sh` | the night only, after `android-apks`, with no Gradle: the phone's instrumented test classes over two shards balanced by measured time (`android_shards.py` from `android_shards.json`; a new class to the smallest shard; `--write <results>` remeasures), and the tablet's `@LargeScreen` set, each installed with adb and run with `am instrument` (`android_instrument.py`, which writes the JUnit XML), on an emulator booted from the cached quickboot snapshot (`.github/actions/android-avd`, saved only by main's full runs) with animations off; the packets the tests sent summarised (`android_net.py`) |
+| `android-device (<shard>)` | `android_device_tests.sh` | the night only, after `android-apks`, with no Gradle: the phone's instrumented test classes over two shards balanced by measured time (`android_shards.py` from `android_shards.json`; a new class to the smallest shard; `--write <results>` remeasures), and the tablet's `@LargeScreen` set, each installed with adb and run with `am instrument` (`android_instrument.py`, which writes the JUnit XML), on an emulator booted from the cached quickboot snapshot (`.github/actions/android-avd`, saved only by main's full runs, which runs the shard's script itself, so the emulator's flags are written once and always match the snapshot's) with animations off; the packets the tests sent summarised (`android_net.py`) |
 | `android-release` | `PART=release android.sh`, `DEVICE=release android_device_tests.sh` | the night only: R8's benchmarkRelease build, then `ReleaseEngineTest` on an emulator from the snapshot |
 | `CI passed` | | every area that ran passed; one not reached is skipped and does not count |
 
@@ -193,6 +194,10 @@ its failures waiting out their timeouts). e2e-again, 30 minutes after
   and Android libraries (by the engine's source hash), the browser page,
   the planner's FAA data (weekly) and testmon's data. The browser suite's
   images are GHCR's, `<name>:e2e-<key>`, pushed by main's `e2e-images`.
+  A cache more than one job reads is one composite action, its key and
+  paths written once: `web-packages` (saved by `caches`), `e2e-data` (the
+  planner's data by the run's week, saved by `e2e-images`) and
+  `android-gradle` (its `cache-path` and `cache-key` for the caller's save).
 - **Local equals CI.** `scripts/dev/check.sh <area>` runs the same script
   (in Docker where the Mac lacks the tool), held against origin/main;
   `all-changed` runs the guards and every area the branch reaches; the
@@ -355,7 +360,7 @@ build of the page for its key (`.github/e2e-keys.sh`).
 **`scripts/dev/repro.sh <run> <file>:<line> [--project mobile]`** reruns
 a red browser test on the Mac in seconds, with no stack: it downloads the
 run's `playwright-*` and the page for the run's key (through
-`~/wingtip-audits/gh-api.sh`, or `GH_API`), takes `apps/web` at the run's
+`scripts/dev/gh-api.sh`, or `GH_API`), takes `apps/web` at the run's
 commit, serves CI's page as the gateway does (`repro_page.mjs`), answers
 every other request from the test's HAR (`E2E_REPLAY`, `e2e/replay.ts`:
 the same URL's answers in turn, else the same path's, else a tile of the
@@ -485,7 +490,8 @@ bad afternoon's traces reached 1 GB a shard.
   (`scripts/ci/e2e_raw_image.sh`, one gzipped layer of about 750 MB, once
   a week). `scripts/dev/ci-data.sh <run>` fetches the run's into
   `~/wingtip-ci-data/<key>/raw` with curl (the package is public), does
-  to it what `e2e.sh` does (the elevation seed, the overlay tiles), and
+  to it what CI does (`scripts/ci/e2e_data.sh`: the elevation seed, the
+  overlay tiles), and
   writes `compose.ci-data.yml` beside it: that folder over
   `/workspace/data/raw` in the planner and weather, with the CI stack's
   settings for them (no chart or FAA refresh, the recorded weather).
