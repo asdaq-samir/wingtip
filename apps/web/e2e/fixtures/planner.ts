@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { Page, Route } from "@playwright/test";
 import type { paths } from "../../src/lib/api/schema";
+import { answerRoutes, briefingAs, recordedAt } from "./routes";
 
 /*
  * The planner's answers from recordings (e2e/recorded), for the specs of
@@ -19,11 +20,11 @@ type Ok<Op> = Op extends { responses: { 200: { content: { "application/json": in
 export type PlannerPath<M extends Method = "get"> = { [P in keyof paths]: [Ok<paths[P][M]>] extends [never] ? never : P }[keyof paths];
 
 /** The planner's answer to `M` on `P`, as its document says. */
-type Answer<P extends keyof paths, M extends Method = "get"> = Ok<paths[P][M]>;
+export type Answer<P extends keyof paths, M extends Method = "get"> = Ok<paths[P][M]>;
 
 /** An answer as JSON read from a file has it: a string where the
  *  document has one of its words, a number where one of its figures. */
-type Recorded<T> = T extends string
+export type Recorded<T> = T extends string
   ? string
   : T extends number
     ? number
@@ -48,11 +49,62 @@ type JsonOf<Module> = Omit<Module, "default">;
 type Recordings = {
   "c81-kdlh/course.json": Is<JsonOf<typeof import("../recorded/c81-kdlh/course.json")>, Recorded<Answer<"/api/course">>>;
   "c81-kdlh/checkpoints.json": Is<JsonOf<typeof import("../recorded/c81-kdlh/checkpoints.json")>, Recorded<Answer<"/api/checkpoints">>>;
+  "c81-kdlh/airport-c81.json": Is<JsonOf<typeof import("../recorded/c81-kdlh/airport-c81.json")>, Recorded<Answer<"/api/airport/{ident}">>>;
+  "c81-kdlh/airport-kdlh.json": Is<
+    JsonOf<typeof import("../recorded/c81-kdlh/airport-kdlh.json")>,
+    Recorded<Answer<"/api/airport/{ident}">>
+  >;
+  "c81-kdlh/briefing.json": Is<JsonOf<typeof import("../recorded/c81-kdlh/briefing.json")>, Recorded<Answer<"/api/briefing">>>;
+  "c81-kdlh/route-options.json": Is<
+    JsonOf<typeof import("../recorded/c81-kdlh/route-options.json")>,
+    Recorded<Answer<"/api/route-options">>
+  >;
+  "c81-kdlh/stops-along.json": Is<JsonOf<typeof import("../recorded/c81-kdlh/stops-along.json")>, Recorded<Answer<"/api/stops/along">>>;
+  "c81-kdlh/itws.json": Is<JsonOf<typeof import("../recorded/c81-kdlh/itws.json")>, Recorded<Answer<"/api/live/itws">>>;
+  "c81-kdlh/saa.json": Is<JsonOf<typeof import("../recorded/c81-kdlh/saa.json")>, Recorded<Answer<"/api/live/saa">>>;
+  "c81-kdlh/checkpoint-notes.json": Is<
+    JsonOf<typeof import("../recorded/c81-kdlh/checkpoint-notes.json")>,
+    Recorded<Answer<"/api/checkpoint-notes/route", "post">>
+  >;
+  "c81-kdlh/notams-ranked.json": Is<
+    JsonOf<typeof import("../recorded/c81-kdlh/notams-ranked.json")>,
+    Recorded<Answer<"/api/notams/ranked", "post">>
+  >;
+  "c81-kdlh/departure-window.json": Is<
+    JsonOf<typeof import("../recorded/c81-kdlh/departure-window.json")>,
+    Recorded<Answer<"/api/departure-window", "post">>
+  >;
+  "c81-kdlh/route-profile.json": Is<
+    JsonOf<typeof import("../recorded/c81-kdlh/route-profile.json")>,
+    Recorded<Answer<"/api/route-profile">>
+  >;
+  "c81-kdlh/route-profile-weather.json": Is<
+    JsonOf<typeof import("../recorded/c81-kdlh/route-profile-weather.json")>,
+    Recorded<Answer<"/api/route-profile/weather">>
+  >;
+  "c81-kdlh/copilot-around.json": Is<
+    JsonOf<typeof import("../recorded/c81-kdlh/copilot-around.json")>,
+    Recorded<Answer<"/api/copilot/around">>
+  >;
+  "c81-kdlh/airspace-ahead.json": Is<
+    JsonOf<typeof import("../recorded/c81-kdlh/airspace-ahead.json")>,
+    Recorded<Answer<"/api/airspace/ahead">>
+  >;
+  "c81-kisw-kdlh/course.json": Is<JsonOf<typeof import("../recorded/c81-kisw-kdlh/course.json")>, Recorded<Answer<"/api/course">>>;
+  "c81-kisw-kdlh/checkpoints.json": Is<
+    JsonOf<typeof import("../recorded/c81-kisw-kdlh/checkpoints.json")>,
+    Recorded<Answer<"/api/checkpoints">>
+  >;
+  "c81-kisw-kdlh/airport-kisw.json": Is<
+    JsonOf<typeof import("../recorded/c81-kisw-kdlh/airport-kisw.json")>,
+    Recorded<Answer<"/api/airport/{ident}">>
+  >;
   "c81-kmsn-kdlh/course.json": Is<JsonOf<typeof import("../recorded/c81-kmsn-kdlh/course.json")>, Recorded<Answer<"/api/course">>>;
   "c81-kmsn-kdlh/checkpoints.json": Is<
     JsonOf<typeof import("../recorded/c81-kmsn-kdlh/checkpoints.json")>,
     Recorded<Answer<"/api/checkpoints">>
   >;
+  "tfrs.json": Is<JsonOf<typeof import("../recorded/tfrs.json")>, Recorded<Answer<"/api/tfrs">>>;
   "nearest/c81.json": Is<JsonOf<typeof import("../recorded/nearest/c81.json")>, Recorded<Answer<"/api/airports/nearest">>>;
 };
 
@@ -89,7 +141,7 @@ export class Planner {
   /** A route's course, checkpoints and nav log from its recording
    *  (e2e/recorded/<name>/), for the asks `mine` picks out; the course's
    *  chart is the live planner's, so the tiles still draw. */
-  private async flight(name: "c81-kdlh" | "c81-kmsn-kdlh", mine: (url: URL) => boolean) {
+  private async flight(name: "c81-kdlh" | "c81-kmsn-kdlh" | "c81-kisw-kdlh", mine: (url: URL) => boolean) {
     const course = recording(`${name}/course.json`);
     await this.answer(
       "/api/course",
@@ -121,9 +173,88 @@ export class Planner {
     );
   }
 
+  /** C81 to KDLH's Brief and what the plan panel asks beside it: both
+   *  fields, the weather briefing, the route options, the stops along,
+   *  the live feeds' quiet answers, the NOTAMs, the checkpoint notes and
+   *  the departure window (e2e/recorded/c81-kdlh), for the asks of that
+   *  route. The weather is of the day it was recorded, not NOON's. */
+  async brief() {
+    const ask = (url: URL) => url.searchParams.get("dep") === "C81" && url.searchParams.get("dest") === "KDLH";
+    const field = (ident: string) => (url: URL) => url.pathname.endsWith(`/airport/${ident}`);
+    await this.answer("/api/airport/{ident}", recording("c81-kdlh/airport-c81.json"), { when: field("C81") });
+    await this.answer("/api/airport/{ident}", recording("c81-kdlh/airport-kdlh.json"), { when: field("KDLH") });
+    await this.answer("/api/briefing", recording("c81-kdlh/briefing.json"), { when: ask });
+    await this.answer("/api/route-options", recording("c81-kdlh/route-options.json"), { when: ask });
+    await this.answer("/api/stops/along", recording("c81-kdlh/stops-along.json"), { when: ask });
+    await this.answer("/api/live/itws", recording("c81-kdlh/itws.json"));
+    await this.answer("/api/live/saa", recording("c81-kdlh/saa.json"));
+    await this.answer("/api/checkpoint-notes/route", recording("c81-kdlh/checkpoint-notes.json"), { method: "post" });
+    await this.answer("/api/notams/ranked", recording("c81-kdlh/notams-ranked.json"), { method: "post" });
+    await this.answer("/api/departure-window", recording("c81-kdlh/departure-window.json"), { method: "post" });
+  }
+
+  /** C81 to KDLH with the fuel stop KISW, which the direct plan's nav log
+   *  asks for (it is 2.1 gal short in a C172, see recorded/c81-kdlh): the
+   *  page plans that route next, and KISW's field with it. */
+  async fuelStop() {
+    await this.flight("c81-kisw-kdlh", (url) => url.searchParams.get("stops") === "KISW");
+    await this.answer("/api/airport/{ident}", recording("c81-kisw-kdlh/airport-kisw.json"), {
+      when: (url) => url.pathname.endsWith("/airport/KISW"),
+    });
+    await this.answer("/api/airport/{ident}/forecast-wind", null, { when: (url) => url.pathname.includes("/airport/KDLH/") });
+  }
+
+  /** Everything the plan panel asks for C81 to KDLH, as a pilot's first
+   *  look at its Brief: the direct plan, the fuel stop its nav log asks
+   *  for, and the Brief's own asks. */
+  async briefed() {
+    await this.direct();
+    await this.fuelStop();
+    await this.brief();
+  }
+
+  /** The dry run's own asks along C81 to KDLH: the route's profile and
+   *  its weather, the airspace ahead and the copilot's look around. */
+  async dryRun() {
+    const ask = (url: URL) => url.searchParams.get("dep") === "C81" && url.searchParams.get("dest") === "KDLH";
+    await this.answer("/api/route-profile", recording("c81-kdlh/route-profile.json"), { when: ask });
+    await this.answer("/api/route-profile/weather", recording("c81-kdlh/route-profile-weather.json"), { when: ask });
+    await this.answer("/api/copilot/around", recording("c81-kdlh/copilot-around.json"));
+    await this.answer("/api/airspace/ahead", recording("c81-kdlh/airspace-ahead.json"));
+  }
+
+  /** The airports nearest the page's own position, from the recording
+   *  for C81 (the stack's start), whatever position is asked. */
+  nearest() {
+    return this.answer("/api/airports/nearest", recording("nearest/c81.json"));
+  }
+
   /** C81 to KDLH through KMSN (stops.spec): its two hops' chart has never
    *  been read on CI's runner. */
   throughMadison() {
     return this.flight("c81-kmsn-kdlh", (url) => url.searchParams.get("stops") === "KMSN");
+  }
+
+  /** Any recorded route (e2e/recorded/routes, scripts/dev/record-route.py):
+   *  its course, checkpoints, nav log, briefing, route options, stops along
+   *  and notes, and the fields of its points, for the asks that name it,
+   *  the live feeds quiet, the TFRs of the day it was recorded and the
+   *  airports nearest. */
+  async routes() {
+    await answerRoutes(this, this.page);
+    await this.answer("/api/live/itws", recording("c81-kdlh/itws.json"));
+    await this.answer("/api/live/saa", recording("c81-kdlh/saa.json"));
+    await this.answer("/api/tfrs", recording("tfrs.json"));
+    await this.nearest();
+  }
+
+  /** The recorded briefing of a recorded route, changed by `change`. */
+  briefingAs(change: (json: Record<string, unknown>, url: URL) => void | Promise<void>) {
+    return briefingAs(this, change);
+  }
+
+  /** The recording of an ask by its path and query (recorded/asks.json), for a spec that changes it. */
+  recordedAt(url: URL) {
+    return recordedAt(url);
   }
 }

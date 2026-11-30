@@ -3,6 +3,9 @@ import { signInByEmail } from "./emailSignIn";
 import { controlsInSight, library, noTips, openConsole, openPanel, openBriefMenu } from "./helpers";
 import { fillDate } from "./ariaFields";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * An instructor and a student, both real accounts on the local stack
  * (InstructorService): the student gives their name and asks the

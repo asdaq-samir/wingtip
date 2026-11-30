@@ -1,6 +1,9 @@
 import { test, expect, type Page, NOON } from "./test";
 import { settle, sideDrawer, sheetFoot, slow, openTab, openSection, panelTabs, openBrief, closeCard, inSheet } from "./helpers";
 import { pickAirplane } from "./startState";
+
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**
@@ -13,22 +16,6 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
  * is changed where a test needs one answer.
  */
 
-/** The briefing's answer, changed by `change` on its way in. */
-async function briefingAs(page: Page, change: (json: Record<string, unknown>) => void) {
-  await page.route("**/api/planner/briefing?*", async (route) => {
-    // A briefing asked for again as the test ends -- the runways picked
-    // into the wind plan the route again with their patterns, and the
-    // briefing follows the plan's new times -- finds the page gone: not a
-    // failure of the test (CI, 2026-10-28, all three tries of the Brief's
-    // cards passing their checks and failing here).
-    const response = await route.fetch().catch(() => null);
-    if (!response) return;
-    const json = await response.json();
-    change(json);
-    await route.fulfill({ response, json }).catch(() => {});
-  });
-}
-
 async function planned(page: Page) {
   await page.goto("/app/plan?dep=C81&dest=KDLH&view=full");
   await settle(page);
@@ -38,8 +25,8 @@ async function planned(page: Page) {
 test(
   "Preflight opens on its Go / No-Go: VFR not recommended is no-go, marked on En Route, and its row opens En Route's adverse conditions",
   { tag: "@layout" },
-  async ({ page }) => {
-    await briefingAs(page, (json) => {
+  async ({ page, planner }) => {
+    await planner.briefingAs((json) => {
       Object.assign(json, { vfr_not_recommended: ["KDLH currently reporting IFR"], tfrs: [] });
     });
     await planned(page);
@@ -114,8 +101,9 @@ test(
 
 test("the weather goes place by place, each TAF read for when the flight is there, the pilot reports where they were made", async ({
   page,
+  planner,
 }) => {
-  await briefingAs(page, (json) => {
+  await planner.briefingAs((json) => {
     const arrive = new Date(NOON.getTime() + 150 * 60_000).toISOString();
     const pass = new Date(NOON.getTime() + 60 * 60_000).toISOString();
     (json.forecast as { stations: unknown[] }).stations = [
@@ -185,8 +173,11 @@ test("the weather goes place by place, each TAF read for when the flight is ther
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
-test("Depart has the takeoff's runway check: a runway too short is red, on the tab and in Preflight's Go / No-Go", async ({ page }) => {
-  await briefingAs(page, (json) => {
+test("Depart has the takeoff's runway check: a runway too short is red, on the tab and in Preflight's Go / No-Go", async ({
+  page,
+  planner,
+}) => {
+  await planner.briefingAs((json) => {
     const airports = json.airports as Record<string, { runways: Record<string, unknown>[] }>;
     airports.C81!.runways = [
       {
@@ -260,13 +251,13 @@ test("a route from the pilot's position has a section for its airports alone, no
 test(
   "the Brief opens on whether to go and one grouped list, a row for each part of the flight opening its page, and the close goes back to it",
   { tag: "@layout" },
-  async ({ page }) => {
+  async ({ page, planner }) => {
     // The owner's pick of option A (2026-11-19): the verdict a pill under the
     // Brief's name, then one grouped list -- the findings first, then Before
     // You Go, Depart, En Route, Arrive and the NOTAMs -- a tap on a row its
     // page; the close goes back (the owner's "close button should behave as
     // the back button").
-    await briefingAs(page, (json) => {
+    await planner.briefingAs((json) => {
       Object.assign(json, { vfr_not_recommended: ["KDLH currently reporting IFR"], tfrs: [] });
     });
     await planned(page);
