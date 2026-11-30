@@ -239,18 +239,15 @@ class CardRuleTest {
     }
 
     @Test
-    fun aSwipeDownClosesYouButAContentCardStaysAtItsPeek() {
-        // The owner, 2026-11-14: "Apple Maps closes all setting drawers on
-        // swipe down"; the content cards still rest at their peek.
-        val you = CARDS.first { it.page == SheetPage.You }
-        open(you, you.ways.first())
-        compose.onNode(hasTestTag(MAP_SHEET_TAG)).performTouchInput { swipeDown(startY = top + 10f, endY = bottom, durationMillis = 300) }
-        compose.waitUntil(TIMEOUT_MS) { !shown(you) && searchShown() }
+    fun aSwipeDownFromHalfClosesACardAndTheSearchComesBack() {
+        // The card rule's 10 as the web's (docs/design/rules.md; 5b222e722):
+        // a swipe down from half closes every card, a content card too,
+        // through the stock sheet's own gesture. SheetPageTest holds the
+        // rule for every page; this is the real swipe on the real sheet.
         val airport = CARDS.first()
         open(airport, airport.ways.first())
         compose.onNode(hasTestTag(MAP_SHEET_TAG)).performTouchInput { swipeDown(startY = top + 10f, endY = bottom, durationMillis = 300) }
-        compose.waitForIdle()
-        assertEquals(true, shown(airport))
+        compose.waitUntil(TIMEOUT_MS) { !shown(airport) && searchShown() }
     }
 
     @Test
