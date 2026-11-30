@@ -45,9 +45,11 @@ else
   images="planner ingest weather gateway dev-services"
   rm -rf .live/engine
 fi
+# shellcheck disable=SC2086  # the images are a word list
 images=$(printf '%s\n' $images | sort -u | xargs)
 if [ -n "$images" ]; then
   echo "live-dev: building $images"
+  # shellcheck disable=SC2086  # the images are a word list
   scripts/dev/one-at-a-time.sh "live-dev: images" docker compose -p "$project" build -q $images
 fi
 
@@ -64,6 +66,7 @@ dc up -d --remove-orphans gateway
 dc up -d --remove-orphans
 # A service whose image was just built, started again on it: `up` alone
 # kept the old container (Compose 5.6, 2026-11-29).
+# shellcheck disable=SC2086  # the images are a word list
 if [ -n "$images" ]; then dc up -d --no-deps --force-recreate $images; fi
 dc stop web-build >/dev/null 2>&1 || true
 # The engine's extension, where the images' is older than this tree's.
