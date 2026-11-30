@@ -21,7 +21,9 @@ SHOWN = 9
 
 
 def tests(root: Path) -> list[tuple[str, str]]:
-    paths = sorted(str(p) for p in root.glob("app/build/test-results/**/*.xml"))
+    # The unit tests' and the emulator's (connectedDebugAndroidTest) results.
+    globs = ("app/build/test-results/**/*.xml", "app/build/outputs/androidTest-results/**/*.xml")
+    paths = sorted(str(p) for g in globs for p in root.glob(g))
     return [(f"Android test failed: {test}", (lines or ["failed"])[0]) for test, lines in failures(paths)]
 
 

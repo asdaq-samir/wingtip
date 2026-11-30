@@ -44,7 +44,15 @@ if [ -n "${PLAN:-}" ]; then
   if [ -z "$BASE" ] || [ -n "$specs" ]; then
     web_packages
     # shellcheck disable=SC2086  # the specs are a word list
-    tests=$(cd apps/web && CI=1 E2E_FULL=${E2E_FULL:-} npx playwright test --list $specs | sed -nE 's/^Total: ([0-9]+) tests?.*/\1/p')
+    # A suite Playwright cannot list (a spec that does not load) is red here,
+    # not a night with no shards that looks green (2026-11-30: one import
+    # stopped every spec loading, and the full run skipped the suite).
+    list=$(cd apps/web && CI=1 E2E_FULL=${E2E_FULL:-} npx playwright test --list $specs 2>&1) || {
+      echo "::error title=Browser specs::Playwright could not list the specs" >&2
+      tail -20 <<< "$list" >&2
+      exit 1
+    }
+    tests=$(sed -nE 's/^Total: ([0-9]+) tests?.*/\1/p' <<< "$list")
     n=$(((${tests:-48} + 2) / 3))
     [ "$n" -le 16 ] || n=16
   fi

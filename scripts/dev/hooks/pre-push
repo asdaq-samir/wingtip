@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
-# Before a push: the guards and each area the push changes, through the same
-# scripts/ci/<area>.sh CI runs (decision 0068; scripts/dev/check.sh), held
-# against the branch it builds on, so only what changed runs. The browser
-# specs and the phones are left to the pull request's CI. SKIP_HOOKS=1 is for
-# a hook that is itself broken, and the push's report says so.
-# Installed by scripts/dev/install-hooks.sh.
+# Before a push, in seconds: the guards (formats, sizes, shellcheck, the
+# simplicity rules) and the generated files, held against the main the push
+# builds on, on the Mac itself. The unit tests are the pull request's, about
+# three minutes. It once ran every area's checks in Docker, which in a
+# worktree could not reach git ("not a git repository") and took long
+# enough that pushes skipped it, so CI found what it should have
+# (2026-11-30). SKIP_HOOKS=1 is for a hook that is itself broken, and the
+# push's report says so. Installed by scripts/dev/install-hooks.sh.
 set -uo pipefail
 [ -z "${SKIP_HOOKS:-}" ] || { echo "pre-push: skipped (SKIP_HOOKS)" && exit 0; }
 repo=$(git rev-parse --show-toplevel)
@@ -16,10 +18,9 @@ while read -r _ sha _ _; do
   base=$(git merge-base origin/main "$sha" 2> /dev/null) || base=""
 done
 [ -n "$base" ] || exit 0
-areas=$(git diff --name-only "$base" HEAD | python3 "$repo/scripts/areas.py" areas | grep -vxE 'e2e|ios|android' || true)
-echo "pre-push: guards ${areas//$'\n'/ } against ${base:0:9}"
-# shellcheck disable=SC2086  # the areas are a word list
-BASE=$base "$repo/scripts/dev/check.sh" guards $areas || {
+echo "pre-push: guards and generated files against ${base:0:9}"
+cd "$repo" || exit 1
+BASE=$base scripts/ci/guards.sh && scripts/ci/web_generated.sh "$base" || {
   echo "pre-push: refused; CI would refuse it too. Fix it, then push again."
   exit 1
 }
