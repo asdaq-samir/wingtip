@@ -15,6 +15,8 @@ import {
 } from "./helpers";
 import { showPage } from "./oneSearch";
 import { card } from "./placeCard";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 test(
   "an airport's card has four tabs right under its actions, in sight at half, Info first; a tab takes the panel up, and the open one again, down",

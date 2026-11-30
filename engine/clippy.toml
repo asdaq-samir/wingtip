@@ -5,9 +5,14 @@
 # 130 KB of the web app's WebAssembly when the engine had seventy of them
 # (2026-11-10). wingtip_core::sort's StableSort gives the same stable order
 # through one shared copy.
+#
+# No sleep, in a test or anywhere (the owner, 2026-11-30): the engine keeps
+# no clock of its own (CLAUDE.md, "Architecture"), and a time slept in a
+# test is short on a loaded runner and long everywhere else.
 disallowed-methods = [
     { path = "slice::sort", reason = "wingtip_core::sort::StableSort::stable_sort: one shared copy of the sort in the WebAssembly" },
     { path = "slice::sort_by", reason = "wingtip_core::sort::StableSort::stable_sort_by: one shared copy of the sort in the WebAssembly" },
     { path = "slice::sort_by_key", reason = "wingtip_core::sort::StableSort::stable_sort_by_key: one shared copy of the sort in the WebAssembly" },
     { path = "slice::sort_by_cached_key", reason = "wingtip_core::sort::StableSort::stable_sort_by_key: one shared copy of the sort in the WebAssembly" },
+    { path = "std::thread::sleep", reason = "no sleep in a test: wait for the state (a channel's recv, a Barrier, a Condvar), or pass the time in as a value; the engine keeps no clock" },
 ]

@@ -643,10 +643,13 @@ services:
       MCP_ENABLED: ${MCP_ENABLED:-false}
       MCP_INTERNAL_TOKEN: *mcp-internal-token
       MCP_SIGNING_KEY: ${MCP_SIGNING_KEY:-}
-      # Whose pilot is a developer: the address the e2e suite signs in
-      # as (apps/web/e2e/auth.setup.ts), and whichever APP_DEVELOPER_EMAILS in
-      # .env adds -- yours, comma-separated.
-      APP_DEVELOPER_EMAILS: developer@example.com,${APP_DEVELOPER_EMAILS:-}
+      # Whose pilot is a developer: the addresses the e2e suite signs in
+      # as, the setup's (apps/web/e2e/auth.setup.ts) and one a worker
+      # beside it (e2e/account.ts, so no test changes another's account),
+      # and whichever APP_DEVELOPER_EMAILS in .env adds -- yours,
+      # comma-separated. Never deployed: infra/docker-compose.prod.yml and
+      # the CloudFormation template set their own list, without these.
+      APP_DEVELOPER_EMAILS: developer@example.com,developer-1@example.com,developer-2@example.com,developer-3@example.com,developer-4@example.com,developer-5@example.com,developer-6@example.com,developer-7@example.com,developer-8@example.com,developer-9@example.com,developer-10@example.com,developer-11@example.com,developer-12@example.com,developer-13@example.com,developer-14@example.com,developer-15@example.com,${APP_DEVELOPER_EMAILS:-}
       # The speed lab's token, for a lab run sent to this stack (SpeedController).
       APP_SPEED_LAB_TOKEN: ${APP_SPEED_LAB_TOKEN:-}
       # The emailed link's throttle, per address and per caller, loose

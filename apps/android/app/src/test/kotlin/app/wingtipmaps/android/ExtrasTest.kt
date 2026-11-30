@@ -5,9 +5,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -48,7 +48,8 @@ class ExtrasTest {
         // Written behind, under its own key.
         val key = Extras.keyOf(Extra.MODEL_WEATHER)
         assertEquals("extras.modelWeather", key.name)
-        repeat(50) { if (store.data.first()[key] == null) delay(20) }
+        // The store's own flow says when the write lands: no polling.
+        withTimeout(1_000) { store.data.first { it[key] != null } }
         assertEquals(true, store.data.first()[key])
         assertEquals(setOf(Extra.MODEL_WEATHER), Extras(Kept(store)).on.value)
 

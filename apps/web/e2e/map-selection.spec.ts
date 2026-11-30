@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "./test";
 import { airportMarks, drawn, mapStill, settle, slow, tapTheChart } from "./helpers";
 import { drawnMarks, markWith, tapMark } from "./marks";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * One thing picked on the map at a time, in one selection colour (the

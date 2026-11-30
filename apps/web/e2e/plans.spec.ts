@@ -177,6 +177,17 @@ test(
     await expect(page.getByTestId("navlog-eta")).toHaveText(/^\d\d:\d\d$/);
     await page.getByTestId("ete-eta-toggle").click();
     await expect(page.getByTestId("navlog-ete")).toHaveText(/^(\d+h( \d+m)?|\d+m)$/);
+    // Held, the figure says what it is (its name is plain text, #601), and
+    // the release is not a tap: the time en route stays.
+    await page.getByTestId("ete-eta-toggle").hover();
+    await page.mouse.down();
+    const words = page.getByTestId("explain-popover");
+    await expect(words).toContainText("Estimated Time En Route");
+    await page.mouse.up();
+    await expect(words).toContainText("FAA-H-8083-25C");
+    await expect(page.getByTestId("navlog-ete")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(words).toHaveCount(0);
     // And the fuel check, against the stock C172's 40 usable gallons, with
     // the day reserve for a mid-afternoon flight: the figure's alone now,
     // no line under the route (the owner's "Remove fuel required at the

@@ -10,7 +10,7 @@ def test_callers_at_once_build_it_once_and_share_the_answer():
     @once(maxsize=2)
     def table(path: str) -> list:
         built.append(path)
-        time.sleep(0.2)
+        time.sleep(0.2)  # noqa: TID251
         return [path]
 
     answers = []
@@ -84,7 +84,7 @@ def test_one_key_is_worked_on_one_at_a_time_and_forgotten_after():
         with one_at_a_time("page-3.png"):
             inside.append(1)
             most.append(len(inside))
-            time.sleep(0.01)
+            time.sleep(0.01)  # noqa: TID251
             inside.pop()
 
     threads = [threading.Thread(target=work) for _ in range(4)]

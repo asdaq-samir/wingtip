@@ -1,6 +1,8 @@
 import { test, expect } from "./test";
 import { controlsInSight, grabberTo, sheetFoot, slow } from "./helpers";
 import { pickAirplane } from "./startState";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**
