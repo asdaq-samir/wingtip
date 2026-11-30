@@ -86,28 +86,35 @@ test("a stop taken out fits the map to the course again, above the half sheet", 
   await centredAboveSheet(page);
 });
 
-test(
-  "a destination typed as the sheet goes down is fitted to the room the sheet leaves, not left half way",
-  { tag: "@layout" },
-  async ({ page }) => {
-    test.skip(page.viewportSize()!.width >= 660, "a phone's sheet; from md up the card is at the side");
-    await page.goto("/app/plan?dep=C81&dest=KUGN");
-    await settle(page);
-    await openPanel(page);
-    await typeRoute(page);
-    await settled(sideDrawer(page));
-    await mapStill(page);
-    const field = sideDrawer(page).getByTestId("route-type");
-    await field.fill("KPWK");
-    await field.press("Enter");
-    await expect(page).toHaveURL(/[?&]dest=KPWK(&|$)/);
-    // Lowered while the fit flies, as the keyboard going or a flick of the
-    // grabber turns it: the sheet's own ease of the padding stopped the
-    // fit where it was, the course off the middle and part under the sheet.
-    await expect(page.getByTestId("gl-map")).toHaveAttribute("data-moving", "", { timeout: slow(10_000) });
-    await closeSidebarWithTheStockKey(page);
-    await expectDrawerClosed(page);
-    await mapStill(page);
-    await centredAboveSheet(page);
-  },
-);
+// The fit's flight, as a pilot sees it: with the calm start's reduced
+// motion MapLibre jumps the fit in one go, so there is no fit in flight
+// for the sheet to turn under, and nothing moving to see.
+test.describe("the fit flying", () => {
+  test.use({ motion: true });
+
+  test(
+    "a destination typed as the sheet goes down is fitted to the room the sheet leaves, not left half way",
+    { tag: "@layout" },
+    async ({ page }) => {
+      test.skip(page.viewportSize()!.width >= 660, "a phone's sheet; from md up the card is at the side");
+      await page.goto("/app/plan?dep=C81&dest=KUGN");
+      await settle(page);
+      await openPanel(page);
+      await typeRoute(page);
+      await settled(sideDrawer(page));
+      await mapStill(page);
+      const field = sideDrawer(page).getByTestId("route-type");
+      await field.fill("KPWK");
+      await field.press("Enter");
+      await expect(page).toHaveURL(/[?&]dest=KPWK(&|$)/);
+      // Lowered while the fit flies, as the keyboard going or a flick of the
+      // grabber turns it: the sheet's own ease of the padding stopped the
+      // fit where it was, the course off the middle and part under the sheet.
+      await expect(page.getByTestId("gl-map")).toHaveAttribute("data-moving", "", { timeout: slow(10_000) });
+      await closeSidebarWithTheStockKey(page);
+      await expectDrawerClosed(page);
+      await mapStill(page);
+      await centredAboveSheet(page);
+    },
+  );
+});

@@ -55,7 +55,9 @@ type Start = {
  * performance whose getEntriesByType is always empty, so a reload never
  * read as one (features/shell/freshLoad kept the route, layout.spec) and
  * Web Vitals had no navigation to measure (speed.spec), and no page of the
- * app runs that way. The start is passed in, not read in the page, so a
+ * app runs that way; and a frame ran on the fake clock's timer, so drags
+ * let go off the map ran on as one and the map never came to rest
+ * (route-fit.spec's location arrow). The start is passed in, not read in the page, so a
  * reload goes on from where the day had got to, as page.clock's did.
  */
 function dayFrom({ noon, startedAt }: { noon: number; startedAt: number }) {
