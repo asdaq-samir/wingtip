@@ -122,6 +122,23 @@ the tablet's 6 back. An emulator from the cached snapshot reports booted
 cold boot's 26 to 35 s. The snapshot is saved only on main, so a branch's
 run, this one among them, takes it once (70 to 85 s) before its tests.
 
+Lint in its own runner (`android-lint`, run 46496730944, cold caches): the
+checks 3 min 27 s in android.sh and Android lint 6 min 23 s, against the
+9 min 5 s of one job, so detekt (45 s) went to the checks, and the two
+took 2 min 5 s and 1 min 45 s on the next run (46498738398), the night's
+critical path the longer of them, as `android-apks` and the release run
+beside them.
+
+Python and testmon (runs 46495049305 and 46498274048 on claude/py-android,
+a reached night held against the commit before): a miss of the engine
+wheel's cache, which any change to `engine/` or `.tool-versions` makes,
+pip-installed maturin, so testmon found its environment changed and ran
+every test: 1,412 in 2 min 26 s and 689 in 40 s (the jobs 3 min 39 s and
+1 min 52 s). With `uv`, `maturin` and `pip` left out of the package list
+(`python.sh`; `testmon_report.py` prints what testmon finds), the same
+miss ran 216 of 1,420 tests in 11 s (job 1 min 14 s) and 20 of 689 in
+12 s (1 min 21 s) for a one-line change to `wingtip/atomic.py`.
+
 A one-area change now skips what it does not reach and builds on the
 night's outputs. The planner's warm-up is in-process parsing of the FAA
 files, whose on-disk products are already in the cached data/raw; what
