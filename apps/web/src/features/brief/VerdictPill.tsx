@@ -24,6 +24,10 @@ export default function VerdictPill() {
   const items = useVerdict((v) => v.items);
   const line = useVerdict((v) => v.line);
   const verdict = items.length ? line : null;
+  // Still checking a row, whatever the line's worst: "Still checking:
+  // Weather, Risk; not checked: Weight & balance" is an unknown's line
+  // while the timed briefing is out, and one line too.
+  const checking = items.some((i) => i.finding === "pending");
   useAnnounce(verdict ? `Brief ready: ${verdict.words}` : null);
   return (
     <p
@@ -44,7 +48,7 @@ export default function VerdictPill() {
           it came (0.017 of layout shift on opening, the r4-specs run of
           2026-11-23; FL-21's fix, lost when the verdict became this pill). */}
       {verdict ? (
-        <span className={cn("min-w-0", verdict.finding === "pending" ? "truncate" : "text-balance")}>{verdict.words}</span>
+        <span className={cn("min-w-0", checking ? "truncate" : "text-balance")}>{verdict.words}</span>
       ) : (
         <SkeletonLine className="w-40" />
       )}

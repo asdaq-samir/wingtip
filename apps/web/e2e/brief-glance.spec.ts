@@ -136,6 +136,40 @@ test(
   },
 );
 
+test("while the briefing timed to the flight is out, the verdict reads still checking, never clear", async ({ page }) => {
+  // The briefing asked with the course alone comes first, a quiet day; the
+  // one timed by the nav log's ETE is held. The verdict read "No problems
+  // found; not checked: weight & balance" on the first, then "No-go as
+  // planned: weather, risk" on the timed one (CI's full run of main,
+  // 46391659793): a Go said early, which a pilot in command decides on
+  // (14 CFR 91.103(a), 91.3).
+  let release!: () => void;
+  const released = new Promise<void>((done) => (release = done));
+  await page.route("**/api/planner/briefing?*", async (route) => {
+    const timed = new URL(route.request().url()).searchParams.has("ete_min");
+    if (timed) await released;
+    const response = await route.fetch().catch(() => null);
+    if (!response) return;
+    const json = await response.json();
+    if (!timed)
+      Object.assign(json, { vfr_not_recommended: [], fields_below_vfr: [], hazards: [], gairmets: [], tfrs: [], weather_unavailable: [] });
+    await route.fulfill({ response, json }).catch(() => {});
+  });
+  await page.goto("/app/plan?dep=C81&dest=KMSN&view=full");
+  await settle(page);
+  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+  await openBrief(page);
+  const verdict = sideDrawer(page).getByTestId("brief-card").getByTestId("brief-verdict");
+  await expect(verdict).toContainText("Still checking: weather", { timeout: slow(30_000) });
+  // Held a while longer, it stays so: nothing reads clear on the untimed one.
+  await hold(page, 1500);
+  await expect(verdict).toContainText("Still checking: weather");
+  await expect(verdict).not.toContainText(/No problems found|Nothing found/);
+  release();
+  await expect(verdict).not.toContainText("Still checking", { timeout: slow(30_000) });
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test(
   "a private destination is a line of the Brief: land only with the owner's permission, with the FAA's phone for it",
   { tag: "@layout" },

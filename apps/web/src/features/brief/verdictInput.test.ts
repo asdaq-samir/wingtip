@@ -20,6 +20,7 @@ const inputs = (over: Partial<Inputs>): Inputs =>
       metars: {},
       forecast: { min_ceiling_ft: null, min_visibility_sm: null },
     } as unknown as Briefing,
+    final: true,
     failed: null,
     ifr: false,
     landings: ["C81", "KDLH"],
@@ -79,5 +80,16 @@ describe("verdictInput's facts", () => {
     expect([facts.landings, facts.metars]).toEqual([["C81", "KDLH"], { KDLH: { ceiling_unknown: true } }]);
     const weather = briefVerdict({ facts, risk: null, airplane: true }).items.find((i) => i.key === "weather")!;
     expect(weather.detail).toBe("Not checked: the ceiling at KDLH");
+  });
+
+  it("reads nothing clear from a briefing not yet the flight's own, the weather still being checked", () => {
+    // The briefing asked with the course alone, its forecast not timed to
+    // the flight: clear on it, the verdict read "No problems found" and
+    // then "No-go as planned" once the timed one came (CI, 46391659793).
+    const verdict = briefVerdict({ facts: verdictInput(inputs({ final: false })), risk: null, airplane: true });
+    const weather = verdict.items.find((i) => i.key === "weather")!;
+    expect(weather.finding).toBe("pending");
+    expect(verdict.items.filter((i) => ["weather", "airspace", "runways"].includes(i.key)).map((i) => i.finding)).not.toContain("ok");
+    expect(verdict.line.words).not.toMatch(/No problems found|Nothing found/);
   });
 });

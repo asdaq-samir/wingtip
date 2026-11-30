@@ -78,6 +78,9 @@ export function useBriefingModel({
   // in one place; this page states them.
   const briefing = briefingState.state === "ready" ? briefingState.data : null;
   const failed = briefingState.state === "failed" ? briefingState.detail : null;
+  // The briefing is the flight's own, asked with its ETE and legs (usePlan's
+  // useRouteBriefing): the Go / No-Go reads nothing clear from one before it.
+  const final = briefingState.state === "ready" && briefingState.final;
   const ifr = usePreferences((p) => p.flightRules) === "ifr";
   const unchecked = (source: Briefing["weather_unavailable"][number]) => briefing?.weather_unavailable.includes(source) ?? false;
 
@@ -183,9 +186,11 @@ export function useBriefingModel({
     alternate: alternateCheck.data ?? (alternateCheck.isError ? { failed: true } : alternateCheck.isLoading ? { pending: true } : null),
     fields: fields.uses,
     airplane,
-    risk: assessment ? { level: assessment.level, line: riskLine(assessment) } : null,
+    // The risk counts the briefing's hazards too: awaited with it.
+    risk: assessment && final ? { level: assessment.level, line: riskLine(assessment) } : null,
     facts: verdictInput({
       briefing,
+      final,
       failed,
       ifr,
       landings,

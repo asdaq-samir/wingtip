@@ -7,6 +7,9 @@ import type { callEngine } from "../../lib/engine/engine";
 
 interface VerdictInputs {
   briefing: Briefing | null;
+  /** The briefing was asked with the flight's ETE and legs (BriefingState's
+   *  `final`), not with the course alone. */
+  final: boolean;
   failed: string | null;
   ifr: boolean;
   /** Every field the flight lands at, each once: whose METAR's ceiling
@@ -37,6 +40,7 @@ interface VerdictInputs {
  *  METARs and the forecast (14 CFR 91.169, 91.103). */
 export function verdictInput({
   briefing,
+  final,
   failed,
   ifr,
   landings,
@@ -57,7 +61,13 @@ export function verdictInput({
   totals,
 }: VerdictInputs): VerdictFacts {
   return {
-    briefed: !!briefing,
+    // Briefed only once the briefing is the flight's own: the one asked with
+    // the course alone has a forecast not timed from departure to arrival,
+    // and the engine's weather, TFRs and runways read clear from it. Till
+    // then they are still being checked ("pending"), never clear: a pilot
+    // in command decides on this line (14 CFR 91.103, 91.3), and a briefing
+    // opens with the adverse conditions for the flight (AIM 7-1-5(b)(1)).
+    briefed: !!briefing && final,
     failed,
     ifr,
     weather_unavailable: briefing?.weather_unavailable ?? [],

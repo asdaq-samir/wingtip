@@ -85,7 +85,16 @@ export interface PlanParams {
 export type BriefingState =
   | { state: "waiting" }
   | { state: "loading" }
-  | { state: "ready"; data: Briefing; fetchedAt: number; refreshError: string | null }
+  | {
+      state: "ready";
+      data: Briefing;
+      fetchedAt: number;
+      refreshError: string | null;
+      /** Asked with the flight's own ETE and legs (useRouteBriefing): until
+       *  then its forecast is the route's, not timed to the flight, and the
+       *  Go / No-Go says nothing it decides is clear. */
+      final: boolean;
+    }
   | { state: "failed"; detail: string };
 
 /** Where the runways left from are in a plan's key (planKeyOf). */

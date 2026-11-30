@@ -121,6 +121,22 @@ fn says_what_was_not_worked_out_and_what_is_still_coming() {
 }
 
 #[test]
+fn says_no_problems_found_only_once_nothing_is_still_coming() {
+    // The weather still coming (the briefing timed to the flight) beside a
+    // row not worked out: the line read "No problems found; not checked:
+    // weight & balance" on CI (46391659793), then "No-go as planned:
+    // weather, risk" once the timed briefing came (14 CFR 91.103(a)).
+    let mut v = quiet();
+    v.weather.pending = true;
+    v.risk = None;
+    v.balance = verdict::Balance::default();
+    assert_eq!(
+        verdict::verdict_line(&verdict::verdict_items(&v)),
+        ("unknown", s("Still checking: weather, risk; not checked: weight & balance"))
+    );
+}
+
+#[test]
 fn names_a_near_tfr_and_an_area_not_scheduled_as_nothing_against_it() {
     let mut v = quiet();
     v.airspace.near = 2.0;
