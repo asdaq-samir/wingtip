@@ -44,6 +44,6 @@ t=$SECONDS
 status=0
 # shellcheck disable=SC2086  # the specs are a word list
 run docker run --rm --network none -e CI=1 -e E2E_NO_STACK=1 -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
-  npx playwright test $specs --grep-invert @e2e ${SHARD:+--shard="$SHARD"} --reporter="${REPORTER:-list,github}" $repeat || status=$?
+  npx playwright test $specs --grep-invert @e2e --pass-with-no-tests ${SHARD:+--shard="$SHARD"} --reporter="${REPORTER:-list,github}" $repeat || status=$?
 echo "e2e-recorded: the specs ran in $((SECONDS - t)) s, $((SECONDS - start)) s in all"
 exit "$status"

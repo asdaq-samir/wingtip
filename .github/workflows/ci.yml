@@ -230,7 +230,9 @@ jobs:
   # specs"; scripts/ci/e2e_recorded.sh): CI's page, the planner, the gateway
   # and the map answered from files, the browsers in their image with no
   # network, four workers a runner. A pull request runs those the change
-  # reaches on one runner; the night, a full run or `specs`, all asked on two.
+  # reaches on three runners; the night, a full run or `specs`, all asked on
+  # six. Not in "CI passed" (docs/CI.md, "No-stack specs": the reached set
+  # does not finish in three minutes).
   e2e-recorded:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.areas), 'e2e')
@@ -239,7 +241,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(github.event_name == 'pull_request' && '["1/1"]' || '["1/2","2/2"]') }}
+        # About ten tests a minute a runner (run 46463795462: 130 of 134 in
+        # 13.6 min on four workers, SwiftShader drawing the map on the same
+        # four cores), so the night's 267 over six; a pull request's reached
+        # set over three, a shard with none passing at once.
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '["1/3","2/3","3/3"]' || '["1/6","2/6","3/6","4/6","5/6","6/6"]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }

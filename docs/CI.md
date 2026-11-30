@@ -68,6 +68,7 @@ main.
 | `web` | `web.sh` | the API types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build (beside the checks) within its first-load budget, the generated files touched; tsc's, ESLint's and Prettier's caches kept between runs |
 | `e2e-plan` | `PLAN=1 e2e.sh` | the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches (and the @smoke set when the suite's machinery changed), once, and a shard for each three of their tests as Playwright lists them (about 20 s of a runner, at most 16; `--shard` splits by test), and the page's key; none reached, no shard |
 | `e2e (<i/n>)` | `e2e.sh` | the three images pulled by key (`.github/e2e-keys.sh`; built only on a key no commit pushed), the page (cached by key), the stack, all side by side, the gateway's class-data archive from the last run, then its specs. The iOS audit (`e2e/ios`, its iPhone and iPad projects) runs only in a full run, the night's or one asked for in full (`E2E_FULL`), never a pull request's even when reached: main's own findings are #601 |
+| `e2e-recorded (<i/n>)` | `e2e_recorded.sh` | the specs on recordings (`apps/web/scripts/recorded-specs.mjs`) the change reaches, their tests not tagged `@e2e`, with no stack ("No-stack specs", below): CI's page for its key (cached, else built), the browsers' image with `--network none`, four workers, three runners (the night and a full run: all of them, on six). Not in "CI passed": the reached set does not finish in three minutes |
 | `engine` | `engine.sh` | the layers, rustfmt, clippy, cargo-machete, the WebAssembly and its size when a crate changed, nextest over `rdeps()` of the changed crates |
 | `python (<service>)` | `python.sh <service>` | ruff, import-linter, pytest with testmon (the night records its data) |
 | `gateway` | `gateway.sh` | Spotless and the JUnit classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource, migration or the pom, all; none, compiled only), `-ff`, one shared Postgres |
@@ -298,6 +299,10 @@ with what the run ran on: each image's key on GHCR, Playwright's image
 and the browsers' versions, the FAA chart cycle and the data cache, Xcode
 and its simulator runtime (also the job log's "simulator runtime:" line), and the Android emulator's API.
 
+A test that failed in `e2e-recorded` (its `playwright-recorded-<n>`, with
+CI's page in `page-<key>-recorded-<n>`) is rerun by `repro.sh` the same way
+it ran, with no stack: the recordings of its commit answer, not its HAR.
+
 **What a red browser shard keeps.** `playwright-<n>` holds, per failed
 test, its trace (`trace: "retain-on-failure"`) and a HAR of its context
 (`network.har.zip`: every request but the page's own files, recorded by
@@ -491,3 +496,85 @@ the day and cycle of `e2e/test.ts`:
 3. `npx tsc --noEmit -p tsconfig.e2e.json`: a recording the document no
    longer fits names its field.
 4. Commit the recordings with the change that needed them.
+
+## No-stack specs
+
+A spec on recordings needs no stack at all: `E2E_NO_STACK=1`
+(`e2e/noStack.ts`, an auto fixture of `e2e/test.ts`) answers every request
+to the page's host from files, after the spec's own routes and the planner
+fixture's:
+
+- **the page** from a build (`E2E_PAGE`, else `apps/web/dist`: CI's page
+  for its key, or a local `vite build`), served as the gateway serves it;
+- **the planner's routes** from `planner.routes()` and its kind (above);
+- **the gateway** from the developer's answers recorded off the live stack
+  (`e2e/recorded/gateway.json`: every GET of the gateway's document with no
+  `{parameter}`, checked against `services/gateway/openapi.json` by `tsc -p
+  tsconfig.e2e.json`), held per test by `e2e/fixtures/gateway.ts`: a PUT,
+  PATCH, POST or DELETE changes that test's copy alone and its next GET
+  reads it back, so no test sees another's writes and none needs a
+  sign-in (signed in is the `SESSION` cookie `auth.setup.ts` writes; a spec
+  that opens signed out has none and is answered as no one);
+- **the map** from fixtures (`e2e/fixtures/mapLayers.ts`): the chart's tiles
+  a blank pixel (as `e2e/outside.ts` answers the basemap; the suite asserts
+  structure, never a chart's pixels), the ground one flat terrarium tile,
+  the e2e's cut overlay tiles by range, and the chart's editions, the
+  airplanes' profiles, the layers' ages, the Class B fields, the airports in
+  view, the obstacles, the airspace volumes (one answer for any box) and
+  the airports' index from `e2e/recorded/map.json` and
+  `airports-index.json.gz`; a field's aerial, diagram and plates and an
+  airplane's photo a blank pixel; what the page asks wherever it is (the
+  airports nearest, the copilot's look around, the live feeds) the
+  recordings at C81; live traffic CI's 503; a stream (the chart vision's)
+  from `recorded/streams.json`; and any ask in `recorded/asks.json`, so a
+  spec that answers only its route still runs;
+- **a spec's own asks** (`route.fetch()` to change an answer on its way in,
+  `page.request`) from `e2e/noStackServer.ts`, Playwright's `globalSetup`
+  with no stack, on the base URL: the same handlers (`planner.routes()`
+  gathered off a stand-in page, the map, the gateway as recorded, the
+  page's files), a 599 naming what none answers. Only the test's own
+  process asks it.
+
+What none of them answers is refused, and the test fails naming each
+method and path, so a new ask is seen the first time; the base URL
+(`localhost:4199`) is not the live stack's, its session file is its own
+(`e2e/.auth/no-stack.json`), and on CI and the Mac the browsers run in
+their image with `--network none`, so nothing can leave the browser.
+`scripts/dev/record-stackless.py` records the gateway's and the map's
+answers again (signed in as the developer by the emailed link, Mailpit's
+API), as `record-route.py` records a route's.
+
+**Which specs.** `apps/web/scripts/recorded-specs.mjs`, from the specs
+themselves, never a list kept by hand: a spec whose top-level
+`test.beforeEach` asks the planner fixture is on recordings, unless it
+signs a pilot in by the emailed link (the stack's inbox: instructor.spec),
+29 on 2026-11-30, and its tests not tagged `@e2e` run with no stack. Its `@e2e`
+journeys and every other spec stay on the stack: `e2e.sh` passes the
+shards `--grep-invert` of exactly those tests (`--stack-grep`), so each
+test runs in one place.
+
+**On CI**, `e2e-recorded` (`scripts/ci/e2e_recorded.sh`): on a pull
+request the specs on recordings the change reaches (`reached-specs.mjs`)
+over three runners; at night, in a full run or with `specs`, all of them,
+over six. Measured on 2026-11-30 (run 46463795462, the 29 specs' 267 tests
+over two runners, four workers each): the page built and the browsers
+ready at 78 s, then about ten tests a minute a runner, the tests 20 s each
+on average (SwiftShader draws the map on the same four cores as the
+browsers), 128 and 123 of each shard's 134 passed when the job's 15 minutes ran out. The stack's
+own shards of the full run before it (46463143456, 16 of them) took 329 to
+1,271 s each (median 733), 12,073 runner-seconds in all, of which 72 to
+165 s each to start and warm the stack. So the stack's setup goes, not the
+browsers' time: what the change reaches decides the wait. It is **not in
+"CI passed"**: a pull request reaching even a third of the 267 tests takes
+about 4 minutes a runner after its 78 s of setup, over the three minutes
+the gate allows; a cached page (the stack shards' key) and fewer workers
+than cores are the next to measure.
+
+**What stays on the stack**: the `@e2e` journeys (twenty, four of them in
+specs on recordings), every spec not on recordings, and the specs that
+sign a pilot in by email. Red with no stack on 2026-11-30 and still to
+put right: overlay.spec:133 (Google's refused session), stops-points.spec:18
+(Direct to), and on the runner alone cards.spec's "Ready to Fly's prompt"
+(three), checkpoints.spec:216, route-change.spec:110 and route-fields.spec:104;
+stops-box.spec:18 (a saved flight's watch) is answered since.
+

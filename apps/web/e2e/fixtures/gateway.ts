@@ -34,6 +34,8 @@ const recorded: Record<string, Answer> = JSON.parse(readFileSync(new URL("../rec
 /** A path's collection and the id in it: /api/aircraft/7 is /api/aircraft's 7. */
 const itemOf = (path: string) => /^(.*)\/([^/]+)$/.exec(path);
 type Item = { id?: unknown };
+/** A part of one record by its id: /api/flights/3/watch. */
+const PART = /^\/api\/[a-z-]+\/\d+\/[a-z-]+$/;
 
 export class Gateway {
   /** This test's copy: each GET's answer as this test has changed it. */
@@ -64,6 +66,16 @@ export class Gateway {
 
   /** What a GET reads, a PUT or PATCH changes, a POST adds and a DELETE takes away. */
   private change(method: string, path: string, json: Record<string, unknown> | undefined): Answer | undefined {
+    // A part of one record (a saved flight's watch or track): none until this
+    // test puts one, a 404 as the gateway answers none; a POST or PUT keeps it.
+    if (PART.test(path) && !recorded[path]) {
+      if (method === "GET") return this.kept.get(path) ?? { status: 404, body: { detail: "None" } };
+      if (method === "DELETE") {
+        this.kept.delete(path);
+        return { status: 204, body: null };
+      }
+      if (method === "POST" || method === "PUT") return this.put(path, { ...json });
+    }
     if (method === "GET") return this.read(path);
     // The page's error and slow-task reports: taken, as the gateway takes them.
     if (path === "/api/diagnostics" && method === "POST") return { status: 204, body: null };
