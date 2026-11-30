@@ -1,5 +1,7 @@
 import { test, expect } from "./test";
 import { consoleSheet, openConsole, showTabs } from "./helpers";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * The scratchpad (features/scratchpad; the market-gap report's item 5,

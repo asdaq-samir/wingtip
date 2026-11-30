@@ -16,6 +16,12 @@ import {
 import { stopsAre } from "./stopsParam";
 import { showPage } from "./oneSearch";
 import { violations } from "./a11yAxe";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+// The @e2e journey still walks the stack.
+test.beforeEach(async ({ planner }, info) => {
+  if (info.tags.includes("@e2e")) return;
+  await planner.routes();
+});
 
 /**
  * The one search (the owner's approved design, 2026-11-09), where the FPL,

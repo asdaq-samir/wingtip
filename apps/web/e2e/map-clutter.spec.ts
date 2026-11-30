@@ -2,6 +2,8 @@ import { test, expect, type Page } from "./test";
 import { mapStill, settle, slow } from "./helpers";
 import { drawnMarks } from "./marks";
 import { noCheckpoints, pickAirplane } from "./startState";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 test.beforeEach(({ page }) => pickAirplane(page)); // its tops of climb and descent
 
 /**

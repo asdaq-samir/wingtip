@@ -21,7 +21,7 @@ def test_a_cards_days_are_asked_two_pairs_at_once_at_the_most_the_newest_first(s
             sky.append(params["begin"])
             flying["now"] += 1
             flying["most"] = max(flying["most"], flying["now"])
-        time.sleep(0.05)
+        time.sleep(0.05)  # noqa: TID251
         with lock:
             flying["now"] -= 1
         return _resp(200, [])

@@ -8,12 +8,36 @@
 # when the build's own configuration changed (the unit tests compile the
 # code either way). BASE empty: all of it, and the night adds the
 # instrumented tests (ci.yml, on an emulator; android_device_tests.sh).
+#
+# The night splits it over three runners (ci.yml, docs/CI.md "Android"),
+# PART saying which: `checks` (the layout, detekt, the unit tests and
+# lint, no APK), `apks` (the debug and androidTest APKs, built once and
+# kept as android-apks for the emulator shards), `release` (R8's
+# benchmarkRelease APKs that ReleaseEngineTest installs). Empty, all of
+# the first, as the Mac and a pull request run it.
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 build='^apps/android/([^/]+\.(kts|properties|toml)|gradle/|app/[^/]+\.(kts|pro)$|app/src/[^/]+/AndroidManifest\.xml$)'
+PART=${PART:-}
+[ -d apps/android/app/engine ] || run engine/bindings/ffi/build-android.sh
+gradle() { # TASK...
+  run_in apps/android ./gradlew --build-cache --configuration-cache --stacktrace "$@" || {
+    python3 scripts/ci/android_failures.py apps/android
+    exit 1
+  }
+}
+case $PART in
+  apks)
+    gradle assembleDebug assembleDebugAndroidTest
+    exit 0
+    ;;
+  release)
+    gradle :app:assembleBenchmarkRelease :baselineprofile:assembleBenchmarkRelease
+    exit 0
+    ;;
+esac
 { [ -n "$BASE" ] && ! touches '\.kts?$'; } || run scripts/dev/format.sh --check kotlin
 run scripts/ci/phone_lint.sh android ${BASE:+--base "$BASE"}
-[ -d apps/android/app/engine ] || run engine/bindings/ffi/build-android.sh
 
 tasks=(testDebugUnitTest)
 if [ -n "$BASE" ]; then
@@ -26,13 +50,13 @@ if [ -n "$BASE" ]; then
   fi
   ! echo "$mine" | grep -qE "$build|^apps/android/app/src/[^/]+/res/|lint" || tasks+=(lintDebug)
   ! echo "$mine" | grep -qE "$build" || tasks+=(assembleDebug)
+elif [ "$PART" = checks ]; then
+  # The APKs are the apks runner's, built once.
+  tasks+=(lintDebug)
 else
   tasks+=(lintDebug assembleDebug)
 fi
 # A red build names each failed test and lint error (android_failures.py),
 # as android_build.sh's does: CI runs this one, which never did (proved on
 # claude/canary, 2026-11-30: "canaryAndroid FAILED" in the log, no annotation).
-run_in apps/android ./gradlew --build-cache --configuration-cache --stacktrace "${tasks[@]}" || {
-  python3 scripts/ci/android_failures.py apps/android
-  exit 1
-}
+gradle "${tasks[@]}"

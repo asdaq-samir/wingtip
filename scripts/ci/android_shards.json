@@ -1,0 +1,19 @@
+{
+ "app.wingtipmaps.android.AccessibilityChecksTest": 4.3,
+ "app.wingtipmaps.android.BriefAndLandingEngineTest": 0.2,
+ "app.wingtipmaps.android.EngineFixturesTest": 0.6,
+ "app.wingtipmaps.android.EngineTest": 0.0,
+ "app.wingtipmaps.android.FlightCriticalEngineTest": 0.1,
+ "app.wingtipmaps.android.InFlightEngineTest": 0.0,
+ "app.wingtipmaps.android.MagneticAndVisibilityEngineTest": 0.0,
+ "app.wingtipmaps.android.ReceiverEngineTest": 0.0,
+ "app.wingtipmaps.android.ReceiverPositionTest": 0.0,
+ "app.wingtipmaps.android.RecordsStoreTest": 0.1,
+ "app.wingtipmaps.android.ui.CardRuleTest": 39.0,
+ "app.wingtipmaps.android.ui.MapButtonsOnSheetTest": 1.8,
+ "app.wingtipmaps.android.ui.PlateCardTest": 1.4,
+ "app.wingtipmaps.android.ui.SheetCarouselTest": 6.3,
+ "app.wingtipmaps.android.ui.SheetNavTest": 2.3,
+ "app.wingtipmaps.android.ui.TabletLayoutTest": 1.6,
+ "app.wingtipmaps.android.ui.WidePanesTest": 2.2
+}

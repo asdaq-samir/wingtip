@@ -4,6 +4,8 @@ import { drawnMarks, markWith } from "./marks";
 import { installFrameRecorder } from "./drawnOnce";
 import { extrasOn } from "./extras";
 import { asPlanner } from "./plannerNotams";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * The map's sheet with a card over it, from sheet-cards.spec (split at 400

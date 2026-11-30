@@ -309,7 +309,7 @@ All in `scripts/dev/`, each with its usage at its top.
 | `dev.sh doctor` or `dev.sh up` | What `make dev` and `make doctor` run (First run, above) |
 | `one-at-a-time.sh "<label>" <command>` | Runs a heavy command (a suite, an image build, a browser run) in one of the turns the swap watcher allows (below), waiting while memory is short; `--alone` takes the whole machine for a measurement |
 | `swap-watch.sh`, `install-swap-watch.sh` | Full throttle without swapping: a LaunchAgent that holds the heavy-turn limit as high as the Mac takes (below) |
-| `branch-specs.sh [--list] [--dev] [--repeat N] [--project P] [spec ...]` | The browser specs a branch adds or edits (or the ones named, `e2e/undo.spec.ts:83`), run on CI's conditions over the live stack: this checkout's production build, served by `vite preview` on a free port, Chromium's CPU throttled; before its push, the pass recorded as its commit and tree for the pre-push hook (decision 0048). [Browser specs like CI's](#browser-specs-like-cis) |
+| `branch-specs.sh [--list] [--dev] [--repeat N] [--project P] [--cpu-gl\|--no-cpu-gl] [spec ...]` | The browser specs a branch adds or edits (or the ones named, `e2e/undo.spec.ts:83`), run on CI's conditions over the live stack: this checkout's production build, served by `vite preview` on a free port, Chromium's CPU throttled, CI's zone and language, CI's two CPUs for a map or 3D spec's WebGL; before its push, the pass recorded as its commit and tree for the pre-push hook (decision 0048). [Browser specs like CI's](#browser-specs-like-cis) |
 | `ci-stack.sh up\|page\|run [--cpus N] <args>\|port\|logs\|down` | A local copy of CI's e2e stack from this worktree: a compose project of the worktree's own (`wingtip-ci-<worktree>`) on free ports Docker picks (`up` and `port` print them), `infra/docker-compose.ci.yml` (`CHARTS_AUTO_REFRESH=0`, no cycle pack), no FAA registry (none seeded, a seeded one moved aside: CI has none), the cut Chicago overlay tiles, the images and page built from the checkout; `run` passes Playwright's arguments, on the phone project with `CI=1` and no retries, the browsers in the gateway's network so the page is `http://localhost:8080` as on CI (a secure origin: geolocation and adding a document work) and with `--ipc=host` (Chromium's tabs crashed on Docker's 64 MB `/dev/shm`), `--cpus N` holding them to N CPUs; `down` removes it all, images and page too |
 | `validate-wave.sh <wave>` | A wave's validation, on GitHub (decision 0054): pushes this checkout's commit, the wave's tip, to `claude/validate-<wave>`, whose run (`validate-wave.yml`) is every area, the whole browser suite over 16 shards and both phones; prints the run's link ([CI.md](CI.md#validating-a-wave)) |
 | `go-live.sh [--dev\|--up] [branch]` | A branch on the owner's stack for the phone (above); `--dev` reloads on each change, `--up` is the production build |
@@ -357,6 +357,21 @@ itself changes.
   session saved by `e2e/auth.setup.ts` is kept between runs, so a run
   asks the gateway for no new sign-in link. `--project desktop` for a
   desktop test.
+- **CI's cores for WebGL (`--cpu-gl`).** Chromium draws WebGL with
+  SwiftShader in the browsers' container here as on CI's runner (no GPU
+  in either; the setup's log line `e2e: WebGL by ...` says so), so a map
+  or 3D spec's pace is the cores SwiftShader has: twelve here, about two
+  there. `--cpu-gl` runs the browsers' container on two CPUs
+  (`E2E_GL_CPUS`) with two workers, as CI's e2e job does, and is on by
+  itself when a spec's file name says map, 3d or terrain; `--no-cpu-gl`
+  turns it off. airspace-3d.spec took 34 s here without it and 43 s with
+  it alone, 72 s two at once, against CI's 31 s to 2 min
+  ([CI.md](CI.md#the-same-test-alone-and-on-the-mac)).
+- **One account a worker, CI's zone.** Each worker signs in as its own
+  developer and the account is put back before each test
+  (`e2e/account.ts`); the browser runs in UTC and en-US whatever the
+  Mac's `TZ` and `LANG` (`playwright.config.ts`). Both in
+  [CI.md](CI.md#the-same-test-alone-and-on-the-mac).
 - **`--repeat N`** runs each test N times (Playwright's `--repeat-each`),
   to catch the one that fails one run in N. Retries are off, so a test
   that needs its second go fails here.

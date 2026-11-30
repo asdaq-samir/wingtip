@@ -1,28 +1,56 @@
 #!/usr/bin/env bash
-# The emulator's instrumented tests (ci.yml, the night's and a
-# wave's "device" jobs), on the device DEVICE names. The phone (the
-# default): the engine held to the shared fixtures through the app's own
-# bridge (EngineTest) and every other test, then the release build, R8's,
-# started and its engine called (ReleaseEngineTest, :baselineprofile's
-# benchmarkRelease build). The tablet (DEVICE=tablet, a Pixel Tablet,
-# 1280 x 800 dp on its side, Android's 10.5-inch test size): the wide
-# layouts' tests alone (@LargeScreen: WidePanesTest, TabletLayoutTest),
-# as the phone's sheet tests ask for a sheet a tablet does not have. The
-# emulator's timings are no device's, so the startup benchmark and the
+# The emulator's instrumented tests (ci.yml's android-device and
+# android-release jobs), on the device DEVICE names:
+#
+# - phone (the default): the classes of SHARD (i/n; android_shards.py
+#   deals them by measured time), from the debug and androidTest APKs the
+#   apks runner built once (android-apks, unpacked into APKS), installed
+#   with adb and run with `am instrument` (android_instrument.py): no
+#   Gradle, no build, no lint here.
+# - tablet (a Pixel Tablet, 1280 x 800 dp on its side, Android's 10.5-inch
+#   test size): the wide layouts' tests alone (@LargeScreen: WidePanesTest,
+#   TabletLayoutTest), as the phone's sheet tests ask for a sheet a tablet
+#   does not have; the same APKs.
+# - release: the release build, R8's, started and its engine called
+#   (ReleaseEngineTest, :baselineprofile's benchmarkRelease build, built
+#   before the emulator by android.sh PART=release, so Gradle only
+#   installs and runs it here).
+#
+# The emulator's timings are no device's, so the startup benchmark and the
 # profile's generator are left out (docs/NATIVE-ANDROID.md).
 set -euo pipefail
-cd "$(dirname "$0")/../../apps/android"
+here=$(cd "$(dirname "$0")" && pwd)
+cd "$here/../../apps/android"
 # A red run names each failed test and its message (android_failures.py):
 # the night's said only "There were failing tests" (2026-11-29).
-report() { python3 ../../scripts/ci/android_failures.py .; exit 1; }
-# The site's host, whose links the app opens (build.gradle.kts's WINGTIP_HOST).
-WINGTIP_HOST="${WINGTIP_HOST:-$(python3 -c 'import sys, urllib.parse; print(urllib.parse.urlparse(sys.argv[1]).hostname)' "${WINGTIP_URL:?}")}"
-export WINGTIP_HOST
-if [[ "${DEVICE:-phone}" == tablet ]]; then
-  ./gradlew --stacktrace --build-cache :app:connectedDebugAndroidTest \
-    -Pandroid.testInstrumentationRunnerArguments.annotation=app.wingtipmaps.android.LargeScreen || report
+report() { python3 "$here/android_failures.py" .; exit 1; }
+device=${DEVICE:-phone}
+# adb from the SDK the emulator runs on, whatever the PATH has.
+[ -z "${ANDROID_HOME:-}" ] || PATH=$ANDROID_HOME/platform-tools:$PATH
+if [[ "$device" == release ]]; then
+  ./gradlew --stacktrace --build-cache --configuration-cache :baselineprofile:connectedBenchmarkReleaseAndroidTest \
+    -Pandroid.testInstrumentationRunnerArguments.class=app.wingtipmaps.android.baselineprofile.ReleaseEngineTest || report
   exit 0
 fi
-./gradlew --stacktrace --build-cache :app:connectedDebugAndroidTest || report
-./gradlew --stacktrace --build-cache :baselineprofile:connectedBenchmarkReleaseAndroidTest \
-  -Pandroid.testInstrumentationRunnerArguments.class=app.wingtipmaps.android.baselineprofile.ReleaseEngineTest
+
+apks=${APKS:-app/build/outputs/apk}
+app=$(find "$apks" -path '*debug/*.apk' ! -name '*androidTest*' | head -1)
+tests=$(find "$apks" -name '*androidTest*.apk' | head -1)
+[[ -n "$app" && -n "$tests" ]] || { echo "android_device_tests: no debug or androidTest APK under $apks" >&2; exit 1; }
+adb install -r -t "$app" > /dev/null
+adb install -r -t "$tests" > /dev/null
+runner=$(adb shell pm list instrumentation | tr -d '\r' | sed -n 's/^instrumentation:\([^ ]*wingtipmaps[^ ]*\) .*/\1/p' | head -1)
+[[ -n "$runner" ]] || { echo "android_device_tests: the androidTest APK installed no instrumentation" >&2; exit 1; }
+
+if [[ "$device" == tablet ]]; then
+  args=(-e annotation app.wingtipmaps.android.LargeScreen)
+  name=tablet
+else
+  shard=${SHARD:-1/1}
+  args=(-e class "$(python3 "$here/android_shards.py" "$shard")")
+  name=phone-${shard%/*}
+fi
+python3 "$here/android_instrument.py" "app/build/outputs/androidTest-results/connected/TEST-$name.xml" "$runner" "${args[@]}" || {
+  adb logcat -d > "app/build/outputs/androidTest-results/connected/logcat-$name.txt" 2> /dev/null || true
+  report
+}
