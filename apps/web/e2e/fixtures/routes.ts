@@ -40,6 +40,7 @@ type Search = Recorded<Answer<"/api/airports/search">>;
 
 /** Each recorded route is the bundle it must be, or this fails naming the field. */
 type Fit<T extends { [K in keyof RouteRecordings]: RouteBundle }> = T;
+/** @public A compile-time check: unused by design, it fails tsc when a recording no longer fits. */
 export type Bundles = Fit<{ [K in keyof RouteRecordings]: JsonOf<RouteRecordings[K]> }>;
 
 const recorded = (name: string) => new URL(`../recorded/${name}`, import.meta.url);
@@ -47,7 +48,7 @@ const read = (name: string) => readFileSync(recorded(name), "utf8");
 
 /** A recorded route's name: its points joined by "_", anything but a
  *  letter, figure, dot or dash (an "@" place's comma) a dash. */
-export const keyOf = (points: string[]) => points.map((point) => point.replace(/[^A-Za-z0-9.-]/g, "-")).join("_");
+const keyOf = (points: string[]) => points.map((point) => point.replace(/[^A-Za-z0-9.-]/g, "-")).join("_");
 
 const cache = new Map<string, RouteBundle | undefined>();
 const bundle = (key: string): RouteBundle | undefined => {
@@ -63,8 +64,10 @@ const asked = (url: URL) => bundle(routeOf(url.searchParams.get("dep"), url.sear
 const has = (part: keyof RouteBundle) => (url: URL) => asked(url)?.[part] !== undefined;
 
 type FitFields<T extends Record<string, Field>> = T;
+/** @public A compile-time check: unused by design, it fails tsc when a recording no longer fits. */
 export type Fields = FitFields<JsonOf<typeof import("../recorded/airports.json")>>;
 type FitSearches<T extends Record<string, Search>> = T;
+/** @public A compile-time check: unused by design, it fails tsc when a recording no longer fits. */
 export type Searches = FitSearches<JsonOf<typeof import("../recorded/searches.json")>>;
 
 type Ask = unknown;
