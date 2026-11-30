@@ -131,6 +131,7 @@ def ios(actions, cards):
     return f"""// {BANNER}
 
 import Foundation
+import WingtipKit
 
 /// A card's action, one label (the generated wording) and one glyph (the
 /// shared concept table's, WingtipIcon; docs/design/icons.md) on every card
