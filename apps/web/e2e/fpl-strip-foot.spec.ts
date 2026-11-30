@@ -2,6 +2,9 @@ import { test, expect, type Locator, type Page } from "./test";
 import { frontSheet, grabberTo, settle, settled, slow, typeRoute } from "./helpers";
 import { pickAirplane } from "./startState";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
 test.beforeEach(({ page }) => pickAirplane(page));
 

@@ -1604,6 +1604,11 @@ less cluttered". Decision [0045](../decisions/0045-fpl-for-every-pilot.md).
    and IFR levels ...) is a tap on the word itself, in the tint, which
    opens one plain sentence with its source in the stock Popover; nothing
    is added beside it. Web: `components/Explain` over `lib/explain`.
+   A figure that is itself a tap (the strip's ETE and ETA, which switch
+   between them) keeps its name plain text and explains itself on a
+   hold instead, the same words in the same popover, described to a
+   screen reader (#601, the owner, 2026-11-30): two taps stacked, the
+   name's area lay over the figure's. Web: `components/ExplainHold`.
 4. **Ages where read.** A live figure (a METAR, the winds aloft, the
    NOTAMs, traffic) says its age in a few characters ("12m") where it is
    read, greyed once the engine says it is stale, "offline" in its row.

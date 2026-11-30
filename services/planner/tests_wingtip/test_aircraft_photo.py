@@ -115,7 +115,7 @@ def test_the_address_asked_both_ways_still_gives_its_photo_once_in_hand(asked, m
             reg_asked.wait(2)  # late, but its answer is in hand with the registration's
             return Resp(ANSWER)
         reg_asked.set()
-        time.sleep(0.2)
+        time.sleep(0.2)  # noqa: TID251
         return Resp(by_reg)
 
     monkeypatch.setattr(aircraft_photo.outside, "once_get", get)
@@ -171,7 +171,7 @@ def test_two_cards_opening_one_airplane_at_once_ask_once(asked, monkeypatch):
     both = [threading.Thread(target=lambda: found.append(aircraft_photo.photo("a89c1e", None))) for _ in range(2)]
     for t in both:
         t.start()
-    time.sleep(0.2)
+    time.sleep(0.2)  # noqa: TID251
     go.set()
     for t in both:
         t.join(5)

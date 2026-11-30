@@ -13,29 +13,70 @@ the night is this workflow with `FULL`.
 |---|---|
 | Pull request | `guards`, and each area its paths reach (`.github/filters.yml`), each running only what the change touches; no browser spec (the owner, 2026-11-29: the suite needs the whole stack, about 20 minutes, and gated merges for weeks), so a pull request is about 3 minutes |
 | Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`), `e2e-images` the browser suite's three by key, and `e2e-images` also the planner's warmed data/raw once a week (`WARM_ONLY=1 e2e.sh`, the shards' cache, pushed as `planner:<key>` for `ci-data.sh`), `caches` the exact-key caches a pull request reads (the web's packages and the engine's wheel), since a pull request's own caches are its own |
-| The night (03:00 on the Mac mini's clock, asked for by its LaunchAgent, `scripts/dev/install-night-run.sh`, since GitHub's own schedule ran hours late), or by hand with `full`; what failed or was flaky goes to the one open issue "Night CI" (`scripts/ci/night_issue.sh`) | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
+| The night (03:00 on the Mac mini's clock, asked for by its LaunchAgent, `scripts/dev/install-night-run.sh`, since GitHub's own schedule ran hours late, with `full` and `reach`); what failed or was flaky goes to the one open issue "Night CI" (`scripts/ci/night_issue.sh`), which says which night it was | only what changed since the last green night ("The night", below): the areas those commits reach, each running only the tests they reach, as a pull request does but with the night's phones, emulator and iOS audit; on a Sunday, or when CI changed, the full run below |
+| By hand with `full` (no `reach`), and the night's full run | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
 | By hand with `specs` (and `repeat`) | the named browser specs alone, each `repeat` times, on CI's built page and fresh stack, nothing else run: a CI failure reproduced where it happened in minutes (`specs: "undo.spec.ts:53 tfr-card.spec.ts"`). Every failed browser test on CI keeps its Playwright trace and a HAR in the shard's `playwright-<n>` artifact, and `scripts/dev/repro.sh` reruns it on the Mac from them ("Reproducing a failure") |
+| By hand with `full` and `areas` ("ios,android", "e2e") | those areas alone, each in full, so a dispatch proving one area takes no runner (above all no macOS slot, five at once) for the others; a name `scripts/areas.py names` does not give (or `e2e`) fails the run |
 
 `release.yml` sends the phones' builds to TestFlight and Play's internal
 track from main once a phone's inputs changed, each once its store's keys
 are set. `auto-merge-agents.yml` merges a claude/ pull request once "CI
 passed"; `claude-review.yml` reviews on its label; `codeql.yml` runs weekly.
 
+## The night
+
+`scripts/ci/night_base.sh`, in the `changes` job, holds the night against
+the newest green night: a successful dispatched (or scheduled) run of
+ci.yml on main whose night-issue job ran, named `night (full: …)` or
+`night (changed since <sha>)` so the next night can read it back from the
+API with the workflow's token. Its commit is `BASE` for every area: the
+areas are `scripts/areas.py areas` over the paths changed since, and each
+area's script selects within itself as on a pull request (Vitest
+`--changed`, `reached-specs.mjs`, `test_reach.py`, testmon, the touched
+crates). `lib.sh` fetches that commit and the history back to its date
+into each job's two-deep checkout (`have_base`, a few seconds); one it
+cannot fetch runs everything.
+
+Everything runs instead (`base` empty, `night (full: <why>)`):
+
+- on a Sunday (UTC), the weekly full night;
+- when no green night is found, or the last green full night is 7 days
+  old or more;
+- when CI itself changed since: `.github/`, `scripts/ci/`'s scripts (not its baselines),
+  `scripts/areas.*`, `.tool-versions`, `services/Dockerfile.base`,
+  `engine/rust-toolchain.toml`;
+- when asked by hand: `full` without `reach` is a full run.
+
+By hand, `full` with `since: <full sha>` runs only what changed since that
+commit, no rule above applied; such a run (`night (asked since …)`) is
+never read back as a green night.
+
+Nothing changed since the last green night: no area runs, and the night
+is green. The night issue starts "Night of <date> (only what changed since
+<sha>)" with a compare link, or "(full: weekly (Sunday))"; the flaky list
+and `e2e-again`'s verdicts are as before. To see a night's choice on the
+Mac: `REACH=true GITHUB_REPOSITORY=asdaq-samir/wingtip
+GH_API=<a gh-api-like script> scripts/ci/night_base.sh` in a checkout of
+main.
+
 ## The areas
 
 | Job | Script | Runs on a pull request |
 |---|---|---|
-| `changes` | dorny/paths-filter over `.github/filters.yml` | the areas to run; a change to CI itself reaches all |
+| `changes` | dorny/paths-filter over `.github/filters.yml`; at night `night_base.sh` | the areas to run; a change to CI itself reaches all; at night those the commits since the last green night reach ("The night") |
 | `guards` | `guards.sh` | the repository's rules, below |
 | `web` | `web.sh` | the API types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build (beside the checks) within its first-load budget, the generated files touched; tsc's, ESLint's and Prettier's caches kept between runs |
-| `e2e-plan` | `PLAN=1 e2e.sh` | the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches (and the @smoke set when the suite's machinery changed), once, and a shard for each three of their tests as Playwright lists them (about 20 s of a runner, at most 16; `--shard` splits by test), and the page's key; none reached, no shard |
-| `e2e (<i/n>)` | `e2e.sh` | the three images pulled by key (`.github/e2e-keys.sh`; built only on a key no commit pushed), the page (cached by key), the stack, all side by side, the gateway's class-data archive from the last run, then its specs. The iOS audit (`e2e/ios`, its iPhone and iPad projects) runs only in a full run, the night's or one asked for in full (`E2E_FULL`), never a pull request's even when reached: main's own findings are #601 |
+| `e2e-plan` | `PLAN=1 e2e.sh` | the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches (and the @smoke set when the suite's machinery changed), once, and the shards: each test location's measured seconds (main's last full run's JSON reports merged by `e2e-timings` into the `e2e-timings-<run>` cache, else the committed `scripts/ci/e2e_timings.json`; a new test the median) dealt longest first to the shard with the fewest seconds so far (`e2e_shards.py`), a location over half a shard's share (the iOS audit's loop of every screen at one line) split by project; enough shards for about six minutes of tests each on two workers, at most 16; every location listed again to check it selects its tests; and the page's key; none reached, no shard. Playwright's own `--shard` splits by count: run 46428728597's sixteen took 6 to 28 minutes of tests |
+| `e2e (<i/n>)` | `RUNS=<its runs> e2e.sh` | the three images pulled by key (`.github/e2e-keys.sh`; built only on a key no commit pushed), the page (cached by key), the stack, all side by side, the gateway's class-data archive from the last run, then its specs. The iOS audit (`e2e/ios`, its iPhone and iPad projects) runs only in a full run, the night's or one asked for in full (`E2E_FULL`), never a pull request's even when reached: main's own findings are #601 |
 | `engine` | `engine.sh` | the layers, rustfmt, clippy, cargo-machete, the WebAssembly and its size when a crate changed, nextest over `rdeps()` of the changed crates |
 | `python (<service>)` | `python.sh <service>` | ruff, import-linter, pytest with testmon (the night records its data) |
 | `gateway` | `gateway.sh` | Spotless and the JUnit classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource, migration or the pom, all; none, compiled only), `-ff`, one shared Postgres |
 | `ios-logic` | `ios_logic.sh` | every run reaching the iPhone: the engine built for Linux (cached by its hash), then WingtipKit's `swift test` in the `swift` image, its `.build` from the night (docs/NATIVE.md, "WingtipKit") |
 | `ios (<device>)` | `ios.sh` | the night only (the owner, 2026-11-28; a pull request checks the view models with `ios-logic`, WingtipKit's `swift test` on Linux): SwiftFormat when Swift changed, SwiftLint on what changed, the simulator booted meanwhile, one build-for-testing (DerivedData from the night), the strings and licences, then the tests reached (`test_reach.py`): the unit tests, and a UI test class only when it, its support or a screen file whose accessibility identifiers it asks for changed |
-| `android` | `android.sh` | the night only (the owner, 2026-11-28): ktlint when Kotlin changed, detekt on what changed, Gradle (build and configuration caches, the app's build folder from the night) with the unit test classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource or the build, all; none, compiled only), lint when a resource, manifest or the build changed, the debug build when the build changed; one ABI (x86_64) |
+| `android` | `android.sh` | the night only (the owner, 2026-11-28; `PART=checks` there, the APKs being `android-apks`'s): ktlint when Kotlin changed, detekt on what changed, Gradle (build and configuration caches, the app's build folder from the night) with the unit test classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource or the build, all; none, compiled only), lint when a resource, manifest or the build changed, the debug build when the build changed; one ABI (x86_64) |
+| `android-apks` | `PART=apks android.sh` | the night only: the debug and androidTest APKs, built once and kept as `android-apks` for the shards and `repro-android.sh` |
+| `android-device (<shard>)` | `android_device_tests.sh` | the night only, after `android-apks`, with no Gradle: the phone's instrumented test classes over two shards balanced by measured time (`android_shards.py` from `android_shards.json`; a new class to the smallest shard; `--write <results>` remeasures), and the tablet's `@LargeScreen` set, each installed with adb and run with `am instrument` (`android_instrument.py`, which writes the JUnit XML), on an emulator booted from the cached quickboot snapshot (`.github/actions/android-avd`, saved only by main's full runs) with animations off; the packets the tests sent summarised (`android_net.py`) |
+| `android-release` | `PART=release android.sh`, `DEVICE=release android_device_tests.sh` | the night only: R8's benchmarkRelease build, then `ReleaseEngineTest` on an emulator from the snapshot |
 | `CI passed` | | every area that ran passed; one not reached is skipped and does not count |
 
 The engine reaches the web, the Python and the phones only through what it
@@ -67,6 +108,19 @@ planner 196 s (the engine wheel 43 s, every test 142 s with no testmon
 data), engine 128 s. A pull request reads only main's caches and its own,
 so main's push and the night write the ones it reads.
 
+The night's Android, split over four runners (run 46453981042, every
+cache cold on the branch): the checks 9 min 5 s (Gradle 7 min 18 s, lint
+the most of it; format 16 s, detekt 45 s), the APKs 6 min 39 s, the
+release 8 min 12 s (R8's build 5 min 32 s), each shard 2 min 15 s to
+2 min 31 s after the APKs (phone-1, CardRuleTest's 10 tests, 42 s;
+phone-2, 62 tests with 2 skipped, 18 s; the tablet's 6, 22 s). About
+9 min of runner time end to end, against one job's 18 min 24 s (run
+46446758118), and 72 phone tests and ReleaseEngineTest in both, with
+the tablet's 6 back. An emulator from the cached snapshot reports booted
+7 to 10 s after it starts (the snapshot loads in 1 to 2 s), against a
+cold boot's 26 to 35 s. The snapshot is saved only on main, so a branch's
+run, this one among them, takes it once (70 to 85 s) before its tests.
+
 A one-area change now skips what it does not reach and builds on the
 night's outputs. The planner's warm-up is in-process parsing of the FAA
 files, whose on-disk products are already in the cached data/raw; what
@@ -80,6 +134,17 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
 10 to 20 s on Linux and 20 to 40 s on macOS, and an iOS simulator's boot,
 30 to 60 s, which now overlaps the build.
 
+The full run of 2026-11-30, measured (claude/ci-speed): a browser shard's
+setup (the images pulled 9 to 24 s, the stack healthy at 43 to 85 s, the
+planner warm a second later) is about a minute and a half of a 10 to 26
+minute job: the tests are the time, about 480 serial minutes over sixteen
+shards of two workers, so fewer shards would be slower. Split by count
+(46446758118) the shards ran 9.4 to 25.9 minutes; balanced by seconds
+(46463481617) 11.6 to 23.8, the rest of the spread the iOS audit's own
+(one project's share took 7 to 16.5 minutes from one run to the next,
+its failures waiting out their timeouts). e2e-again, 30 minutes after
+"CI passed" in 46452324484, is 18 s when the night has over eight reds.
+
 ## Rules
 
 - **Nothing merges red.** "CI passed" is the one check main's ruleset
@@ -88,6 +153,20 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
 - **Fail fast** in every script (`set -e`, Maven `-ff`); no retry hides a
   failure but Playwright's one retry on CI, and no timeout is raised to
   get green.
+- **Caches: main writes, every other ref reads.** A cache saved from a
+  pull request or a branch is readable by that ref alone and pushes main's
+  out of GitHub's 10 GB (least recently used first): on 2026-11-30, 361 of
+  821 entries, 3.3 of 8.8 GB. So every cache is `actions/cache/restore`,
+  saved by an `actions/cache/save` step guarded `github.ref ==
+  'refs/heads/main'` (main's push, the night); setup-gradle is
+  `cache-read-only` off main, sccache `SCCACHE_GHA_RW_MODE=READ_ONLY`, and
+  Maven's repository is an explicit cache rather than setup-java's. A key
+  names its contents' inputs, never the commit or the run (the Android
+  build and WingtipKit's `.build` by their sources' hash, with
+  restore-keys to the nearest), so a night that changed nothing saves
+  nothing. Main's full run ends with `cache-prune` (`cache_prune.sh`):
+  each kind's older entries on main, and other refs' unused for a day, at
+  most 30, ten seconds apart.
 - **Never build what did not change.** Caches are `actions/cache`, keyed
   by the lockfile, the toolchain and the sources: node_modules and the web
   tools' caches, Cargo and sccache, Gradle and the Android build folder,
@@ -172,6 +251,19 @@ data/raw once a week for them. Each job's floor is GitHub's: a runner and the ch
   night's real reds, through the workflow's token. The rerun's attempt
   comments on the issue whether each passed; a second rerun is never asked
   for. Only the night's full runs.
+- **No sleep in any test** (the owner, 2026-11-30), each platform's lint
+  naming what to wait for instead: ESLint's `HAND_SLEEPS` over the specs
+  and Vitest's tests, ruff's TID251 (`time.sleep`) over `tests/` and
+  `tests_wingtip/`, SwiftLint's `no_test_sleep` over the iPhone's test
+  targets (`phones/swiftlint-tests.yml`), detekt's `ForbiddenMethodCall`
+  (`Thread.sleep`, `SystemClock.sleep`) over Android's `test` and
+  `androidTest` (`phones/detekt-tests.yml`, with the SDK's `android.jar`
+  for the types), and Clippy's `disallowed-methods` (`std::thread::sleep`,
+  `engine/clippy.toml`). The sleeps there were are held where each linter
+  holds them (`eslint-suppressions.json`, `# noqa: TID251`,
+  `phones/swiftlint-tests-baseline.json`) and counted by the ratchet
+  (`web_test_sleeps`, `python_test_sleeps`, `ios_test_sleeps`), so they
+  only go: replace one with a wait and lower the count with `--write`.
 - **Actions pinned** to a commit, its tag in a comment; permissions read
   only unless a job says otherwise; actionlint and zizmor hold both.
 
@@ -195,7 +287,7 @@ defect, held against `BASE`:
 | When `infra/` or `apps/site/` changed: cfn-lint and `health.sh`, the site built and checked | cfn-lint, `apps/site/check.py` | none |
 
 A baseline only shrinks: `--write` lowers it, and one raised against main
-fails. The agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs
+fails; a ratchet metric new since main starts at its count (`--seed`). The agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs
 the same rules on each file as it is written. ESLint (the stock-component
 bans), dependency-cruiser and knip are the web's; SwiftLint and detekt the
 phones' (`phone_lint.sh`, baselines in `phones/`).
@@ -219,17 +311,19 @@ linked, its failing lines quoted, then the rerun that
 | the gateway | `(cd services/gateway && ./mvnw -B test -Dtest=<Class>#<method>)`, or `TESTS=<Class> scripts/dev/check.sh java` |
 | iOS | `scripts/dev/xcodebuild.sh ... test -only-testing:<Target>/<Class>/<test>`; `swift test --filter` for WingtipKit (ios-logic) |
 | Android | `(cd apps/android && ./gradlew testDebugUnitTest --tests <class>)` |
-| a browser test | on CI, the manual run with `specs: "<file>:<line>"` (`gh workflow run ci.yml --ref <branch> -f specs=<file>:<line> -f repeat=5`); on the Mac, `scripts/dev/repro.sh <run> <file>:<line> --project <p>` |
+| a browser test | on CI, the manual run with `specs: "<file>:<line>"` (`gh workflow run ci.yml --ref <branch> -f specs=<file>:<line> -f repeat=3`); on the Mac, `scripts/dev/repro.sh <run> <file>:<line> --project <p>` |
 | a job no test names | the area's own script, `BASE= scripts/ci/<area>.sh` |
 
 nextest, Surefire, Gradle, Xcode, swift test and Playwright run in a
 fixed order, and the issue says so. Under each red browser test the night
 gives its own verdict: `e2e-again` (the night only) runs up to eight of
-its reds alone, five times each with no retry, on the same page and a
-fresh stack: "fails 5/5, broken" or "fails k/5, flaky". The issue ends
+its reds alone, three times each with no retry, each on its own project
+(a --grep), on the same page and a fresh stack: "fails 3/3, broken" or
+"fails k/3, flaky"; over eight reds the night is broken, not flaky, and
+none is rerun. The issue ends
 with what the run ran on: each image's key on GHCR, Playwright's image
 and the browsers' versions, the FAA chart cycle and the data cache, Xcode
-and its simulator runtime, and the Android emulator's API.
+and its simulator runtime (also the job log's "simulator runtime:" line), and the Android emulator's API.
 
 **What a red browser shard keeps.** `playwright-<n>` holds, per failed
 test, its trace (`trace: "retain-on-failure"`) and a HAR of its context
@@ -250,13 +344,70 @@ same layer, since a map never asks for exactly the same boxes and tiles
 twice; Playwright's exact `routeFromHAR` missed 101 of 612 requests and
 the test passed), and runs the test alone, no retry, in CI's browser
 image with no network. `--cpus <n>` gives it a runner's share of the
-Mac; `--harness` takes the replay's own files from your checkout for a
-run older than them. It opens nothing; it prints the result, its first error
+Mac, and `--cpu-gl` (on by itself for a map, 3D or terrain spec) two
+CPUs, CI's share for its software WebGL (below); `--harness` takes the
+replay's own files from your checkout for a run older than them. It opens nothing; it prints the result, its first error
 beside CI's, the time, and both traces (`npx playwright show-trace
 <path>`). It never builds a page: a run without a HAR or a page (one
 before them) says so, names the traces it has and the CI rerun that
 would keep one. A test that passes there failed on timing or the
 browser, not on what the planner answered: rerun it on CI with `repeat`.
+
+### The same test, alone and on the Mac
+
+A red test reproduces on the Mac, alone, only if nothing but the test
+decides how it runs. Three things did not, and now do (2026-11-30):
+
+- **One account a worker, put back before each test.** Every spec ran as
+  developer@example.com on one Postgres, two workers at once, so a test
+  that wrote to the account (its home base, number, photo, a saved
+  flight, airplane or logbook entry) changed what every later test
+  opened with, and its victim passed alone. The specs had fenced it one
+  write at a time with mocks (`oneSearch`'s `ownHomeBase`, flight-plan's
+  Pilot details, the setup's `blankHomeBase`); the gateway's writes the
+  specs make (openapi.json's POST, PUT, PATCH and DELETE, 60 of them)
+  are all mocked today but `instructor` and `delete-account`, which sign
+  in addresses of their own. Now `e2e/account.ts` gives each worker its
+  own developer (worker 0 the setup's, worker n `developer-n@example.com`,
+  signed in once by its emailed link and its session kept on the Mac as
+  the setup's is), and before each test that opens the setup's session
+  puts that account back as the setup left it: no home base or number,
+  no photo, no flight, airplane or logbook entry (four reads, about
+  30 ms, and a write only for what is there). A spec's own session
+  (signed out) is left alone; a replay has no gateway and resets
+  nothing. Per test, a fresh account was a sign-in link a test, which
+  the gateway's 200 an hour from one caller would not take for a night's
+  818 mobile tests. The addresses are developers only by
+  `docker-compose.yml`'s `APP_DEVELOPER_EMAILS` (the local and CI
+  stacks); production's list is `infra/docker-compose.prod.yml`'s and the
+  CloudFormation secret's, without them, and no gateway code changed. On
+  a stack started before that list, a worker past 0 says so once and
+  runs as the setup's developer, still reset before each test. Proof
+  (the live stack, 2026-11-30): a writer (Pilot details' home base set
+  to KMSN, unmocked) and a reader (Fly Here from KDLH departs no home),
+  serial in one worker: before, reader then writer passed and writer then
+  reader failed ("dep=KMSN&dest=KDLH"); after, both orders passed twice.
+- **CI's zone and language.** `playwright.config.ts` sets the browser's
+  `timezoneId` and `locale` to UTC and en-US, CI's runners', and Node's
+  `TZ` to UTC before any spec makes a date, so a spec's own dates and the
+  page's agree as on CI whatever the Mac's zone; `branch-specs.sh` passes
+  the Mac's `TZ` and `LANG` in as they are, and repro.sh's runs read the
+  same config. With `TZ=America/Chicago`, plans.spec:125 (the departure
+  day from the calendar) failed before and passes after, as does
+  stops.spec:247.
+- **CI's cores for the map's WebGL.** WebGL is ANGLE on SwiftShader
+  (Vulkan) in CI's browser image on the runner and in the Mac's
+  containers alike: there is no GPU in either, and `--use-angle=swiftshader`
+  or `--disable-gpu` change nothing (Chromium 158, probed on the Mac; the
+  setup prints the renderer and cores in every run's log). What differs
+  is the cores it draws on, twelve here and about two of a runner's four
+  there. `branch-specs.sh --cpu-gl` and `repro.sh --cpu-gl` give the
+  browsers two CPUs (`docker run --cpus 2`, `E2E_GL_CPUS` for another
+  figure) and two workers, as CI does, by themselves for a spec whose
+  file name says map, 3d or terrain (`--no-cpu-gl` off).
+  airspace-3d.spec on the Mac: 34 s alone and 40 to 44 s two at once
+  without it, 43 s alone and 72 s two at once with it; on CI 31 s to
+  2 min.
 
 Anything else: the job's script with the pull request's base, as its
 log's first `+` lines show (`BASE=origin/main scripts/dev/check.sh
@@ -267,7 +418,13 @@ A phone's red test, and the data a browser shard ran on, come to the Mac
 from the run itself, in about a minute and without building
 (`scripts/dev/ci-artifact.sh <run> --names` lists a run's artifacts; each
 is fetched once into `~/wingtip-ci-repro/<run>/<name>` through
-`gh-api.sh`, and kept 7 days on GitHub):
+`gh-api.sh`). Only a red job's artifacts are kept longer, so a failure
+is replayable for a month: `playwright-<n>`, `page-<key>-<n>`,
+`playwright-again` and `android-reports-*` and `android-apks` 30 days, `ios-<device>` 14
+(its products are 130 to 210 MB each); what a green job uploads keeps
+its own days. GitHub stores a public repository's artifacts free, but
+each counts against a limit: the typical red shard is under 1 MB, a
+bad afternoon's traces reached 1 GB a shard.
 
 - **iOS.** A red `ios` job keeps, beside its result bundle, the tests as
   built: `ios.sh` zips the `.xctestrun` and `Build/Products` for the
@@ -277,14 +434,21 @@ is fetched once into `~/wingtip-ci-repro/<run>/<name>` through
   what failed and what was kept; `scripts/dev/repro-ios.sh <run>
   <Class/method> [--device iPhone|iPad]` runs that one test with
   `xcodebuild test-without-building -xctestrun … -only-testing:` on the
-  Mac's newest simulator of the device, in a turn of `one-at-a-time.sh`
-  (the target found from the class, or named: `WingtipUITests/Class/method`).
-  It refuses when the job's Xcode build is not the Mac's (both 27.2,
-  27B52, on 2026-11-30). CI's simulators run iOS 27.0, the Mac's 27.2.
-- **Android.** A red `android` job's `android-reports` keeps the
-  emulator's results (`outputs/androidTest-results`) and the debug and
-  androidTest APKs, built with the engine for x86_64 (CI's emulator) and
-  arm64-v8a (the Mac's). `scripts/dev/repro-android.sh <run> --list`
+  Mac's simulator of the device **on CI's iOS runtime**, in a turn of
+  `one-at-a-time.sh` (the target found from the class, or named:
+  `WingtipUITests/Class/method`). The runtime is the job log's
+  `simulator runtime:` line (else the result bundle's own); when the Mac
+  lacks it the script prints `xcodebuild -downloadPlatform iOS
+  -buildVersion <version>` and stops, as the runtime is several GB and
+  the owner installs it (`xcrun simctl list runtimes` names the Mac's;
+  CI's was 27.0 and the Mac's 27.2 on 2026-11-30). CI keeps the runner
+  image's newest runtime rather than pinning one, as a pin would
+  download several GB on every job. It refuses when the job's Xcode
+  build is not the Mac's (both 27.2, 27B52, on 2026-11-30).
+- **Android.** Every full run keeps `android-apks`, the debug and
+  androidTest APKs the shards ran, built with the engine for x86_64
+  (CI's emulator) and arm64-v8a (the Mac's), and a red shard its
+  `android-reports-<shard>` (the JUnit XML and logcat). `scripts/dev/repro-android.sh <run> --list`
   names what failed; `scripts/dev/repro-android.sh <run> <Class#method>`
   installs both APKs on the running emulator, or starts the first AVD
   without a window and stops it after (one at most), and runs the one
@@ -322,6 +486,22 @@ tsconfig.e2e.json` (the web area) checks it against the generated
 `src/lib/api/schema.d.ts`: a field the planner renames or adds as
 required fails there, not as a blank page. What a spec does not answer
 still goes to the stack.
+
+Any route a spec plans is `planner.routes()`: the course, checkpoints, nav
+log, briefing, route options, stops along and notes of the route an ask
+names (its departure, stops and destination), the fields, NOTAMs, photos and
+services of its points, the searches, the TFRs, the airports nearest and the
+live feeds, from `e2e/recorded/routes/<route>.json`, `airports.json`,
+`searches.json` and `tfrs.json`. A route nobody recorded goes to the stack,
+so a spec's first run on the stack logs what it still asks (a response with
+a `date` header is the stack's own), and
+`scripts/dev/record-route.py C81+KUGN+KPWK` records it (stops joined by `+`;
+`--brief` adds the NOTAMs and the departure window, `--fields KDLH` a field's
+card, `--search "q=madison&fixes=true"` a search), then `--index` lists the
+recordings for `tsc`. Every ask that takes a time is recorded with `depart`
+at e2e/test.ts's NOON, so the plan reads as the page's day whenever it was
+recorded; the weather in it is the day it was recorded. The chart, its tiles,
+the map's layers and the airports' pictures stay the stack's.
 
 To record one again, against the live stack (`go-live.sh --up`), on
 the day and cycle of `e2e/test.ts`:

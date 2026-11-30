@@ -1,5 +1,12 @@
+import { readFileSync } from "node:fs";
 import { test, expect, NOON } from "./test";
 import { openProfile, openPanel, openTab, controlsInSight, settle, closeCard, openBriefMenu } from "./helpers";
+
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
+/** The nav log of C81 to KDLH as the planner sent it (e2e/recorded/routes), the stream the tests below cut. */
+const recordedNavlog = (): string => JSON.parse(readFileSync(new URL("./recorded/routes/C81_KDLH.json", import.meta.url), "utf8")).navlog;
 
 /**
  * A nav log the winds could not be read for. The planner's own stream is
@@ -11,8 +18,7 @@ test("a winds outage never reads as an altitude the pilot typed", { tag: "@layou
   // It read "0 ft · yours", with Custom pressed, for an altitude nobody
   // typed, and the reasoning said some leg had no legal altitude.
   await page.route("**/api/planner/navlog?**", async (route) => {
-    const response = await route.fetch();
-    const lines = (await response.text())
+    const lines = recordedNavlog()
       .split("\n")
       .filter(Boolean)
       .map((l) => JSON.parse(l));
@@ -51,9 +57,8 @@ test("a plan whose winds are past their forecast's period marks the route box's 
     (url) => url.pathname.endsWith("/planner/navlog"),
     async (route) => {
       asked++;
-      const response = await route.fetch();
       const ago = (h: number) => new Date(NOON.getTime() - h * 3_600_000).toISOString();
-      const body = (await response.text())
+      const body = recordedNavlog()
         .split("\n")
         .map((line) => {
           if (!line.trim()) return line;
@@ -65,7 +70,7 @@ test("a plan whose winds are past their forecast's period marks the route box's 
           return JSON.stringify(message);
         })
         .join("\n");
-      await route.fulfill({ response, body });
+      await route.fulfill({ contentType: "application/x-ndjson", body });
     },
   );
   await page.goto("/app/plan?dep=C81&dest=KDLH");

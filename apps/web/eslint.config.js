@@ -57,6 +57,14 @@ const HAND_BUILT_KEPT = [
   "src/components/RadioLayer.tsx",
   "src/components/ZoomBanner.tsx",
 ];
+// A sleep made by hand: `await new Promise(...setTimeout...)`, or a promise
+// that is only a timer. A cap on a wait, raced beside it in Promise.race's
+// list, is not one. Each sleep is found once: the first misses what the
+// second finds.
+const HAND_SLEEPS = [
+  "AwaitExpression > NewExpression[callee.name='Promise'] :not(ArrowFunctionExpression) > CallExpression:matches([callee.name='setTimeout'], [callee.property.name='setTimeout'])",
+  "NewExpression[callee.name='Promise']:not(ArrayExpression > *) > ArrowFunctionExpression > CallExpression:matches([callee.name='setTimeout'], [callee.property.name='setTimeout'])",
+];
 
 export default defineConfig(
   // No warnings (the owner's rule): a disable comment that disables
@@ -154,6 +162,23 @@ export default defineConfig(
       "vitest/no-conditional-expect": "off",
     },
   },
+  // No sleep in a unit test either (the owner, 2026-11-30): a time slept
+  // is short on a loaded runner and long everywhere else. Today's are held
+  // in eslint-suppressions.json, which only shrinks (simplicity_ratchet.py's
+  // web_test_sleeps).
+  {
+    files: ["src/**/*.test.ts", "src/**/*.test.tsx"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...HAND_SLEEPS.map((selector) => ({
+          selector,
+          message:
+            "No sleep in a test: wait for the state (vi.waitFor, findBy…, expect.poll) or move time yourself (vi.useFakeTimers, vi.advanceTimersByTimeAsync), never a time slept.",
+        })),
+      ],
+    },
+  },
   // Testing Library's own rules for the files that render React: async
   // queries and events awaited, no side effects in waitFor, no real
   // waits for what findBy and waitFor wait on.
@@ -207,13 +232,8 @@ export default defineConfig(
             "Wait on what the page says (a web-first assertion, expect.poll, toPass, settled(), pacing's steady), not a time; time as input or as the claim is pacing's hold or watchFor.",
         },
         // And the same sleep made by hand, in the spec or in the page or a
-        // route's handler (the calm wave, 2026-11-29): `await new
-        // Promise(...setTimeout...)`, or a promise that is only a timer. A
-        // cap on a wait, raced beside it in Promise.race's list, is not one.
-        ...[
-          "AwaitExpression > NewExpression[callee.name='Promise'] CallExpression:matches([callee.name='setTimeout'], [callee.property.name='setTimeout'])",
-          "NewExpression[callee.name='Promise']:not(ArrayExpression > *) > ArrowFunctionExpression > CallExpression:matches([callee.name='setTimeout'], [callee.property.name='setTimeout'])",
-        ].map((selector) => ({
+        // route's handler (the calm wave, 2026-11-29).
+        ...HAND_SLEEPS.map((selector) => ({
           selector,
           message:
             "No sleep in a spec: wait on the page's state (a web-first assertion, a data- mark, expect.poll), hold a route's answer with pacing's heldAnswer, or pace input by frames (requestAnimationFrame).",

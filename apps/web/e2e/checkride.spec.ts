@@ -2,6 +2,9 @@ import { test, expect, type Route } from "./test";
 import { library, openConsole, showTabs } from "./helpers";
 import { fillDate } from "./ariaFields";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * The Logbook's Checkride page (CheckridePage): 61.109's experience as
  * the gateway reckons it, a knowledge test report's codes in the

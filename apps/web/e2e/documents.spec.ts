@@ -2,6 +2,9 @@ import { test, expect, type Page } from "./test";
 import { consoleSheet, noTips, openConsole, showTabs } from "./helpers";
 import { tinyPdf } from "./tinyPdf";
 
+// The nearest airports from a recording (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.nearest());
+
 /**
  * The documents library and its reader (features/documents, decision
  * 0057): You's Documents row lists the FAA's shelf with each edition and

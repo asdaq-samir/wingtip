@@ -4,6 +4,9 @@ import { openPanel, openProfile, pressDryRunStart, settle, sideDrawer, slow } fr
 import { pickAirplane } from "./startState";
 import { watchFor } from "./pacing";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * The automatic logbook (features/logbook-auto): own ship's GPS records
  * the flight on this device, the engine reads it here and finds the

@@ -2,6 +2,8 @@ import { test, expect, NOON } from "./test";
 import { settle, sheetFoot, sideDrawer, slow, openTab, openSection } from "./helpers";
 import { pickAirplane } from "./startState";
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
+// The planner's answers for C81 to KDLH from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.briefed());
 
 /**
  * When the flight gets to each TFR and special-use area on the route,

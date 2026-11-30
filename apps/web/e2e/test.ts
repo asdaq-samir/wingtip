@@ -1,6 +1,8 @@
 import { existsSync, readdirSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { test as base, type Page } from "@playwright/test";
+import { resetAccount, workerSession } from "./account";
+import { DEVELOPER_STATE } from "./emailSignIn";
 import { Planner } from "./fixtures/planner";
 import { closeTheOutside, outsideAsked } from "./outside";
 import { replayHar } from "./replay";
@@ -122,7 +124,7 @@ async function slowToCi(page: Page, browserName: string) {
   await cdp.send("Emulation.setCPUThrottlingRate", { rate });
 }
 
-export const test = base.extend<Start & { planner: Planner; closed: void }>({
+export const test = base.extend<Start & { planner: Planner; closed: void }, { workerAccount: string }>({
   // No live internet (e2e/outside.ts): the outside answered or refused, and
   // a test that asked for a host it did not stub fails with it named.
   closed: [
@@ -190,5 +192,21 @@ export const test = base.extend<Start & { planner: Planner; closed: void }>({
   },
   planner: async ({ page }, provide) => {
     await provide(new Planner(page));
+  },
+  // One account a worker, put back to the setup's start before each test
+  // (e2e/account.ts): a test opening the setup's session opens its
+  // worker's instead, so no test's writes reach another's. A spec's own
+  // session (signed out) is left as it is, and a replay has no gateway.
+  workerAccount: [
+    async ({ playwright }, provide, workerInfo) => {
+      const baseURL = workerInfo.project.use.baseURL!;
+      await provide(REPLAY ? DEVELOPER_STATE : await workerSession(playwright.request, workerInfo.parallelIndex, baseURL));
+    },
+    { scope: "worker" },
+  ],
+  storageState: async ({ storageState, workerAccount, baseURL, playwright }, provide) => {
+    if (storageState !== DEVELOPER_STATE || REPLAY) return provide(storageState);
+    await resetAccount(playwright.request, workerAccount, baseURL!);
+    await provide(workerAccount);
   },
 });

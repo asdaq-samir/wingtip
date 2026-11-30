@@ -1,6 +1,9 @@
 import { test, expect } from "./test";
 import { inSheet, noTips, settle, sideDrawer, slow } from "./helpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }, testInfo) => (testInfo.tags.includes("@e2e") ? undefined : planner.routes()));
+
 /**
  * A link opens the screen it names (design/screens.json, docs/navigation.md):
  * `/app/plan?open=<id>`, the same address the phones open as a universal

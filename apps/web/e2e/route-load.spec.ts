@@ -2,6 +2,12 @@ import { test, expect } from "./test";
 import { noTips } from "./helpers";
 import { slow } from "./sheetHelpers";
 import { pickAirplane } from "./startState";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+// The @e2e journey still walks the stack.
+test.beforeEach(async ({ planner }, info) => {
+  if (info.tags.includes("@e2e")) return;
+  await planner.routes();
+});
 
 /**
  * The JavaScript a route link really loads, against its budget: every

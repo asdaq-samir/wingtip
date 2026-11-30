@@ -128,7 +128,7 @@ def test_with_nothing_for_a_minute_traffic_is_unavailable(clock):
 def test_askers_at_once_share_one_request(clock):
 
     def slow(*args, **kwargs):
-        time.sleep(0.2)
+        time.sleep(0.2)  # noqa: TID251
         return _answer([])
 
     with patch("requests.get", side_effect=slow) as get:

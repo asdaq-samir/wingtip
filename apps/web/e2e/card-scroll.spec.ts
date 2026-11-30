@@ -3,6 +3,9 @@ import { frontSheet, grabberTo, settled, slow, withFoot } from "./helpers";
 import { CARDS, type CardRow, type Check } from "./cardTable";
 import { contentTop, go, hittable, scrollOf } from "./cardEntries";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * Scrolling every card, by the one scrolling rule (the owner, 2026-11-10;
  * card-tests-spec): for each card of cardTable, scrolled to its end its name

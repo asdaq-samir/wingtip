@@ -2,6 +2,8 @@ import { test, expect } from "./test";
 import { settle, slow, openNavLog, navLogSheet, openPanel, inSheet } from "./helpers";
 import { pickAirplane } from "./startState";
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
+// The planner's answers for C81 to KDLH from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.briefed());
 
 /**
  * The diversion drill (DiversionDrill, lib/diversion): over a checkpoint,

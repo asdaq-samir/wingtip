@@ -1,6 +1,9 @@
 import { test, expect, type Route, NOON } from "./test";
 import { frontSheet, inSheet, library, openConsole, settled, showTabs } from "./helpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * The pilot console's Logbook: where the pilot stands first, then the
  * flights. Spring's endpoints are mocked, as account.spec's are, so the

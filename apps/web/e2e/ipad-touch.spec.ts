@@ -2,6 +2,9 @@ import { test, expect, type Page } from "./test";
 import { library, openAccount, openConsole, consoleSheet, settle, slow, openPanel, grabberTo } from "./helpers";
 import { extrasOn } from "./extras";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * What makes the page feel installed under a finger in Safari's engine,
  * on an iPad (the webkit-ipad project, the primary device) and an iPhone

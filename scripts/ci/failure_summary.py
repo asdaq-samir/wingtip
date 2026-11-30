@@ -11,6 +11,7 @@ ci.yml's jobs as they are.
   failure_summary.py reds < summaries               a browser shard's hard reds: "project<TAB>file:line"
   failure_summary.py verdicts REPORT.json           "project<TAB>file:line<TAB>fails k/n, broken|flaky"
   failure_summary.py infra CONCLUSION STEP TESTS < log   why a job is infrastructure, not code: a sentence, or nothing
+  failure_summary.py grep < reds                    a --grep for those reds, each on its own project
 
 The order a runner used is given where it shuffles: Vitest's seed
 (vite.config.ts, sequence.shuffle) and pytest-randomly's. nextest, Surefire,
@@ -134,7 +135,7 @@ def android(lines: list[str]) -> list[str]:
 def browser(run: str, ref: str, lines: list[str]) -> list[str]:
     out = []
     for project, test in sorted({m.groups() for line in lines if (m := RED_TEST.search(line))}):
-        out.append(f"gh workflow run ci.yml --ref {ref} -f specs={test} -f repeat=5   (on CI's page and stack)")
+        out.append(f"gh workflow run ci.yml --ref {ref} -f specs={test} -f repeat=3   (on CI's page and stack)")
         out.append(f"scripts/dev/repro.sh {run} {test} --project {project}   (on the Mac, from its trace and HAR, no stack)")
     return out + [FIXED.format("Playwright")]
 
@@ -236,6 +237,17 @@ def infra(conclusion: str, step: str, tests: bool, log: str) -> str:
     return ""
 
 
+def grep(lines: list[str]) -> str:
+    """Each red on its own project alone: Playwright greps " <project> <file> <titles>",
+    the file relative to the testDir, apps/web/e2e."""
+    out = []
+    for line in lines:
+        project, test = line.split("\t")[:2]
+        file = test.rsplit(":", 1)[0].removeprefix("e2e/")
+        out.append(rf"^\s*{re.escape(project)}\s+{re.escape(file)}\s")
+    return "|".join(out)
+
+
 def main(argv: list[str]) -> None:
     what = argv[1] if len(argv) > 1 else ""
     if what == "commands":
@@ -244,6 +256,8 @@ def main(argv: list[str]) -> None:
         print("\n".join(reds(sys.stdin.read())))
     elif what == "infra":
         print(infra(argv[2], argv[3], argv[4] == "1", sys.stdin.read()))
+    elif what == "grep":
+        print(grep([line for line in sys.stdin.read().splitlines() if line.strip()]))
     elif what == "verdicts":
         with open(argv[2]) as f:
             print("\n".join(verdicts(json.load(f))))

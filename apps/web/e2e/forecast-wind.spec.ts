@@ -5,6 +5,8 @@ import { easterly } from "./procedureStubs";
 // An airplane, so the legs have their times and a field when it is reached
 // (the setup picks none, and with none there is no time to forecast for).
 test.beforeEach(({ page }) => pickAirplane(page));
+// The planner's answers for C81 to KDLH from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.briefed());
 
 /**
  * A field the airplane reaches more than an hour from now has its runway

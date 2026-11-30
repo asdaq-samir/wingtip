@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "./test";
 import { openPanel, settle, sideDrawer, slow } from "./helpers";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * Half a route -- a waypoint, then an airport, no departure: "Departure →

@@ -1,6 +1,9 @@
 import { test, expect } from "./test";
 import { openConsole, settle } from "./helpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * You's Connected Apps (the deep security review of 2026-11-21, N2): the
  * AI apps connected through the connector are listed, and one is ended

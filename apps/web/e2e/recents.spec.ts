@@ -2,6 +2,9 @@ import { test, expect, type Page } from "./test";
 import { airportSearch, clearTheRoute, grabberTo, inSheet, settle, sideDrawer, stripShows } from "./helpers";
 import { showPage } from "./sheetPages";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * The Recents taken off one at a time, from each row's menu -- its ••• or
  * a long press, the stock menus (RemovableRow, the owner, 2026-11-10,

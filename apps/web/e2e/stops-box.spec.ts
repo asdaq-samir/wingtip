@@ -3,6 +3,9 @@ import { controlsInSight, openPanel, settle, sideDrawer, sheetFoot, slow, openRo
 import { stopsAre } from "./stopsParam";
 import { pickAirplane } from "./startState";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 // A recorded route's course is asked for as soon as the route goes in

@@ -3,6 +3,9 @@ import { firstRow, frontSheet, grabberTo, settled, slow } from "./helpers";
 import { CARDS, type CardRow, type Entry } from "./cardTable";
 import { expectBack, hittable, nestedOverSheet, scrollOf } from "./cardEntries";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's; the @e2e journey walks the stack.
+test.beforeEach(({ planner }, info) => (info.tags.includes("@e2e") ? undefined : planner.routes()));
+
 /**
  * Opening and closing every card, by the one card rule (the owner,
  * 2026-11-10; card-tests-spec): for each card of cardTable and each way it

@@ -2,6 +2,9 @@ import { test, expect } from "./test";
 import { settle, sideDrawer, slow, openBrief, openNavLog, navLogSheet } from "./helpers";
 import { pickAirplane } from "./startState";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * A route through Canada (the owner's pick of 2026-11-21, decision 0053):
  * every figure is worked out by the FAA's rules, so where a leg crosses
