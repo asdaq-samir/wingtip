@@ -4,6 +4,8 @@ import { grabberTo, inSheet, settle, showSearch, sideDrawer, slow, frontSheet } 
 import { stopsAre } from "./stopsParam";
 import { drawnMarks } from "./marks";
 import { noCheckpoints } from "./startState";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 const origin = new URL(process.env.BASE_URL ?? "http://localhost:8080").origin;
 

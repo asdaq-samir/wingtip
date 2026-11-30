@@ -12,6 +12,8 @@ import {
   grabberTo,
 } from "./helpers";
 import { pickAirplane } from "./startState";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 // A route's handler still running as the test ends -- the Recents and
