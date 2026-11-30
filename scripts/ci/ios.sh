@@ -27,7 +27,7 @@ host=$(python3 -c "from urllib.parse import urlparse; print(urlparse('${WINGTIP_
 { [ -n "$BASE" ] && ! touches '\.swift$'; } || run scripts/dev/format.sh --check swift
 run scripts/ci/phone_lint.sh ios ${BASE:+--base "$BASE"}
 [ -d apps/ios/WingtipKit/Engine/apple ] || run env WINGTIP_ENGINE_SLICES=simulator engine/bindings/ffi/build-xcframework.sh
-run xcodegen generate --spec apps/ios/project.yml --project apps/ios --quiet
+run scripts/build/tool.sh xcodegen generate --spec apps/ios/project.yml --project apps/ios --quiet
 # Inputs stamped by content, so a fresh checkout's mtimes do not rebuild DerivedData.
 run python3 scripts/ci/content-mtimes.py apps/ios apps/web/src/lib/fixtures apps/web/src/lib/acs.json \
   services/planner/tests_wingtip/fixtures/native/phone

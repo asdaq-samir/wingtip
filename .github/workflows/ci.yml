@@ -370,7 +370,12 @@ jobs:
           path: ${{ env.DERIVED }}
           key: ios-derived-v5-${{ hashFiles('.tool-versions') }}-${{ github.sha }}
           restore-keys: ios-derived-v5-${{ hashFiles('.tool-versions') }}-
-      - run: command -v xcodegen > /dev/null || brew install xcodegen
+      # SwiftFormat, SwiftLint and XcodeGen at .tool-versions' versions,
+      # through scripts/build/tool.sh's mise: fetched once and kept, where
+      # each job had fetched them (brew's XcodeGen alone 9.5 s, run 46405346682).
+      - id: tools
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: ~/.cache/wingtip-tools, key: "tools-macos-${{ hashFiles('.tool-versions') }}" }
       - run: scripts/ci/ios.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
       # Each shard a leg of ios-test's matrix: the device and its number.
@@ -392,6 +397,9 @@ jobs:
           runtime=$(xcrun simctl list runtimes available -j 2> /dev/null | python3 scripts/dev/ios_runtime.py)
           echo "simulator runtime: $runtime"
           echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
+      - if: always() && github.ref == 'refs/heads/main' && steps.tools.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: ~/.cache/wingtip-tools, key: "${{ steps.tools.outputs.cache-primary-key }}" }
       - if: always() && github.ref == 'refs/heads/main' && steps.engine.outputs.cache-hit != 'true' && hashFiles('apps/ios/WingtipKit/Engine/apple/**') != ''
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine", key: "${{ steps.engine.outputs.cache-primary-key }}" }
