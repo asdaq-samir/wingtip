@@ -1,5 +1,12 @@
 import { test, expect } from "./test";
 import { closeNavLog, closeProfile, controlsInSight, navLogScroller, openBrief, openNavLog, openProfile, settle, slow } from "./helpers";
+// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, its dry run.
+// Not for the nav log with no airplane: the recorded one is a C172's.
+test.beforeEach(async ({ planner }, info) => {
+  if (info.title.startsWith("nav log and brief: no zero count")) return;
+  await planner.briefed();
+  await planner.dryRun();
+});
 
 /**
  * The Profile, Nav Log and Brief cards as a pilot with no airplane picked

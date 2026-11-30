@@ -1,6 +1,11 @@
 import { test, expect } from "./test";
 import { inSheet, openBrief, openPanel, openProfile, settle, sideDrawer, sheetFoot, slow } from "./helpers";
 import { pickAirplane } from "./startState";
+// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief, its dry run.
+test.beforeEach(async ({ planner }) => {
+  await planner.briefed();
+  await planner.dryRun();
+});
 
 /**
  * Ready to fly (the engine's ready_to_fly, features/readyToFly): the

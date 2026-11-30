@@ -1,5 +1,7 @@
 import { test, expect } from "./test";
 import { mapStill, settle } from "./helpers";
+// The planner's answers from recordings (e2e/recorded), not the stack's: C81 to KDLH's plan and Brief.
+test.beforeEach(({ planner }) => planner.briefed());
 
 /**
  * The chart turns as Apple Maps' map turns (the owner, 2026-11-17): two
