@@ -64,6 +64,9 @@ setup("the developer's session, signed in by its emailed link", async ({ request
     // the map they take the click a spec meant for it. first-flight.spec
     // offers them afresh.
     noTips();
+    // With no stack, the session's mark the page turns into its cookie
+    // (e2e/noStack.ts): WebKit drops a stored cookie for "localhost".
+    if (NO_STACK) globalThis.localStorage.setItem(NO_STACK_SESSION.name, NO_STACK_SESSION.value);
     // FPL's fields opened at first (ProceduresRoute's fieldsOpenAtFirst):
     // the specs work on their runways and procedures; route-fields.spec
     // folds them as a pilot sees them.

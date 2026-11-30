@@ -1,7 +1,7 @@
 import { existsSync, statSync } from "node:fs";
 import { extname, join, normalize, resolve } from "node:path";
 import type { BrowserContext } from "@playwright/test";
-import { Gateway } from "./fixtures/gateway";
+import { Gateway, NO_STACK_SESSION } from "./fixtures/gateway";
 import { answerMapLayer, isRecordedFile } from "./fixtures/mapLayers";
 
 /*
@@ -86,6 +86,16 @@ export async function serveWithoutStack(context: BrowserContext, cycle: string):
   // page's queries then hold their retries 30 s at a time (places-card.spec's
   // Try again on the iPad, run 46505801812).
   await context.addInitScript(() => Object.defineProperty(Navigator.prototype, "onLine", { get: () => true, configurable: true }));
+  // Signed in as the setup left it: its mark in the page's storage made the
+  // session cookie, host-only, as the gateway's own is (WebKit drops a stored
+  // cookie for "localhost": ipad-touch.spec's console, run 46508875277).
+  await context.addInitScript(({ name, value }) => {
+    try {
+      if (localStorage.getItem(name) === value && !document.cookie.includes(`${name}=`)) document.cookie = `${name}=${value}; path=/`;
+    } catch {
+      // A page with no storage (about:blank) has no session either.
+    }
+  }, NO_STACK_SESSION);
   // An airplane's photos (planespotters.net): none, as on CI's stack, where
   // the recorded registry's airplanes have no picture to look up either.
   await context.route(
