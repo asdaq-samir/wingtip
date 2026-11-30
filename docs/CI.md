@@ -70,11 +70,13 @@ main.
 | `e2e (<i/n>)` | `RUNS=<its runs> e2e.sh` | the three images pulled by key (`.github/e2e-keys.sh`; built only on a key no commit pushed), the page (cached by key), the stack, all side by side, the gateway's class-data archive from the last run, then its specs. The iOS audit (`e2e/ios`, its iPhone and iPad projects) runs only in a full run, the night's or one asked for in full (`E2E_FULL`), never a pull request's even when reached: main's own findings are #601 |
 | `e2e-recorded-plan`, `e2e-recorded (<i/n>)` | `PLAN=1 e2e_recorded.sh`, `e2e_recorded.sh` | the specs on recordings (`apps/web/scripts/recorded-specs.mjs`) the change reaches, their tests not tagged `@e2e`, with no stack ("No-stack specs", below): CI's page for its key (the stack shards' cache), the browsers' image on a network with no way out, a runner for each 15 tests, at most 16, two workers each. Not in "CI passed" |
 | `engine` | `engine.sh` | the layers, rustfmt, clippy, cargo-machete, the WebAssembly and its size when a crate changed, nextest over `rdeps()` of the changed crates |
-| `python (<service>)` | `python.sh <service>` | ruff, import-linter, pytest with testmon (the night records its data) |
+| `python (<service>)` | `python.sh <service>` | ruff, import-linter, pytest with testmon (the night records its data; `uv`, `maturin` and `pip` are left out of the package list testmon compares, as a changed list runs every test) |
 | `gateway` | `gateway.sh` | Spotless and the JUnit classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource, migration or the pom, all; none, compiled only), `-ff`, one shared Postgres |
 | `ios-logic` | `ios_logic.sh` | every run reaching the iPhone: the engine built for Linux (cached by its hash), then WingtipKit's `swift test` in the `swift` image, its `.build` from the night (docs/NATIVE.md, "WingtipKit") |
-| `ios (<device>)` | `ios.sh` | the night only (the owner, 2026-11-28; a pull request checks the view models with `ios-logic`, WingtipKit's `swift test` on Linux): SwiftFormat when Swift changed, SwiftLint on what changed, the simulator booted meanwhile, one build-for-testing (DerivedData from the night), the strings and licences, then the tests reached (`test_reach.py`): the unit tests, and a UI test class only when it, its support or a screen file whose accessibility identifiers it asks for changed |
-| `android` | `android.sh` | the night only (the owner, 2026-11-28; `PART=checks` there, the APKs being `android-apks`'s): ktlint when Kotlin changed, detekt on what changed, Gradle (build and configuration caches, the app's build folder from the night) with the unit test classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource or the build, all; none, compiled only), lint when a resource, manifest or the build changed, the debug build when the build changed; one ABI (x86_64) |
+| `ios` | `ios.sh` | the night only (the owner, 2026-11-28; a pull request checks the view models with `ios-logic`, WingtipKit's `swift test` on Linux): SwiftFormat when Swift changed, SwiftLint on what changed, one build-for-testing for any simulator, the iPhone's and the iPad's (arm64, every device's resources, DWARF in the objects, no coverage or index, Xcode's compilation cache; DerivedData from main's night), the strings and licences, then the tests (`BASE` set: those `test_reach.py` reaches; empty: all) planned into shards by `ios_shards.py` and uploaded with the products as `ios-products` |
+| `ios (<device> <i>)` | `ios_test.sh` | one shard (ios-test's matrix, from the plan): the products downloaded, the device's newest simulator, `test-without-building` with the shard's `-only-testing` list. The iPhone runs every test over three shards; the iPad two shards of the tests marked `// @ipad: <why>` (`ios_shards.py ipad` lists them), those whose screen differs on the iPad, as the web's desktop project runs only `@layout`. The UI tests run with no motion (`-uitest-no-motion`, `Launch.app`), but those about a drag's spring |
+| `android` | `android.sh` | the night only (the owner, 2026-11-28; `PART=checks` there, the APKs being `android-apks`'s and lint `android-lint`'s): ktlint when Kotlin changed, detekt on what changed, Gradle (build and configuration caches, the app's build folder from the night) with the unit test classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource or the build, all; none, compiled only), lint when a resource, manifest or the build changed, the debug build when the build changed; one ABI (x86_64) |
+| `android-lint` | `PART=lint android.sh` | the night only, beside `android`: Android lint (on a reached night, only when a resource, a manifest or the build changed), so the night's critical path is the longer of the two jobs, not their sum |
 | `android-apks` | `PART=apks android.sh` | the night only: the debug and androidTest APKs, built once and kept as `android-apks` for the shards and `repro-android.sh` |
 | `android-device (<shard>)` | `android_device_tests.sh` | the night only, after `android-apks`, with no Gradle: the phone's instrumented test classes over two shards balanced by measured time (`android_shards.py` from `android_shards.json`; a new class to the smallest shard; `--write <results>` remeasures), and the tablet's `@LargeScreen` set, each installed with adb and run with `am instrument` (`android_instrument.py`, which writes the JUnit XML), on an emulator booted from the cached quickboot snapshot (`.github/actions/android-avd`, saved only by main's full runs) with animations off; the packets the tests sent summarised (`android_net.py`) |
 | `android-release` | `PART=release android.sh`, `DEVICE=release android_device_tests.sh` | the night only: R8's benchmarkRelease build, then `ReleaseEngineTest` on an emulator from the snapshot |
@@ -121,6 +123,23 @@ the tablet's 6 back. An emulator from the cached snapshot reports booted
 7 to 10 s after it starts (the snapshot loads in 1 to 2 s), against a
 cold boot's 26 to 35 s. The snapshot is saved only on main, so a branch's
 run, this one among them, takes it once (70 to 85 s) before its tests.
+
+Lint in its own runner (`android-lint`, run 46496730944, cold caches): the
+checks 3 min 27 s in android.sh and Android lint 6 min 23 s, against the
+9 min 5 s of one job, so detekt (45 s) went to the checks, and the two
+took 2 min 5 s and 1 min 45 s on the next run (46498738398), the night's
+critical path the longer of them, as `android-apks` and the release run
+beside them.
+
+Python and testmon (runs 46495049305 and 46498274048 on claude/py-android,
+a reached night held against the commit before): a miss of the engine
+wheel's cache, which any change to `engine/` or `.tool-versions` makes,
+pip-installed maturin, so testmon found its environment changed and ran
+every test: 1,412 in 2 min 26 s and 689 in 40 s (the jobs 3 min 39 s and
+1 min 52 s). With `uv`, `maturin` and `pip` left out of the package list
+(`python.sh`; `testmon_report.py` prints what testmon finds), the same
+miss ran 216 of 1,420 tests in 11 s (job 1 min 14 s) and 20 of 689 in
+12 s (1 min 21 s) for a one-line change to `wingtip/atomic.py`.
 
 A one-area change now skips what it does not reach and builds on the
 night's outputs. The planner's warm-up is in-process parsing of the FAA
@@ -425,23 +444,27 @@ from the run itself, in about a minute and without building
 is fetched once into `~/wingtip-ci-repro/<run>/<name>` through
 `gh-api.sh`). Only a red job's artifacts are kept longer, so a failure
 is replayable for a month: `playwright-<n>`, `page-<key>-<n>`,
-`playwright-again` and `android-reports-*` and `android-apks` 30 days, `ios-<device>` 14
-(its products are 130 to 210 MB each); what a green job uploads keeps
+`playwright-again` and `android-reports-*` and `android-apks` 30 days, `ios-<device>-<i>` 14
+(the run's `ios-products`, 130 to 210 MB, a week); what a green job uploads keeps
 its own days. GitHub stores a public repository's artifacts free, but
 each counts against a limit: the typical red shard is under 1 MB, a
 bad afternoon's traces reached 1 GB a shard.
 
-- **iOS.** A red `ios` job keeps, beside its result bundle, the tests as
-  built: `ios.sh` zips the `.xctestrun` and `Build/Products` for the
-  simulator (no modules, objects, static libraries or dSYMs) into
-  `ios-products.zip`, in the `ios-<device>` artifact, only when a test
-  failed. `scripts/dev/repro-ios.sh <run> --list [--device iPad]` names
-  what failed and what was kept; `scripts/dev/repro-ios.sh <run>
-  <Class/method> [--device iPhone|iPad]` runs that one test with
+- **iOS.** The `ios` job keeps the tests as built a week, for every
+  shard and for the Mac: `ios.sh` zips the `.xctestrun` and
+  `Build/Products` for the simulator (no modules, objects, static
+  libraries or dSYMs) with the shards' plan into `ios-products.zip`, the
+  `ios-products` artifact; a red shard keeps its result bundle as
+  `ios-<device>-<i>` 14 days, and every shard its tests' seconds as
+  `ios-timings-<device>-<i>` (merged into `scripts/ci/ios-timings.json`
+  when the tests change much). `scripts/dev/repro-ios.sh <run> --list
+  [--device iPad-2]` names what failed and what was kept;
+  `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1|iPad-2]`
+  runs that one test with
   `xcodebuild test-without-building -xctestrun … -only-testing:` on the
   Mac's simulator of the device **on CI's iOS runtime**, in a turn of
   `one-at-a-time.sh` (the target found from the class, or named:
-  `WingtipUITests/Class/method`). The runtime is the job log's
+  `WingtipUITests/Class/method`). The runtime is the `ios` job log's
   `simulator runtime:` line (else the result bundle's own); when the Mac
   lacks it the script prints `xcodebuild -downloadPlatform iOS
   -buildVersion <version>` and stops, as the runtime is several GB and

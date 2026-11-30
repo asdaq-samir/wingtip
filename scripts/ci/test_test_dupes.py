@@ -13,6 +13,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import dupe_journeys  # noqa: E402
+import dupe_swift_journeys  # noqa: E402
 import test_dupes  # noqa: E402
 
 WALK = """
@@ -56,6 +57,41 @@ class Journeys(unittest.TestCase):
 
     def test_a_bare_unique_mark_is_no_reason(self):
         self.assertEqual(len(self.found(spec("// unique: yes\n"))), 1)
+
+
+SWIFT = """
+final class {cls}: XCTestCase {{
+{note}    @MainActor
+    func test{name}() throws {{
+        let app = CardTests.launch(["-screen", "setup"], size: [])
+        let gear = app.buttons["settings-gear"]
+        gear.tap()
+        app.buttons["Downloads"].tap()
+        app.textFields["Search"].typeText("KOSH")
+        CardTests.dragDown(gear, in: app)
+    }}
+}}
+"""
+
+
+class SwiftJourneys(unittest.TestCase):
+    def found(self, first: str, second: str) -> list[str]:
+        files = {"apps/ios/WingtipUITests/A.swift": first, "apps/ios/WingtipUITests/B.swift": second}
+        with mock.patch.object(dupe_swift_journeys, "read", files.__getitem__):
+            return dupe_swift_journeys.same_swift_journeys(list(files))
+
+    def test_the_same_launch_and_taps_in_two_classes_are_found(self):
+        found = self.found(SWIFT.format(cls="A", name="One", note=""), SWIFT.format(cls="B", name="Two", note=""))
+        self.assertEqual(len(found), 1)
+        self.assertIn("the same 4 steps from the same launch", found[0])
+
+    def test_a_ui_test_that_says_what_it_alone_checks_is_let_be(self):
+        note = "    // unique: the downloads' sizes, which the other does not read\n"
+        self.assertEqual(self.found(SWIFT.format(cls="A", name="One", note=""), SWIFT.format(cls="B", name="Two", note=note)), [])
+
+    def test_the_same_taps_from_another_launch_are_another_path(self):
+        other = SWIFT.format(cls="B", name="Two", note="").replace('"setup"', '"search"')
+        self.assertEqual(self.found(SWIFT.format(cls="A", name="One", note=""), other), [])
 
 
 class Titles(unittest.TestCase):

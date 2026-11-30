@@ -11,7 +11,11 @@
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 W=apps/web
-[ -d $W/node_modules ] || run_in $W npm ci --no-audit --no-fund
+# Installed unless npm's own record of an install is there: the tools' cache
+# (node_modules/.cache) is restored even when the packages' cache misses, and
+# made node_modules exist with nothing in it, so a bare -d skipped npm ci and
+# the job failed on "openapi-typescript: not found" (#629, 2026-11-30).
+[ -f $W/node_modules/.package-lock.json ] || run_in $W npm ci --no-audit --no-fund
 run_in $W npm run -s types
 run_in $W env WINGTIP_PRECOMPRESS=0 npx vite build --logLevel warn &
 build=$!

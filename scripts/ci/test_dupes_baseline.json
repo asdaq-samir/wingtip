@@ -6,7 +6,8 @@
     "web": 0
   },
   "journeys": {
-    "e2e": 0
+    "e2e": 0,
+    "xctest": 0
   },
   "titles": {
     "android": 0,

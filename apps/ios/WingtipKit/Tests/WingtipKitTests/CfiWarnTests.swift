@@ -1,7 +1,6 @@
 import Foundation
 import Testing
-@testable import Wingtip
-import WingtipKit
+@testable import WingtipKit
 
 /// An instructor past their date is warned and still signs (14 CFR
 /// 61.197(a) and (e), the owner's rule of 2026-10-26): the warning's

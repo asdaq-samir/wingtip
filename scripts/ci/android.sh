@@ -9,9 +9,11 @@
 # code either way). BASE empty: all of it, and the night adds the
 # instrumented tests (ci.yml, on an emulator; android_device_tests.sh).
 #
-# The night splits it over three runners (ci.yml, docs/CI.md "Android"),
-# PART saying which: `checks` (the layout, detekt, the unit tests and
-# lint, no APK), `apks` (the debug and androidTest APKs, built once and
+# The night splits it over four runners (ci.yml, docs/CI.md "Android"),
+# PART saying which: `checks` (the layout and the unit tests, no APK),
+# `lint` (Android lint alone, parallel to the checks, so the longer of the
+# two is the critical path, not their sum: 6 min 23 s of lint against 3 min
+# 27 s of checks on run 46496730944, detekt, 45 s, stays with the checks), `apks` (the debug and androidTest APKs, built once and
 # kept as android-apks for the emulator shards), `release` (R8's
 # benchmarkRelease APKs that ReleaseEngineTest installs). Empty, all of
 # the first, as the Mac and a pull request run it.
@@ -36,6 +38,15 @@ case $PART in
     exit 0
     ;;
 esac
+if [ "$PART" = lint ]; then
+  # As a pull request reaches it: lint only for a resource, a manifest or the build.
+  if [ -n "$BASE" ] && ! changed | grep '^apps/android/' | grep -qE "$build|^apps/android/app/src/[^/]+/res/|lint"; then
+    echo "android.sh: no resource, manifest or build changed; lint skipped"
+    exit 0
+  fi
+  gradle lintDebug
+  exit 0
+fi
 { [ -n "$BASE" ] && ! touches '\.kts?$'; } || run scripts/dev/format.sh --check kotlin
 run scripts/ci/phone_lint.sh android ${BASE:+--base "$BASE"}
 
@@ -48,11 +59,10 @@ if [ -n "$BASE" ]; then
   elif [ "$reach" != ALL ]; then
     for t in $reach; do tasks+=(--tests "*.$t"); done
   fi
-  ! echo "$mine" | grep -qE "$build|^apps/android/app/src/[^/]+/res/|lint" || tasks+=(lintDebug)
+  [ "$PART" = checks ] || ! echo "$mine" | grep -qE "$build|^apps/android/app/src/[^/]+/res/|lint" || tasks+=(lintDebug)
   ! echo "$mine" | grep -qE "$build" || tasks+=(assembleDebug)
 elif [ "$PART" = checks ]; then
-  # The APKs are the apks runner's, built once.
-  tasks+=(lintDebug)
+  : # The APKs are the apks runner's, built once; detekt and lint the lint runner's.
 else
   tasks+=(lintDebug assembleDebug)
 fi
