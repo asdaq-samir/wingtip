@@ -283,6 +283,13 @@ describe("the camera's one owner", () => {
     expect(calls[2]).toMatchObject({ name: "jumpTo", options: { padding: pad } });
   });
 
+  it("eases the room with the sheet even under Reduce Motion, as the sheet slides there too", () => {
+    const { map, calls } = fakeMap();
+    const pad = { top: 0, bottom: 368, left: 0, right: 0 };
+    cameraOf(map).room(pad, "ease", ease);
+    expect(calls).toEqual([{ name: "easeTo", options: expect.objectContaining({ padding: pad, essential: true }) }]);
+  });
+
   it("lets a pick that will land in sight of the new room land, and takes the room once it has, the chart kept still", async () => {
     const { map, calls, state, fire } = fakeMap();
     const camera = cameraOf(map);
