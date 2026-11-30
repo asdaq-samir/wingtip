@@ -2,6 +2,7 @@ import { existsSync, readdirSync, rmdirSync, rmSync, writeFileSync } from "node:
 import { join, relative } from "node:path";
 import { test as base } from "@playwright/test";
 import { Planner } from "./fixtures/planner";
+import { replayHar } from "./replay";
 
 export { expect, type Locator, type Page, type Route } from "@playwright/test";
 
@@ -93,8 +94,9 @@ function dayFrom({ noon, startedAt }: { noon: number; startedAt: number }) {
  *  the page's own files (/app/...), which a replay serves from CI's build
  *  (scripts/dev/repro.sh). */
 const NOT_THE_PAGE = /^(?![a-z]+:\/\/[^/]+\/app\/)/;
-/** A replay (scripts/dev/repro.sh): the HAR a failed CI test kept, which
- *  answers every request but the page's own, with no stack behind it. */
+/** A replay (scripts/dev/repro.sh): the HAR a failed CI test kept, its
+ *  bodies embedded, which answers every request but the page's own, with
+ *  no stack behind it (e2e/replay.ts). */
 const REPLAY = process.env.E2E_REPLAY;
 /** On CI, or asked for (E2E_HAR=1), each test's network is recorded, and
  *  kept only when the test fails, beside its trace. */
@@ -126,7 +128,7 @@ export const test = base.extend<Start & { planner: Planner }>({
     writeFileSync(join(testInfo.outputDir, "network.json"), JSON.stringify(which));
   },
   context: async ({ context }, provide) => {
-    if (REPLAY) await context.routeFromHAR(REPLAY, { url: NOT_THE_PAGE, notFound: "abort" });
+    if (REPLAY) await replayHar(context, REPLAY, NOT_THE_PAGE);
     await provide(context);
   },
   page: async ({ page, motion, clock }, provide) => {

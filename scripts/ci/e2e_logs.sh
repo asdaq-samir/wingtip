@@ -12,6 +12,8 @@
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 out=apps/web/test-results/stack
+# The browsers' container wrote test-results as root: the runner takes it back.
+[ ! -d apps/web/test-results ] || [ -w apps/web/test-results ] || sudo -n chown -R "$(id -u):$(id -g)" apps/web/test-results
 mkdir -p "$out"
 compose() { docker compose -f docker-compose.yml -f infra/docker-compose.ci.yml "$@"; }
 redact() {

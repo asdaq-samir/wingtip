@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # A red browser test of a CI run, rerun on the Mac in seconds, with no stack:
-#   scripts/dev/repro.sh <run-id> <e2e/file.spec.ts:line> [--project mobile]
+#   scripts/dev/repro.sh <run-id> <e2e/file.spec.ts:line> [--project mobile] [--cpus 1]
 # From the run's artifacts (ci.yml's e2e, on failure): the test's HAR, which
 # e2e/test.ts kept beside its trace, and CI's own build of the page for the
 # run's page key (page-<key>-<n>; .github/e2e-keys.sh). The page is served as
@@ -9,7 +9,11 @@
 # the test runs alone, without a retry, from the run's own commit, in CI's
 # browser image. It opens nothing: it prints the result beside CI's, the time
 # and both traces. Never a local build: a run with no page or no HAR says so,
-# and how to get them (docs/CI.md, "Reproducing a failure").
+# and how to get them (docs/CI.md, "Reproducing a failure"). --cpus gives
+# the browser a runner's share of the Mac (CI's four cores carry the stack
+# and two workers): a test that fails on CI's pace and passes on the Mac's.
+# --harness takes the replay's own files (e2e/test.ts, replay.ts and
+# auth.setup.ts) from this checkout, for a run made before they changed.
 #   GH_API     a script that reads GitHub's API as you (default:
 #              ~/wingtip-audits/gh-api.sh; `<path> [curl args]`, token unprinted)
 #   REPRO_DIR  where runs are kept (~/.cache/wingtip/repro)
@@ -18,8 +22,18 @@ cd "$(dirname "$0")/../.."
 root=$PWD
 run=${1:?usage: repro.sh <run-id> <e2e/file.spec.ts:line> [--project mobile]}
 want=${2:?usage: repro.sh <run-id> <e2e/file.spec.ts:line> [--project mobile]}
+shift 2
 project=mobile
-[ "${3:-}" != --project ] || project=${4:?--project wants a name}
+cpus=()
+harness=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --project) project=${2:?--project wants a name} && shift 2 ;;
+    --cpus) cpus=(--cpus "${2:?--cpus wants a number}") && shift 2 ;;
+    --harness) harness=1 && shift ;;
+    *) echo "repro: what is $1?" >&2 && exit 64 ;;
+  esac
+done
 api=${GH_API:-$HOME/wingtip-audits/gh-api.sh}
 pw=$(sed -nE 's/^ *PLAYWRIGHT_IMAGE: *//p' .github/workflows/ci.yml | head -1)
 dir=${REPRO_DIR:-$HOME/.cache/wingtip/repro}/$run
@@ -75,6 +89,21 @@ page=${page:-page-$key-$shard}
 # The run's own commit of apps/web, and its packages in a volume by lock.
 src=$dir/src
 [ -d "$src/apps/web" ] || { mkdir -p "$src" && git archive "$sha" apps/web | tar -x -C "$src"; }
+if [ -n "$harness" ]; then
+  for f in test.ts replay.ts auth.setup.ts; do cp "apps/web/e2e/$f" "$src/apps/web/e2e/$f"; done
+fi
+# The HAR as CI zipped it (bodies beside it), its bodies embedded for the replay.
+mkdir -p "$dir/replay"
+python3 -I - "$kept/network.har.zip" "$dir/replay/network.har" << 'EOF'
+import base64, json, sys, zipfile
+z = zipfile.ZipFile(sys.argv[1])
+har = json.loads(z.read("har.har"))
+for e in har["log"]["entries"]:
+    content = e["response"]["content"]
+    if content.get("_file"):
+        content.update(text=base64.b64encode(z.read(content.pop("_file"))).decode(), encoding="base64")
+json.dump(har, open(sys.argv[2], "w"))
+EOF
 modules="wingtip-repro-nm-$(git show "$sha:apps/web/package-lock.json" | shasum | cut -c1-12)"
 docker run --rm -v "$src/apps/web:/w" -v "$modules:/w/node_modules" -w /w "$pw" \
   sh -c '[ -f node_modules/.package-lock.json ] || npm ci --no-audit --no-fund --loglevel=error > /dev/null'
@@ -85,20 +114,20 @@ out=$dir/out
 rm -rf "$out" && mkdir -p "$out"
 begin=$SECONDS
 set +e
-docker run --rm --network none -e CI=1 -e E2E_FULL=1 -e IOS_AUDIT=1 -e E2E_REPLAY=/kept/network.har.zip \
-  -v "$src/apps/web:/w" -v "$modules:/w/node_modules" -v "$dir/$page:/page:ro" -v "$kept:/kept:ro" \
+docker run --rm --network none ${cpus[@]+"${cpus[@]}"} -e CI=1 -e E2E_FULL=1 -e IOS_AUDIT=1 -e E2E_REPLAY=/replay/network.har \
+  -v "$src/apps/web:/w" -v "$modules:/w/node_modules" -v "$dir/$page:/page:ro" -v "$dir/replay:/replay:ro" \
   -v "$root/scripts/dev/repro_page.mjs:/repro_page.mjs:ro" -v "$out:/w/test-results" -w /w "$pw" \
   sh -c 'node /repro_page.mjs /page 8080 & exec npx playwright test "$0" --project="$1" --retries=0 --reporter=list --trace=on' \
-  "$file:$line" "$project" > "$out/run.log" 2>&1
+  "$file:$line" "$project" > "$dir/run.log" 2>&1
 status=$?
 set -e
 took=$((SECONDS - begin))
 
 # Beside CI's: the first error each gave.
-first_error() { grep -m1 -A4 -E '^\s*Error: ' "$1" 2> /dev/null | sed -E 's/^ +//; /^$/d' | head -4 | sed '2,$s/^/        /' || true; }
-ours=$(first_error "$out/run.log")
+first_error() { grep -m1 -A4 -E '^[[:space:]]*Error: ' "$1" 2> /dev/null | sed -E 's/^ +//; /^$/d' | head -4 | sed '2,$s/^/        /' || true; }
+ours=$(first_error "$dir/run.log")
 theirs=$(first_error "$kept/error-context.md")
-sed -nE '/^\s+[✘✓-] +[0-9]+ /p; /^\s+[0-9]+ (passed|failed|flaky)/p' "$out/run.log"
+sed -nE '/^[[:space:]]+[✘✓-] +[0-9]+ /p; /^[[:space:]]+[0-9]+ (passed|failed|flaky)/p' "$dir/run.log"
 echo
 if [ $status = 0 ]; then
   echo "repro: PASSED here, failed on CI: not reproduced (the HAR answered; the difference is timing or the browser)"
@@ -108,7 +137,7 @@ else
   [ -z "$theirs" ] || echo "  CI:   $theirs"
 fi
 echo "repro: the test ran in ${took} s (${ready} s to fetch and ready; ${SECONDS} s in all)"
-echo "repro: trace here: $(find "$out" -name trace.zip | head -1)"
+echo "repro: trace here: $(find "$out" -path '*-setup' -prune -o -name trace.zip -print | head -1)"
 echo "repro: CI's trace: $kept/trace.zip; its stack's logs: $dir/playwright-$shard/stack/"
-echo "repro: the whole log: $out/run.log"
+echo "repro: the whole log: $dir/run.log"
 exit $status

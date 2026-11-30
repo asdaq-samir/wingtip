@@ -198,9 +198,14 @@ a red browser test on the Mac in seconds, with no stack: it downloads the
 run's `playwright-*` and the page for the run's key (through
 `~/wingtip-audits/gh-api.sh`, or `GH_API`), takes `apps/web` at the run's
 commit, serves CI's page as the gateway does (`repro_page.mjs`), answers
-every other request from the test's HAR (`E2E_REPLAY`, Playwright's
-`routeFromHAR`), and runs the test alone, no retry, in CI's browser image
-with no network. It opens nothing; it prints the result, its first error
+every other request from the test's HAR (`E2E_REPLAY`, `e2e/replay.ts`:
+the same URL's answers in turn, else the same path's, else a tile of the
+same layer, since a map never asks for exactly the same boxes and tiles
+twice; Playwright's exact `routeFromHAR` missed 101 of 612 requests and
+the test passed), and runs the test alone, no retry, in CI's browser
+image with no network. `--cpus <n>` gives it a runner's share of the
+Mac; `--harness` takes the replay's own files from your checkout for a
+run older than them. It opens nothing; it prints the result, its first error
 beside CI's, the time, and both traces (`npx playwright show-trace
 <path>`). It never builds a page: a run without a HAR or a page (one
 before them) says so, names the traces it has and the CI rerun that
