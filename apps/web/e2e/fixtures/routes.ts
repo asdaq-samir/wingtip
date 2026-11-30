@@ -79,6 +79,12 @@ const table = <T>(name: string) => {
 };
 const fields = () => table<Field>("airports.json");
 
+/** Whether a field's card is recorded whole: the field and what its card asks beside it. */
+export const cardRecorded = (ident: string) => {
+  const field = fields()[ident];
+  return !!field?.field && (["notams", "photos", "services"] as const).every((part) => field[part] !== undefined);
+};
+
 /** What a card of a recorded field asks beside the field: the part of it the path ends with. */
 const cardPart = (url: URL) => /\/airport\/([^/]+)\/(notams|photos|services)$/.exec(url.pathname);
 

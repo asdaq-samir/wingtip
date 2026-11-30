@@ -18,6 +18,7 @@ import {
   slow,
 } from "./helpers";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
+import { cardRecorded } from "./fixtures/routes";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
 test.beforeEach(({ planner }) => planner.routes());
@@ -221,7 +222,11 @@ test("the Map card's gear opens Settings on top of it, and its close goes back t
  */
 /** Another field in sight on the chart, opened as a tap on its symbol
  *  opens it: by the chart's list of its marks (MapMarksList), the same
- *  select, which needs no WebGL to find where it is drawn. */
+ *  select, which needs no WebGL to find where it is drawn. The nearest the
+ *  middle whose card the recordings answer: where the map comes to rest
+ *  round the airplane's position varies a little from run to run (KPWK
+ *  nearest on the Mac, 1C5 30 nm south at a CI runner's pace, 1C8 at the
+ *  desktop's width), and a field none of them answers failed the test. */
 async function otherField(page: Page, not: string) {
   // The chart at rest first, as a pilot picks a field they can see: a
   // place opened by its link comes up while the map is still flying there
@@ -229,9 +234,10 @@ async function otherField(page: Page, not: string) {
   // time it was focused (KEED read over Kansas, KLWC focused at Waukegan).
   await mapStill(page);
   const marks = page.getByRole("navigation", { name: "Airports on the map" }).getByRole("button");
-  const field = marks.filter({ hasNotText: new RegExp(`^${not},`) }).first();
-  await expect(field).toBeAttached({ timeout: slow(30_000) });
-  const ident = (await field.textContent())!.split(",")[0]!;
+  await expect(marks.first()).toBeAttached({ timeout: slow(30_000) });
+  const ident = (await marks.allTextContents()).map((words) => words.split(",")[0]!).find((id) => id !== not && cardRecorded(id));
+  if (!ident) throw new Error("no field in sight has its card recorded (scripts/dev/record-stackless.py)");
+  const field = marks.filter({ hasText: new RegExp(`^${ident},`) }).first();
   return {
     ident,
     tap: async () => {

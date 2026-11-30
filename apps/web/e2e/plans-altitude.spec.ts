@@ -133,10 +133,29 @@ test(
 
     // A route planned, then another altitude: the planner's answer held
     // back, the field at it all the while, and nothing said to wait on.
+    // Planned means its 5,500 ft log in whole, not the field's figure,
+    // which is the pilot's own from the address before any log is: what is
+    // kept on screen through a re-plan is the log there was (usePlan's
+    // `held`), and with none in yet "Planning…" is still true. On CI's
+    // mobile run 46518095031 the log took over 8 s, the altitude was typed
+    // before it was in, and the toast stayed for the held answer.
+    const logged = page.waitForEvent("requestfinished", {
+      predicate: (request) => {
+        const url = new URL(request.url());
+        return (
+          url.pathname.endsWith("/navlog") &&
+          url.searchParams.get("altitude_ft") === "5500" &&
+          url.searchParams.get("checkpoints") === "true"
+        );
+      },
+      timeout: slow(60000),
+    });
     await page.goto("/app/plan?dep=C81&dest=KDLH&altitude_ft=5500");
     await settle(page);
     await controlsInSight(page);
     await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/5,500 feet/, { timeout: slow(60000) });
+    await logged;
+    await expect(page.locator("[data-slot=toast][data-type=loading]")).toHaveCount(0);
     const planned = heldAnswer();
     await page.route(
       (url) => url.pathname.endsWith("/navlog") && url.searchParams.get("altitude_ft") === "7500",
