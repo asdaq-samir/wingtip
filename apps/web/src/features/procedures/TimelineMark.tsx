@@ -93,12 +93,13 @@ export function LineIdent({ point, change, onInfo }: { point: TimelinePoint; cha
         // and runs right to 44 wide at the least, over the fuel's
         // gauge after a short name, the gauge no control (the owner,
         // 2026-11-25: "Tapping fuel tanks should not do anything").
-        // Its line is 24, so 10
-        // above and below make the 44: 12 made 48, and with the fields'
-        // lines 45 apart each ident took 3 of the next's probes and the
-        // last field's took Add a Stop's.
+        // Its line is a row's 22 to a finger, so 11 above and below make
+        // the 44 (10 made 42, and the line's own toggle under it took the
+        // probes at its top and foot: the iOS audit's P1): 12 made 48, and
+        // with the fields' lines 45 apart each ident took 3 of the next's
+        // probes and the last field's took Add a Stop's.
         className={cn(
-          "relative min-w-0 font-normal hit-y-2.5 after:-left-2.5",
+          "relative min-w-0 font-normal hit-y-[11px] after:-left-2.5",
           "after:w-[max(54px,calc(100%+14px))]",
           // In the tint, as Add a Stop is: it is a tap (the owner,
           // 2026-11-24: "each stop should have same link style as add stop").
