@@ -15,6 +15,10 @@ import type { BrowserContext } from "@playwright/test";
  *    host's tiles already stub it the same way (overlay.spec, route-fit.spec),
  *    so a picture of the basemap would add a recording to keep and no
  *    assertion that reads it.
+ *  - The airplane photo's hosts (features/traffic/planePhoto.ts) answer as
+ *    planespotters does for an airplane with no photo, and its thumbnail host
+ *    a blank picture: every airplane card asks, and only tracking.spec's
+ *    photo test reads one, with its own stub.
  *  - Any other outside host is aborted and written down, and the test then
  *    fails with the host named (`outsideAsked`), so a new one is seen the
  *    first time it is asked, not the night its server is slow.
@@ -24,6 +28,10 @@ import type { BrowserContext } from "@playwright/test";
  *  land-and-water base (lib/map/sources/imagery.ts, BaseGl), and the
  *  weather loop's radar and satellite (features/weather-loop). */
 const TILE_HOSTS = new Set(["basemap.nationalmap.gov", "mesonet.agron.iastate.edu", "nowcoast.noaa.gov"]);
+
+/** planespotters' photo lookup and its thumbnails (planePhoto.ts). */
+const PHOTO_API = "api.planespotters.net";
+const PHOTO_HOST = "t.plnspttrs.net";
 
 const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
@@ -39,7 +47,9 @@ export async function closeTheOutside(context: BrowserContext): Promise<Refused>
     (url) => /^https?:$/.test(url.protocol) && !LOCAL.has(url.hostname),
     (route) => {
       const { hostname } = new URL(route.request().url());
-      if (TILE_HOSTS.has(hostname) && route.request().method() === "GET") return route.fulfill({ body: BLANK, contentType: "image/png" });
+      const get = route.request().method() === "GET";
+      if (get && (TILE_HOSTS.has(hostname) || hostname === PHOTO_HOST)) return route.fulfill({ body: BLANK, contentType: "image/png" });
+      if (get && hostname === PHOTO_API) return route.fulfill({ json: { photos: [] } });
       refused.add(`${route.request().method()} ${hostname}`);
       return route.abort("blockedbyclient");
     },
