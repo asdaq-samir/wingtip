@@ -3,6 +3,8 @@ import { drawn, findAirplane, grabberTo, mapStill, settle, slow, trafficOnMap } 
 import { sky } from "./cardEntries";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { hold, watchFor } from "./pacing";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 // Its own clock, run ahead by the spec (page.clock), from NOON.
 test.use({ clock: "own" });

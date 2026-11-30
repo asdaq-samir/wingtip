@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "./test";
 import { frontSheet, settle, settled, slow } from "./helpers";
 import { extrasOn } from "./extras";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 test.beforeEach(({ page }) => extrasOn(page, "atcCopilot"));
 // The meter's bars move with the sound only without Reduce Motion, which

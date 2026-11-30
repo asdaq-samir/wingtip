@@ -1,5 +1,7 @@
 import { test, expect, NOON } from "./test";
 import { consolePage, expandConsole, openConsole, showTabs, consoleSheet } from "./helpers";
+// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
+test.beforeEach(({ planner }) => planner.routes());
 
 // A route's handler still running as the test ends found the page closed
 // and failed the test (devconsole.spec): taken off, errors let go.
