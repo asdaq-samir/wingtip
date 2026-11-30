@@ -18,7 +18,8 @@ runs:
     - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
       with: { distribution: temurin, java-version-file: .tool-versions }
     - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6  # v6.4.0
-      with: { cache-provider: basic, add-job-summary: on-failure }
+      # Main writes Gradle's cache, every other ref only reads it.
+      with: { cache-provider: basic, cache-read-only: "${{ github.ref != 'refs/heads/main' }}", add-job-summary: on-failure }
     # A composite's bash has pipefail on: `yes` ends on a closed pipe.
     - shell: bash
       run: (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
@@ -29,8 +30,12 @@ runs:
     - id: build
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
       with:
-        path: "apps/android/app/build\napps/android/.gradle"
-        key: android-build-v2-${{ inputs.part }}-${{ hashFiles('.tool-versions') }}-${{ github.sha }}
+        # The same paths as the callers' save: a cache's version is a hash of
+        # its paths, and without `!…/outputs` here no saved entry was ever
+        # restored (run 46452324484). Keyed by the app's sources, not the
+        # commit, so a night that changed no Kotlin reuses its folder.
+        path: "apps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle"
+        key: android-build-v2-${{ inputs.part }}-${{ hashFiles('.tool-versions') }}-${{ hashFiles('apps/android/**', '!apps/android/app/engine/**') }}
         restore-keys: |
           android-build-v2-${{ inputs.part }}-${{ hashFiles('.tool-versions') }}-
           android-build-v1-${{ hashFiles('.tool-versions') }}-

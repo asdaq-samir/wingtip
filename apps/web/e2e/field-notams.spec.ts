@@ -2,6 +2,9 @@ import { test, expect } from "./test";
 import { inSheet, settle, sideDrawer, withFoot } from "./helpers";
 import { asPlanner } from "./plannerNotams";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 const card = (page: import("@playwright/test").Page) => sideDrawer(page).getByTestId("place-card");
 
 /**

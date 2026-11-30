@@ -3,6 +3,9 @@ import { openConsole, openMapSettings, settle, slow, consoleSheet, noTips } from
 import { violations } from "./a11yAxe";
 import { pickAirplane } from "./startState";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * Accessibility by axe-core on the screens a11y.spec does not open: each
  * of the console's places and the cards a link opens, WCAG 2 A and AA, no

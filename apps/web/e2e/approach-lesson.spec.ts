@@ -2,6 +2,9 @@ import { test, expect } from "./test";
 import { closeCard, drawn, grabberTo, openTab, settle, slow, openRoute } from "./helpers";
 import { unfoldProcedure } from "./procedureStubs";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * An approach taught (ApproachLesson), at the owner's ask ("do it all",
  * 2026-10-30): from a picked approach's pull-down, Learn This Approach

@@ -2,6 +2,9 @@ import { test, expect, type Page } from "./test";
 import { settle, slow, controlsInSight, openNavLog } from "./helpers";
 import { drawnMarks } from "./marks";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * The route to ForeFlight, which sends it on to the panel's GPS
  * wirelessly, by ForeFlight's own links.

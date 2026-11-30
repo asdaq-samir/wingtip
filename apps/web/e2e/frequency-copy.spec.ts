@@ -1,6 +1,9 @@
 import { test, expect } from "./test";
 import { inSheet, settle, sideDrawer, withFoot } from "./helpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * A frequency wherever it is shown is copied by a tap (components/
  * FrequencyButton), the same verb, Copy, as the phones'. The browser's

@@ -2,6 +2,9 @@ import { test, expect } from "./test";
 import { signInByEmail } from "./emailSignIn";
 import { noTips, openConsole, openAccount, showTabs } from "./helpers";
 
+// The planner's answers from recordings (e2e/recorded), not the stack's.
+test.beforeEach(({ planner }) => planner.routes());
+
 /**
  * Deleting an account from inside the app (App Review 5.1.1(v)): signed
  * in by email as a pilot of its own, with an airplane, the role menu's
