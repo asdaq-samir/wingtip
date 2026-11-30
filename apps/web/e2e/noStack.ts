@@ -1,0 +1,90 @@
+import { existsSync, statSync } from "node:fs";
+import { extname, join, normalize, resolve } from "node:path";
+import type { BrowserContext } from "@playwright/test";
+import { Gateway } from "./fixtures/gateway";
+import { answerMapLayer } from "./fixtures/mapLayers";
+
+/*
+ * No stack at all (E2E_NO_STACK=1; docs/CI.md, "No-stack specs"): a spec on
+ * the planner's recordings runs with nothing behind the page, in seconds,
+ * no Docker, no warm-up, and no request leaves the browser. Every request
+ * to the page's own host is answered here, after the spec's own routes and
+ * the planner fixture's (a page's routes are asked before its context's):
+ *
+ *  - the page's files from a build (E2E_PAGE, else apps/web/dist: CI's page
+ *    or a local `vite build`), as the gateway serves them (repro_page.mjs);
+ *  - the gateway from recorded answers, held per test (fixtures/gateway.ts);
+ *  - the map's tiles and layers from fixtures (fixtures/mapLayers.ts);
+ *  - the routes, from the planner fixture (planner.routes()), before this.
+ *
+ * What none of them answers is refused and fails the test with its method
+ * and path, so a new ask is seen the first time (record it:
+ * scripts/dev/record-route.py, scripts/dev/record-stackless.py). The
+ * outside hosts are e2e/outside.ts's, as on the stack.
+ */
+
+export const NO_STACK = !!process.env.E2E_NO_STACK;
+/** The page's address with no stack: a port nothing listens on, so a request
+ *  that slipped past every route would be refused, not sent to the live stack. */
+export const NO_STACK_BASE_URL = "http://localhost:4199";
+
+const PAGE = resolve(process.env.E2E_PAGE ?? "dist");
+const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]"]);
+const TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript",
+  ".mjs": "text/javascript",
+  ".css": "text/css",
+  ".json": "application/json",
+  ".webmanifest": "application/manifest+json",
+  ".wasm": "application/wasm",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+  ".txt": "text/plain",
+};
+
+const isFile = (path: string) => existsSync(path) && statSync(path).isFile();
+
+/** A file of the build for a path under /app/, else the index (the page's own routes). */
+function pageFile(path: string) {
+  const asked = join(PAGE, normalize(path.slice("/app/".length)).replace(/^(\.\.[/\\])+/, ""));
+  return isFile(asked) ? asked : join(PAGE, "index.html");
+}
+
+/** Every ask of the page's host answered from files; what none answered,
+ *  "METHOD path?query", for the test to fail with. */
+export async function serveWithoutStack(context: BrowserContext, cycle: string): Promise<string[]> {
+  if (!isFile(join(PAGE, "index.html"))) throw new Error(`E2E_NO_STACK: no built page at ${PAGE} (vite build, or E2E_PAGE)`);
+  const unanswered: string[] = [];
+  const gateway = new Gateway();
+  await context.route(
+    (url) => LOCAL.has(url.hostname),
+    async (route) => {
+      const url = new URL(route.request().url());
+      const path = url.pathname;
+      if (path === "/app" || path === "/app/") return route.fulfill({ status: 302, headers: { location: "/app/plan" } });
+      if (path.startsWith("/app/")) {
+        const file = pageFile(path);
+        return route.fulfill({ path: file, contentType: TYPES[extname(file)] ?? "application/octet-stream" });
+      }
+      if (path.startsWith("/api/planner/") ? await answerMapLayer(route, url, cycle) : await gateway.answer(route, url)) return;
+      unanswered.push(`${route.request().method()} ${path}${url.search}`);
+      return route.abort("connectionrefused");
+    },
+  );
+  return unanswered;
+}
+
+/** The test's failure when the page asked what nothing recorded answers. */
+export function unrecorded(asked: string[]): Error | undefined {
+  if (asked.length === 0) return undefined;
+  return new Error(
+    `E2E_NO_STACK: the page asked what no recording answers: ${[...new Set(asked)].join(", ")}. ` +
+      "Record it (scripts/dev/record-route.py for a route's asks, scripts/dev/record-stackless.py for the gateway and the map), " +
+      "or answer it in the spec (planner.answer, page.route).",
+  );
+}

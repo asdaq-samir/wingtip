@@ -2,6 +2,7 @@ import { existsSync, readdirSync, rmdirSync, rmSync, writeFileSync } from "node:
 import { join, relative } from "node:path";
 import { test as base, type Page } from "@playwright/test";
 import { Planner } from "./fixtures/planner";
+import { NO_STACK, serveWithoutStack, unrecorded } from "./noStack";
 import { closeTheOutside, outsideAsked } from "./outside";
 import { replayHar } from "./replay";
 
@@ -122,7 +123,7 @@ async function slowToCi(page: Page, browserName: string) {
   await cdp.send("Emulation.setCPUThrottlingRate", { rate });
 }
 
-export const test = base.extend<Start & { planner: Planner; closed: void }>({
+export const test = base.extend<Start & { planner: Planner; closed: void; stackless: void }>({
   // No live internet (e2e/outside.ts): the outside answered or refused, and
   // a test that asked for a host it did not stub fails with it named.
   closed: [
@@ -131,6 +132,18 @@ export const test = base.extend<Start & { planner: Planner; closed: void }>({
       await provide();
       const asked = refused && outsideAsked(refused);
       if (asked) throw asked;
+    },
+    { auto: true },
+  ],
+  // No stack (E2E_NO_STACK, e2e/noStack.ts): the page, the gateway and the
+  // map's layers answered from files, and a test whose page asked what no
+  // recording answers fails with each such ask named.
+  stackless: [
+    async ({ context }, provide) => {
+      const asked = NO_STACK ? await serveWithoutStack(context, CYCLE) : undefined;
+      await provide();
+      const missing = asked && unrecorded(asked);
+      if (missing) throw missing;
     },
     { auto: true },
   ],
@@ -179,8 +192,9 @@ export const test = base.extend<Start & { planner: Planner; closed: void }>({
     await page.route(
       (url) => url.pathname === "/api/planner/chart",
       async (route) => {
-        // A replay's HAR holds the answer as the page had it, pinned.
-        if (REPLAY) return route.fallback();
+        // A replay's HAR holds the answer as the page had it, pinned; with
+        // no stack, e2e/noStack.ts pins the recorded one.
+        if (REPLAY || NO_STACK) return route.fallback();
         const live = await route.fetch();
         if (!live.ok()) return route.fulfill({ response: live });
         await route.fulfill({ response: live, json: { ...(await live.json()), chart_cycle: CYCLE } });

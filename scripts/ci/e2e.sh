@@ -37,6 +37,14 @@ fi
 # A full run (the night, or one asked for in full) takes the iOS audit's
 # projects too (playwright.config.ts's E2E_FULL).
 if [ -z "$BASE" ]; then export E2E_FULL=1; fi
+# The tests that run with no stack (scripts/ci/e2e_recorded.sh, ci.yml's
+# e2e-recorded) are left out here: a spec on recordings keeps only its @e2e
+# journeys on the stack (apps/web/scripts/recorded-specs.mjs).
+# (WARM_ONLY's job has no Node and runs no spec.)
+stack_only=()
+if [ -z "${WARM_ONLY:-}" ]; then
+  stack_only=(--grep-invert "$(cd apps/web && node scripts/recorded-specs.mjs --stack-grep)" --pass-with-no-tests)
+fi
 keys=$(bash .github/e2e-keys.sh)
 PAGE=${PAGE:-$(awk '$1 == "page" { print $2 }' <<< "$keys")}
 if [ -n "${PLAN:-}" ]; then
@@ -47,7 +55,7 @@ if [ -n "${PLAN:-}" ]; then
     # A suite Playwright cannot list (a spec that does not load) is red here,
     # not a night with no shards that looks green (2026-11-30: one import
     # stopped every spec loading, and the full run skipped the suite).
-    list=$(cd apps/web && CI=1 E2E_FULL=${E2E_FULL:-} npx playwright test --list $specs 2>&1) || {
+    list=$(cd apps/web && CI=1 E2E_FULL=${E2E_FULL:-} npx playwright test --list $specs "${stack_only[@]}" 2>&1) || {
       echo "::error title=Browser specs::Playwright could not list the specs" >&2
       tail -20 <<< "$list" >&2
       exit 1
@@ -150,6 +158,6 @@ scripts/ci/e2e_closed.sh on
 status=0
 # shellcheck disable=SC2086  # the specs are a word list
 run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
-  npx playwright test $specs ${SHARD:+--shard="$SHARD"} --reporter="${REPORTER:-list,github}" $repeat ${RETRIES:+--retries="$RETRIES"} || status=$?
+  npx playwright test $specs "${stack_only[@]}" ${SHARD:+--shard="$SHARD"} --reporter="${REPORTER:-list,github}" $repeat ${RETRIES:+--retries="$RETRIES"} || status=$?
 scripts/ci/e2e_closed.sh report || status=1
 exit "$status"

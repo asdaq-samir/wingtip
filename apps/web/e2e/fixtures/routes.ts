@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import type { Page } from "@playwright/test";
+import { NO_STACK } from "../noStack";
 import type { Answer, Planner, Recorded } from "./planner";
 import type { RouteRecordings } from "./routeRecordings";
 
@@ -88,10 +89,12 @@ export async function answerRoutes(planner: Planner, page: Page) {
   await planner.answer(
     "/api/course",
     async (url, route) => {
-      const { departure, destination, stops, distance_nm, bearing_deg, course_line } = asked(url)!.course;
-      // The chart is the live planner's, for the course without its stops, so the tiles still draw.
+      const recorded = asked(url)!.course;
+      const { departure, destination, stops, distance_nm, bearing_deg, course_line } = recorded;
+      // The chart is the live planner's, for the course without its stops, so the tiles still draw;
+      // with no stack (e2e/noStack.ts), the recording's own.
       url.searchParams.delete("stops");
-      const chart: Answer<"/api/course"> = await (await route.fetch({ url: url.toString() })).json();
+      const chart = NO_STACK ? recorded : ((await (await route.fetch({ url: url.toString() })).json()) as Answer<"/api/course">);
       return { ...chart, departure, destination, stops, distance_nm, bearing_deg, course_line };
     },
     { when: has("course") },

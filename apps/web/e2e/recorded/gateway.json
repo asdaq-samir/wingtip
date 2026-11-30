@@ -1,0 +1,806 @@
+{
+ "/api/aircraft": {
+  "body": [],
+  "status": 200
+ },
+ "/api/auth/capabilities": {
+  "body": {
+   "access": "SIGN_IN",
+   "providers": []
+  },
+  "status": 200
+ },
+ "/api/flight-service": {
+  "body": {
+   "connected": false,
+   "provider": "none"
+  },
+  "status": 200
+ },
+ "/api/flights": {
+  "body": [],
+  "status": 200
+ },
+ "/api/instructor": {
+  "body": {
+   "asking": [],
+   "certificate": null,
+   "fullName": null,
+   "kinds": [
+    {
+     "code": "pre-solo-knowledge",
+     "fields": [
+      {
+       "example": "Cessna 172",
+       "key": "mm",
+       "label": "Make and Model",
+       "required": true
+      }
+     ],
+     "label": "Pre-Solo Aeronautical Knowledge",
+     "paragraph": "A.3",
+     "rule": "61.87(b)",
+     "template": "I certify that {student} has satisfactorily completed the pre-solo knowledge test of 14 CFR \u00a7 61.87(b) for the {mm} aircraft."
+    },
+    {
+     "code": "pre-solo-flight",
+     "fields": [
+      {
+       "example": "Cessna 172",
+       "key": "mm",
+       "label": "Make and Model",
+       "required": true
+      }
+     ],
+     "label": "Pre-Solo Flight Training",
+     "paragraph": "A.4",
+     "rule": "61.87(c)(1) and (2)",
+     "template": "I certify that {student} has received and logged pre-solo flight training for the maneuvers and procedures that are appropriate to the {mm} aircraft. I have determined they have demonstrated satisfactory proficiency and safety on the maneuvers and procedures required by 14 CFR \u00a7 61.87 in this or similar make and model of aircraft to be flown."
+    },
+    {
+     "code": "solo-first",
+     "fields": [
+      {
+       "example": "Cessna 172",
+       "key": "mm",
+       "label": "Make and Model",
+       "required": true
+      }
+     ],
+     "label": "Solo Flight (First 90 Days)",
+     "paragraph": "A.6",
+     "rule": "61.87(n)",
+     "template": "I certify that {student} has received the required training to qualify for solo flying. I have determined they meet the applicable requirements of 14 CFR \u00a7 61.87(n) and are proficient to make solo flights in {mm}."
+    },
+    {
+     "code": "solo-90",
+     "fields": [
+      {
+       "example": "Cessna 172",
+       "key": "mm",
+       "label": "Make and Model",
+       "required": true
+      }
+     ],
+     "label": "Solo Flight (Each Further 90 Days)",
+     "paragraph": "A.7",
+     "rule": "61.87(p)",
+     "template": "I certify that {student} has received the required training to qualify for solo flying. I have determined that they meet the applicable requirements of 14 CFR \u00a7 61.87(p) and are proficient to make solo flights in {mm}."
+    },
+    {
+     "code": "solo-night",
+     "fields": [
+      {
+       "example": "Waukegan National (KUGN)",
+       "key": "airport",
+       "label": "Airport",
+       "required": true
+      }
+     ],
+     "label": "Solo Flight at Night",
+     "paragraph": "A.5",
+     "rule": "61.87(o)",
+     "template": "I certify that {student} has received flight training at night on night flying procedures that include takeoffs, approaches, landings, and go-arounds at night at the {airport} airport where the solo flight will be conducted; navigation training at night in the vicinity of the {airport} airport where the solo flight will be conducted. This endorsement expires 90 calendar days from the date the flight training at night was received."
+    },
+    {
+     "code": "solo-25nm",
+     "fields": [
+      {
+       "example": "Waukegan National (KUGN)",
+       "key": "airport",
+       "label": "Airport",
+       "required": true
+      },
+      {
+       "example": "Winds 10 knots or less",
+       "key": "conditions",
+       "label": "Conditions",
+       "required": true
+      }
+     ],
+     "label": "Solo Takeoffs and Landings at Another Airport Within 25 nm",
+     "paragraph": "A.8",
+     "rule": "61.93(b)(1)",
+     "template": "I certify that {student} has received the required training of 14 CFR \u00a7 61.93(b)(1). I have determined that they are proficient to practice solo takeoffs and landings at {airport}. The takeoffs and landings at {airport} are subject to the following conditions: {conditions}"
+    },
+    {
+     "code": "solo-xc-training",
+     "fields": [
+      {
+       "example": "Cessna 172",
+       "key": "mm",
+       "label": "Make and Model",
+       "required": true
+      },
+      {
+       "example": "airplane",
+       "key": "category",
+       "label": "Aircraft Category",
+       "required": true
+      }
+     ],
+     "label": "Solo Cross-Country Training",
+     "paragraph": "A.9",
+     "rule": "61.93(c)(1) and (2)",
+     "template": "I certify that {student} has received the required solo cross-country training. I find they have met the applicable requirements of 14 CFR \u00a7 61.93 and are proficient to make solo cross-country flights in a {mm} aircraft, {category}."
+    },
+    {
+     "code": "solo-xc-flight",
+     "fields": [
+      {
+       "example": "KUGN",
+       "key": "from",
+       "label": "From",
+       "required": true
+      },
+      {
+       "example": "KUGN",
+       "key": "to",
+       "label": "To",
+       "required": true
+      },
+      {
+       "example": "KRFD, KJVL",
+       "key": "via",
+       "label": "Via",
+       "required": true
+      },
+      {
+       "example": "KRFD, KJVL and KUGN",
+       "key": "landings",
+       "label": "Landings At",
+       "required": true
+      },
+      {
+       "example": "Cessna 172",
+       "key": "mm",
+       "label": "Make and Model",
+       "required": true
+      },
+      {
+       "example": "10-14-2026",
+       "key": "date",
+       "label": "Date of the Flight",
+       "required": true
+      },
+      {
+       "example": "Winds 10 knots or less",
+       "key": "conditions",
+       "label": "Conditions or Limitations",
+       "required": false
+      }
+     ],
+     "label": "A Solo Cross-Country's Planning",
+     "paragraph": "A.10",
+     "rule": "61.93(c)(3)",
+     "template": "I have reviewed the cross-country planning of {student}. I find the planning and preparation to be correct to make the solo flight from {from} to {to} via {via} with landings at {landings} in a {mm} aircraft on {date}. {conditions}"
+    },
+    {
+     "code": "solo-xc-50nm",
+     "fields": [
+      {
+       "example": "KUGN and KENW",
+       "key": "airports",
+       "label": "Both Airports",
+       "required": true
+      },
+      {
+       "example": "Winds 10 knots or less",
+       "key": "conditions",
+       "label": "Conditions",
+       "required": true
+      }
+     ],
+     "label": "Repeated Solo Cross-Country Within 50 nm",
+     "paragraph": "A.11",
+     "rule": "61.93(b)(2)",
+     "template": "I certify that {student} has received the required training in both directions between and at both {airports}. I have determined that they are proficient of 14 CFR \u00a7 61.93(b)(2) to conduct repeated solo cross-country flights over that route, subject to the following conditions: {conditions}"
+    },
+    {
+     "code": "class-b",
+     "fields": [
+      {
+       "example": "Chicago",
+       "key": "classB",
+       "label": "Class B Airspace",
+       "required": true
+      },
+      {
+       "example": "Winds 10 knots or less",
+       "key": "conditions",
+       "label": "Conditions or Limitations",
+       "required": false
+      }
+     ],
+     "label": "Solo Flight in Class B Airspace",
+     "paragraph": "A.12",
+     "rule": "61.95(a)",
+     "template": "I certify that {student} has received the required training of 14 CFR \u00a7 61.95(a). I have determined they are proficient to conduct solo flights in {classB} airspace. {conditions}"
+    },
+    {
+     "code": "class-b-airport",
+     "fields": [
+      {
+       "example": "Waukegan National (KUGN)",
+       "key": "airport",
+       "label": "Airport",
+       "required": true
+      },
+      {
+       "example": "Winds 10 knots or less",
+       "key": "conditions",
+       "label": "Conditions or Limitations",
+       "required": false
+      }
+     ],
+     "label": "Solo at an Airport in Class B Airspace",
+     "paragraph": "A.13",
+     "rule": "61.95(b) and 91.131(b)(1)",
+     "template": "I certify that {student} has received the required training of 14 CFR \u00a7 61.95(b)(1). I have determined that they are proficient to conduct solo flight operations at {airport}. {conditions}"
+    },
+    {
+     "code": "knowledge-test",
+     "fields": [
+      {
+       "example": "Private Pilot Airplane",
+       "key": "test",
+       "label": "Knowledge Test",
+       "required": true
+      }
+     ],
+     "label": "Aeronautical Knowledge Test",
+     "paragraph": "A.36",
+     "rule": "61.35(a)(1), 61.103(d) and 61.105",
+     "template": "I certify that {student} has received the required training in accordance with 14 CFR \u00a7 61.105. I have determined they are prepared for the {test} knowledge test."
+    },
+    {
+     "code": "knowledge-test-review",
+     "fields": [
+      {
+       "example": "Private Pilot Airplane",
+       "key": "test",
+       "label": "Knowledge Test",
+       "required": true
+      }
+     ],
+     "label": "Review of the Knowledge Test's Deficient Areas",
+     "paragraph": "A.2",
+     "rule": "61.39(a)(6)(iii)",
+     "template": "I certify that {student} has demonstrated satisfactory knowledge of the subject areas in which they were deficient on the {test} airman knowledge test."
+    },
+    {
+     "code": "practical-test-prereq",
+     "fields": [
+      {
+       "example": "a private pilot",
+       "key": "certificate",
+       "label": "Certificate",
+       "required": true
+      }
+     ],
+     "label": "Prerequisites for the Practical Test",
+     "paragraph": "A.1",
+     "rule": "61.39(a)(6)(i) and (ii)",
+     "template": "I certify that {student} has received and logged training time within 2 calendar months preceding the month of application in preparation for the practical test and they are prepared for the required practical test for the issuance of {certificate} certificate."
+    },
+    {
+     "code": "practical-test",
+     "fields": [
+      {
+       "example": "Private Pilot Airplane Single-Engine Land",
+       "key": "practical",
+       "label": "Practical Test",
+       "required": true
+      }
+     ],
+     "label": "Flight Proficiency and Practical Test",
+     "paragraph": "A.37",
+     "rule": "61.103(f), 61.107(b) and 61.109",
+     "template": "I certify that {student} has received the required training in accordance with 14 CFR \u00a7\u00a7 61.107 and 61.109. I have determined they are prepared for the {practical} practical test."
+    }
+   ],
+   "reviews": [],
+   "signed": [],
+   "students": [],
+   "until": null,
+   "untilKind": null
+  },
+  "status": 200
+ },
+ "/api/logbook": {
+  "body": [],
+  "status": 200
+ },
+ "/api/logbook/currency": {
+  "body": {
+   "approachesInWindow": 0,
+   "crossCountryHours": 0.0,
+   "dayPassengersUnknown": null,
+   "dayPassengersUntil": null,
+   "flightReviewOn": null,
+   "flightReviewUntil": null,
+   "flights": 0,
+   "holdingInWindow": false,
+   "instrumentCurrentFrom": null,
+   "instrumentCurrentUntil": null,
+   "ipcNeededAfter": null,
+   "ipcOn": null,
+   "landings": 0,
+   "medicalExpiresOn": null,
+   "nightHours": 0.0,
+   "nightPassengersUnknown": null,
+   "nightPassengersUntil": null,
+   "passengerClass": null,
+   "passengerTailwheel": null,
+   "tailwheelPassengersUntil": null,
+   "totalHours": 0.0,
+   "trackingInWindow": false
+  },
+  "status": 200
+ },
+ "/api/logbook/reminders": {
+  "body": {
+   "on": false
+  },
+  "status": 200
+ },
+ "/api/me": {
+  "body": {
+   "avatarUrl": null,
+   "developer": true,
+   "displayName": "developer@example.com",
+   "email": "developer@example.com",
+   "fullName": null,
+   "homeBase": null,
+   "id": 1,
+   "phone": null
+  },
+  "status": 200
+ },
+ "/api/me/connections": {
+  "body": [],
+  "status": 200
+ },
+ "/api/paperwork": {
+  "body": {
+   "items": [],
+   "today": "2026-11-30"
+  },
+  "status": 200
+ },
+ "/api/training": {
+  "body": {
+   "endorsements": [],
+   "experience": [
+    {
+     "have": 0.0,
+     "key": "total",
+     "label": "Flight time",
+     "met": false,
+     "need": 40.0,
+     "rule": "61.109(a)",
+     "unit": "h"
+    },
+    {
+     "have": 0.0,
+     "key": "dual",
+     "label": "Flight training from an instructor",
+     "met": false,
+     "need": 20.0,
+     "rule": "61.109(a)",
+     "unit": "h"
+    },
+    {
+     "have": 0.0,
+     "key": "dualCrossCountry",
+     "label": "Cross-country flight training",
+     "met": false,
+     "need": 3.0,
+     "rule": "61.109(a)(1)",
+     "unit": "h"
+    },
+    {
+     "have": 0.0,
+     "key": "dualNight",
+     "label": "Night flight training",
+     "met": false,
+     "need": 3.0,
+     "rule": "61.109(a)(2)",
+     "unit": "h"
+    },
+    {
+     "have": 0.0,
+     "key": "nightCrossCountry",
+     "label": "A night cross-country of over 100 nm total distance",
+     "met": false,
+     "need": 1.0,
+     "rule": "61.109(a)(2)(i)",
+     "unit": "flights"
+    },
+    {
+     "have": 0.0,
+     "key": "nightLandings",
+     "label": "Night takeoffs and landings to a full stop, in the pattern",
+     "met": false,
+     "need": 10.0,
+     "rule": "61.109(a)(2)(ii)",
+     "unit": "landings"
+    },
+    {
+     "have": 0.0,
+     "key": "instrument",
+     "label": "Flight training by reference to instruments",
+     "met": false,
+     "need": 3.0,
+     "rule": "61.109(a)(3)",
+     "unit": "h"
+    },
+    {
+     "have": 0.0,
+     "key": "checkridePrep",
+     "label": "Training for the practical test in the preceding 2 calendar months",
+     "met": false,
+     "need": 3.0,
+     "rule": "61.109(a)(4)",
+     "unit": "h"
+    },
+    {
+     "have": 0.0,
+     "key": "solo",
+     "label": "Solo flight time",
+     "met": false,
+     "need": 10.0,
+     "rule": "61.109(a)(5)",
+     "unit": "h"
+    },
+    {
+     "have": 0.0,
+     "key": "soloCrossCountry",
+     "label": "Solo cross-country",
+     "met": false,
+     "need": 5.0,
+     "rule": "61.109(a)(5)(i)",
+     "unit": "h"
+    },
+    {
+     "have": 0.0,
+     "key": "longSoloCrossCountry",
+     "label": "A solo cross-country of 150 nm, full-stop landings at three points, one leg over 50 nm",
+     "met": false,
+     "need": 1.0,
+     "rule": "61.109(a)(5)(ii)",
+     "unit": "flights"
+    },
+    {
+     "have": 0.0,
+     "key": "toweredLandings",
+     "label": "Solo full-stop landings at a towered airport",
+     "met": false,
+     "need": 3.0,
+     "rule": "61.109(a)(5)(iii)",
+     "unit": "landings"
+    }
+   ],
+   "fullName": null,
+   "instructors": [],
+   "kinds": [
+    {
+     "code": "pre-solo-knowledge",
+     "fields": [
+      {
+       "example": "Cessna 172",
+       "key": "mm",
+       "label": "Make and Model",
+       "required": true
+      }
+     ],
+     "label": "Pre-Solo Aeronautical Knowledge",
+     "paragraph": "A.3",
+     "rule": "61.87(b)",
+     "template": "I certify that {student} has satisfactorily completed the pre-solo knowledge test of 14 CFR \u00a7 61.87(b) for the {mm} aircraft."
+    },
+    {
+     "code": "pre-solo-flight",
+     "fields": [
+      {
+       "example": "Cessna 172",
+       "key": "mm",
+       "label": "Make and Model",
+       "required": true
+      }
+     ],
+     "label": "Pre-Solo Flight Training",
+     "paragraph": "A.4",
+     "rule": "61.87(c)(1) and (2)",
+     "template": "I certify that {student} has received and logged pre-solo flight training for the maneuvers and procedures that are appropriate to the {mm} aircraft. I have determined they have demonstrated satisfactory proficiency and safety on the maneuvers and procedures required by 14 CFR \u00a7 61.87 in this or similar make and model of aircraft to be flown."
+    },
+    {
+     "code": "solo-first",
+     "fields": [
+      {
+       "example": "Cessna 172",
+       "key": "mm",
+       "label": "Make and Model",
+       "required": true
+      }
+     ],
+     "label": "Solo Flight (First 90 Days)",
+     "paragraph": "A.6",
+     "rule": "61.87(n)",
+     "template": "I certify that {student} has received the required training to qualify for solo flying. I have determined they meet the applicable requirements of 14 CFR \u00a7 61.87(n) and are proficient to make solo flights in {mm}."
+    },
+    {
+     "code": "solo-90",
+     "fields": [
+      {
+       "example": "Cessna 172",
+       "key": "mm",
+       "label": "Make and Model",
+       "required": true
+      }
+     ],
+     "label": "Solo Flight (Each Further 90 Days)",
+     "paragraph": "A.7",
+     "rule": "61.87(p)",
+     "template": "I certify that {student} has received the required training to qualify for solo flying. I have determined that they meet the applicable requirements of 14 CFR \u00a7 61.87(p) and are proficient to make solo flights in {mm}."
+    },
+    {
+     "code": "solo-night",
+     "fields": [
+      {
+       "example": "Waukegan National (KUGN)",
+       "key": "airport",
+       "label": "Airport",
+       "required": true
+      }
+     ],
+     "label": "Solo Flight at Night",
+     "paragraph": "A.5",
+     "rule": "61.87(o)",
+     "template": "I certify that {student} has received flight training at night on night flying procedures that include takeoffs, approaches, landings, and go-arounds at night at the {airport} airport where the solo flight will be conducted; navigation training at night in the vicinity of the {airport} airport where the solo flight will be conducted. This endorsement expires 90 calendar days from the date the flight training at night was received."
+    },
+    {
+     "code": "solo-25nm",
+     "fields": [
+      {
+       "example": "Waukegan National (KUGN)",
+       "key": "airport",
+       "label": "Airport",
+       "required": true
+      },
+      {
+       "example": "Winds 10 knots or less",
+       "key": "conditions",
+       "label": "Conditions",
+       "required": true
+      }
+     ],
+     "label": "Solo Takeoffs and Landings at Another Airport Within 25 nm",
+     "paragraph": "A.8",
+     "rule": "61.93(b)(1)",
+     "template": "I certify that {student} has received the required training of 14 CFR \u00a7 61.93(b)(1). I have determined that they are proficient to practice solo takeoffs and landings at {airport}. The takeoffs and landings at {airport} are subject to the following conditions: {conditions}"
+    },
+    {
+     "code": "solo-xc-training",
+     "fields": [
+      {
+       "example": "Cessna 172",
+       "key": "mm",
+       "label": "Make and Model",
+       "required": true
+      },
+      {
+       "example": "airplane",
+       "key": "category",
+       "label": "Aircraft Category",
+       "required": true
+      }
+     ],
+     "label": "Solo Cross-Country Training",
+     "paragraph": "A.9",
+     "rule": "61.93(c)(1) and (2)",
+     "template": "I certify that {student} has received the required solo cross-country training. I find they have met the applicable requirements of 14 CFR \u00a7 61.93 and are proficient to make solo cross-country flights in a {mm} aircraft, {category}."
+    },
+    {
+     "code": "solo-xc-flight",
+     "fields": [
+      {
+       "example": "KUGN",
+       "key": "from",
+       "label": "From",
+       "required": true
+      },
+      {
+       "example": "KUGN",
+       "key": "to",
+       "label": "To",
+       "required": true
+      },
+      {
+       "example": "KRFD, KJVL",
+       "key": "via",
+       "label": "Via",
+       "required": true
+      },
+      {
+       "example": "KRFD, KJVL and KUGN",
+       "key": "landings",
+       "label": "Landings At",
+       "required": true
+      },
+      {
+       "example": "Cessna 172",
+       "key": "mm",
+       "label": "Make and Model",
+       "required": true
+      },
+      {
+       "example": "10-14-2026",
+       "key": "date",
+       "label": "Date of the Flight",
+       "required": true
+      },
+      {
+       "example": "Winds 10 knots or less",
+       "key": "conditions",
+       "label": "Conditions or Limitations",
+       "required": false
+      }
+     ],
+     "label": "A Solo Cross-Country's Planning",
+     "paragraph": "A.10",
+     "rule": "61.93(c)(3)",
+     "template": "I have reviewed the cross-country planning of {student}. I find the planning and preparation to be correct to make the solo flight from {from} to {to} via {via} with landings at {landings} in a {mm} aircraft on {date}. {conditions}"
+    },
+    {
+     "code": "solo-xc-50nm",
+     "fields": [
+      {
+       "example": "KUGN and KENW",
+       "key": "airports",
+       "label": "Both Airports",
+       "required": true
+      },
+      {
+       "example": "Winds 10 knots or less",
+       "key": "conditions",
+       "label": "Conditions",
+       "required": true
+      }
+     ],
+     "label": "Repeated Solo Cross-Country Within 50 nm",
+     "paragraph": "A.11",
+     "rule": "61.93(b)(2)",
+     "template": "I certify that {student} has received the required training in both directions between and at both {airports}. I have determined that they are proficient of 14 CFR \u00a7 61.93(b)(2) to conduct repeated solo cross-country flights over that route, subject to the following conditions: {conditions}"
+    },
+    {
+     "code": "class-b",
+     "fields": [
+      {
+       "example": "Chicago",
+       "key": "classB",
+       "label": "Class B Airspace",
+       "required": true
+      },
+      {
+       "example": "Winds 10 knots or less",
+       "key": "conditions",
+       "label": "Conditions or Limitations",
+       "required": false
+      }
+     ],
+     "label": "Solo Flight in Class B Airspace",
+     "paragraph": "A.12",
+     "rule": "61.95(a)",
+     "template": "I certify that {student} has received the required training of 14 CFR \u00a7 61.95(a). I have determined they are proficient to conduct solo flights in {classB} airspace. {conditions}"
+    },
+    {
+     "code": "class-b-airport",
+     "fields": [
+      {
+       "example": "Waukegan National (KUGN)",
+       "key": "airport",
+       "label": "Airport",
+       "required": true
+      },
+      {
+       "example": "Winds 10 knots or less",
+       "key": "conditions",
+       "label": "Conditions or Limitations",
+       "required": false
+      }
+     ],
+     "label": "Solo at an Airport in Class B Airspace",
+     "paragraph": "A.13",
+     "rule": "61.95(b) and 91.131(b)(1)",
+     "template": "I certify that {student} has received the required training of 14 CFR \u00a7 61.95(b)(1). I have determined that they are proficient to conduct solo flight operations at {airport}. {conditions}"
+    },
+    {
+     "code": "knowledge-test",
+     "fields": [
+      {
+       "example": "Private Pilot Airplane",
+       "key": "test",
+       "label": "Knowledge Test",
+       "required": true
+      }
+     ],
+     "label": "Aeronautical Knowledge Test",
+     "paragraph": "A.36",
+     "rule": "61.35(a)(1), 61.103(d) and 61.105",
+     "template": "I certify that {student} has received the required training in accordance with 14 CFR \u00a7 61.105. I have determined they are prepared for the {test} knowledge test."
+    },
+    {
+     "code": "knowledge-test-review",
+     "fields": [
+      {
+       "example": "Private Pilot Airplane",
+       "key": "test",
+       "label": "Knowledge Test",
+       "required": true
+      }
+     ],
+     "label": "Review of the Knowledge Test's Deficient Areas",
+     "paragraph": "A.2",
+     "rule": "61.39(a)(6)(iii)",
+     "template": "I certify that {student} has demonstrated satisfactory knowledge of the subject areas in which they were deficient on the {test} airman knowledge test."
+    },
+    {
+     "code": "practical-test-prereq",
+     "fields": [
+      {
+       "example": "a private pilot",
+       "key": "certificate",
+       "label": "Certificate",
+       "required": true
+      }
+     ],
+     "label": "Prerequisites for the Practical Test",
+     "paragraph": "A.1",
+     "rule": "61.39(a)(6)(i) and (ii)",
+     "template": "I certify that {student} has received and logged training time within 2 calendar months preceding the month of application in preparation for the practical test and they are prepared for the required practical test for the issuance of {certificate} certificate."
+    },
+    {
+     "code": "practical-test",
+     "fields": [
+      {
+       "example": "Private Pilot Airplane Single-Engine Land",
+       "key": "practical",
+       "label": "Practical Test",
+       "required": true
+      }
+     ],
+     "label": "Flight Proficiency and Practical Test",
+     "paragraph": "A.37",
+     "rule": "61.103(f), 61.107(b) and 61.109",
+     "template": "I certify that {student} has received the required training in accordance with 14 CFR \u00a7\u00a7 61.107 and 61.109. I have determined they are prepared for the {practical} practical test."
+    }
+   ],
+   "knowledgeTestCodes": [],
+   "lessons": [],
+   "reviews": [],
+   "signed": []
+  },
+  "status": 200
+ }
+}

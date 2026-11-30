@@ -213,6 +213,52 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
 
+  # The browser specs on recordings, with no stack (docs/CI.md, "No-stack
+  # specs"; scripts/ci/e2e_recorded.sh): CI's page, the planner, the gateway
+  # and the map answered from files, the browsers in their image with no
+  # network, four workers a runner. A pull request runs those the change
+  # reaches on one runner; the night, a full run or `specs`, all asked on two.
+  e2e-recorded:
+    needs: changes
+    if: contains(fromJSON(needs.changes.outputs.areas), 'e2e')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(github.event_name == 'pull_request' && '["1/1"]' || '["1/2","2/2"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with: { node-version-file: .tool-versions }
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/web/node_modules, key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
+      - id: page
+        run: echo "key=$(bash .github/e2e-keys.sh | awk '$1 == "page" { print $2 }')" >> "$GITHUB_OUTPUT"
+      # The page the stack's shards serve, by the same key (.github/e2e-keys.sh).
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/web/dist, key: "e2e-page-v1-${{ steps.page.outputs.key }}" }
+      - run: scripts/ci/e2e_recorded.sh
+        env:
+          BASE: ${{ needs.changes.outputs.base }}
+          SPECS: ${{ inputs.specs }}
+          REPEAT: ${{ inputs.repeat }}
+          SHARD: ${{ matrix.shard }}
+          E2E_FULL: ${{ env.FULL == 'true' && '1' || '' }}
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: "playwright-recorded-${{ strategy.job-index }}", path: apps/web/test-results, if-no-files-found: ignore, retention-days: 30 }
+      # CI's page for its key, as the stack's shards keep it, for scripts/dev/repro.sh.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: page-${{ steps.page.outputs.key }}-recorded-${{ strategy.job-index }}
+          path: "apps/web/dist\n!apps/web/dist/**/*.br\n!apps/web/dist/**/*.gz"
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 30
+
   # The night's verdict on each red browser test: run alone five times, no
   # retry, on the same page and a fresh stack, "fails 5/5, broken" or "fails
   # k/5, flaky" in the night issue. The night only (tier 3); at most eight
