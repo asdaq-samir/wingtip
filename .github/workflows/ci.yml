@@ -576,6 +576,9 @@ jobs:
           fi
           echo "key=$key" >> "$GITHUB_OUTPUT"
           echo "from=$from" | tee -a "$GITHUB_OUTPUT"
+      # Each test's seconds from main's last full run (ios-timings, below).
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: ios-timings.json, key: "ios-timings-${{ github.run_id }}", restore-keys: ios-timings- }
       - id: plan
         env: { BASE: "${{ needs.changes.outputs.base }}", TESTS: "${{ fromJSON(needs.changes.outputs.tests).ios }}" }
         run: |
@@ -753,14 +756,35 @@ jobs:
         run: |
           echo "xcode=$(xcodebuild -version | paste -sd' ' -)" >> "$GITHUB_OUTPUT"
           echo "runtime=iOS $(xcrun --sdk iphonesimulator --show-sdk-version)" >> "$GITHUB_OUTPUT"
-      # Each test's seconds, for ios-timings.json's next refresh.
+      # Each test's seconds, merged by ios-timings (below) on main's full run.
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "ios-timings-${{ matrix.device }}-${{ matrix.shard }}", path: "${{ runner.temp }}/ios-timings.json", if-no-files-found: ignore, retention-days: 7 }
+        with: { name: "ios-timings-${{ matrix.device }}-${{ matrix.shard }}", path: "${{ runner.temp }}/ios-timings.json", if-no-files-found: ignore, retention-days: 1 }
       # A red shard's result bundle, for scripts/dev/repro-ios.sh beside ios-products.tgz.
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "ios-${{ matrix.device }}-${{ matrix.shard }}", path: "${{ runner.temp }}/Wingtip.xcresult", if-no-files-found: ignore, retention-days: 14 }
+
+  # Main's full run: each iOS test's seconds, the shards' merged over the
+  # last saved (a shard that wrote none keeps its tests' old figures),
+  # saved for the next run's ios-plan to balance by.
+  ios-timings:
+    needs: [changes, ios-test]
+    if: always() && needs.ios-test.result != 'skipped' && needs.changes.outputs.full == 'true' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { sparse-checkout: scripts/ci/ios_shards.py, sparse-checkout-cone-mode: false, persist-credentials: false }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: ios-timings.json, key: "ios-timings-${{ github.run_id }}", restore-keys: ios-timings- }
+      # Seconds normally (docs/CI.md, "Hangs"): a stalled download fails here.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        timeout-minutes: 2
+        with: { pattern: "ios-timings-*", path: timings }
+      - run: shopt -s nullglob; python3 scripts/ci/ios_shards.py merge timings/*/ios-timings.json > merged.json && mv merged.json ios-timings.json && jq 'map_values(length)' ios-timings.json
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: ios-timings.json, key: "ios-timings-${{ github.run_id }}" }
 
   # The iPhone's logic on every run that reaches the app (PR #597's ask,
   # docs/NATIVE.md, "WingtipKit"): the view models' tests with `swift test`

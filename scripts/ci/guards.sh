@@ -8,7 +8,7 @@
 #   no raw style value outside design/tokens.json             brand_guard.py
 #   every card head and section title its shared component    Semgrep
 #   no new copy-paste                                         jscpd
-#   no count above its baseline                               simplicity_ratchet.py
+#   no count above BASE's                                   simplicity_ratchet.py
 #   no duplicated test or journey                             test_dupes.py
 #   one version of each toolchain                             toolchain.sh --check
 #   no head or grep -q after a producer under pipefail         pipe_lint.py
