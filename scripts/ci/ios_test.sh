@@ -48,6 +48,21 @@ echo "ios_test.sh: $DEVICE shard $SHARD: ${only[*]}"
 xctestrun=$(find "$PRODUCTS" -maxdepth 1 -name '*.xctestrun' | sed -n 1p)
 [ -n "$xctestrun" ] || [ -n "${DRY_RUN:-}" ] || { echo "ios_test.sh: no .xctestrun in $PRODUCTS" >&2 && exit 1; }
 rm -rf "$OUT/Wingtip.xcresult"
+# The app launched once before the tests and put away, so the first test's
+# launch is a warm one: on a freshly booted simulator the first launch took
+# 40 s and the first accessibility audit ran out of XCTest's own time 25 s
+# in, where the same audit later in the shard passed (run 46542019024's
+# iPad shard 1). A screenshot waits for its first frame; its seconds are
+# printed.
+app=$PRODUCTS/Debug-iphonesimulator/Wingtip.app
+if [ -z "${DRY_RUN:-}" ] && [ -d "$app" ]; then
+  warm=$SECONDS
+  bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+  { xcrun simctl install "$sim" "$app" && xcrun simctl launch "$sim" "$bundle" -uitest -uitest-recorded -uitest-no-motion > /dev/null &&
+    xcrun simctl io "$sim" screenshot "$OUT/ios-warm.png" > /dev/null 2>&1 && xcrun simctl terminate "$sim" "$bundle"; } ||
+    echo "ios_test.sh: the warm-up launch failed; the tests launch cold"
+  echo "ios_test.sh: warm-up launch $((SECONDS - warm)) s"
+fi
 status=0
 start=$SECONDS
 began=$(date +%s)
