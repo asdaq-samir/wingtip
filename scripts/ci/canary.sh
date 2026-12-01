@@ -48,7 +48,7 @@ test("canary web unit", () => {
 });
 EOF
         ;;
-      e2e.sh)
+      e2e.sh | e2e_plan.sh)
         plant apps/web/e2e/canary.spec.ts << EOF
 import { expect, test } from "./test";
 

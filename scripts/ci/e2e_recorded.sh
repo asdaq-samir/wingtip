@@ -5,49 +5,26 @@
 # the gateway and the map answered from recordings and fixtures
 # (e2e/noStack.ts), in the browsers' image with no network at all: nothing
 # to start, nothing to warm, and a request no recording answers fails its
-# test with its path. On a pull request (BASE set), those of them the change
-# reaches (reached-specs.mjs); BASE empty, all of them; SPECS (ci.yml's
-# `specs`) names them, those on recordings kept. SHARD (i/n) splits them by
-# test, WORKERS the browsers a runner. The page is apps/web/dist when it
+# test with its path. RUNS is one runner's arguments from ci.yml's e2e-plan
+# (e2e_plan.sh, which works out the specs and balances the runners by their
+# tests' seconds); SPECS names them by hand instead, those on recordings
+# kept. WORKERS is the browsers a runner. The page is apps/web/dist when it
 # holds this commit's key (CI's cache, the stack shards' too), else built.
 # Needs PLAYWRIGHT_IMAGE.
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 PW=${PLAYWRIGHT_IMAGE:?the image ci.yml names}
 start=$SECONDS
-(cd apps/web && { [ -d node_modules ] || npm ci --no-audit --no-fund >&2; })
+(cd apps/web && { [ -f node_modules/.package-lock.json ] || npm ci --no-audit --no-fund >&2; })
 
-if [ -n "${SPECS:-}" ]; then
-  # shellcheck disable=SC2086  # the specs are a word list
-  specs=$(cd apps/web && node scripts/recorded-specs.mjs $SPECS | xargs)
-elif [ -n "$BASE" ]; then
-  # shellcheck disable=SC2046  # the reached specs are a word list
-  specs=$(cd apps/web && node scripts/recorded-specs.mjs $(changed | node scripts/reached-specs.mjs) | xargs)
-  [ -n "$specs" ] || { echo "e2e-recorded: the change reaches no spec on recordings" >&2 && exit 0; }
+if [ -n "${RUNS:-}" ]; then
+  mapfile -t args < <(jq -r '.[]' <<< "$RUNS")
 else
-  specs=$(cd apps/web && node scripts/recorded-specs.mjs | xargs)
-fi
-[ -n "$specs" ] || { echo "e2e-recorded: no spec on recordings asked" >&2 && exit 0; }
-echo "e2e-recorded: $(wc -w <<< "$specs" | tr -d ' ') specs: $specs" >&2
-
-# PLAN=1 (ci.yml's e2e-recorded-plan): the specs and the shards only, a
-# runner for each MIN_TESTS tests, at most RUNNERS, as Playwright lists them.
-if [ -n "${PLAN:-}" ]; then
   # shellcheck disable=SC2086  # the specs are a word list
-  list=$(cd apps/web && CI=1 E2E_NO_STACK=1 E2E_FULL=${E2E_FULL:-} npx playwright test --list $specs --grep-invert @e2e 2>&1) || {
-    echo "::error title=No-stack specs::Playwright could not list the specs" >&2
-    tail -20 <<< "$list" >&2
-    exit 1
-  }
-  tests=$(sed -nE 's/^Total: ([0-9]+) tests?.*/\1/p' <<< "$list")
-  n=$(((${tests:-0} * ${REPEAT:-1} + ${MIN_TESTS:-15} - 1) / ${MIN_TESTS:-15}))
-  [ "$n" -le "${RUNNERS:-8}" ] || n=${RUNNERS:-8}
-  echo "e2e-recorded: ${tests:-0} tests over $n runners" >&2
-  echo "specs=$specs"
-  echo "shards=$(jq -nc --argjson n "$n" '[range(1; $n + 1) | "\(.)/\($n)"]')"
-  echo "page=$(bash .github/e2e-keys.sh | awk '$1 == "page" { print $2 }')"
-  exit 0
+  mapfile -t args < <(cd apps/web && node scripts/recorded-specs.mjs ${SPECS:-})
 fi
+[ ${#args[@]} -gt 0 ] || { echo "e2e-recorded: no spec on recordings asked" >&2 && exit 0; }
+echo "e2e-recorded: ${args[*]}" >&2
 
 page=$(bash .github/e2e-keys.sh | awk '$1 == "page" { print $2 }')
 if [ "$(cat apps/web/dist/.page-key 2> /dev/null)" != "$page" ]; then
@@ -67,8 +44,8 @@ repeat=""
 [ "${REPEAT:-1}" -le 1 ] || repeat="--repeat-each=$REPEAT"
 t=$SECONDS
 status=0
-# shellcheck disable=SC2086  # the specs are a word list
+# shellcheck disable=SC2086  # repeat is one word or none
 run docker run --rm --network wingtip-offline -e CI=1 -e E2E_NO_STACK=1 -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
-  npx playwright test $specs --grep-invert @e2e --pass-with-no-tests ${WORKERS:+--workers="$WORKERS"} ${SHARD:+--shard="$SHARD"} --reporter="${REPORTER:-list,github}" $repeat || status=$?
+  npx playwright test "${args[@]}" --grep-invert @e2e --pass-with-no-tests ${WORKERS:+--workers="$WORKERS"} --reporter="${REPORTER:-list,github}" $repeat || status=$?
 echo "e2e-recorded: the specs ran in $((SECONDS - t)) s, $((SECONDS - start)) s in all"
 exit "$status"

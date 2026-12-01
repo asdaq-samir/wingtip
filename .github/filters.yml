@@ -33,6 +33,7 @@ e2e:
   - infra/docker-compose.ci.yml
   - scripts/ci/e2e.sh
   - scripts/ci/e2e_data.sh
+  - scripts/ci/e2e_plan.sh
   - scripts/ci/e2e_recorded.sh
   - apps/web/scripts/recorded-specs.mjs
 engine:
