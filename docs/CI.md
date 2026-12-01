@@ -412,6 +412,13 @@ make the change additive: a new field or endpoint beside the old.
 
 ## Reproducing a failure
 
+**A red iOS test, rerun on CI in minutes:** a dispatch with `full`, `areas: ios`
+and `ios_tests` naming its classes (`"CardRuleTests AccessibilityAuditTests"`)
+runs those alone, the build reused or incremental (about 6 to 8 minutes,
+where the whole suite is about 25). First reproduce it on the Mac with
+`scripts/dev/repro-ios.sh` (about a minute, CI's own built app); one full
+proof at the end, not one after each fix.
+
 Every failure is one command, and the night issue ("Night CI",
 `scripts/ci/night_issue.sh`) writes it under each: its job and artifact
 linked, its failing lines quoted, then the rerun that

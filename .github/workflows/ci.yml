@@ -28,6 +28,10 @@ on:
       # specs alone ("undo.spec.ts:53 tfr-card.spec.ts"), each `repeat`
       # times, on CI's own built page and fresh stack, nothing else run.
       specs: { description: "Browser specs alone (file or file:line, space-separated)", type: string, default: "" }
+      # The same for iOS, with full and areas "ios": these test classes alone
+      # ("CardRuleTests AccessibilityAuditTests"), the build reused or
+      # incremental, each on its devices' shards.
+      ios_tests: { description: "With full and areas ios: these iOS test classes alone (space-separated)", type: string, default: "" }
       repeat: { description: Times each of those specs runs, type: number, default: 1 }
       # A dispatch that proves one area spends no runner, above all no macOS
       # slot (five at once), on the others: "ios,android", "e2e".
@@ -543,7 +547,7 @@ jobs:
           echo "key=$key" >> "$GITHUB_OUTPUT"
           echo "from=$from" | tee -a "$GITHUB_OUTPUT"
       - id: plan
-        env: { BASE: "${{ needs.changes.outputs.base }}" }
+        env: { BASE: "${{ needs.changes.outputs.base }}", IOS_TESTS: "${{ inputs.ios_tests }}" }
         run: |
           scripts/ci/ios.sh plan
           echo "plan=$(jq -c . "$RUNNER_TEMP/ios-shards.json")" >> "$GITHUB_OUTPUT"
