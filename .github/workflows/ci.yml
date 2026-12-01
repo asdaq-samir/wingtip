@@ -872,8 +872,7 @@ jobs:
         with: { path: "${{ steps.gradle.outputs.cache-path }}", key: "${{ steps.gradle.outputs.cache-key }}" }
 
   # The instrumented tests, from android-apks with no Gradle: the phone's
-  # classes in shards balanced by measured time (android_shards.py,
-  # android_shards.json), the tablet's @LargeScreen set, each on an
+  # tests in shards by the runner's own numShards split, the tablet's @LargeScreen set, each on an
   # emulator booted from the cached snapshot with animations off.
   android-device:
     name: android-device (${{ matrix.name }})

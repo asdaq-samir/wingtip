@@ -2,8 +2,8 @@
 # The emulator's instrumented tests (ci.yml's android-device and
 # android-release jobs), on the device DEVICE names:
 #
-# - phone (the default): the classes of SHARD (i/n; android_shards.py
-#   deals them by measured time), from the debug and androidTest APKs the
+# - phone (the default): the tests of SHARD (i/n; the runner's own
+#   -e numShards/shardIndex split), from the debug and androidTest APKs the
 #   apks runner built once (android-apks, unpacked into APKS), installed
 #   with adb and run with `am instrument` (android_instrument.py): no
 #   Gradle, no build, no lint here.
@@ -50,7 +50,7 @@ elif [[ "$device" == tablet ]]; then
   name=tablet
 else
   shard=${SHARD:-1/1}
-  args=(-e class "$(python3 "$here/android_shards.py" "$shard")")
+  args=(-e numShards "${shard#*/}" -e shardIndex "$((${shard%/*} - 1))")
   name=phone-${shard%/*}
 fi
 results=app/build/outputs/androidTest-results/connected/TEST-$name.xml
