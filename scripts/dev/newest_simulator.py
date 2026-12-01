@@ -10,13 +10,12 @@ Sorting by name put "iPhone Air" after every numbered model on Xcode 27.2,
 so the tests ran on the Air rather than the newest iPhone. The pick is the
 highest model number instead, and of that model the plain one before the
 Max or the e ("iPhone 18 Pro" over "iPhone 18 Pro Max" and "iPhone 18e");
-an iPad is an iPad Pro where there is one (not the mini, its chip an A20
-Pro), the smaller first: the 11-inch, not
-the 13-inch, whose four times an iPhone's pixels ran XCTest's accessibility
+an iPad is the iPad mini where there is one, else the smallest iPad Pro: the
+13-inch Pro's four times an iPhone's pixels ran XCTest's accessibility
 audit out of its own time on CI's 3-core runner every night (code -56,
 runs 46559165627, 46612160227, and with screenshots for video and the
-simulator's log turned down, 46623782489 and 46628079902; the owner,
-2026-12-01: "try 11 inch or the mini"). iPhone Duo, the
+simulator's log turned down, 46623782489 and 46628079902), and the 11-inch
+too (46659473652; the owner, 2026-12-01: "try 11 inch or the mini"). iPhone Duo, the
 foldable, is its own kind and never an iPhone's pick.
 
 A version ("27.0") limits the pick to that iOS runtime, for
@@ -31,7 +30,7 @@ import sys
 def key(kind: str, name: str) -> tuple:
     size = re.search(r"(\d+)-inch", name)
     if kind == "iPad":
-        return (name.startswith("iPad Pro"), -int(size.group(1)) if size else 0, -len(name))
+        return (name.startswith("iPad mini"), name.startswith("iPad Pro"), -int(size.group(1)) if size else 0, -len(name))
     model = re.match(rf"{re.escape(kind)} (\d+)", name)
     return (int(model.group(1)) if model else 0, -len(name))
 
