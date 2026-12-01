@@ -497,15 +497,19 @@ jobs:
       - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
         with: { distribution: temurin, java-version-file: .tool-versions }
       # Maven's repository, read everywhere and saved by main alone (setup-java's
-      # own cache saved from every ref); its key as setup-java named it.
+      # own cache saved from every ref); its key as setup-java named it. And
+      # ~/.m2/wrapper, the Maven the wrapper downloads: without it every run
+      # fetched apache-maven-4.0.0-rc-7-bin.zip from Maven Central, and PR
+      # #642's gateway job went red on a failed fetch ("wget: Failed to fetch").
+      # The save names the same paths: a cache's version is a hash of them.
       - id: m2
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: ~/.m2/repository, key: "setup-java-Linux-x64-maven-${{ hashFiles('**/pom.xml') }}", restore-keys: setup-java-Linux-x64-maven- }
+        with: { path: "~/.m2/repository\n~/.m2/wrapper", key: "setup-java-Linux-x64-maven-${{ hashFiles('**/pom.xml') }}", restore-keys: setup-java-Linux-x64-maven- }
       - run: scripts/ci/gateway.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
       - if: github.ref == 'refs/heads/main' && steps.m2.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: ~/.m2/repository, key: "${{ steps.m2.outputs.cache-primary-key }}" }
+        with: { path: "~/.m2/repository\n~/.m2/wrapper", key: "${{ steps.m2.outputs.cache-primary-key }}" }
 
   # The night only (the owner, 2026-11-28): a pull request waits on no
   # phone build or simulator; a red night is fixed first. First, on Linux:
