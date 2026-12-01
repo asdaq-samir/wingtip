@@ -156,6 +156,16 @@
       "groupName": "Maven"
     },
     {
+      "description": "The gateway's maven image tag read as Maven's version, a release candidate below its release, and the JDK and OS after it as a suffix kept as it is: Docker's own reading took -rc-7 into the suffix, so 4.0.0-rc-7 to 4.0.0 needed a hand edit.",
+      "matchDepNames": [
+        "maven"
+      ],
+      "matchManagers": [
+        "dockerfile"
+      ],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-rc-(?<prerelease>\\d+))?-(?<compatibility>.+)$"
+    },
+    {
       "matchDepNames": [
         "ruff"
       ],
