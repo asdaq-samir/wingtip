@@ -76,7 +76,12 @@ if [ "${1:-}" = quiet ]; then
   DEVELOPER_DIR=$(scripts/ci/select-xcode.sh) && export DEVELOPER_DIR
   xcrun simctl spawn "$sim" launchctl disable system/com.apple.icloudmailagent 2>&1 | sed 's/^/  /' || true
   xcrun simctl spawn "$sim" launchctl bootout system/com.apple.icloudmailagent 2>&1 | sed 's/^/  /' || true
-  pkill -9 -f '\.simruntime/.*/(BackgroundShortcutRunner|ManagementTestSubscriber|icloudmailagent)( |$)' || true
+  # #653: the apps it launches log nowhere (diagnosticd took 300 to 400
+  # CPU seconds a shard streaming them), and apsd, push's daemon, stays
+  # off (with Apple's servers blocked it reconnected 5,400 times a shard).
+  xcrun simctl spawn "$sim" launchctl setenv OS_ACTIVITY_MODE disable 2>&1 | sed 's/^/  /' || true
+  xcrun simctl spawn "$sim" launchctl disable user/foreground/com.apple.apsd 2>&1 | sed 's/^/  /' || true
+  pkill -9 -f '\.simruntime/.*/(BackgroundShortcutRunner|ManagementTestSubscriber|icloudmailagent|apsd)( |$)' || true
   sleep 5
   echo "busiest 5 s after quieting:" && busiest now
   exit 0
