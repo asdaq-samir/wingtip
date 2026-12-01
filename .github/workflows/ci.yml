@@ -68,9 +68,6 @@ env:
   RECORDED_WORKERS: "2"
   # The night's Android emulator, named once for the night issue's record.
   ANDROID_API: "35"
-  # The emulator itself, by build (Android emulator 37.3.10.0): with none
-  # named, android-emulator-runner installs whatever is newest that day.
-  ANDROID_EMULATOR_BUILD: "16970787"
   WINGTIP_URL: ${{ vars.WINGTIP_URL || 'https://wingtipmaps.app/app/plan' }}
   # The Android builds' engine, for the emulator's x86_64 and the Mac's arm64
   # emulator, so a red run's APKs install there (scripts/dev/repro-android.sh),

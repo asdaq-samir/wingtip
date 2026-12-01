@@ -29,12 +29,11 @@ runs:
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
       with:
         path: "~/.android/avd/*\n~/.android/adb*"
-        key: avd-v1-${{ env.ANDROID_API }}-${{ env.ANDROID_EMULATOR_BUILD }}-default-x86_64-${{ inputs.profile || 'phone' }}-${{ inputs.cores }}
+        key: avd-v1-${{ env.ANDROID_API }}-default-x86_64-${{ inputs.profile || 'phone' }}-${{ inputs.cores }}
     - if: steps.avd.outputs.cache-hit != 'true'
       uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
       with:
         api-level: ${{ env.ANDROID_API }}
-        emulator-build: ${{ env.ANDROID_EMULATOR_BUILD }}
         arch: x86_64
         profile: ${{ inputs.profile }}
         cores: ${{ inputs.cores }}
@@ -53,7 +52,6 @@ runs:
     - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
       with:
         api-level: ${{ env.ANDROID_API }}
-        emulator-build: ${{ env.ANDROID_EMULATOR_BUILD }}
         arch: x86_64
         profile: ${{ inputs.profile }}
         cores: ${{ inputs.cores }}
