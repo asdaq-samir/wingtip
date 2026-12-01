@@ -191,6 +191,49 @@ new proofs pending behind superseded ones):
   (`POST actions/runs/<id>/force-cancel`) and the proof dispatched on a
   branch of another name.
 
+## Hangs
+
+A hung job used to be found when the owner asked (2026-11-30: a macOS job
+kept its runner after cancel and force-cancel, an iOS boot waited out its
+5 minutes, a Maven wrapper download failed, #642 sat blocked on it, shards
+sat queued). Now a stall fails fast and names itself, and what still hangs
+is said within ten minutes:
+
+- **Downloads are bounded**, never by the job's limit: wget (the Maven
+  wrapper's) 30 s without a byte, three tries (`scripts/ci/wgetrc`, through
+  lib.sh's `WGETRC`); git under 1 KB/s for a minute; npm 60 s a request and
+  Maven's resolver 60 s, three tries each (ci.yml's `env`); curl to the
+  internet `--max-time` and `--retry`, to the stack `--max-time 5`. pip, uv,
+  cargo and Gradle bound their own (15 to 30 s, retried).
+- **Steps that can hang have their own limit**, about 3x their measured
+  normal, below the job's: an artifact download 2 minutes (4 to 7 s), the
+  emulator's boot 90 s from its snapshot (about 20 s; 300 s cold), the
+  stack's start `--wait-timeout 180` (healthy 47 to 73 s in), the
+  planner's warm-up 120 s and its first route 180 s (up to 27 s; main's
+  WARM_ONLY warm-up keeps 15 minutes, a cold week fetching FAA files).
+- **A quiet tool is watched**: lib.sh's `run` with `STALL_MINUTES` set
+  stops a command whose output (and `STALL_DIR`, its result folder) has not
+  grown in that many minutes, printing what its processes were doing
+  (`sample` on macOS, `/proc` on Linux), "stalled, no output for N min",
+  which the night issue counts as infrastructure. Gradle has 10
+  (android.sh); xcodebuild opts in by setting it.
+- **The watchdog** (`scripts/ci/ci_watchdog.py`, `ci-watchdog.yml` every 10
+  minutes; on the Mac `scripts/dev/gh-pool.sh --stalled`, exit 1 when
+  anything is listed) reads the runs, jobs and open pull requests and
+  lists: a job running past 1.5x its usual time (the browser and iOS
+  shards' from `e2e_timings.json` and `ios-timings.json`, else half its
+  `timeout-minutes`, and never over that half); a job queued over 10
+  minutes; a run still holding runners 5 minutes after one of its jobs was
+  cancelled (force-cancel it); a run pending over 5 minutes, with the run
+  holding its concurrency group; a run waiting on an approval or
+  `action_required`; an open pull request blocked on a failed check (the
+  check and its first error), in conflict, open 20 minutes with no check,
+  or an agent's without auto-merge; and an agent's failed check that is
+  the infrastructure's (`failure_summary.py infra`), with
+  `gh run rerun <run> --failed`. It writes one comment to the open "Night
+  CI" issue per episode (`night_issue.sh --post`): only when a finding is
+  new since its comments of the last day, nothing when all is well.
+
 ## Rules
 
 - **Nothing merges red.** "CI passed" is the one check main's ruleset
