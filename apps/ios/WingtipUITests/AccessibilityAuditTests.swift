@@ -221,6 +221,9 @@ final class AccessibilityAuditTests: XCTestCase {
         for group in Self.groups {
             let type = group.intersection(types)
             if type.isEmpty { continue }
+            // Each call's time said, so a run whose call overruns names it.
+            let start = Date()
+            defer { print("audit \(screen) \(type.rawValue): \(Int(Date().timeIntervalSince(start))) s") }
             try app.performAccessibilityAudit(for: type) { issue in
                 found.append(issue)
                 return true
