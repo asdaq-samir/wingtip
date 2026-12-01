@@ -304,7 +304,11 @@ is said within ten minutes:
   restore-keys to the nearest), so a night that changed nothing saves
   nothing. Main's full run ends with `cache-prune` (`cache_prune.sh`):
   each kind's older entries on main, and other refs' unused for a day, at
-  most 30, ten seconds apart.
+  most 30, ten seconds apart; then `branch_prune.sh` deletes every
+  `claude/` branch already merged into main (none with an open pull
+  request, none ahead of main), at most 40 a night, by the workflow's own
+  token (the owner, 2026-11-30: "Each branch that's merged to main should be
+  deleted"). GitHub itself deletes a pull request's branch at its merge.
 - **Never build what did not change.** Caches are `actions/cache`, keyed
   by the lockfile, the toolchain and the sources: node_modules and the web
   tools' caches, Cargo and sccache, Gradle and the Android build folder,

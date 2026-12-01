@@ -1094,9 +1094,13 @@ jobs:
     if: always() && needs.changes.outputs.full == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
-    permissions: { actions: write }
+    # contents: write for the merged branches' deletion (branch_prune.sh).
+    permissions: { actions: write, contents: write }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { sparse-checkout: scripts/ci/cache_prune.sh, sparse-checkout-cone-mode: false, persist-credentials: false }
+        with: { sparse-checkout: "scripts/ci/cache_prune.sh\nscripts/ci/branch_prune.sh", sparse-checkout-cone-mode: false, persist-credentials: false }
       - run: scripts/ci/cache_prune.sh
+        env: { GH_TOKEN: "${{ github.token }}" }
+      - if: always()
+        run: scripts/ci/branch_prune.sh
         env: { GH_TOKEN: "${{ github.token }}" }
