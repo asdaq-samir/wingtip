@@ -617,9 +617,11 @@ jobs:
       # image's default), so a newer Xcode starts fresh, not from another's.
       # The tools' cache below on their own lines of .tool-versions alone.
       - run: |
-          echo "DERIVED=$RUNNER_TEMP/derived" >> "$GITHUB_ENV"
-          echo "XCODE=$(xcodebuild -version | sed -n 's/^Build version //p')" >> "$GITHUB_ENV"
-          echo "TOOLS=$(grep -E '^(mise|swiftformat|swiftlint|xcodegen|license-plist) ' .tool-versions | shasum -a 256 | cut -c1-12)" >> "$GITHUB_ENV"
+          {
+            echo "DERIVED=$RUNNER_TEMP/derived"
+            echo "XCODE=$(xcodebuild -version | sed -n 's/^Build version //p')"
+            echo "TOOLS=$(grep -E '^(mise|swiftformat|swiftlint|xcodegen|license-plist) ' .tool-versions | shasum -a 256 | cut -c1-12)"
+          } >> "$GITHUB_ENV"
       - id: derived
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:

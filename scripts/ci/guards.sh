@@ -51,7 +51,9 @@ run scripts/build/legal_pages.py --check
 run scripts/dev/format.sh --check python
 # shellcheck disable=SC2046  # one path a word
 run scripts/build/tool.sh shellcheck -x $(git ls-files 'scripts/*.sh' 'infra/*.sh')
-run scripts/build/tool.sh actionlint
+# With the pinned shellcheck named, so the Mac checks the workflows' scripts
+# as CI does (actionlint skips them silently when none is on the PATH).
+run scripts/build/tool.sh actionlint -shellcheck "$(scripts/build/tool.sh --path shellcheck)"
 run scripts/build/tool.sh zizmor --offline --no-progress .github/workflows
 
 if touches '^services/(planner|gateway)/openapi\.json$'; then
