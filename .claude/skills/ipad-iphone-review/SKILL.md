@@ -35,7 +35,7 @@ a token over a raw value, and a panel left where the owner put it.
 ## 1. Measure
 - **Run the iOS audit** (`apps/web/e2e/ios`; how to run it is in the `checks` skill). Each rule there is a measurement on iOS's own geometries with a touch pointer. Every run takes four devices, the 13-inch iPad both ways up among them; `IOS_AUDIT=1` adds Slide Over and the iPad mini. A new screen or state gets an entry in `e2e/ios/screens.ts`.
 - **The iPad in Safari's engine:** `--project=webkit-ipad` runs the smoke set on an 11-inch iPad Pro with touch, as main's push and a wave's validation do.
-- **The native app on the iPad:** the iPad simulator `scripts/dev/newest_simulator.py iPad` picks, on the newest runtime: the iPad mini, else the smallest iPad Pro (the 13-inch ran XCTest's accessibility audit out of its time on CI; the owner, 2026-12-01), the change's own UI test class only (`-only-testing:`), through `scripts/dev/one-at-a-time.sh`. Main's push runs `CardSmokeTests` on it and the night the whole suite.
+- **The native app on the iPad:** the iPad mini (A20 Pro) on `.tool-versions`' `ios-simulator` (`scripts/dev/newest_simulator.py iPad`, CI's one iPad; the 13-inch ran XCTest's accessibility audit out of its time on CI, the owner, 2026-12-01), the change's own UI test class only (`-only-testing:`), through `scripts/dev/one-at-a-time.sh`. Main's push runs `CardSmokeTests` on it and the night the whole suite.
 - **Take screenshots** on the iPad and the phone with a scratch script in the Playwright image (or `xcrun simctl io <id> screenshot`), and look at them before and after.
 - **Report numbers:** sizes, contrast ratios, frames and overflow in points, not "looks fine".
 

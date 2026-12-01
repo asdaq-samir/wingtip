@@ -16,6 +16,9 @@ gradle 9.9.3
 maven 4.0.0-rc-7
 # Below, tools mise and asdf do not install: read by this repo's scripts only.
 xcode 27.2
+# The iOS the iPhone and iPad tests run on, the runtime that Xcode ships;
+# the devices are scripts/dev/newest_simulator.py's, one of each kind.
+ios-simulator 27.2
 # The Swift of Xcode 27.2, the image scripts/build/api-models-apps.sh
 # builds swift-openapi-generator in, and the generator itself.
 swift 6.4.2
