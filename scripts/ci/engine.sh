@@ -54,9 +54,5 @@ if [ -n "$BASE" ] && ! touches '^engine/(Cargo\.(toml|lock)|rust-toolchain\.toml
   [ -n "$expr" ] || { echo "engine: no crate changed, no tests to run"; exit 0; }
   filter=(-E "$expr")
 fi
-# nextest's summary counts what ran (tests_ran.py); none on a full run is red.
-log=${RUNNER_TEMP:-/tmp}/nextest.log
-run cargo nextest run --cargo-profile ci "${M[@]}" --workspace --no-tests=pass ${filter[@]+"${filter[@]}"} 2>&1 | tee "$log"
-expect=()
-[ -n "$BASE" ] || expect=(--expect)
-tests_ran nextest "$log" ${expect[@]+"${expect[@]}"}
+# nextest writes target/nextest/default/junit.xml (engine/.config/nextest.toml).
+run cargo nextest run --cargo-profile ci "${M[@]}" --workspace --no-tests=pass ${filter[@]+"${filter[@]}"}

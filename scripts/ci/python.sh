@@ -53,27 +53,23 @@ esac
 select=()
 if [ -n "$req" ]; then
   export TESTMON_DATAFILE=$PWD/.testmon/$leg
-  # The canary's planted test is recorded elsewhere: main's saved data stays the night's.
-  [ -z "${CANARY:-}" ] || TESTMON_DATAFILE=${RUNNER_TEMP:-/tmp}/testmon-canary-$leg
   mkdir -p .testmon
   # testmon re-runs every test when the installed packages differ from the
   # recorded ones, and CI's own tools come and go: maturin, installed only
   # when the engine wheel's cache missed (a change to engine/ or
   # .tool-versions), and uv, installed unpinned. They are no code a test
-  # reaches, so they are left out of that list, here and in the report.
+  # reaches, so they are left out of that list.
   ignore=(pytest-testmon uv maturin pip)
   select=(-n auto --dist loadfile --testmon-noselect -o "testmon_ignore_dependencies=${ignore[*]}")
   # The engine is a wheel testmon cannot see into: a change under engine/
   # (a rule the planner asks) runs every test, as it would reach any of them.
   if [ -n "$BASE" ] && [ -f "$TESTMON_DATAFILE" ] && ! changed | grep -E "^$dir/" | grep -vE '\.py$' > /dev/null && ! touches '^engine/'; then
     select=(-n auto --dist loadfile --testmon -o "testmon_ignore_dependencies=${ignore[*]}")
-    (cd "$dir" && python3 ../../scripts/ci/testmon_report.py "${ignore[@]}") || true
   fi
 fi
 # testmon with nothing to select exits 5: no test reached, a pass. The JUnit
-# report counts what ran (tests_ran.py): none is red unless testmon selected.
+# report is what ci.yml's action-junit-report reads.
 junit=${RUNNER_TEMP:-/tmp}/pytest-$leg.xml
 rm -f "$junit"
 # shellcheck disable=SC2086
 RUN_OK=5 run_in "$dir" pytest $tests -q --junitxml="$junit" ${select[@]+"${select[@]}"} || [ $? = 5 ]
-if [[ " ${select[*]-} " == *" --testmon "* ]]; then tests_ran junit "$junit"; else tests_ran junit "$junit" --expect; fi

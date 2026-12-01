@@ -19,13 +19,6 @@ fi
 TESTS=${TESTS:+${TESTS// /,}}
 narrow=()
 [ -z "${TESTS:-}" ] || narrow=("-Dtest=$TESTS" -Dsurefire.failIfNoSpecifiedTests=false)
-# A red run names each failed test (junit_annotations.py), which 657038bb8
-# deleted with android_failures.py still importing it (found 2026-11-30 on
-# claude/canary: the planted CanaryTest had no annotation).
+# The job reads Surefire's reports (ci.yml's action-junit-report).
 rm -rf services/gateway/target/surefire-reports
-run_in services/gateway "$mvn" -B -ff spotless:check "$goal" ${narrow[@]+"${narrow[@]}"} || {
-  ! command -v python3 > /dev/null || (cd services/gateway && python3 ../../scripts/ci/junit_annotations.py)
-  exit 1
-}
-# Surefire's reports count what ran (tests_ran.py): none is red when tests were asked for.
-[ "$goal" != test ] || tests_ran junit services/gateway/target/surefire-reports --expect
+run_in services/gateway "$mvn" -B -ff spotless:check "$goal" ${narrow[@]+"${narrow[@]}"}
