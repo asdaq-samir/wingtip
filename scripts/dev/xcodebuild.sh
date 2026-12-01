@@ -69,7 +69,7 @@ fi
 for d in "$dd"/Build/Intermediates.noindex/XCBuildData/*.xcbuilddata; do
   if grep -qs "There is no XCFramework found" "$d/description.msgpack"; then rm -rf "$d"; fi
 done
-# .tool-versions' Xcode, as CI's (scripts/ci/select-xcode.sh).
+# The default Xcode, as CI's (scripts/ci/select-xcode.sh).
 DEVELOPER_DIR=${DEVELOPER_DIR:-$("$here/scripts/ci/select-xcode.sh")}
 export DEVELOPER_DIR
 exec xcodebuild -derivedDataPath "$dd" \

@@ -110,7 +110,7 @@ sim_booted() { grep -q "$1.*(Booted)" <<<"$(xcrun simctl list devices)"; }
 
 ios() {
   command -v xcodegen >/dev/null || die "xcodegen is not installed (brew install xcodegen)."
-  DEVELOPER_DIR=$("$tree/scripts/ci/select-xcode.sh") || die "no Xcode at .tool-versions' version in /Applications."
+  DEVELOPER_DIR=$("$tree/scripts/ci/select-xcode.sh") || die "no Xcode selected (xcode-select -p)."
   export DEVELOPER_DIR
   local sim
   sim=$(newest_iphone)

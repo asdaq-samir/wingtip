@@ -37,9 +37,11 @@ The owner, 2026-11-09, standing:
 - **Exact pins.** Python requirements pin `==`, the web's lockfile is
   committed, every image is pinned by digest beside its tag, and every
   GitHub Action is pinned to its newest release's commit with the
-  release in a comment. No bot opens pull requests (decision
-  [0024](decisions/0024-no-dependabot-prs.md)): Renovate only lists, in its
-  dashboard; Dependabot's alerts stay on.
+  release in a comment. Renovate opens a pull request for each minor or
+  patch release and GitHub merges it once CI passes; a major one waits
+  in its dashboard (the owner, 2026-12-01: no upkeep for versions, in
+  place of decision [0024](decisions/0024-no-dependabot-prs.md)'s
+  dashboard only). Dependabot's alerts stay on.
 
 ## What each part pins today
 
@@ -53,7 +55,7 @@ The owner, 2026-11-09, standing:
 | Node | 26 | `apps/web/.nvmrc`, the web build (`node:26-slim`), CI |
 | Gradle | 9.9.3 | `apps/android/gradle/wrapper/gradle-wrapper.properties` |
 | Maven | 4.0.0-rc-7 | the gateway: its build image (`maven:4.0.0-rc-7-eclipse-temurin-25-resolute`) and `./mvnw`, the Maven Wrapper CI and a Mac without Docker run (`services/gateway/.mvn/wrapper`, checked by its sha256) |
-| Xcode | 27.2 (the iOS 27.2 SDK) | `scripts/ci/select-xcode.sh`, CI's `xcode-27` runner and the Mac mini |
+| Xcode | none pinned: each machine's default, the newest stable (GitHub's runner image, the Mac's App Store Xcode); the simulator follows its SDK | `scripts/ci/select-xcode.sh`, CI's `xcode-27` runner and the Mac mini |
 | Debian | trixie | every Debian-based image (`postgres:18-trixie`; a `-slim` tag is trixie) |
 | Formatters | ruff 0.17.5, SwiftFormat 0.64.6, ktlint 2.0.0-ALPHA-4, palantir-java-format 2.103.0, Prettier 3.10.1 | `scripts/dev/format.sh` (SwiftFormat and ktlint installed by mise) |
 | Linters | shellcheck 0.11.0, actionlint 1.7.12, zizmor 1.32.0, lychee 0.24.2, SwiftLint 0.65.1, Semgrep 1.185.0; mise 2026.11.8 installs them | `scripts/build/tool.sh`, CI's `guards` job, the pre-push hook |
@@ -78,7 +80,7 @@ and Table 9.3.1, react-hook-form 7.92.0, recharts 3.11.0, lucide-react
 
 ### iPhone, iPad and Watch (`apps/ios/project.yml`)
 
-Built with Xcode 27.2 against the iOS 27.2 SDK; deployment target iOS
+Built with the newest stable Xcode against its iOS SDK; deployment target iOS
 27.0 and watchOS 26.0 (the owner's rule: the newest APIs, the floor raised
 when they need it, so nothing sits behind `#available`; the Watch kept on
 26 until launch for the Series 6 to 8, SE 2 and first Ultra, decision 0040); Swift 6 language
@@ -149,8 +151,9 @@ Maven Central, and takes whatever is newer; this table is only what is
 already known to be coming.
 Renovate's Dependency Dashboard ("Newer versions (Renovate dashboard)",
 `renovate.json`) lists them between passes, with the pinned Actions' newest
-commits. It is dashboard only: it opens no pull request and merges nothing
-unless the owner ticks an update in that issue. The holds above are rules in
+commits. A minor or patch update is a pull request it opens on Monday
+mornings, one at a time, merged by itself once CI passes; a major one
+waits for the owner's tick in that issue. The holds above are rules in
 `renovate.json` (TypeScript below 7, Java 25), so they are not listed as new.
 
 ## How an upgrade lands

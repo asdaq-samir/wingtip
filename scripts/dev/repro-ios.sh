@@ -6,8 +6,8 @@
 # shard) downloaded through ci-artifact.sh, and
 # `xcodebuild test-without-building -xctestrun … -only-testing:` on the
 # newest simulator of the device (simulator.py), in a turn of
-# one-at-a-time.sh. The Mac's Xcode must be CI's (.tool-versions'
-# `xcode`, select-xcode.sh): the job log's is checked against it. A
+# one-at-a-time.sh. The Mac's Xcode must be CI's (each the machine's
+# default, select-xcode.sh): the job log's is checked against it. A
 # simulator this boots is shut down after.
 #
 # The simulator runs the iOS runtime CI's job did (its log's "simulator
@@ -77,7 +77,7 @@ if [ -z "$runtime" ] && [ -d "$bundle" ]; then
 print(json.load(sys.stdin)["devicesAndConfigurations"][0]["device"]["osVersion"].split()[0])' 2> /dev/null || true)
 fi
 if [ -n "$ci" ] && [ "$ci" != "$mine" ]; then
-  echo "repro-ios: CI built with Xcode $ci, this Mac has $mine: install CI's (.tool-versions) or the run means nothing here" >&2
+  echo "repro-ios: CI built with Xcode $ci, this Mac has $mine: install CI's or the run means nothing here" >&2
   exit 1
 fi
 echo "repro-ios: Xcode $mine${ci:+, matching CI}${runtime:+, iOS $runtime as on CI}"

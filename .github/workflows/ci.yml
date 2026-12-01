@@ -586,15 +586,19 @@ jobs:
       # DerivedData, gigabytes, in the runner's temp: a path with ".." is one
       # the cache refuses ("Invalid pattern"), so it was never saved and every
       # night built the app from nothing (found 2026-11-30, run 46405346682).
-      - run: echo "DERIVED=$RUNNER_TEMP/derived" >> "$GITHUB_ENV"
+      # Keyed on the Xcode build this runner has (no Xcode is pinned: the
+      # image's default), so a newer Xcode starts fresh, not from another's.
+      - run: |
+          echo "DERIVED=$RUNNER_TEMP/derived" >> "$GITHUB_ENV"
+          echo "XCODE=$(xcodebuild -version | sed -n 's/^Build version //p')" >> "$GITHUB_ENV"
       - id: derived
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
           # The same paths as the save below: a cache's version is a hash of
           # them, and a restore listing other paths never finds the entry.
           path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs"
-          key: ios-derived-v5-${{ hashFiles('.tool-versions') }}-${{ github.sha }}
-          restore-keys: ios-derived-v5-${{ hashFiles('.tool-versions') }}-
+          key: ios-derived-v6-${{ env.XCODE }}-${{ github.sha }}
+          restore-keys: ios-derived-v6-${{ env.XCODE }}-
       # Which of main's entries came back, if any (ios.sh prints their sizes).
       - run: echo "DerivedData restored from ${MATCHED:-nothing}"
         env: { MATCHED: "${{ steps.derived.outputs.cache-matched-key }}" }

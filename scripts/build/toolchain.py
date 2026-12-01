@@ -103,7 +103,6 @@ PLACES = [
     (DOCS, r"\b(?:JDK|Java|Temurin) (\d+)\b", "java", "exact", None),
     (DOCS, r"\bPython (3\.\d+(?:\.\d+)?)\b", "python", "prefix", None),
     (DOCS, r"\bNode (\d+)\b", "nodejs", "prefix", None),
-    (DOCS, r"\bXcode (\d+(?:\.\d+)*)\b", "xcode", "exact", None),
     (DOCS, r"\bRust (1\.\d+(?:\.\d+)?)\b", "rust", "prefix", None),
 ]
 
@@ -236,10 +235,6 @@ def workflows(paths: list[str]) -> list[str]:
             line = text.count("\n", 0, m.start()) + 1
             key = m.group(1).removesuffix("-file")
             problems.append(f"{path}:{line}: {m.group(1)}: {m.group(2).strip()}; use {key}-file: .tool-versions")
-        if "xcodebuild" in text and "scripts/ci/select-xcode.sh" not in text:
-            problems.append(f"{path}: runs xcodebuild without scripts/ci/select-xcode.sh (.tool-versions' Xcode)")
-        if "xcode-select -s" in text:
-            problems.append(f"{path}: xcode-select -s picks an Xcode of its own; scripts/ci/select-xcode.sh picks .tool-versions'")
     return problems
 
 
