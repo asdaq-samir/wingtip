@@ -1,6 +1,6 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "No upkeep for versions (the owner, 2026-12-01, replacing decision 0024's dashboard only): Renovate opens one pull request at a time, on Monday mornings, for every toolchain, library, image and pinned Action with a newer release, and merges it by itself once CI passes (GitHub's auto-merge). A major release waits for a tick in the Dependency Dashboard issue and is merged by a person. Each tool's copies move in one pull request (the groups below), so scripts/build/toolchain.sh --check passes on it. One write at a time: the owner's GitHub account was suspended once for a burst of writes (October 2026). docs/versions.md says how it works.",
+  "description": "No upkeep for versions (the owner, 2026-12-01, replacing decision 0024's dashboard only): Renovate opens one pull request at a time, on Monday mornings, for every toolchain, library, image and pinned Action with a newer release, and merges it by itself once CI passes (GitHub's auto-merge). A major release waits for a tick in the Dependency Dashboard issue and is merged by a person; a security fix (GitHub's alerts and OSV's) comes at once, at any size, and merges itself once CI passes. Each tool's copies move in one pull request (the groups below), so scripts/build/toolchain.sh --check passes on it. One write at a time: the owner's GitHub account was suspended once for a burst of writes (October 2026). docs/versions.md says how it works.",
   "extends": [
     "helpers:pinGitHubActionDigests"
   ],
@@ -20,9 +20,11 @@
     "enabled": false
   },
   "vulnerabilityAlerts": {
-    "enabled": false
+    "description": "A security fix: its own pull request at once, outside the Monday schedule, the one-at-a-time limit and the dashboard's tick (Renovate's defaults for these), at any update size, merged by itself once CI passes.",
+    "automerge": true,
+    "labels": []
   },
-  "osvVulnerabilityAlerts": false,
+  "osvVulnerabilityAlerts": true,
   "schedule": [
     "before 9am on monday"
   ],
