@@ -142,6 +142,13 @@ One version of each toolchain, in `.tool-versions` or the file that owns it;
 opens one pull request at a time (`renovate.json`) and automerges minor and
 patch updates once CI passes; a major waits for a tick in its dashboard.
 `scripts/build/toolchain.sh --check` (in `guards`) fails a copy that drifted.
+A security fix merges itself at any size. Linux jobs run on `ubuntu-latest`;
+the phones' on `xcode-27`, GitHub's Xcode 27 image, which has no
+version-free label. No Xcode or Android NDK is pinned: each is the runner
+image's own (the NDK `ANDROID_NDK_LATEST_HOME`, written for Gradle by
+`build-android.sh`), and their versions are in the caches' keys. The test
+devices are fixed; the night issue's "Ran on" names a newer one when the
+runner has it.
 
 ### Sharing the runners
 
@@ -220,8 +227,9 @@ The shape:
 - **When it changed:** oasdiff on an OpenAPI document, cfn-lint and
   `health.sh` for `infra/`, the site's build and check.
 
-A baseline only shrinks: `--write` lowers it, and one raised against main
-fails. The agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs the
+The size, copy-paste and ratchet checks keep no baseline: each counts
+`BASE`'s tree live and fails on any count above it, so nothing is lowered by
+hand. The agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs the
 same rules on each file as it is written. ESLint, dependency-cruiser and knip
 are the web's; SwiftLint and detekt the phones' (`phone_lint.sh`).
 
@@ -308,8 +316,8 @@ build: with five macOS runners, a build and five waiting shards could hold
 every slot and leave the build none. The key includes the runner image's Xcode
 build, and a shard on another Xcode refuses the products, named. The iPhone
 runs every test; the iPad only those marked `// @ipad: <why>`
-(`ios_shards.py ipad`). `ios_shards.py refresh <run>...` merges a full run's
-seconds into `ios-timings.json` when the tests change much; commit the file.
+(`ios_shards.py ipad`). Main's full run merges each test's seconds into a
+cache (`ios-timings`) that the next plan restores; with none, a split by count.
 PRs check the view models with `ios-logic` instead (WingtipKit on Linux,
 docs/NATIVE.md).
 
@@ -404,8 +412,8 @@ place.
 **On CI**, `e2e-plan`'s no-stack side takes the tests the change reaches and
 gives a runner to each `RECORDED_MIN_TESTS` of them, at most
 `RECORDED_RUNNERS`, `RECORDED_WORKERS` browsers each, balanced by each
-test's seconds (`e2e_shards.py`; main's full run keeps the timings, else the
-committed `e2e_timings.json`). Two workers or four give the same throughput on
+test's seconds (`e2e_shards.py`; main's full run keeps the timings in a
+cache; with none, a split by count). Two workers or four give the same throughput on
 a four-core runner (SwiftShader draws the map on the same cores), so wall time
 is the runner count and the balance. It is in "CI passed", so a red no-stack
 run fails the pull request.

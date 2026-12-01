@@ -86,9 +86,11 @@ Hard rules, checked as you write (the edit-time hook), at the push and in
 - **New files ≤300 lines**, old ones ≤400 (`file_sizes.py`).
 - **The ratchet only goes down**: `scripts/ci/simplicity_ratchet.py`'s
   counts (`.shared`, root-screen lines, gateway HTTP clients …) never rise.
-- **Never raise a baseline or an allow list to pass**: fix the code. Each
-  `--write` only lowers one, and CI fails one raised against main; Semgrep's
-  baseline is main itself, and CI reads no new `nosemgrep`.
+- **Never raise a baseline or an allow list to pass**: fix the code. The
+  size, copy-paste and ratchet checks count main's tree live (no baseline
+  file); the rest's `--write` only lowers one, and CI fails one raised
+  against main; Semgrep's baseline is main itself, and CI reads no new
+  `nosemgrep`.
 
 ## Branches
 

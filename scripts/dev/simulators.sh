@@ -196,8 +196,6 @@ android() {
   JAVA_HOME=${JAVA_HOME:-$(for d in /Library/Java/JavaVirtualMachines/*"$java"*/Contents/Home "$HOME"/Library/Java/JavaVirtualMachines/*"$java"*/Contents/Home "$HOME"/.gradle/jdks/*"$java"*/*/Contents/Home; do [ -d "$d" ] && echo "$d"; done | sort | tail -1)}
   export JAVA_HOME
   [ -n "$JAVA_HOME" ] || die "no JDK $java (.tool-versions). Install Temurin $java, or let Gradle fetch it by running the Android check once."
-  ANDROID_NDK_HOME=$sdk/ndk/$("$tree/scripts/build/toolchain.sh" get android-ndk)
-  export ANDROID_NDK_HOME
 
   # adb's server, with its mDNS discovery on, aborted every few seconds on
   # this Mac (2026-11-12, macOS 27.2, platform-tools 37.0.1: a panic in

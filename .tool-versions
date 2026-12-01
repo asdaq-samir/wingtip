@@ -21,10 +21,6 @@ maven 4.0.0-rc-7
 # builds swift-openapi-generator in, and the generator itself.
 swift 6.4.2
 swift-openapi-generator 1.14.4
-# The Android NDK: the app's ndkVersion and engine/bindings/ffi/build-android.sh.
-# One GitHub's ubuntu-26.04 runner image has installed, so CI downloads none
-# (and why CI's Linux jobs name ubuntu-26.04, not ubuntu-latest).
-android-ndk 30.0.16248370
 # The Debian release every Debian-based image is built on (a -slim tag
 # without one is the current release, trixie, by the same digest).
 debian trixie
