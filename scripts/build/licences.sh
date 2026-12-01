@@ -97,7 +97,7 @@ settle() {
   if [ -n "$check" ]; then
     diff -r -q "$want" "$have" > /dev/null || {
       echo "licences.sh: $have is not what the tool writes now; run scripts/build/licences.sh $area and commit it" >&2
-      diff -r "$want" "$have" | head -40 >&2
+      diff -r "$want" "$have" | sed -n 1,40p >&2
       return 1
     }
   elif [ -d "$want" ]; then

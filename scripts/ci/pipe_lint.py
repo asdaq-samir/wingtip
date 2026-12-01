@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """No early-exit reader after a producer in a pipeline under pipefail, in
-scripts/ci (guards.sh; docs/CI.md, "Guards").
+scripts/ci and scripts/build, which CI runs (guards.sh; docs/CI.md, "Guards").
+ShellCheck has no rule for it.
 
 `producer | head -1` and `producer | grep -q x` end as soon as they have their
 line; a producer still writing then dies of SIGPIPE (141), and under
@@ -11,10 +12,7 @@ Read the whole input instead: `sed -n 1p`, `sed -n 1,6p`, `grep x > /dev/null`,
 or `grep -q x < <(producer)`; or end the line with `|| true` where its status
 does not matter. A line may say `# pipefail-safe: <why>`.
 
-  pipe_lint.py [FILE...]   every scripts/ci/*.sh by default; exit 1 on a finding
-
-pipe_lint_allow.txt lists files not yet fixed, each with its owner's
-TODO; it only shrinks.
+  pipe_lint.py [FILE...]   every scripts/ci/*.sh and scripts/build/*.sh by default; exit 1 on a finding
 """
 
 from __future__ import annotations
@@ -26,12 +24,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 EARLY = re.compile(r"\|\s*(head\b[^|]*|grep\s+(?:-\w*[qm]\w*|--quiet|--max-count)\b[^|]*)")
 PIPEFAIL = re.compile(r"pipefail|lib\.sh")
-
-
-def allowed() -> set[str]:
-    f = Path(__file__).with_name("pipe_lint_allow.txt")
-    lines = f.read_text().splitlines() if f.is_file() else []
-    return {line.split()[0] for line in lines if line.strip() and not line.startswith("#")}
 
 
 def logical(text: str):
@@ -71,9 +63,8 @@ def findings(path: Path) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
-    files = [Path(a).resolve() for a in argv[1:]] or sorted((ROOT / "scripts/ci").glob("*.sh"))
-    skip = allowed()
-    problems = [p for f in files if not f.is_relative_to(ROOT) or str(f.relative_to(ROOT)) not in skip for p in findings(f)]
+    files = [Path(a).resolve() for a in argv[1:]] or sorted([*(ROOT / "scripts/ci").glob("*.sh"), *(ROOT / "scripts/build").glob("*.sh")])
+    problems = [p for f in files for p in findings(f)]
     for p in problems:
         print(p)
     return 1 if problems else 0
