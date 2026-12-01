@@ -16,12 +16,14 @@ import sys
 import tempfile
 import textwrap
 import unittest
+import unittest.mock
 from pathlib import Path
 
 CI = Path(__file__).resolve().parent
 ROOT = CI.parents[1]
 sys.path.insert(0, str(CI))
 import ci_gates  # noqa: E402
+import e2e_shards  # noqa: E402
 import pipe_lint  # noqa: E402
 import tests_ran  # noqa: E402
 
@@ -221,6 +223,44 @@ class TestsRan(unittest.TestCase):
         self.assertIn("e2e ran no tests", problems[0])
         self.assertIn("python (planner) ran 1000 tests, 1412", problems[1])
         self.assertEqual(tests_ran.compare(base, now, ["web"]), [])  # 2300 is within 5% of 2408
+
+
+class E2EPlan(unittest.TestCase):
+    def test_one_listing_splits_between_the_stack_and_recordings_and_loses_none(self):
+        # recorded-specs.mjs --stack-grep's shape: a spec on recordings, but its @e2e tests.
+        grep = r"(?:^|[ /])(?:tabs\.spec\.ts)(?= )(?!.*@e2e)"
+
+        def spec(file, title, line, tags, *projects):
+            return {"title": title, "file": file, "line": line, "tags": tags, "tests": [{"projectName": p} for p in projects]}
+
+        listing = {
+            "suites": [
+                {
+                    "title": "tabs.spec.ts",
+                    "specs": [
+                        spec("tabs.spec.ts", "opens", 5, [], "mobile", "desktop"),
+                        spec("tabs.spec.ts", "signs in", 7, ["e2e"], "mobile"),
+                    ],
+                    "suites": [{"title": "a journey @e2e", "specs": [spec("tabs.spec.ts", "pays", 9, [], "mobile")]}],
+                },
+                {"title": "map.spec.ts", "specs": [spec("map.spec.ts", "draws", 3, ["smoke"], "mobile")]},
+            ]
+        }
+        stack = e2e_shards.listed(listing, e2e_shards.keeper(["--except", grep]))
+        recorded = e2e_shards.listed(listing, e2e_shards.keeper(["--only", grep]))
+        # A tag (the report drops its @) or an @e2e describe keeps a test on the stack.
+        self.assertEqual(sorted(stack), ["e2e/map.spec.ts:3", "e2e/tabs.spec.ts:7", "e2e/tabs.spec.ts:9"])
+        self.assertEqual(recorded, {"e2e/tabs.spec.ts:5": {"mobile": 1, "desktop": 1}})
+        # The no-stack side counted by tests (MIN_TESTS), at most MAX_SHARDS.
+        env = {"MIN_TESTS": "1", "MAX_SHARDS": "8", "REPEAT": ""}
+        with unittest.mock.patch.dict(os.environ, env):
+            self.assertEqual(list(e2e_shards.plan({}, stack)), ["1/3", "2/3", "3/3"])
+        r = subprocess.run(
+            [sys.executable, str(CI / "e2e_shards.py"), "plan", "none.json", "--only", "nothing matches"],
+            input=json.dumps(listing), capture_output=True, text=True, env={**os.environ, **env},
+        )  # fmt: skip
+        # Nothing on one side: no shard, not one with no locations (which runs every spec).
+        self.assertEqual((r.returncode, json.loads(r.stdout)), (0, {}), r.stderr)
 
 
 class Gates(unittest.TestCase):

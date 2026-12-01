@@ -68,7 +68,7 @@ case "${1:-}" in
     # name (the FAA's Akamai edge).
     ips=$(awk '{ print $1 }' <<< "$refused" | sort -u)
     aws=$(mktemp)
-    curl -fsS --max-time 30 https://ip-ranges.amazonaws.com/ip-ranges.json -o "$aws" 2> /dev/null || echo '{"prefixes":[]}' > "$aws"
+    curl -fsS --max-time 30 --retry 2 https://ip-ranges.amazonaws.com/ip-ranges.json -o "$aws" 2> /dev/null || echo '{"prefixes":[]}' > "$aws"
     for ip in $ips; do
       awk -v ip="$ip" '$1 == ip { found = 1 } END { exit !found }' "$known" && continue
       name=$(python3 "$(dirname "$0")/e2e_closed.py" aws "$aws" "$ip") || name=""

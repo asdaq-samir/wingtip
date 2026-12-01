@@ -6,9 +6,14 @@
 #   scripts/dev/gh-pool.sh          the pool, run by run
 #   scripts/dev/gh-pool.sh --room   exit 1 when a macOS job is queued, or
 #                                   when fewer than 16 jobs' room is left
+#   scripts/dev/gh-pool.sh --stalled  what is hung or blocked (ci_watchdog.py:
+#                                   stalled, queued, held after a cancel,
+#                                   pending, waiting, pull requests blocked);
+#                                   exit 1 when anything is, for the Mac's watcher
 # Reads with the git login (scripts/dev/gh-api.sh); writes nothing.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/../.." && pwd)
+[ "${1:-}" != --stalled ] || exec python3 "$here/scripts/ci/ci_watchdog.py"
 api() { "$here/scripts/dev/gh-api.sh" "$@"; }
 ids=$(api "actions/runs?per_page=50" | python3 -c '
 import json, sys

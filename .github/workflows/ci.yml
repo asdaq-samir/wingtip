@@ -75,6 +75,13 @@ env:
   WINGTIP_HOST: wingtipmaps.app
   # Read by scripts/ci/lib.sh, which plants the area's failure (canary.sh).
   CANARY: ${{ inputs.canary && '1' || '' }}
+  # Downloads that stall fail in a minute or two, named, not at the job's
+  # limit (docs/CI.md, "Hangs"; lib.sh bounds wget and git): npm 60 s a
+  # request, three tries, where its own is 5 min; Maven's resolver 30 s to
+  # connect, 60 s a request, three tries, where its own request waits 30 min.
+  NPM_CONFIG_FETCH_TIMEOUT: "60000"
+  NPM_CONFIG_FETCH_RETRIES: "3"
+  MAVEN_OPTS: -Daether.transport.http.connectTimeout=30000 -Daether.transport.http.requestTimeout=60000 -Daether.transport.http.retryHandler.count=3
 
 jobs:
   # The areas to run, and what each is held against: on a pull request its
@@ -170,20 +177,25 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: apps/web/node_modules/.cache, key: "${{ steps.tools.outputs.cache-primary-key }}" }
 
-  # The specs the change reaches, worked out once, and a shard for each
-  # three of their tests (at most 16), and the page's key; none reached, no
-  # shard starts. Only at night or a full run: the browser suite needs the
-  # whole stack, about 20 minutes, and gates no pull request (the owner,
-  # 2026-11-29); its failures are the night's one issue.
+  # The browser suite's one plan (scripts/ci/e2e_plan.sh): the specs the
+  # change reaches, worked out and listed once, split between the stack's
+  # shards (e2e) and the no-stack runners (e2e-recorded), each side balanced
+  # by its tests' seconds, and the page's key; none reached, no shard. The
+  # stack only at night, in a full run or with `specs`: it needs the whole
+  # stack, about 20 minutes, and gates no pull request (the owner,
+  # 2026-11-29); its failures are the night's one issue. The no-stack side
+  # whenever e2e is reached (docs/CI.md, "No-stack specs"); `areas:
+  # e2e-recorded` runs it alone.
   e2e-plan:
     needs: changes
-    if: (needs.changes.outputs.full == 'true' || inputs.specs) && contains(fromJSON(needs.changes.outputs.areas), 'e2e')
+    if: contains(fromJSON(needs.changes.outputs.areas), 'e2e') || contains(fromJSON(needs.changes.outputs.areas), 'e2e-recorded')
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     outputs:
-      specs: ${{ steps.plan.outputs.specs }}
       shards: ${{ steps.plan.outputs.shards }}
       assign: ${{ steps.plan.outputs.assign }}
+      recorded: ${{ steps.plan.outputs.recorded }}
+      recorded_assign: ${{ steps.plan.outputs.recorded_assign }}
       page: ${{ steps.plan.outputs.page }}
       keys: ${{ steps.plan.outputs.keys }}
     steps:
@@ -197,12 +209,15 @@ jobs:
         with: { path: e2e-timings.json, key: "e2e-timings-${{ github.run_id }}", restore-keys: e2e-timings- }
       - id: plan
         # pipefail: a plan that fails fails the job, not tee's success.
-        run: set -o pipefail; PLAN=1 scripts/ci/e2e.sh | tee -a "$GITHUB_OUTPUT"
+        run: set -o pipefail; scripts/ci/e2e_plan.sh | tee -a "$GITHUB_OUTPUT"
         env:
           BASE: ${{ needs.changes.outputs.base }}
+          STACK: ${{ (needs.changes.outputs.full == 'true' || inputs.specs) && contains(fromJSON(needs.changes.outputs.areas), 'e2e') && '1' || '' }}
           SPECS: ${{ inputs.specs }}
           REPEAT: ${{ inputs.repeat }}
           IOS_AUDIT: ${{ env.FULL == 'true' && '1' || '' }}
+          MIN_TESTS: ${{ env.RECORDED_MIN_TESTS }}
+          RUNNERS: ${{ env.RECORDED_RUNNERS }}
 
   e2e:
     needs: [changes, e2e-plan]
@@ -273,62 +288,39 @@ jobs:
   # The browser specs on recordings, with no stack (docs/CI.md, "No-stack
   # specs"; scripts/ci/e2e_recorded.sh): CI's page, the planner, the gateway
   # and the map answered from files, the browsers in their image with no
-  # network. The plan lists the tests the change reaches (all of them at
-  # night, in a full run or with `specs`) and gives a runner to each
-  # MIN_TESTS of them, at most RUNNERS, WORKERS browsers each. Not in "CI
-  # passed" (docs/CI.md, "No-stack specs"). `areas: e2e-recorded` runs it alone.
-  e2e-recorded-plan:
-    needs: changes
-    if: contains(fromJSON(needs.changes.outputs.areas), 'e2e') || contains(fromJSON(needs.changes.outputs.areas), 'e2e-recorded')
-    runs-on: ubuntu-26.04
-    timeout-minutes: 10
-    outputs:
-      specs: ${{ steps.plan.outputs.specs }}
-      shards: ${{ steps.plan.outputs.shards }}
-      page: ${{ steps.plan.outputs.page }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        with: { node-version-file: .tool-versions }
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: apps/web/node_modules, key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
-      - id: plan
-        run: set -o pipefail; PLAN=1 scripts/ci/e2e_recorded.sh | tee -a "$GITHUB_OUTPUT"
-        env:
-          BASE: ${{ needs.changes.outputs.base }}
-          SPECS: ${{ inputs.specs }}
-          REPEAT: ${{ inputs.repeat }}
-          E2E_FULL: ${{ env.FULL == 'true' && '1' || '' }}
-          MIN_TESTS: ${{ env.RECORDED_MIN_TESTS }}
-          RUNNERS: ${{ env.RECORDED_RUNNERS }}
-
+  # network. Each runner its share of e2e-plan's no-stack side, WORKERS
+  # browsers each.
   e2e-recorded:
-    needs: e2e-recorded-plan
-    if: needs.e2e-recorded-plan.outputs.shards != '[]' && needs.e2e-recorded-plan.outputs.shards != ''
+    needs: e2e-plan
+    if: needs.e2e-plan.outputs.recorded != '[]' && needs.e2e-plan.outputs.recorded != ''
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(needs.e2e-recorded-plan.outputs.shards) }}
+        shard: ${{ fromJSON(needs.e2e-plan.outputs.recorded) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with: { node-version-file: .tool-versions }
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: apps/web/node_modules, key: "web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}" }
+      - uses: ./.github/actions/web-packages
       # The page the stack's shards serve, by the same key (.github/e2e-keys.sh).
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: apps/web/dist, key: "e2e-page-v1-${{ needs.e2e-recorded-plan.outputs.page }}" }
+        with: { path: apps/web/dist, key: "e2e-page-v1-${{ needs.e2e-plan.outputs.page }}" }
       - run: scripts/ci/e2e_recorded.sh
         env:
-          SPECS: ${{ needs.e2e-recorded-plan.outputs.specs }}
+          # The runner's arguments, balanced by their tests' seconds (e2e_shards.py).
+          RUNS: ${{ toJSON(fromJSON(needs.e2e-plan.outputs.recorded_assign)[matrix.shard]) }}
           REPEAT: ${{ inputs.repeat }}
-          SHARD: ${{ matrix.shard }}
           WORKERS: ${{ env.RECORDED_WORKERS }}
           E2E_FULL: ${{ env.FULL == 'true' && '1' || '' }}
+          # Main's full run keeps each test's seconds for the next plan, as e2e's.
+          REPORTER: ${{ env.FULL == 'true' && github.ref == 'refs/heads/main' && 'list,github,json' || '' }}
+          PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/timings-recorded.json
+      - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: "timings-recorded-${{ strategy.job-index }}", path: "apps/web/test-results/timings-*.json", if-no-files-found: ignore, retention-days: 1 }
       - if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "playwright-recorded-${{ strategy.job-index }}", path: apps/web/test-results, if-no-files-found: ignore, retention-days: 30 }
@@ -336,23 +328,26 @@ jobs:
       - if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: page-${{ needs.e2e-recorded-plan.outputs.page }}-recorded-${{ strategy.job-index }}
+          name: page-${{ needs.e2e-plan.outputs.page }}-recorded-${{ strategy.job-index }}
           path: "apps/web/dist\n!apps/web/dist/**/*.br\n!apps/web/dist/**/*.gz"
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 30
 
   # Main's full run: each test's seconds, all shards' JSON reports merged
-  # (e2e_shards.py merge), saved for the next run's plan to balance by.
+  # (e2e_shards.py merge), the stack's and the no-stack runners', saved for
+  # the next run's plan to balance by.
   e2e-timings:
-    needs: [changes, e2e]
-    if: always() && needs.e2e.result != 'skipped' && needs.changes.outputs.full == 'true' && github.ref == 'refs/heads/main'
+    needs: [changes, e2e, e2e-recorded]
+    if: always() && (needs.e2e.result != 'skipped' || needs.e2e-recorded.result != 'skipped') && needs.changes.outputs.full == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { sparse-checkout: scripts/ci/e2e_shards.py, sparse-checkout-cone-mode: false, persist-credentials: false }
+      # Seconds normally (docs/CI.md, "Hangs"): a stalled download fails here.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        timeout-minutes: 2
         with: { pattern: "timings-*", path: timings }
       - run: python3 scripts/ci/e2e_shards.py merge timings/*/timings-*.json > e2e-timings.json && jq length e2e-timings.json
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -856,7 +851,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, sparse-checkout: "scripts/ci\napps/android/app/src/androidTest\n.github/actions", sparse-checkout-cone-mode: false }
+      # 4 to 7 s (46529069235; docs/CI.md, "Hangs"): a stalled download fails here.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        timeout-minutes: 2
         with: { name: android-apks, path: apks }
       - uses: ./.github/actions/android-avd
         with: { profile: "${{ matrix.profile }}", cores: "4", options: "-tcpdump ${{ runner.temp }}/net.pcap", script: scripts/ci/android_device_tests.sh }
@@ -1020,7 +1017,7 @@ jobs:
   # (guards) holds this list and night-issue's to every job ci.yml has.
   passed:
     name: CI passed
-    needs: [changes, guards, web, e2e-plan, e2e, e2e-recorded-plan, e2e-recorded, engine, python, gateway, ios-plan, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release, tests-ran]
+    needs: [changes, guards, web, e2e-plan, e2e, e2e-recorded, engine, python, gateway, ios-plan, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release, tests-ran]
     if: always()
     runs-on: ubuntu-26.04
     steps:
@@ -1034,7 +1031,7 @@ jobs:
   night-issue:
     # Its name says the night's kind, which night_base.sh reads back.
     name: night (${{ needs.changes.outputs.night || 'full' }})
-    needs: [changes, guards, web, e2e-plan, e2e, e2e-again, e2e-recorded-plan, e2e-recorded, engine, python, gateway, ios-plan, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release, tests-ran]
+    needs: [changes, guards, web, e2e-plan, e2e, e2e-again, e2e-recorded, engine, python, gateway, ios-plan, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release, tests-ran]
     if: always() && needs.changes.outputs.full == 'true' && github.ref == 'refs/heads/main' && !inputs.canary
     runs-on: ubuntu-26.04
     # Every job's log read once (the caches, the runner): about a minute more.

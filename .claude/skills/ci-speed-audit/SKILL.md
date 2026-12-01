@@ -13,7 +13,7 @@ The owner's rules (2026-11-28): "Simplify CI, de-duplicate it, de-bloat it, make
 
 ## 2. The design to hold (docs/CI.md)
 - One `ci.yml`, one job per area, one `scripts/ci/<area>.sh` each, which the Mac runs too (`scripts/dev/check.sh`). Workflows stay near 600 lines in all; logic lives in the area scripts.
-- `.github/filters.yml` is the one paths table (dorny/paths-filter in CI, scripts/areas.py on the Mac). The engine reaches its callers only through the wasm, the contract and the bindings.
+- `.github/filters.yml` is the one paths table, read by `scripts/areas.py` alone: in ci.yml's `changes` job and in `check.sh all-changed` on the Mac. The engine reaches its callers only through the wasm, the contract and the bindings.
 - Selection is the tool's own: Vitest `--changed`, reached-specs.mjs, pytest-testmon, nextest `rdeps()`, Maven `-ff`, xcodebuild `-only-testing`, Gradle `--tests`. Fix a gap in the tool's input (a filter path, a spec's test id), not with a new script.
 - Main's push tests nothing again; the night runs everything.
 
