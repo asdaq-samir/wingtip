@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # One artifact of a CI run, downloaded (and unzipped) on the Mac, for the
 # repro scripts (repro-ios.sh, repro-android.sh): prints the folder it is
-# in, ${CI_REPRO_DIR:-~/wingtip-ci-repro}/<run>/<name>, fetched once.
+# in, ${CI_REPRO_DIR:-$TMPDIR/wingtip-ci-repro}/<run>/<name>, fetched once
+# (macOS clears $TMPDIR of files untouched for three days, so nothing piles up).
 # Through gh-api.sh (the owner's git login; the token never printed).
 # A red job's artifacts are kept 30 days, the iOS products 14 (ci.yml's retention-days).
 #
@@ -30,7 +31,7 @@ for a in json.load(sys.stdin)["artifacts"]:
   "$0" "$run" --names >&2
   exit 1
 }
-dir=${CI_REPRO_DIR:-$HOME/wingtip-ci-repro}/$run/$name
+dir=${CI_REPRO_DIR:-${TMPDIR:-/tmp}/wingtip-ci-repro}/$run/$name
 if [ ! -f "$dir/.complete" ]; then
   rm -rf "$dir" && mkdir -p "$dir"
   echo "ci-artifact: downloading $name ($id) of run $run" >&2

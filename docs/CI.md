@@ -252,7 +252,7 @@ areas with no lint and the build reused, and fails named on a selector that
 matches nothing. Add `-f repeat=3` for a browser spec.
 
 **On the Mac, from a run's artifacts** (`scripts/dev/ci-artifact.sh <run>
---names` lists them; each is fetched once into `~/wingtip-ci-repro/`):
+--names` lists them; each is fetched once into `$TMPDIR/wingtip-ci-repro/`, which macOS clears):
 
 | Failed | Command |
 |---|---|
