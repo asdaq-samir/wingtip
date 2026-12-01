@@ -11,7 +11,6 @@ count too, so a check on the Mac sees what is about to be committed.
 
 from __future__ import annotations
 
-import json
 import re
 import subprocess
 from pathlib import Path
@@ -57,44 +56,6 @@ def pick(argv: list[str], suffixes: tuple[str, ...]) -> tuple[list[str], str | N
         rel = [Path(f).resolve().relative_to(ROOT).as_posix() if Path(f).is_absolute() else f for f in files]
         return sources(rel, suffixes), base
     return sources(changed(None if "--all" in argv else base), suffixes), base
-
-
-def raised(base: str | None, path: str, now: dict, new_ok: bool = False) -> list[str]:
-    """The entries of a JSON baseline (a flat or one-deep map of counts) above
-    what it holds at `base`: a baseline only shrinks, and a pull request that
-    raises one fails (CLAUDE.md, "Simplicity rules"). With `new_ok`, an entry
-    `base` does not have is a new metric, seeded at its count (the ratchet's
-    `--seed`), not a raise."""
-    if not base:
-        return []
-    shown = subprocess.run(["git", "-C", str(ROOT), "show", f"{base}:{path}"], capture_output=True, text=True)
-    if shown.returncode != 0:
-        return []
-    before = json.loads(shown.stdout)
-
-    def flat(d: dict) -> dict:
-        out = {}
-        for k, v in d.items():
-            if isinstance(v, dict):
-                out.update({f"{k} {k2}": v2 for k2, v2 in v.items()})
-            else:
-                out[k] = v
-        return out
-
-    old, new = flat(before), flat(now)
-    # A file moved since `base` (git mv, as a feature split into folders)
-    # keeps the count it had under its old path: its entry is compared there.
-    moved = renamed(base)
-
-    def was(key: str) -> str:
-        head, _, last = key.rpartition(" ")
-        return f"{head} {moved[last]}".strip() if last in moved else key
-
-    return [
-        f"{k}: {old.get(was(k), 0)} at {base}, {v} now"
-        for k, v in sorted(new.items())
-        if v > old.get(was(k), 0) and not (new_ok and was(k) not in old)
-    ]
 
 
 def renamed(base: str) -> dict[str, str]:
