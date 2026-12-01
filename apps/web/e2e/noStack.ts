@@ -3,6 +3,7 @@ import { extname, join, normalize, resolve } from "node:path";
 import type { BrowserContext } from "@playwright/test";
 import { Gateway } from "./fixtures/gateway";
 import { answerMapLayer, isRecordedFile } from "./fixtures/mapLayers";
+import { unlessLetGo } from "./outside";
 
 /*
  * No stack at all (E2E_NO_STACK=1; docs/CI.md, "No-stack specs"): a spec on
@@ -67,19 +68,20 @@ export async function serveWithoutStack(context: BrowserContext, cycle: string, 
   const gateway = new Gateway(signedIn);
   await context.route(
     (url) => LOCAL.has(url.hostname),
-    async (route) => {
-      const url = new URL(route.request().url());
-      const path = url.pathname;
-      if (path === "/app" || path === "/app/") return route.fulfill({ status: 302, headers: { location: "/app/plan" } });
-      // A file the page downloads (a ForeFlight pack) from e2e/noStackServer.ts
-      // on this address: Chromium cancels a download answered by a route.
-      if (path.startsWith("/api/planner/") && isRecordedFile(path.slice("/api/planner".length))) return route.continue();
-      const page = pageAnswer(path);
-      if (page) return route.fulfill(page);
-      if (path.startsWith("/api/planner/") ? await answerMapLayer(route, url, cycle) : await gateway.answer(route, url)) return;
-      unanswered.push(`${route.request().method()} ${path}${url.search}`);
-      return route.abort("connectionrefused");
-    },
+    (route) =>
+      unlessLetGo(async () => {
+        const url = new URL(route.request().url());
+        const path = url.pathname;
+        if (path === "/app" || path === "/app/") return route.fulfill({ status: 302, headers: { location: "/app/plan" } });
+        // A file the page downloads (a ForeFlight pack) from e2e/noStackServer.ts
+        // on this address: Chromium cancels a download answered by a route.
+        if (path.startsWith("/api/planner/") && isRecordedFile(path.slice("/api/planner".length))) return route.continue();
+        const page = pageAnswer(path);
+        if (page) return route.fulfill(page);
+        if (path.startsWith("/api/planner/") ? await answerMapLayer(route, url, cycle) : await gateway.answer(route, url)) return;
+        unanswered.push(`${route.request().method()} ${path}${url.search}`);
+        return route.abort("connectionrefused");
+      }),
   );
   // Online, as a device on the stack's network is: in a container with no
   // way out WebKit says it is offline (navigator.onLine false), and the

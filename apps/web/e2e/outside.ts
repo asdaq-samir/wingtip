@@ -45,16 +45,36 @@ export async function closeTheOutside(context: BrowserContext): Promise<Refused>
   const refused: Refused = new Set();
   await context.route(
     (url) => /^https?:$/.test(url.protocol) && !LOCAL.has(url.hostname),
-    (route) => {
-      const { hostname } = new URL(route.request().url());
-      const get = route.request().method() === "GET";
-      if (get && (TILE_HOSTS.has(hostname) || hostname === PHOTO_HOST)) return route.fulfill({ body: BLANK, contentType: "image/png" });
-      if (get && hostname === PHOTO_API) return route.fulfill({ json: { photos: [] } });
-      refused.add(`${route.request().method()} ${hostname}`);
-      return route.abort("blockedbyclient");
-    },
+    (route) =>
+      unlessLetGo(() => {
+        const { hostname } = new URL(route.request().url());
+        const get = route.request().method() === "GET";
+        if (get && (TILE_HOSTS.has(hostname) || hostname === PHOTO_HOST)) return route.fulfill({ body: BLANK, contentType: "image/png" });
+        if (get && hostname === PHOTO_API) return route.fulfill({ json: { photos: [] } });
+        refused.add(`${route.request().method()} ${hostname}`);
+        return route.abort("blockedbyclient");
+      }),
   );
   return refused;
+}
+
+/**
+ * A context route's answer, given up when Playwright has already let its
+ * request go on. A request the page's routes could match is the page's to
+ * answer first; when the spec takes the page's routes off
+ * (page.unrouteAll, as places.spec does between its two fields and after
+ * each test) while a context route is still answering one of them,
+ * Playwright continues the request itself, and the context route's
+ * fulfill then fails a test that had passed ("Route is already handled!",
+ * places.spec in run 46763129554). Nothing is left to answer then; any
+ * other failure is still the test's.
+ */
+export async function unlessLetGo(answer: () => Promise<void>): Promise<void> {
+  try {
+    await answer();
+  } catch (error) {
+    if (!(error instanceof Error && error.message.includes("Route is already handled"))) throw error;
+  }
 }
 
 /** The test's failure when it asked for an outside host: the hosts, named. */
