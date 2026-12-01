@@ -102,6 +102,12 @@ class RedSaysWhy(unittest.TestCase):
                     print("{stamp}error: could not compile")
                 elif "--jq .head_branch" in a:
                     print("main")
+                elif "workflows/ci.yml/runs" in a:
+                    print("5\\n6")
+                elif "runs/5/jobs" in a:
+                    print("python (planner)\\tfailure")
+                elif "runs/6/jobs" in a:
+                    print("python (planner)\\tsuccess")
             """,
             )
             r = sh(
@@ -118,6 +124,8 @@ class RedSaysWhy(unittest.TestCase):
             self.assertIn("[python (planner)](u11)", r.stdout)
             self.assertIn("pytest tests/test_x.py::test_y", r.stdout)
             self.assertIn("-f tests=py:planner:tests/test_x.py::test_y", r.stdout)
+            # Its last nights, newest first.
+            self.assertIn("The last nights, newest first: ✗ ✓", r.stdout)
             self.assertIn("[engine](u12)", r.stdout)
             self.assertIn("BASE= scripts/ci/engine.sh", r.stdout)
             self.assertIn("runner ubuntu-26.04: 20261123.1 → 20261130.1", r.stdout)

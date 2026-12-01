@@ -218,16 +218,17 @@ final class AccessibilityAuditTests: XCTestCase {
         // after the call: `known` reads the element, which inside the
         // handler counts against the audit's time (15.7 s, run 46534593712).
         var found: [XCUIAccessibilityAuditIssue] = []
-        for group in Self.groups {
+        for (group, name) in Self.groups {
             let type = group.intersection(types)
             if type.isEmpty { continue }
-            // Each call's time said, so a run whose call overruns names it.
+            // Each call's start and seconds as steps of the test, which CI prints (ios_report.py audit).
+            XCTContext.runActivity(named: "audit \(screen) \(name) started") { _ in }
             let start = Date()
-            defer { print("audit \(screen) \(type.rawValue): \(Int(Date().timeIntervalSince(start))) s") }
             try app.performAccessibilityAudit(for: type) { issue in
                 found.append(issue)
                 return true
             }
+            XCTContext.runActivity(named: "audit \(screen) \(name): \(String(format: "%.1f", Date().timeIntervalSince(start))) s") { _ in }
         }
         for issue in found where !Self.known(issue, screen: screen, screenHeight: height, keyboard: keyboard) {
             let element = issue.element?.debugDescription ?? "no element"
@@ -236,8 +237,9 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     /// The checks XCTest has on iOS, in the calls they are asked in.
-    private static let groups: [XCUIAccessibilityAuditType] = [
-        .contrast, .elementDetection, .sufficientElementDescription, .hitRegion, .trait, [.dynamicType, .textClipped],
+    private static let groups: [(XCUIAccessibilityAuditType, String)] = [
+        (.contrast, "contrast"), (.elementDetection, "elementDetection"), (.sufficientElementDescription, "sufficientElementDescription"),
+        (.hitRegion, "hitRegion"), (.trait, "trait"), ([.dynamicType, .textClipped], "dynamicType+textClipped"),
     ]
 
     /// The sheet brought up to its full height, so the audit reads what

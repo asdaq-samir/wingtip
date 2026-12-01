@@ -56,20 +56,15 @@ fi
 }
 DEVELOPER_DIR=$(scripts/ci/select-xcode.sh 2> /dev/null) && export DEVELOPER_DIR
 mine=$(xcodebuild -version | sed -n 's/^Build version //p')
-# The build job's log, or where a green build was reused and it was
-# skipped (ios-plan; its log is a 404), the red shard's own, which prints
-# Xcode's version as it boots.
-job=$(scripts/dev/gh-api.sh "actions/runs/$run/jobs?per_page=100" |
-  python3 -c 'import json, sys
-jobs = [j for j in json.load(sys.stdin)["jobs"] if j["conclusion"] != "skipped"]
-shard = "ios (%s)" % sys.argv[1].replace("-", " ")
-print(next((str(j["id"]) for name in ("ios", shard) for j in jobs if j["name"] == name), ""))' "$shard")
+# The build job's log, or the red shard's where the build was reused
+# (ci_run_info.py): Xcode's build and the iOS the tests ran on.
+job=$(scripts/dev/gh-api.sh "actions/runs/$run/jobs?per_page=100" | python3 scripts/dev/ci_run_info.py job "$shard")
 ci=""
 runtime=""
 if [ -n "$job" ]; then
-  log=$(scripts/dev/gh-api.sh "actions/jobs/$job/logs" -L)
-  ci=$(sed -n 's/.*Z Build version //p' <<< "$log" | head -1)
-  runtime=$(sed -n 's/.*Z simulator runtime: iOS \([0-9][0-9.]*\).*/\1/p' <<< "$log" | head -1)
+  read -r ci runtime < <(scripts/dev/gh-api.sh "actions/jobs/$job/logs" -L | python3 scripts/dev/ci_run_info.py log)
+  [ "$ci" != - ] || ci=""
+  [ "$runtime" != - ] || runtime=""
 fi
 # A run before the log line: the version the result bundle's test ran on.
 if [ -z "$runtime" ] && [ -d "$bundle" ]; then

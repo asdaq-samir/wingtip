@@ -84,6 +84,18 @@ echo "ios_test.sh: tests $((SECONDS - start)) s"
   python3 scripts/ci/ios_shards.py setup "$began" || true
 [ -n "${DRY_RUN:-}" ] || [ ! -d "$OUT/Wingtip.xcresult" ] ||
   python3 scripts/ci/ios_shards.py timings "$OUT/Wingtip.xcresult" "$OUT/ios-timings.json" || true
+# What the runner is, beside how long the tests took: its CPU, cores and
+# GPU, and its load as the tests end (a runner with no GPU and 3 cores was
+# the iPad audit's cause, inferred for hours, 2026-12-01).
+[ -n "${DRY_RUN:-}" ] || echo "ios_test.sh: runner $(sysctl -n machdep.cpu.brand_string 2> /dev/null), $(sysctl -n hw.ncpu) cores, GPU: $(system_profiler SPDisplaysDataType 2> /dev/null | sed -n 's/^ *Chipset Model: //p' | paste -sd, - | sed 's/^$/none/'), load $(sysctl -n vm.loadavg | tr -d '{}')"
+# Read from the bundle onto the run's page (ios_report.py): each audit
+# call's seconds, tests far slower than their kept time, and each failed
+# test's screen, its files in ios-failures for the artifact.
+if [ -z "${DRY_RUN:-}" ] && [ -d "$OUT/Wingtip.xcresult" ]; then
+  python3 scripts/ci/ios_report.py audit "$OUT/Wingtip.xcresult" || true
+  [ ! -s "$OUT/ios-timings.json" ] || python3 scripts/ci/ios_report.py slower "$OUT/ios-timings.json" "$DEVICE" || true
+  [ "$status" = 0 ] || python3 scripts/ci/ios_report.py failures "$OUT/Wingtip.xcresult" "$OUT/ios-failures" || true
+fi
 # What the tests ran on, from the result bundle itself, held to the one
 # device and iOS of newest_simulator.py and .tool-versions' ios-simulator:
 # a pick by "newest" ran every iPad shard on iOS 27.0 beside Xcode 27.2,
