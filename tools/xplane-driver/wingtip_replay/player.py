@@ -20,6 +20,7 @@ from XPPython3 import xp
 from . import camera, shots
 from .track import Flight, Pose, wrap180
 
+# nosemgrep: unit-constant-outside-units-module -- known before the rule came in
 _FT_TO_M = 0.3048  # the international foot
 _POS = "sim/flightmodel/position/"
 

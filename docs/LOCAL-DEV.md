@@ -442,7 +442,7 @@ tool; a copy already on the PATH at the right version is used as it is. CI's
 | actionlint, zizmor | `python3 scripts/ci/workflow_rules.py` (`.github/actionlint.yaml`, `.github/zizmor.yml`) |
 | lychee | `scripts/ci/check_links.sh` (`lychee.toml`) |
 | SwiftFormat, ktlint | `scripts/dev/format.sh swift kotlin` |
-| SwiftLint, Semgrep | `scripts/ci/phone_lint.sh ios`, `scripts/ci/semgrep_check.py` |
+| SwiftLint, Semgrep | `scripts/ci/phone_lint.sh ios`, `scripts/build/tool.sh semgrep scan --config scripts/ci/semgrep --error` |
 
 A tool mise cannot fetch (no network) is a skip on the Mac, a failure in CI.
 A bump is a line in `.tool-versions` (Renovate lists the newer ones in its

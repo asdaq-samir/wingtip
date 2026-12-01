@@ -87,8 +87,9 @@ def in_code(rx: re.Pattern, homes: tuple, tops=(("engine", ".rs"), ("services", 
     return sum(len(rx.findall(code_of(p))) for top, suffix in tops for p in files(top, suffix) if not p.endswith(homes))
 
 
-def allow_total(path: str) -> int:
-    return sum(int(line.split("#", 1)[0].split()[-1]) for line in text(path).splitlines() if line.split("#", 1)[0].strip())
+def git_grep(word: str, *paths: str) -> list[str]:
+    """Each place `word` is found in the tracked files under `paths`."""
+    return subprocess.run(["git", "-C", str(ROOT), "grep", "-o", word, "--", *paths], capture_output=True, text=True).stdout.splitlines()
 
 
 def web_suppressed(tests: bool) -> int:
@@ -246,13 +247,13 @@ METRICS = {
         lambda: json_total("scripts/ci/jscpd_baseline.json"),
         "scripts/ci/jscpd_baseline.json grew: it never does; take the copy out",
     ),
-    "one_home_findings": (
-        lambda: json_total("scripts/ci/semgrep/baseline.json"),
-        "scripts/ci/semgrep/baseline.json grew: it never does; import from the one home",
-    ),
-    "rules_outside_engine": (
-        lambda: allow_total("scripts/ci/rules_boundary_allow.txt"),
-        "scripts/ci/rules_boundary_allow.txt grew: move the rule into the engine",
+    # The Semgrep findings let stand (the one-home rules, no aviation rule
+    # outside the engine, the shared parts): each a `nosemgrep` comment with
+    # why, which CI's guards do not honour for a new finding (--disable-nosem
+    # against the base). Counted here so the list of them only shrinks.
+    "semgrep_suppressions": (
+        lambda: len(git_grep("nosemgrep", "apps", "services", "engine", "tools")),
+        "a new `nosemgrep`: import from the one home, move the rule into the engine or use the shared component",
     ),
     "hand_built_web_controls": (lambda: web_suppressed(tests=False), "apps/web/eslint-suppressions.json grew: use the stock component"),
     # A sleep in a test (the owner, 2026-11-30), each platform's lint

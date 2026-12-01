@@ -71,7 +71,7 @@ Hard rules, checked as you write (the edit-time hook), at the push and in
   path typed elsewhere. Semgrep, ArchUnit, detekt.
 - **No HTML markers** on the map but the own-ship arrow: draw a layer. Semgrep.
 - **The engine owns every rule and the great-circle maths**: no cited
-  figure outside it (`rules_boundary.py`), no haversine or bearing
+  figure outside it (Semgrep, `rules-boundary.yml`), no haversine or bearing
   (Semgrep, ArchUnit); only `wingtip.geo` and the web's `lib/geo.ts` keep
   their own.
 - **Stock components**: no raw `<button>`, `<details>` or `role="alert"`
@@ -87,7 +87,8 @@ Hard rules, checked as you write (the edit-time hook), at the push and in
 - **The ratchet only goes down**: `scripts/ci/simplicity_ratchet.py`'s
   counts (`.shared`, root-screen lines, gateway HTTP clients …) never rise.
 - **Never raise a baseline or an allow list to pass**: fix the code. Each
-  `--write` only lowers one, and CI fails one raised against main.
+  `--write` only lowers one, and CI fails one raised against main; Semgrep's
+  baseline is main itself, and CI reads no new `nosemgrep`.
 
 ## Branches
 

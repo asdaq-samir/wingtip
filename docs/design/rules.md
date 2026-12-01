@@ -159,9 +159,9 @@ Compose. Nothing here is built by hand where a stock part does it.
    `<input type="time">`, which an iPhone on the 12-hour clock writes
    "3:00 PM". Its name holds what it shows ("Departure time, 15:00 CST:
    change").
-   `scripts/ci/shared_parts_guard.py` fails a heading or a ✕ drawn by
-   hand, past its allow-list of what is rightly its own (a form sheet's
-   Cancel, title and Done; a page's content heading).
+   Semgrep (`scripts/ci/semgrep/shared-parts.yml`) fails a heading or a
+   ✕ drawn by hand; what is rightly its own (a form sheet's Cancel, title
+   and Done; a page's content heading) says `nosemgrep` and why.
 9. **One way to open a screen by name**, which links
    (`design/screens.json`), Siri and App Actions all use.
 10. **A card at the sheet's smallest size is its title row** (owner-reported

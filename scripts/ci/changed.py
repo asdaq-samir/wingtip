@@ -1,5 +1,5 @@
 """The source files a change touches, for the guards that look at only those
-(scripts/ci/semgrep_check.py, jscpd_check.py; docs/CI.md, "Rules": only
+(scripts/ci/jscpd_check.py; docs/CI.md, "Rules": only
 what a change touches). The standard library only, for the Mac's python3.
 
 Files given on the command line are taken as they are (the edit-time hook

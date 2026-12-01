@@ -1,0 +1,54 @@
+# No aviation rule outside the engine (CLAUDE.md, "Simplicity rules";
+# issue #482). Every aviation rule or figure lives once in the Rust engine
+# (engine/), named in engine/facade/src/call.rs; the apps, the gateway, the
+# planner and the services ask it by name. This finds the shape a rule
+# written outside it takes: a constant set to a number (or a list of
+# numbers), with a regulatory source cited on its line or in the comment
+# block just above it (14 CFR, a part 61/91/71/73/95/97/135 section, the
+# AIM, an AC, the ACS, an FAA Order, an FAA handbook) -- "the 30-minute
+# reserve (14 CFR 91.151)  const RESERVE_MIN = 30"; and the engine's rules
+# by name, defined again (`func flightLevel`, `def is_night` ...).
+#
+# Regular expressions, as the comments a citation sits in are no part of
+# Semgrep's syntax tree; each reads one line, as the old
+# scripts/ci/rules_boundary.py did, whose patterns they are. What is there
+# today and is not a rule (a unit's definition, the host's own sphere
+# maths) carries `nosemgrep: aviation-rule-outside-engine` and why.
+# CI's guards scan with --disable-nosem against the base, so a new one
+# cannot be let through by a new comment.
+rules:
+  - id: aviation-rule-outside-engine
+    message: >-
+      An aviation figure or rule written outside the engine: a constant
+      with a regulatory source cited by it, or one of the engine's rules
+      defined again. Move the rule into the engine (engine/README.md, "The
+      contract, and adding a rule") and ask it by name; a rule found in an
+      app or a service is a bug (#482).
+    severity: ERROR
+    languages: [typescript, javascript, swift, kotlin, java, python, csharp]
+    paths:
+      include:
+        - "/apps/web/src/"
+        - "/apps/ios/Wingtip/"
+        - "/apps/ios/WingtipWidgets/"
+        - "/apps/ios/WingtipWatch/"
+        - "/apps/android/app/src/main/"
+        - "/services/gateway/src/main/"
+        - "/services/planner/app/"
+        - "/services/planner/wingtip/"
+        - "/services/weather/app/"
+        - "/services/ingest/ingest/"
+        - "/services/jobs/"
+        - "/tools/"
+    pattern-either:
+      # A cited constant: the citation in the comment block just above it
+      # (up to six lines), or on its own line.
+      - pattern-regex: |-
+          (?m)^[ \t]*(?://|/\*|\*|#).*(?:14 CFR|\bCFR\b|§|\bAIM\b|\bAC \d{2,3}-\d|\bACS\b|FAA Order|FAA-H-\d{4}|\b(61|91|71|73|95|97|135)\.\d{2,3}\b).*\n(?:[ \t]*(?://|/\*|\*|#).*\n){0,5}(?:[ \t]*(?:export[ \t]+)?(?:(?:private|internal|public|static|const|final|let|var|val|override|readonly)[ \t]+)*(?:const|let|var|val|final[ \t]+\w+|static[ \t]+final[ \t]+\w+|const[ \t]+\w+)[ \t]+[A-Za-z_]\w*[ \t]*(?::[ \t]*[\w.<>?\[\]]+[ \t]*)?=[ \t]*(?:\[[ \t]*|\([ \t]*|(?:listOf|arrayOf|setOf|doubleArrayOf|intArrayOf|floatArrayOf)\([ \t]*)?-?\(?[ \t]*[\d][\d_.]*\b|[A-Z_][A-Z0-9_]+[ \t]*(?::[ \t]*[\w\[\],\t .]+)?=[ \t]*(?:\[[ \t]*|\([ \t]*|(?:listOf|arrayOf|setOf|doubleArrayOf|intArrayOf|floatArrayOf)\([ \t]*)?-?\(?[ \t]*[\d][\d_.]*\b)
+      - pattern-regex: |-
+          (?m)^(?=(?:[ \t]*(?:export[ \t]+)?(?:(?:private|internal|public|static|const|final|let|var|val|override|readonly)[ \t]+)*(?:const|let|var|val|final[ \t]+\w+|static[ \t]+final[ \t]+\w+|const[ \t]+\w+)[ \t]+[A-Za-z_]\w*[ \t]*(?::[ \t]*[\w.<>?\[\]]+[ \t]*)?=[ \t]*(?:\[[ \t]*|\([ \t]*|(?:listOf|arrayOf|setOf|doubleArrayOf|intArrayOf|floatArrayOf)\([ \t]*)?-?\(?[ \t]*[\d][\d_.]*\b|[A-Z_][A-Z0-9_]+[ \t]*(?::[ \t]*[\w\[\],\t .]+)?=[ \t]*(?:\[[ \t]*|\([ \t]*|(?:listOf|arrayOf|setOf|doubleArrayOf|intArrayOf|floatArrayOf)\([ \t]*)?-?\(?[ \t]*[\d][\d_.]*\b)).*(?:14 CFR|\bCFR\b|§|\bAIM\b|\bAC \d{2,3}-\d|\bACS\b|FAA Order|FAA-H-\d{4}|\b(61|91|71|73|95|97|135)\.\d{2,3}\b)
+      # The engine's rules by name, defined again: the small rules each
+      # app once wrote for itself too (the paperwork's tone, the drills'
+      # boxes, the aircraft form's limits, the sphere's bearing).
+      - pattern-regex: |-
+          \b(?:function|func|fun|def)[ \t]+(flightLevel|flight_level|isNight|is_night|cruisingAltitudes|cruising_altitudes|reserveMinutes|reserve_min|vfrMinimums|vfr_minimums|holdEntry|hold_entry|windTriangle|wind_triangle|descentFtPerNm|descent_ft_per_nm|dueTone|due_tone|drillNext|drill_next|aircraftProblems|aircraft_problems|bearingDeg|bearing_deg)[ \t]*[(<]

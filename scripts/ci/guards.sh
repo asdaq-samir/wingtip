@@ -4,9 +4,9 @@
 # against BASE (origin/main by default). An area's lint is its own script's.
 #   no new source file over 300 lines, no grown one over 400   file_sizes.py
 #   one home per constant or helper                           Semgrep
-#   no aviation figure outside the engine                     rules_boundary.py
+#   no aviation figure outside the engine                     Semgrep
 #   no raw style value outside design/tokens.json             brand_guard.py
-#   every card head and section title its shared component    shared_parts_guard.py
+#   every card head and section title its shared component    Semgrep
 #   no new copy-paste                                         jscpd
 #   no count above its baseline                               simplicity_ratchet.py
 #   no duplicated test or journey                             test_dupes.py
@@ -22,10 +22,21 @@
 base=${BASE:-origin/main}
 BASE=$base
 run python3 scripts/ci/file_sizes.py --base "$base"
-run python3 scripts/ci/semgrep_check.py --base "$base"
-run python3 scripts/ci/rules_boundary.py
+# Semgrep's rules (scripts/ci/semgrep/*.yml, over what .semgrepignore
+# leaves) on what the commits since BASE change, with its own baseline: a
+# finding BASE has is not reported, a new one fails, and a `nosemgrep`
+# comment does not hide it (one written there is the edit-time hook's and
+# the ratchet's). Its engine crashes (-11, "used too much memory") under an
+# unlimited hard stack, as on GitHub's runners and in Docker (run
+# 43339068488): a 1 GiB hard limit scans every file (measured in a Linux
+# container); the Mac's is finite already.
+if [ "$(ulimit -Hs)" = unlimited ] || [ "$(ulimit -Hs)" -gt 1048576 ]; then
+  if [ "$(ulimit -Ss)" = unlimited ] || [ "$(ulimit -Ss)" -gt 1048576 ]; then ulimit -Ss 1048576; fi
+  ulimit -Hs 1048576
+fi
+run scripts/build/tool.sh semgrep scan --config scripts/ci/semgrep --baseline-commit "$base" --disable-nosem --error \
+  --metrics=off --disable-version-check --oss-only --quiet
 run python3 scripts/ci/brand_guard.py
-run python3 scripts/ci/shared_parts_guard.py
 run python3 scripts/ci/jscpd_check.py --base "$base"
 run python3 scripts/ci/simplicity_ratchet.py --base "$base"
 run python3 scripts/ci/test_test_dupes.py

@@ -84,6 +84,7 @@ def offline_region(cycle: str, region: str) -> JSONResponse:
         region=_region(cycle, found),
         archives=[OfflineArchive(**a, url=f"{base}/{a['archive']}.pmtiles") for a in offline_charts.region_archives(cycle, found)],
         packs=[
+            # nosemgrep: planner-http-by-hand-python -- known before the rule came in
             OfflinePack(name=p["name"], bytes=p["bytes"], url=f"/api/cycle-pack/{index['cycle']}/{p['name']}.pack")
             for p in offline_charts.packs_for(found, index)
         ],
