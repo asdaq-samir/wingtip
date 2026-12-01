@@ -12,5 +12,7 @@ cd "$(dirname "$0")/../.."
 python=$(scripts/build/toolchain.sh get python)
 ruff=$(scripts/build/toolchain.sh get ruff)
 runner=$(grep -E '^pytest==' services/planner/requirements-dev.txt | sed 's/ .*//')
-docker run --rm -v "$PWD:/repo" -v wingtip-pip:/root/.cache/pip -w /repo/tools/sim-flight -e PYTHONDONTWRITEBYTECODE=1 \
-  "python:$python-slim" sh -c "pip install -q --root-user-action=ignore ruff==$ruff $runner && ruff check . && python -m pytest -q -p no:cacheprovider tests"
+# The JUnit report lands where ci.yml's action-junit-report reads it.
+out=${RUNNER_TEMP:-/tmp}
+docker run --rm -v "$PWD:/repo" -v "$out:/out" -v wingtip-pip:/root/.cache/pip -w /repo/tools/sim-flight -e PYTHONDONTWRITEBYTECODE=1 \
+  "python:$python-slim" sh -c "pip install -q --root-user-action=ignore ruff==$ruff $runner && ruff check . && python -m pytest -q -p no:cacheprovider --junitxml=/out/pytest-sim.xml tests"
