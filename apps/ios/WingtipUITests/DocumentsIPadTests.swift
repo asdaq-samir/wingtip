@@ -34,7 +34,10 @@ final class DocumentsIPadTests: XCTestCase {
     @MainActor
     private func contents(_ app: XCUIApplication) {
         let button = app.buttons["reader-contents"].firstMatch
-        if !button.exists { app.buttons["OverflowBarButtonItem"].firstMatch.tap() }
+        // The system's overflow is "OverflowBarButtonItem" on iOS 27.0 and
+        // "TopOverflowBarButtonItem" on 27.2 (run 46674930072's iPhone 1).
+        let overflow = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH %@", "OverflowBarButtonItem")).firstMatch
+        if !button.exists { overflow.tap() }
         let item = button.exists ? button : app.buttons["Contents"].firstMatch
         XCTAssertTrue(item.appears(timeout: 5), "no Contents in the toolbar or its overflow")
         item.tap()
