@@ -58,12 +58,12 @@ if touches '^services/(planner|gateway)/openapi\.json$'; then
   for doc in services/planner/openapi.json services/gateway/openapi.json; do
     mkdir -p "/tmp/base/$(dirname "$doc")"
     git show "$base:$doc" > "/tmp/base/$doc" 2> /dev/null || continue
-    run docker run --rm -v /tmp/base:/base:ro -v "$PWD:/head:ro" tufin/oasdiff:v1.39.0 breaking \
+    run docker run --rm -v /tmp/base:/base:ro -v "$PWD:/head:ro" "tufin/oasdiff:v$(scripts/build/toolchain.sh get oasdiff)" breaking \
       "/base/$doc" "/head/$doc" --fail-on ERR --err-ignore /head/.github/api-breaks.txt
   done
 fi
 if touches '^infra/'; then
-  run uvx -q cfn-lint@1.60.0 infra/cloudformation/*.yaml
+  run uvx -q "cfn-lint@$(scripts/build/toolchain.sh get cfn-lint)" infra/cloudformation/*.yaml
   # health.sh runs on the Linux server, with GNU date: on a Mac its test
   # runs in a Linux container, as BSD date has no -d (every Mac push that
   # touched infra/ failed the pre-push hook here, 2026-11-30).

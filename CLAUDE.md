@@ -238,8 +238,10 @@ starts its own; a ci-stack only to reproduce a CI failure, then down.
 
 - **Python outside check.sh** wants `pip install -r requirements-dev.txt`
   (the app) or `requirements-dev-wingtip.txt` (wingtip) in `services/planner`.
-- **Toolchains:** one version each, in `.tool-versions`; bump it there and
-  run `scripts/build/toolchain.sh` (docs/versions.md).
+- **Toolchains:** one version each, in its one home (`.tool-versions` or
+  the tool's own file); Renovate bumps minor and patch releases by itself,
+  every copy in one pull request, and `scripts/build/toolchain.sh --check`
+  checks they agree (docs/versions.md).
 - **Formatting:** `scripts/dev/format.sh`, one pinned formatter a language;
   `--check` to check.
 - **Edit-time hook** (`.claude/settings.json`, `scripts/dev/simplicity_hook.py`):

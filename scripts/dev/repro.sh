@@ -47,7 +47,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 api=${GH_API:-$root/scripts/dev/gh-api.sh}
-pw=$(sed -nE 's/^ *PLAYWRIGHT_IMAGE: *//p' .github/workflows/ci.yml | head -1)
+pw=$(scripts/ci/playwright_image.sh)
 dir=${REPRO_DIR:-$HOME/.cache/wingtip/repro}/$run
 mkdir -p "$dir"
 start=$SECONDS

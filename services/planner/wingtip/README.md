@@ -31,13 +31,13 @@ unchanged.
 
 ```bash
 # The test suite and the linter, exactly what CI runs
-docker run --rm -v "$PWD":/w -w /w/services/planner python:3.15-slim \
+docker run --rm -v "$PWD":/w -w /w/services/planner python:$(scripts/build/toolchain.sh get python)-slim \
   sh -c "apt-get update -qq && apt-get install -y -qq libexpat1 && pip install -q -r requirements-dev-wingtip.txt && ruff check wingtip tests_wingtip && pytest tests_wingtip/ -q"
 ```
 
 The pipeline images deliberately carry no test tooling — only what the
 training run needs — so tests
-run in a plain `python:3.15-slim` against `requirements-dev-wingtip.txt`, plus
+run in a plain `python:<version>-slim` (`.tool-versions`') against `requirements-dev-wingtip.txt`, plus
 the one system library (`libexpat1`) rasterio's wheel expects and the
 slim image leaves out -- without it `services/planner/tests_wingtip/chart_tests/test_charts.py` fails to import.
 

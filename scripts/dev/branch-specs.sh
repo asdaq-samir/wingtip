@@ -103,7 +103,7 @@ if [ -n "$gl" ]; then
   echo "branch-specs: --cpu-gl, the browsers on ${E2E_GL_CPUS:-2} CPUs and two workers, as on CI's runner"
 fi
 
-image=$(sed -nE 's/^ *PLAYWRIGHT_IMAGE: *([^ ]+).*/\1/p' "$here/.github/workflows/ci.yml" | head -1)
+image=$("$here/scripts/ci/playwright_image.sh")
 # Which run with no stack, and the grep that leaves their tests out of the
 # stack's run; a spec on recordings stays for the stack only for its @e2e ones.
 recorded() { docker run --rm -v "$here/apps/web:/w" -w /w "$image" node scripts/recorded-specs.mjs "$@"; }

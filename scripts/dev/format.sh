@@ -21,9 +21,8 @@
 # fetched: Prettier through npx (Docker's node, as the Mac has none),
 # ruff through uvx or pipx, SwiftFormat and ktlint through mise
 # (scripts/build/tool.sh, at .tool-versions' versions).
-# palantir-java-format's version is the pom's (Spotless), Prettier's
-# apps/web/package.json's; scripts/build/toolchain.sh --check holds both,
-# and the sums' versions, to .tool-versions.
+# palantir-java-format's version is the pom's (Spotless; Renovate moves it
+# with .tool-versions'), Prettier's apps/web/package.json's.
 # rustfmt is rustup's (`rustup component add rustfmt`), the Java Maven's
 # (Docker's Maven image where there is no mvn). A language whose tool
 # cannot be had here is skipped with a note, and the exit says so only
@@ -36,7 +35,7 @@ PATH=$PATH:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin:$HO
 tool() { "$here/scripts/build/toolchain.sh" get "$1"; }
 RUFF=$(tool ruff)
 # Prettier's, the one apps/web/package.json pins and CI's npm ci installs.
-PRETTIER=$(tool prettier)
+PRETTIER=$(sed -nE 's/^ *"prettier": *"([^"]+)".*/\1/p' "$here/apps/web/package.json")
 
 check=""
 docker_ok=1

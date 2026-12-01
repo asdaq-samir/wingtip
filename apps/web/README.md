@@ -65,21 +65,22 @@ the ones still here are listed in issue #482.
 
 ## Running it
 
-No native Node toolchain is used. Everything runs in `node:26-slim`, the
-image `services/gateway/Dockerfile` builds the bundle with.
+No native Node toolchain is used. Everything runs in Node's slim image at
+`.tool-versions`' `nodejs`, the image `services/gateway/Dockerfile` builds
+the bundle with.
 
 ```bash
 # from the repo root
 docker compose up -d --build --wait gateway   # full stack; returns once the pages answer (gateway's healthcheck)
 
 # typecheck, lint and unit tests
-docker run --rm -v "$PWD/apps/web":/w -w /w node:26-slim \
+docker run --rm -v "$PWD/apps/web":/w -w /w node:$(scripts/build/toolchain.sh get nodejs)-slim \
   sh -c "npm ci && npm run types && npx tsc -b && npx eslint . && npx vitest run"
 
 # real-browser layout tests, against the running stack
 docker run --rm --add-host=host.docker.internal:host-gateway -v "$PWD/apps/web":/w -w /w \
   -e BASE_URL=http://host.docker.internal:8080 -e MAILPIT_URL=http://host.docker.internal:8025 \
-  mcr.microsoft.com/playwright:v1.65.0-noble sh -c "npm ci && npx playwright test"
+  "$(scripts/ci/playwright_image.sh)" sh -c "npm ci && npx playwright test"
 ```
 
 The suite signs in first, as the stack's own developer
@@ -125,10 +126,10 @@ docker compose logs -f web-build     # each rebuild, as it happens
 # with -g @smoke, about a minute)
 docker run --rm --add-host=host.docker.internal:host-gateway -v "$PWD/apps/web":/w -w /w \
   -e BASE_URL=http://host.docker.internal:8080 -e MAILPIT_URL=http://host.docker.internal:8025 \
-  mcr.microsoft.com/playwright:v1.65.0-noble npx playwright test e2e/checkpoints.spec.ts -g "nav log"
+  "$(scripts/ci/playwright_image.sh)" npx playwright test e2e/checkpoints.spec.ts -g "nav log"
 
 # the checks, with their caches: seconds after the first run
-docker run --rm -v "$PWD/apps/web":/w -w /w node:26-slim \
+docker run --rm -v "$PWD/apps/web":/w -w /w node:$(scripts/build/toolchain.sh get nodejs)-slim \
   sh -c "npx tsc --noEmit && npx eslint --cache --cache-location node_modules/.cache/eslint/ . && npx vitest run"
 
 # before a push: the whole suite (about four and a half minutes)

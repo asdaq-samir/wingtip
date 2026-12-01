@@ -4,9 +4,12 @@ all-changed and the pre-push hook all through areas.py (decision 0068). An area 
 on the Mac and fails in CI; an area added for nothing is minutes for nothing.
 """
 
+import os
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[3]
 
@@ -48,3 +51,42 @@ def test_hits_keep_ci_and_the_deploy_images_for_the_changes_job():
     # ci.yml reads `ci` (every area on a pull request) and `images` (main's
     # deploy build) from these; neither is an area.
     assert areas(".github/workflows/ci.yml", "services/gateway/pom.xml", cmd="hits") == ["ci", "gateway", "images"]
+
+
+def base_with(old: str, new: str) -> str:
+    """A commit, written beside the repository's objects, whose .tool-versions
+    has `old` where the checkout has `new`: the checkout as a bump of it."""
+    git = ["git", "-C", str(ROOT)]
+    if subprocess.run([*git, "rev-parse", "--git-dir"], capture_output=True).returncode:
+        pytest.skip("no git repository here (a worktree mounted without its main checkout)")
+    text = (ROOT / ".tool-versions").read_text()
+    assert new in text
+    blob = subprocess.run([*git, "hash-object", "-w", "--stdin"], input=text.replace(new, old), capture_output=True, text=True, check=True)
+    entry = f"100644 blob {blob.stdout.strip()}\t.tool-versions\n"
+    tree = subprocess.run([*git, "mktree"], input=entry, capture_output=True, text=True, check=True)
+    who = {f"GIT_{role}_{part}": value for role in ("AUTHOR", "COMMITTER") for part, value in (("NAME", "test"), ("EMAIL", "test@invalid"))}
+    commit = subprocess.run(
+        [*git, "commit-tree", tree.stdout.strip(), "-m", "base"], capture_output=True, text=True, check=True, env={**os.environ, **who}
+    )
+    return commit.stdout.strip()
+
+
+def tool_bump(old: str, new: str) -> list[str]:
+    run = subprocess.run(
+        [sys.executable, str(ROOT / "scripts" / "areas.py"), "areas"],
+        input=".tool-versions\n",
+        capture_output=True,
+        text=True,
+        check=True,
+        env={**os.environ, "BASE": base_with(old, new)},
+    )
+    return run.stdout.split()
+
+
+def test_a_tool_bump_reaches_the_areas_that_run_it():
+    # Renovate's weekly bumps (2026-12-01): ruff, the Python areas; a guard's
+    # linter, none (guards runs on every pull request); never every area.
+    ruff = next(line for line in (ROOT / ".tool-versions").read_text().splitlines() if line.startswith("ruff "))
+    assert tool_bump("ruff 0.0.1", ruff) == ["planner", "wingtip", "ingest", "weather", "jobs", "xplane", "sim"]
+    semgrep = next(line for line in (ROOT / ".tool-versions").read_text().splitlines() if line.startswith("semgrep "))
+    assert tool_bump("semgrep 0.0.1", semgrep) == []

@@ -12,10 +12,11 @@
 # once per key. The pulls, the page and the stack start side by side, and
 # the gateway's class-data archive is kept in data/raw (CI's cache) so the
 # next start reads it. IOS_AUDIT=1 adds every iPhone and iPad size. Needs
-# PLAYWRIGHT_IMAGE; REGISTRY to pull.
+# REGISTRY to pull; Playwright's image is apps/web/package.json's
+# (playwright_image.sh).
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
-PW=${PLAYWRIGHT_IMAGE:?the image ci.yml names}
+PW=${PLAYWRIGHT_IMAGE:-$(scripts/ci/playwright_image.sh)}
 compose() { docker compose -f docker-compose.yml -f infra/docker-compose.ci.yml "$@"; }
 # npm's own record of an install, not a bare folder a cache restore can make (as web.sh).
 web_packages() { [ -f apps/web/node_modules/.package-lock.json ] || (cd apps/web && npm ci --no-audit --no-fund >&2); }

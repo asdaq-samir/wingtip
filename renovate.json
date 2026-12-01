@@ -1,22 +1,31 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "Dashboard only. Renovate lists what has a newer release (every toolchain, library, image and pinned Action) in one issue, the Dependency Dashboard, and opens no pull request and merges nothing by itself: every update waits for a tick the owner puts in that issue, one pull request at a time. The owner's GitHub account was suspended once for a burst of writes (October 2026), so nothing here writes more than that issue. docs/versions.md and docs/CI.md say how to read it.",
-  "extends": ["helpers:pinGitHubActionDigests"],
-  "dependencyDashboard": { "enabled": true, "title": "Newer versions (Renovate dashboard)" },
-  "dependencyDashboardApproval": true,
-  "prCreation": "approval",
+  "description": "No upkeep for versions (the owner, 2026-12-01, replacing decision 0024's dashboard only): Renovate opens one pull request at a time, on Monday mornings, for every toolchain, library, image and pinned Action with a newer release, and merges it by itself once CI passes (GitHub's auto-merge). A major release waits for a tick in the Dependency Dashboard issue and is merged by a person. Each tool's copies move in one pull request (the groups below), so scripts/build/toolchain.sh --check passes on it. One write at a time: the owner's GitHub account was suspended once for a burst of writes (October 2026). docs/versions.md says how it works.",
+  "extends": [
+    "helpers:pinGitHubActionDigests"
+  ],
+  "dependencyDashboard": {
+    "enabled": true,
+    "title": "Newer versions (Renovate dashboard)"
+  },
+  "dependencyDashboardApproval": false,
+  "prCreation": "immediate",
   "prConcurrentLimit": 1,
   "prHourlyLimit": 1,
   "branchConcurrentLimit": 1,
-  "automerge": false,
-  "platformAutomerge": false,
-  "onboarding": false,
-  "requireConfig": "required",
+  "automerge": true,
+  "platformAutomerge": true,
   "configMigration": false,
-  "lockFileMaintenance": { "enabled": false },
-  "vulnerabilityAlerts": { "enabled": false },
+  "lockFileMaintenance": {
+    "enabled": false
+  },
+  "vulnerabilityAlerts": {
+    "enabled": false
+  },
   "osvVulnerabilityAlerts": false,
-  "schedule": ["before 9am on monday"],
+  "schedule": [
+    "before 9am on monday"
+  ],
   "timezone": "UTC",
   "labels": [],
   "rangeStrategy": "pin",
@@ -24,84 +33,212 @@
   "separateMajorMinor": true,
   "separateMultipleMajor": true,
   "semanticCommits": "disabled",
+  "pip_requirements": {
+    "description": "Every requirements file, requirements-dev-wingtip.txt among them (the default pattern takes one suffix).",
+    "managerFilePatterns": [
+      "/(^|/)requirements[\\w.-]*\\.txt$/"
+    ]
+  },
   "customManagers": [
     {
       "description": "The tools .tool-versions pins that Renovate's asdf manager has no registry for, read by name.",
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.tool-versions$/"],
+      "managerFilePatterns": [
+        "/^\\.tool-versions$/"
+      ],
       "matchStrings": [
-        "^(?<depName>shellcheck|actionlint|zizmor|lychee|mise|swiftformat|ktlint|swiftlint|sccache|palantir-java-format|detekt) (?<currentValue>\\S+)\\s*$"
+        "^(?<depName>zizmor|swiftformat|swiftlint|palantir-java-format|uv|oasdiff|xcodegen) (?<currentValue>\\S+)\\s*$"
       ],
       "datasourceTemplate": "github-releases"
     },
     {
-      "description": "ruff and semgrep from PyPI, jscpd and dependency-cruiser from npm.",
+      "description": "ruff, semgrep and cfn-lint from PyPI, jscpd from npm.",
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.tool-versions$/"],
-      "matchStrings": ["^(?<depName>ruff|semgrep) (?<currentValue>\\S+)\\s*$"],
+      "managerFilePatterns": [
+        "/^\\.tool-versions$/"
+      ],
+      "matchStrings": [
+        "^(?<depName>ruff|semgrep|cfn-lint) (?<currentValue>\\S+)\\s*$"
+      ],
       "datasourceTemplate": "pypi"
     },
     {
       "customType": "regex",
-      "managerFilePatterns": ["/^\\.tool-versions$/"],
-      "matchStrings": ["^(?<depName>jscpd|dependency-cruiser) (?<currentValue>\\S+)\\s*$"],
+      "managerFilePatterns": [
+        "/^\\.tool-versions$/"
+      ],
+      "matchStrings": [
+        "^(?<depName>jscpd) (?<currentValue>\\S+)\\s*$"
+      ],
       "datasourceTemplate": "npm"
+    },
+    {
+      "description": "An image a script runs by tag and digest (the engine's WebAssembly build), moved with the Dockerfiles' copies.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^scripts/.+\\.sh$/"
+      ],
+      "matchStrings": [
+        "(?<depName>python|rust|node):(?<currentValue>[\\w.-]+)@(?<currentDigest>sha256:[a-f0-9]{64})"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "maturin in the base image, moved with engine/bindings/py/pyproject.toml's, its one home.",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^services/Dockerfile\\.base$/"
+      ],
+      "matchStrings": [
+        "pip install (?<depName>maturin)==(?<currentValue>\\S+)"
+      ],
+      "datasourceTemplate": "pypi"
     }
   ],
   "packageRules": [
     {
+      "description": "Merged by a person: a major release waits for a tick in the dashboard.",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    },
+    {
+      "description": "Each toolchain's copies in one pull request: .tool-versions, the images, the dev container, .nvmrc, rust-toolchain.toml and the Maven wrapper (not a package's requires-python).",
+      "matchDepNames": [
+        "python"
+      ],
+      "matchManagers": [
+        "asdf",
+        "devcontainer",
+        "dockerfile",
+        "docker-compose",
+        "custom.regex"
+      ],
+      "groupName": "Python"
+    },
+    {
+      "matchDepNames": [
+        "node"
+      ],
+      "matchManagers": [
+        "asdf",
+        "devcontainer",
+        "dockerfile",
+        "docker-compose",
+        "nvm",
+        "custom.regex"
+      ],
+      "groupName": "Node"
+    },
+    {
+      "matchDepNames": [
+        "rust"
+      ],
+      "matchManagers": [
+        "asdf",
+        "rust-toolchain",
+        "dockerfile",
+        "custom.regex"
+      ],
+      "groupName": "Rust"
+    },
+    {
+      "matchDepNames": [
+        "maven"
+      ],
+      "matchManagers": [
+        "asdf",
+        "maven-wrapper",
+        "dockerfile"
+      ],
+      "groupName": "Maven"
+    },
+    {
+      "matchDepNames": [
+        "ruff"
+      ],
+      "groupName": "ruff"
+    },
+    {
+      "matchDepNames": [
+        "maturin"
+      ],
+      "groupName": "maturin"
+    },
+    {
+      "matchDepNames": [
+        "palantir-java-format",
+        "com.palantir.javaformat:palantir-java-format"
+      ],
+      "groupName": "palantir-java-format"
+    },
+    {
       "description": "Where each .tool-versions tool's releases are.",
-      "matchDepNames": ["shellcheck"],
-      "overridePackageName": "koalaman/shellcheck",
-      "extractVersion": "^v(?<version>.+)$"
-    },
-    {
-      "matchDepNames": ["actionlint"],
-      "overridePackageName": "rhysd/actionlint",
-      "extractVersion": "^v(?<version>.+)$"
-    },
-    {
-      "matchDepNames": ["zizmor"],
+      "matchDepNames": [
+        "zizmor"
+      ],
       "overridePackageName": "zizmorcore/zizmor",
       "extractVersion": "^v(?<version>.+)$"
     },
     {
-      "matchDepNames": ["lychee"],
-      "overridePackageName": "lycheeverse/lychee",
-      "extractVersion": "^lychee-v(?<version>.+)$"
+      "matchDepNames": [
+        "swiftformat"
+      ],
+      "overridePackageName": "nicklockwood/SwiftFormat"
     },
     {
-      "matchDepNames": ["mise"],
-      "overridePackageName": "jdx/mise",
-      "extractVersion": "^v(?<version>.+)$"
-    },
-    { "matchDepNames": ["swiftformat"], "overridePackageName": "nicklockwood/SwiftFormat" },
-    {
-      "matchDepNames": ["ktlint"],
-      "overridePackageName": "pinterest/ktlint"
-    },
-    { "matchDepNames": ["swiftlint"], "overridePackageName": "realm/SwiftLint" },
-    {
-      "matchDepNames": ["sccache"],
-      "overridePackageName": "mozilla/sccache",
-      "extractVersion": "^v(?<version>.+)$"
+      "matchDepNames": [
+        "swiftlint"
+      ],
+      "overridePackageName": "realm/SwiftLint"
     },
     {
-      "matchDepNames": ["palantir-java-format"],
+      "matchDepNames": [
+        "palantir-java-format"
+      ],
+      "matchManagers": [
+        "custom.regex"
+      ],
       "overridePackageName": "palantir/palantir-java-format"
     },
-    { "matchDepNames": ["detekt"], "overridePackageName": "detekt/detekt" },
+    {
+      "matchDepNames": [
+        "uv"
+      ],
+      "overridePackageName": "astral-sh/uv"
+    },
+    {
+      "matchDepNames": [
+        "oasdiff"
+      ],
+      "overridePackageName": "oasdiff/oasdiff",
+      "extractVersion": "^v(?<version>.+)$"
+    },
+    {
+      "matchDepNames": [
+        "xcodegen"
+      ],
+      "overridePackageName": "yonaskolb/XcodeGen"
+    },
     {
       "description": "Held back (docs/versions.md, \"Held back, and why\"): TypeScript 7 until typescript-eslint and openapi-typescript run on it; Java stays on the LTS 25, which the gateway and Android share.",
-      "matchPackageNames": ["typescript"],
+      "matchPackageNames": [
+        "typescript"
+      ],
       "allowedVersions": "<7"
     },
     {
-      "matchDepNames": ["java"],
+      "matchDepNames": [
+        "java"
+      ],
       "enabled": false
     },
     {
-      "matchPackageNames": ["eclipse-temurin"],
+      "matchPackageNames": [
+        "eclipse-temurin"
+      ],
       "allowedVersions": "<26"
     }
   ]

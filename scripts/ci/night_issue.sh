@@ -78,7 +78,8 @@ registry="ghcr.io/$repo"
 ran=$(
   [ -z "${KEYS:-}" ] || for k in $KEYS; do [ "${k%%:*}" = page ] || echo "- ${k%%:*}: \`$registry/${k%%:*}:e2e-${k#*:}\`"; done
   [ -z "${KEYS:-}" ] || echo "- page: key \`$(tr ' ' '\n' <<< "$KEYS" | sed -n 's/^page://p')\`"
-  [ -z "${PLAYWRIGHT_IMAGE:-}" ] || echo "- Playwright: \`$PLAYWRIGHT_IMAGE\`${BROWSERS:+, $BROWSERS}"
+  pw=${PLAYWRIGHT_IMAGE:-$(scripts/ci/playwright_image.sh 2> /dev/null || true)}
+  [ -z "$pw" ] || echo "- Playwright: \`$pw\`${BROWSERS:+, $BROWSERS}"
   [ -z "${CYCLE:-}" ] || echo "- FAA chart cycle: $CYCLE; the planner's data: cache \`${DATA_KEY:-?}\`"
   [ -z "${XCODE:-}" ] || echo "- iOS: $XCODE, simulator $RUNTIME"
   [ -z "${ANDROID_API:-}" ] || echo "- Android: emulator API $ANDROID_API"

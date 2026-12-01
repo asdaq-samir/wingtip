@@ -3,7 +3,9 @@ name: Release
 # The phones' builds for testers, from main once a phone's inputs changed
 # (decision 0068): the iPhone's to TestFlight, the Android's bundle to Play's
 # internal track. Each runs only once its store's keys are set. CI tested
-# the same tree on the pull request; nothing here tests it again.
+# the same tree on the pull request; nothing here tests it again. Not on a
+# .tool-versions change alone: Renovate's weekly bumps would each make a
+# build for testers that changes nothing they see.
 
 on:
   push:
@@ -13,7 +15,6 @@ on:
       - apps/android/**
       - engine/**
       - design/**
-      - .tool-versions
   workflow_dispatch:
 
 concurrency:
@@ -38,15 +39,22 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
       - run: scripts/ci/select-xcode.sh
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      # The XCFramework and the Swift over it, WingtipKit's WingtipEngine:
+      # read on any ref, saved by main alone (docs/CI.md, "Caches").
+      - id: engine
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
-          # The XCFramework and the Swift over it, WingtipKit's WingtipEngine.
           path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine"
           key: engine-ios-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
+      - run: '[ -d apps/ios/WingtipKit/Engine/apple ] || engine/bindings/ffi/build-xcframework.sh'
+      - if: github.ref == 'refs/heads/main' && steps.engine.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine"
+          key: ${{ steps.engine.outputs.cache-primary-key }}
+      # XcodeGen at .tool-versions' version, as CI's iOS jobs run it.
       - run: |
-          [ -d apps/ios/WingtipKit/Engine/apple ] || engine/bindings/ffi/build-xcframework.sh
-          command -v xcodegen > /dev/null || brew install xcodegen
-          xcodegen generate --spec apps/ios/project.yml --project apps/ios
+          scripts/build/tool.sh xcodegen generate --spec apps/ios/project.yml --project apps/ios
           scripts/ci/ios_testflight.sh
 
   # Signed and uploaded only with the upload key's and Play's secrets (android_build.sh).

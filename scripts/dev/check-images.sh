@@ -106,7 +106,9 @@ requirements_of() {
 # server), so a changed file recompiles its crate and those above it; the
 # target is the build's own and goes with it.
 engine_wheel() {
-  local dest=$1 kind ctx wrapper=""
+  local dest=$1 kind ctx wrapper="" maturin
+  # maturin at the engine wheel's pin, its one home.
+  maturin=$(sed -nE 's/^requires = \["(maturin==[^"]+)"\]/\1/p' "$here/engine/bindings/py/pyproject.toml")
   kind=py-wheel-linux-$(docker version -f '{{.Server.Arch}}')
   engine_store_restore "$kind" "$dest" scripts/dev/check.sh && return 0
   ctx=$(mktemp -d)
@@ -124,7 +126,7 @@ RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \\
     --mount=type=cache,target=/var/lib/apt/lists,sharing=locked \\
     rm -f /etc/apt/apt.conf.d/docker-clean \\
     && apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev
-RUN --mount=type=cache,id=wingtip-uv,target=/root/.cache/uv pip install -q uv && uv pip install --system -q maturin==1.16.0
+RUN --mount=type=cache,id=wingtip-uv,target=/root/.cache/uv pip install -q uv && uv pip install --system -q $maturin
 COPY bin /bin-sccache
 COPY engine /engine
 RUN --mount=type=cache,id=wingtip-cargo-registry,target=/usr/local/cargo/registry \\

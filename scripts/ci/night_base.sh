@@ -56,7 +56,7 @@ age=$((($(date -u +%s) - $(date -u -d "$full_at" +%s 2> /dev/null || date -ju -f
 [ "$age" -lt 7 ] || say "" "full: the last green full night is $age days old"
 BASE=$green
 have_base || say "" "full: ${green:0:9} could not be fetched"
-if touches '^(\.github/|scripts/ci/[^/]*\.(sh|py)$|scripts/areas\.|\.tool-versions$|services/Dockerfile\.base$|engine/rust-toolchain\.toml$)'; then
+if touches '^(\.github/|scripts/ci/[^/]*\.(sh|py)$|scripts/areas\.|services/Dockerfile\.base$|engine/rust-toolchain\.toml$)'; then
   say "" "full: CI changed since ${green:0:9}"
 fi
 say "$green" "changed since ${green:0:9}"
