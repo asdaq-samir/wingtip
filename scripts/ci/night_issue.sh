@@ -81,8 +81,11 @@ ran=$(
   pw=${PLAYWRIGHT_IMAGE:-$(scripts/ci/playwright_image.sh 2> /dev/null || true)}
   [ -z "$pw" ] || echo "- Playwright: \`$pw\`${BROWSERS:+, $BROWSERS}"
   [ -z "${CYCLE:-}" ] || echo "- FAA chart cycle: $CYCLE; the planner's data: cache \`${DATA_KEY:-?}\`"
-  [ -z "${XCODE:-}" ] || echo "- iOS: $XCODE, simulator $RUNTIME"
-  [ -z "${ANDROID_API:-}" ] || echo "- Android: emulator API $ANDROID_API"
+  [ -z "${XCODE:-}" ] || echo "- iOS: $XCODE, simulator $RUNTIME${NEWER_IOS:+; newer on this Xcode: $NEWER_IOS (scripts/ci/ios_boot.sh)}"
+  # The devices are fixed (a picker broke once); a newer one is said, not taken.
+  newest=$(timeout 60 "${ANDROID_HOME:-/nonexistent}/cmdline-tools/latest/bin/sdkmanager" --list 2> /dev/null |
+    sed -n 's/^ *system-images;android-\([0-9]*\);default;x86_64 .*/\1/p' | sort -n | tail -1 || true)
+  [ -z "${ANDROID_API:-}" ] || echo "- Android: emulator API $ANDROID_API$([ "${newest:-0}" -le "$ANDROID_API" ] || echo "; newer: API $newest (ANDROID_API in ci.yml)")"
 )
 [ -z "$ran" ] || body+=$'\n\n**Ran on**\n'"$ran"
 [ -z "${DRY_RUN:-}" ] || { echo "$body" && exit 0; }
