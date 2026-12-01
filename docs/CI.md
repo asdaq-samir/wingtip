@@ -1,18 +1,67 @@
 # CI
 
-One workflow, `.github/workflows/ci.yml`, one job per area (decision 0068).
-Each job runs one script, `scripts/ci/<area>.sh`, which the Mac runs too
-(`scripts/dev/check.sh <area>`), so a red job is reproduced with the same
-command it ran. Every job runs on GitHub's own runners (the owner,
-2026-11-28): no self-hosted runner, nothing tested again after merge, and
-the night is this workflow with `FULL`, which every job's `if` reads as the
-`changes` job's output `full`.
+## How CI works
+
+One workflow, `.github/workflows/ci.yml`, with one job per area (decision
+0068). Each job runs one script, `scripts/ci/<area>.sh`, and the Mac runs
+the same script (`scripts/dev/check.sh <area>`), so a red job is
+reproduced with the command it ran. Every job runs on GitHub's own
+runners. The rest of this page is the detail; this section is the map.
+
+```mermaid
+flowchart LR
+  ev["pull request<br/>main's push<br/>the night (03:00)<br/>a dispatch"] --> changes["changes<br/>areas.py over filters.yml"]
+  changes --> areas["one job per area<br/>guards, web, engine, python,<br/>gateway, ios-logic …<br/>scripts/ci/&lt;area&gt;.sh"]
+  changes --> plan["e2e-plan<br/>e2e_plan.sh"]
+  plan --> rec["e2e-recorded (i/n)<br/>no stack, recordings"]
+  plan -. "full or specs only" .-> stack["e2e (i/n)<br/>the whole stack"]
+  changes -. "night only" .-> phones["ios, ios-test,<br/>android …"]
+  areas --> passed{{"CI passed<br/>(the one required check)"}}
+  rec --> passed
+  stack --> passed
+  phones --> passed
+  passed -. "a night on main" .-> issue["night issue<br/>'Night CI'"]
+```
+
+**What runs when** (the table in "When it runs" has each case):
+
+- **A pull request** runs `guards` and the areas its paths reach
+  (`.github/filters.yml`), each held against the main it lands on
+  (`BASE=HEAD^1`) and so running only the tests the change reaches. The
+  browser specs it reaches run on recordings, with no stack
+  (`e2e-recorded`, at most 8 runners); the stack's suite and the phones'
+  builds wait for the night. "CI passed", the one check main requires,
+  takes about three minutes, longer when a change reaches many browser
+  specs.
+- **Main's push** tests nothing again. It builds the deploy images whose
+  inputs changed, the browser suite's images by key, and the caches that
+  pull requests read: only main writes caches ("Rules").
+- **The night** is a dispatch from the Mac mini at 03:00 with `full` and
+  `reach`: only what changed since the last green night, everything on a
+  Sunday or when CI itself changed ("The night"). It adds the stack's
+  browser suite, the iPhone and iPad, and the Android emulator. What
+  failed goes to the one issue "Night CI".
+- **A dispatch** (`gh workflow run ci.yml --ref <branch> -f …`) proves a
+  branch: `full` for every test, `areas: "e2e"` (or `"ios,android"`) for
+  those alone, `specs: "<file>:<line>"` with `repeat` for browser specs
+  alone.
+
+**A failure** is reproduced with one narrow command, which the job's
+summary and the night issue print under it ("Reproducing a failure"): the
+area's own test command for a unit test, a `specs` dispatch on CI, or
+`scripts/dev/repro.sh <run> <file>:<line>` on the Mac for a browser test.
+Locally, only narrow tests run; whole suites run on GitHub.
+
+**The runners** are about 20 jobs at once for the whole account, the five
+macOS among them ("Sharing the runners"). A new push or dispatch on a
+branch cancels its older run; prove a branch narrowly, with `areas` or
+`specs`; and check `scripts/dev/gh-pool.sh --room` before a full proof.
 
 ## When it runs
 
 | Event | What runs |
 |---|---|
-| Pull request | `guards`, and each area its paths reach (`.github/filters.yml`), each running only what the change touches; no browser spec (the owner, 2026-11-29: the suite needs the whole stack, about 20 minutes, and gated merges for weeks), so a pull request is about 3 minutes |
+| Pull request | `guards`, and each area its paths reach (`.github/filters.yml`), each running only what the change touches; of the browser specs, only those it reaches on recordings (`e2e-recorded`, "No-stack specs"), never the stack's suite (the owner, 2026-11-29: it needs the whole stack, about 20 minutes, and gated merges for weeks), so a pull request is about 3 minutes |
 | Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`), `e2e-images` the browser suite's three by key, and `e2e-images` also the planner's warmed data/raw once a week (`WARM_ONLY=1 e2e.sh`, the shards' cache, pushed as `planner:<key>` for `ci-data.sh`), `caches` the exact-key caches a pull request reads (the web's packages and the engine's wheel), since a pull request's own caches are its own |
 | The night (03:00 on the Mac mini's clock, asked for by its LaunchAgent, `scripts/dev/install-night-run.sh`, since GitHub's own schedule ran hours late, with `full` and `reach`); what failed or was flaky goes to the one open issue "Night CI" (`scripts/ci/night_issue.sh`), which says which night it was | only what changed since the last green night ("The night", below): the areas those commits reach, each running only the tests they reach, as a pull request does but with the night's phones, emulator and iOS audit; on a Sunday, or when CI changed, the full run below |
 | By hand with `full` (no `reach`), and the night's full run | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
@@ -68,9 +117,9 @@ main.
 | `changes` | `scripts/areas.py hits` over `git diff HEAD^1 HEAD` (`.github/filters.yml`, the matcher `check.sh all-changed` uses); at night `night_base.sh` | the areas to run (the Python ones as `python.sh --list` names them); a change to CI itself reaches all; at night those the commits since the last green night reach ("The night"); `full`, and the ISO `week` the FAA data is cached by, one for the run |
 | `guards` | `guards.sh` | the repository's rules, below |
 | `web` | `web.sh` | the API types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build (beside the checks) within its first-load budget, the generated files touched; tsc's, ESLint's and Prettier's caches kept between runs |
-| `e2e-plan` | `PLAN=1 e2e.sh` | the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches (and the @smoke set when the suite's machinery changed), once, and the shards: each test location's measured seconds (main's last full run's JSON reports merged by `e2e-timings` into the `e2e-timings-<run>` cache, else the committed `scripts/ci/e2e_timings.json`; a new test the median) dealt longest first to the shard with the fewest seconds so far (`e2e_shards.py`), a location over half a shard's share (the iOS audit's loop of every screen at one line) split by project; enough shards for about six minutes of tests each on two workers, at most 16; every location listed again to check it selects its tests; and the page's key; none reached, no shard. Playwright's own `--shard` splits by count: run 46428728597's sixteen took 6 to 28 minutes of tests |
+| `e2e-plan` | `e2e_plan.sh` | the browser suite's one plan: the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches (and, for the stack, the @smoke set when the suite's machinery changed), listed once by Playwright and split by `recorded-specs.mjs --stack-grep` between the stack's shards (a full run or `specs` only) and the no-stack runners (whenever e2e is reached). Each side is balanced by `e2e_shards.py`: each test location's measured seconds (main's last full run's JSON reports, the stack's and the no-stack runners', merged by `e2e-timings` into the `e2e-timings-<run>` cache, else the committed `scripts/ci/e2e_timings.json`; a new test the median) dealt longest first to the shard with the fewest seconds so far, a location over half a shard's share (the iOS audit's loop of every screen at one line) split by project. The stack gets enough shards for about six minutes of tests each on two workers, at most 16; the no-stack side a runner for each 15 tests, at most 8 on a pull request and 16 otherwise. Every location is listed again with its side's own filter to check it selects its tests; none reached, no shard. Playwright's own `--shard` splits by count: run 46428728597's sixteen took 6 to 28 minutes of tests |
 | `e2e (<i/n>)` | `RUNS=<its runs> e2e.sh` | the three images pulled by key (`.github/e2e-keys.sh`; built only on a key no commit pushed), the page (cached by key), the stack, all side by side, the gateway's class-data archive from the last run, then its specs. The iOS audit (`e2e/ios`, its iPhone and iPad projects) runs only in a full run, the night's or one asked for in full (`E2E_FULL`), never a pull request's even when reached: main's own findings are #601 |
-| `e2e-recorded-plan`, `e2e-recorded (<i/n>)` | `PLAN=1 e2e_recorded.sh`, `e2e_recorded.sh` | the specs on recordings (`apps/web/scripts/recorded-specs.mjs`) the change reaches, their tests not tagged `@e2e`, with no stack ("No-stack specs", below): CI's page for its key (the stack shards' cache), the browsers' image on a network with no way out, a runner for each 15 tests, at most 16, two workers each. Not in "CI passed" |
+| `e2e-recorded (<i/n>)` | `RUNS=<its runs> e2e_recorded.sh` | its share of the plan's tests on recordings, those not tagged `@e2e`, with no stack ("No-stack specs", below): CI's page for its key (the stack shards' cache), the browsers' image on a network with no way out, two workers |
 | `engine` | `engine.sh` | the layers, rustfmt, clippy, cargo-machete, the WebAssembly and its size when a crate changed, nextest over `rdeps()` of the changed crates |
 | `python (<service>)` | `python.sh <service>` | ruff, import-linter, pytest with testmon (the night records its data; `uv`, `maturin` and `pip` are left out of the package list testmon compares, as a changed list runs every test) |
 | `gateway` | `gateway.sh` | Spotless and the JUnit classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource, migration or the pom, all; none, compiled only), `-ff`, one shared Postgres |
@@ -270,8 +319,9 @@ is said within ten minutes:
 - **Local equals CI.** `scripts/dev/check.sh <area>` runs the same script
   (in Docker where the Mac lacks the tool), held against origin/main;
   `all-changed` runs the guards and every area the branch reaches; the
-  pre-push hook runs the guards and the changed areas against the branch's
-  base, leaving the browser specs and the phones to the pull request.
+  pre-push hook (`scripts/dev/hooks/pre-push`) runs only the guards and the
+  generated files against the main the push builds on, in seconds, leaving
+  the unit tests to the pull request.
 - **Each journey walked once** (the owner, 2026-11-28): a browser test
   is unique, targeted and under 60 s, setting up its own state. Mobile
   runs every test; desktop only those tagged `@layout` (positions,
@@ -750,11 +800,13 @@ journeys and every other spec stay on the stack: `e2e.sh` passes the shards
 `--grep-invert` of exactly those tests (`--stack-grep`), so each test runs in
 one place.
 
-**On CI**, `e2e-recorded-plan` lists the tests the change reaches (every one
-at night, in a full run, with `specs`, or `areas: e2e-recorded` alone) and
-gives a runner to each `RECORDED_MIN_TESTS` (15) of them, at most
-`RECORDED_RUNNERS` (16), `RECORDED_WORKERS` (2) browsers each; `e2e-recorded`
-runs one share each (Playwright's `--shard`, by count). Measured on GitHub, 2026-11-30:
+**On CI**, `e2e-plan`'s no-stack side takes the tests the change reaches
+(every one at night, in a full run, with `specs`, or `areas: e2e-recorded`
+alone) and gives a runner to each `RECORDED_MIN_TESTS` (15) of them, at most
+`RECORDED_RUNNERS` (8 on a pull request, 16 otherwise), `RECORDED_WORKERS`
+(2) browsers each, balanced by their tests' seconds (`e2e_shards.py`, as
+the stack's shards; main's full run keeps each test's seconds). The runs
+below split by count, Playwright's `--shard`, before that. Measured on GitHub, 2026-11-30:
 
 | Run | Runners × workers | Tests | Result | Job, first to last |
 |---|---|---|---|---|
@@ -770,15 +822,14 @@ setup is 15 to 23 s with the page cached. The stack's own shards (run
 46463143456) took 329 to 1,271 s each, 72 to 165 s of it to start and warm
 the stack.
 
-Split by count, the runners are uneven (89 to 475 s in the green run): split
-by each test's seconds, as the stack's shards are (`e2e_shards.py`, with
-timings from that run's log), sixteen would each take about 4.3 minutes and
-twenty about 3.8, the next step.
+Split by count, the runners were uneven (89 to 475 s in the green run):
+split by each test's seconds, as they are now, sixteen would take about 4.3
+minutes each by that run's timings (an estimate until a night has measured them).
 
-It is **not in "CI passed"** yet: the gate allows about three minutes, and a
-pull request reaching most specs (a change to a shared component) takes the
-whole job's 8 minutes now, about 4 balanced; a change reaching a few specs
-is one or two runners of under two minutes.
+It is **in "CI passed"** (11b49a7b0), so a red no-stack run fails the pull
+request. A pull request reaching most specs (a change to a shared
+component) takes as long as its slowest no-stack runner; a change reaching a few specs is
+one or two runners of under two minutes.
 
 **Flaky with no stack** (passed on retry in run 46512911516):
 places.spec:19, problems.spec:158 and stops.spec:129; route-change.spec:110

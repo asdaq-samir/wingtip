@@ -1,15 +1,10 @@
 #!/usr/bin/env bash
-# The browser specs (apps/web/e2e): the specs the change reaches, the three
-# images this commit runs, the page, the stack up and the planner warm,
-# then the specs. The specs are apps/web/scripts/reached-specs.mjs's, which
-# follows a changed source file through the import graph to the specs that
-# draw it, and the @smoke set when the suite's own machinery changed; BASE
-# empty, every spec. PLAN=1 only works them out, for ci.yml's e2e-plan:
-# `specs=`, `shards=` and `assign=`, each shard's runs balanced by its
-# tests' measured seconds (e2e_shards.py, about six minutes of tests a
-# shard, at most 16), and `page=`, the page's key. RUNS (a shard's arguments),
-# or SPECS and SHARD (i/n, Playwright's own split), and PAGE are then used
-# as given. WARM_ONLY=1 starts the planner alone on data/raw and stops it once
+# The browser specs on the stack (apps/web/e2e): the three images this
+# commit runs, the page, the stack up and the planner warm, then the specs.
+# RUNS is one shard's arguments from ci.yml's e2e-plan (e2e_plan.sh, which
+# works out the specs and balances the shards); SPECS (and SHARD, i/n) names
+# them by hand instead (e2e-again); neither, every spec. PAGE is the page's
+# key. WARM_ONLY=1 starts the planner alone on data/raw and stops it once
 # warm: main's e2e-images does, so the FAA files and what the warm-up
 # keeps beside them are in CI's cache before a shard needs them. Each image is pulled by its key
 # (.github/e2e-keys.sh), which main's push builds (e2e_images.sh), and
@@ -26,20 +21,8 @@ compose() { docker compose -f docker-compose.yml -f infra/docker-compose.ci.yml 
 web_packages() { [ -f apps/web/node_modules/.package-lock.json ] || (cd apps/web && npm ci --no-audit --no-fund >&2); }
 
 specs=${SPECS:-}
-# The weekly canary runs its planted spec alone (canary.sh): the question is
-# whether a red spec turns a shard red, which one shard answers.
-[ -z "${CANARY:-}" ] || specs=e2e/canary.spec.ts
-if [ -z "$specs" ] && [ -n "$BASE" ]; then
-  web_packages # the selection runs depcruise
-  specs=$(changed | (cd apps/web && node scripts/reached-specs.mjs))
-  if touches '^(scripts/ci/e2e|\.github/(ci-images\.hcl|e2e-keys\.sh|workflows/ci\.yml)|infra/docker-compose\.ci\.yml|docker-compose\.yml)'; then
-    specs="$specs $(cd apps/web && grep -rlE "[\"']@smoke[\"']" --include='*.spec.ts' e2e | sort)"
-  fi
-  specs=$(tr ' ' '\n' <<< "$specs" | sort -u | xargs)
-fi
 # A full run (the night, or one asked for in full) takes the iOS audit's
-# projects too (playwright.config.ts's E2E_FULL), a reached night on the
-# specs it reaches.
+# projects too (playwright.config.ts's E2E_FULL).
 if [ -z "$BASE" ] || [ "${FULL:-}" = true ]; then export E2E_FULL=1; fi
 # The tests that run with no stack (scripts/ci/e2e_recorded.sh, ci.yml's
 # e2e-recorded) are left out here: a spec on recordings keeps only its @e2e
@@ -51,65 +34,6 @@ if [ -z "${WARM_ONLY:-}" ]; then
 fi
 keys=$(bash .github/e2e-keys.sh)
 PAGE=${PAGE:-$(awk '$1 == "page" { print $2 }' <<< "$keys")}
-if [ -n "${PLAN:-}" ]; then
-  assign='{}'
-  if [ -z "$BASE" ] || [ -n "$specs" ]; then
-    web_packages
-    # A suite Playwright cannot list (a spec that does not load) is red here,
-    # not a night with no shards that looks green (2026-11-30: one import
-    # stopped every spec loading, and the full run skipped the suite).
-    listed() {
-      # shellcheck disable=SC2068  # the specs are a word list
-      (cd apps/web && CI=1 E2E_FULL=${E2E_FULL:-} IOS_AUDIT=${IOS_AUDIT:-} npx playwright test --list --reporter=json $@ "${stack_only[@]}" 2> /dev/null) || {
-        echo "::error title=Browser specs::Playwright could not list the specs" >&2
-        exit 1
-      }
-    }
-    count() { jq '[.. | objects | select(has("specs")) | .specs[].tests | length] | add // 0'; }
-    # shellcheck disable=SC2086  # the specs are a word list
-    list=$(listed $specs)
-    # A full run lists every test: none is a suite that cannot load, not a green night.
-    [ -n "$BASE" ] || [ "$(count <<< "$list")" -gt 0 ] || {
-      echo "::error title=Browser specs::a full run lists no browser test" >&2
-      exit 1
-    }
-    # None left for the stack (every spec asked runs without it, in
-    # e2e-recorded): no shard. A shard with no locations ran Playwright
-    # with none, which is every spec: a 28-minute stack suite for a
-    # dispatch of two recorded specs (2026-11-30, run 46528970790).
-    if [ "$(count <<< "$list")" -eq 0 ]; then
-      echo "specs=$specs"
-      echo "shards=[]"
-      echo "assign={}"
-      echo "page=$PAGE"
-      exit 0
-    fi
-    # The shards by each test's measured seconds (e2e_shards.py): the
-    # night's timings (CI's cache, e2e-timings.json) or the committed ones.
-    timings=e2e-timings.json
-    [ -f "$timings" ] || timings=scripts/ci/e2e_timings.json
-    assign=$(SHARD_S=$((360 / ${REPEAT:-1} + 1)) python3 scripts/ci/e2e_shards.py plan "$timings" <<< "$list")
-    # The locations as given select their tests (a file:line Playwright
-    # read otherwise would leave tests out unsaid): listed again, the
-    # shards' whole locations give at least the tests the plan counted.
-    locs=$(jq -r '[.[][] | select(startswith("--") | not)] | unique | join(" ")' <<< "$assign")
-    want=$(python3 scripts/ci/e2e_shards.py count "$locs" <<< "$list")
-    # shellcheck disable=SC2086  # the locations are a word list
-    got=$(listed $locs | count)
-    [ "$got" -ge "$want" ] || {
-      echo "::error title=Browser specs::the shards' locations list $got tests, the plan $want" >&2
-      exit 1
-    }
-  fi
-  echo "specs=$specs"
-  echo "shards=$(jq -c 'keys_unsorted' <<< "$assign")"
-  echo "assign=$(jq -c . <<< "$assign")"
-  echo "page=$PAGE"
-  # Every image's key on one line, for the night issue's record of what ran.
-  echo "keys=$(awk '{ printf "%s%s:%s", NR > 1 ? " " : "", $1, $2 }' <<< "$keys")"
-  exit 0
-fi
-[ -n "$specs" ] || [ -z "$BASE" ] || [ -n "${WARM_ONLY:-}" ] || { echo "e2e: the change reaches no spec" && exit 0; }
 
 mkdir -p apps/web/dist
 scripts/ci/e2e_data.sh data/raw
