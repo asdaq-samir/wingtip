@@ -555,6 +555,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
+      # The newest stable Xcode for every later step (the image's default is older).
+      - run: scripts/ci/select-xcode.sh
       # `from`: "cache" (saved by main's green build), a run's id (its
       # build green, its products a week's artifact), or "build".
       - id: reuse
@@ -603,6 +605,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
+      # The newest stable Xcode for every later step (the image's default is older).
+      - run: scripts/ci/select-xcode.sh
       # Saved by main alone (docs/CI.md, "Caches"), read everywhere.
       - id: engine
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -719,6 +723,8 @@ jobs:
         # The whole tree: unit tests read the app's sources (StorePrivacyTests
         # its privacy manifests), which a scripts-only checkout left out.
         with: { persist-credentials: false }
+      # The newest stable Xcode for every later step (the image's default is older).
+      - run: scripts/ci/select-xcode.sh
       # The simulator first, booted and quieted, then the products: a boot
       # beside their download starved it, 2 to 6 minutes a shard where it
       # took 5 to 15 s alone (run 46494668460 against 46477445518).

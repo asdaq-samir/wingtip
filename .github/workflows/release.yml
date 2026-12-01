@@ -38,6 +38,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
+      # The newest stable Xcode for every later step (the image's default is older).
+      - run: scripts/ci/select-xcode.sh
       - run: scripts/ci/select-xcode.sh
       # The XCFramework and the Swift over it, WingtipKit's WingtipEngine:
       # read on any ref, saved by main alone (docs/CI.md, "Caches").
