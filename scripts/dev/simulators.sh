@@ -100,7 +100,7 @@ wait_until() {
 # Sorting by name alone put "iPhone Air" last, after
 # every numbered model. iPhone Duo is the foldable, tested apart.
 newest_iphone() {
-  xcrun simctl list devices available -j | python3 "$(dirname "$0")/newest_simulator.py" iPhone
+  xcrun simctl list devices available -j | python3 "$(dirname "$0")/simulator.py" iPhone
 }
 
 # The list read whole, then searched: piped into `grep -q` under pipefail,

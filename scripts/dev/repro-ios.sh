@@ -5,7 +5,7 @@
 # .xctestrun and the simulator's products that ios.sh built once for every
 # shard) downloaded through ci-artifact.sh, and
 # `xcodebuild test-without-building -xctestrun … -only-testing:` on the
-# newest simulator of the device (newest_simulator.py), in a turn of
+# newest simulator of the device (simulator.py), in a turn of
 # one-at-a-time.sh. The Mac's Xcode must be CI's (.tool-versions'
 # `xcode`, select-xcode.sh): the job log's is checked against it. A
 # simulator this boots is shut down after.
@@ -56,9 +56,13 @@ fi
 }
 DEVELOPER_DIR=$(scripts/ci/select-xcode.sh 2> /dev/null) && export DEVELOPER_DIR
 mine=$(xcodebuild -version | sed -n 's/^Build version //p')
+# The build job's log, or where a green build was reused and it was
+# skipped (its log a 404), the red shard's own.
 job=$(scripts/dev/gh-api.sh "actions/runs/$run/jobs?per_page=100" |
   python3 -c 'import json, sys
-print(next((str(j["id"]) for j in json.load(sys.stdin)["jobs"] if j["name"] == "ios"), ""))')
+jobs = [j for j in json.load(sys.stdin)["jobs"] if j["conclusion"] != "skipped"]
+shard = "ios (%s)" % sys.argv[1].replace("-", " ")
+print(next((str(j["id"]) for name in ("ios", shard) for j in jobs if j["name"] == name), ""))' "$shard")
 ci=""
 runtime=""
 if [ -n "$job" ]; then
@@ -102,7 +106,7 @@ if [ -n "$runtime" ]; then
 else
   echo "repro-ios: CI's runtime unknown (no log line, no result bundle): the Mac's newest simulator" >&2
 fi
-sim=$(xcrun simctl list devices available -j | python3 scripts/dev/newest_simulator.py "$device" ${runtime:+"$runtime"})
+sim=$(xcrun simctl list devices available -j | python3 scripts/dev/simulator.py "$device" ${runtime:+"$runtime"})
 [ -n "$sim" ] || { echo "repro-ios: no $device simulator${runtime:+ on iOS $runtime} for this Xcode" >&2 && exit 1; }
 if ! xcrun simctl list devices | grep -q "$sim) (Booted)"; then
   trap 'xcrun simctl shutdown "$sim" 2> /dev/null || true' EXIT

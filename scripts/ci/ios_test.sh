@@ -25,7 +25,7 @@ boot=""
 if [ -s "$OUT/ios-sim" ]; then
   sim=$(cat "$OUT/ios-sim")
 else
-  sim=$(xcrun simctl list devices available -j 2> /dev/null | python3 scripts/dev/newest_simulator.py "$DEVICE" || true)
+  sim=$(xcrun simctl list devices available -j 2> /dev/null | python3 scripts/dev/simulator.py "$DEVICE" || true)
   [ -n "$sim" ] || [ -n "${DRY_RUN:-}" ] || { echo "ios_test.sh: no $DEVICE simulator" >&2 && exit 1; }
   [ -n "${DRY_RUN:-}" ] || xcrun simctl bootstatus "$sim" -b > /dev/null 2>&1 &
   boot=$!

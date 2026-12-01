@@ -632,7 +632,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "${{ runner.temp }}/ios-reuse", key: "${{ needs.ios-plan.outputs.key }}" }
       # What it ran on, for the night issue: Xcode and the newest simulator runtime
-      # (the one newest_simulator.py's pick runs on, as the runner image has one).
+      # (the one simulator.py's pick runs on, as the runner image has one).
       - id: ran
         if: always()
         run: |

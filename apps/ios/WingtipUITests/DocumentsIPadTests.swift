@@ -34,7 +34,10 @@ final class DocumentsIPadTests: XCTestCase {
     @MainActor
     private func contents(_ app: XCUIApplication) {
         let button = app.buttons["reader-contents"].firstMatch
-        if !button.exists { app.buttons["OverflowBarButtonItem"].firstMatch.tap() }
+        // The system's overflow is "OverflowBarButtonItem" on iOS 27.0 and
+        // "TopOverflowBarButtonItem" on 27.2 (run 46674930072's iPhone 1).
+        let overflow = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH %@", "OverflowBarButtonItem")).firstMatch
+        if !button.exists { overflow.tap() }
         let item = button.exists ? button : app.buttons["Contents"].firstMatch
         XCTAssertTrue(item.appears(timeout: 5), "no Contents in the toolbar or its overflow")
         item.tap()
@@ -74,13 +77,27 @@ final class DocumentsIPadTests: XCTestCase {
     func testTheKeyboardsFindBackAndForward() throws {
         if !CardTests.split { throw XCTSkip("A hardware keyboard's keys: the iPad's") }
         let app = openReader()
-        app.typeKey("f", modifierFlags: .command)
+        // ⌘F a few times at most: a simulator booted fresh (CI's, every
+        // run) has no hardware keyboard until a first key is typed, and
+        // iPadOS builds the menu bar, and with it ⌘F, only then, so that
+        // first ⌘F does nothing (IPadLayoutTests.keyboardAttached). On the
+        // 13-inch iPad the field is in the bar from the start, which hid it;
+        // on an 11-inch or a mini the bar folds it into a Search button
+        // until ⌘F or a tap puts it up (ReaderSearchOpener).
         let search = app.searchFields["Search This Document"].firstMatch
-        XCTAssertTrue(search.appears(timeout: 10), "⌘F did not put the reader's search up")
+        for _ in 0..<3 where !search.exists {
+            app.typeKey("f", modifierFlags: .command)
+            _ = search.appears(timeout: 3)
+        }
+        XCTAssertTrue(search.exists, "⌘F did not put the reader's search up")
         search.typeText("Inflight")
         let matches = app.staticTexts["reader-matches"].firstMatch
         XCTAssertTrue(matches.appears(timeout: 10), "no matches counted")
-        XCTAssertTrue(NSPredicate(format: "label == %@", "1 of 1").evaluate(with: matches) || matches.label.hasPrefix("1 of"), "the match was not found: \(matches.label)")
+        // The find starts a breath after the typing stops (ReaderView, 350
+        // ms) and the count reads "Not found" until then, so the count is
+        // waited for, not read the moment it shows.
+        let found = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", "1 of"), object: matches)
+        XCTAssertEqual(XCTWaiter().wait(for: [found], timeout: 10), .completed, "the match was not found: \(matches.label)")
         let back = app.buttons["reader-back"].firstMatch
         XCTAssertTrue(back.appears(timeout: 5))
         app.typeKey("[", modifierFlags: .command)

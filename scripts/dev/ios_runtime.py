@@ -4,7 +4,7 @@
     xcrun simctl list runtimes available -j | scripts/dev/ios_runtime.py            newest: "iOS 27.0 (24A5260i)"
     xcrun simctl list runtimes available -j | scripts/dev/ios_runtime.py has 27.0   exit 0 when installed
 
-The newest is what newest_simulator.py's pick runs on a runner that has
+The newest is what simulator.py's pick runs on a runner that has
 one runtime; CI prints it (ios.sh, ci.yml's "ran" step) so a phone failure
 can be rerun on the Mac on the same runtime (docs/CI.md, "Reproducing a failure").
 """
