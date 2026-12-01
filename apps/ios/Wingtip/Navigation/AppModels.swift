@@ -85,6 +85,8 @@ extension RootView {
 @MainActor
 @Observable
 final class ScreenModels {
+    /// These models' own, for the window built over them (WingtipApp).
+    let id = UUID()
     let flight: FlightSession
     let firstFlight = FirstFlightModel()
     let sheetEdge = SheetEdge()

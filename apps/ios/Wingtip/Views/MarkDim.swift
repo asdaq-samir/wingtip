@@ -71,6 +71,19 @@ protocol NightWords: MKAnnotationView {
 /// A mark's words: the ink its mark gives, shown at the chart's
 /// brightness (MarkDim.word); the halo on its layer is untouched.
 final class NightWordLabel: UILabel {
+    /// Not an accessibility element of its own: every mark that shows one
+    /// (an airport's, a fix's, a TFR's, an airplane's, a G-AIRMET's) is the
+    /// element, named with these words and more, so VoiceOver and the
+    /// audit meet the mark once, at its own tap area, not its word at the
+    /// size it is drawn (the iPad's audit, run 46494668460).
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        isAccessibilityElement = false
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { nil }
+
     var ink: UIColor = .label {
         didSet { paint() }
     }

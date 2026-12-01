@@ -14,7 +14,7 @@ final class CardSmokeTests: XCTestCase {
     func testTheAirportCardOpensScrollsAndCloses() throws {
         let app = CardTests.open(.card("@KOSH"), size: [])
         let shown = CardTests.card(app, "card-airport")
-        XCTAssertTrue(shown.waitForExistence(timeout: 20), "the airport card did not open")
+        XCTAssertTrue(shown.appears(timeout: 20), "the airport card did not open")
         let search = app.searchFields[CardTests.searchPrompt]
         // Over the search on the iPhone; on the iPad the card is in the
         // inspector beside it, the one search at the sidebar's top
@@ -25,11 +25,10 @@ final class CardSmokeTests: XCTestCase {
         }
         for _ in 0..<4 { (CardTests.split ? shown : app as XCUIElement).swipeUp() }
         let close = CardTests.close(app)
-        XCTAssertTrue(close.waitForExistence(timeout: 10) && close.isHittable, "the close scrolled away")
+        XCTAssertTrue(close.appears(timeout: 10) && close.isHittable, "the close scrolled away")
         XCTAssertGreaterThan(close.frame.midX, app.frame.midX, "the close is not at the right")
         close.tap()
-        XCTAssertTrue(shown.waitForNonExistence(timeout: 10), "the close did not put the card away")
-        XCTAssertTrue(search.waitForExistence(timeout: 10), "the plan's search did not come back")
-        app.terminate()
+        XCTAssertTrue(shown.disappears(timeout: 10), "the close did not put the card away")
+        XCTAssertTrue(search.appears(timeout: 10), "the plan's search did not come back")
     }
 }

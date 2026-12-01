@@ -16,6 +16,9 @@
 #   before the emulator by android.sh PART=release, so Gradle only
 #   installs and runs it here).
 #
+# TESTS (a dispatch's `tests`, android: instrumented classes, from
+# rerun.py: "pkg.FooTest,pkg.BarTest#method") runs those alone on DEVICE.
+#
 # The emulator's timings are no device's, so the startup benchmark and the
 # profile's generator are left out (docs/NATIVE-ANDROID.md).
 set -euo pipefail
@@ -34,15 +37,18 @@ if [[ "$device" == release ]]; then
 fi
 
 apks=${APKS:-app/build/outputs/apk}
-app=$(find "$apks" -path '*debug/*.apk' ! -name '*androidTest*' | head -1)
-tests=$(find "$apks" -name '*androidTest*.apk' | head -1)
+app=$(find "$apks" -path '*debug/*.apk' ! -name '*androidTest*' | sed -n 1p)
+tests=$(find "$apks" -name '*androidTest*.apk' | sed -n 1p)
 [[ -n "$app" && -n "$tests" ]] || { echo "android_device_tests: no debug or androidTest APK under $apks" >&2; exit 1; }
 adb install -r -t "$app" > /dev/null
 adb install -r -t "$tests" > /dev/null
-runner=$(adb shell pm list instrumentation | tr -d '\r' | sed -n 's/^instrumentation:\([^ ]*wingtipmaps[^ ]*\) .*/\1/p' | head -1)
+runner=$(adb shell pm list instrumentation | tr -d '\r' | sed -n 's/^instrumentation:\([^ ]*wingtipmaps[^ ]*\) .*/\1/p' | sed -n 1p)
 [[ -n "$runner" ]] || { echo "android_device_tests: the androidTest APK installed no instrumentation" >&2; exit 1; }
 
-if [[ "$device" == tablet ]]; then
+if [[ -n "${TESTS:-}" ]]; then
+  args=(-e class "$TESTS")
+  name=$device-rerun
+elif [[ "$device" == tablet ]]; then
   args=(-e annotation app.wingtipmaps.android.LargeScreen)
   name=tablet
 else
@@ -50,7 +56,10 @@ else
   args=(-e class "$(python3 "$here/android_shards.py" "$shard")")
   name=phone-${shard%/*}
 fi
-python3 "$here/android_instrument.py" "app/build/outputs/androidTest-results/connected/TEST-$name.xml" "$runner" "${args[@]}" || {
+results=app/build/outputs/androidTest-results/connected/TEST-$name.xml
+python3 "$here/android_instrument.py" "$results" "$runner" "${args[@]}" || {
   adb logcat -d > "app/build/outputs/androidTest-results/connected/logcat-$name.txt" 2> /dev/null || true
   report
 }
+# The shard's JUnit counts what ran (tests_ran.py): a planned shard that ran none is red.
+python3 "$here/tests_ran.py" report junit "$results" --expect

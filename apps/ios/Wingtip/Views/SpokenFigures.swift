@@ -64,9 +64,12 @@ enum SpokenFigures {
 
 /// Whether the map's moves are animated: not with Reduce Motion on, when
 /// a pan or a zoom steps to its end instead (the UIKit side of SwiftUI's
-/// accessibilityReduceMotion, read where MapKit is driven).
+/// accessibilityReduceMotion, read where MapKit is driven). Nor under the
+/// UI tests' still screen (UITestMotion): MapKit flies its camera on its
+/// own display link, which UIView.setAnimationsEnabled does not stop, and
+/// XCUITest waits out each flight before its next step.
 enum MapMotion {
-    @MainActor static var animated: Bool { !UIAccessibility.isReduceMotionEnabled }
+    @MainActor static var animated: Bool { !UIAccessibility.isReduceMotionEnabled && !UITestMotion.off }
 }
 
 /// A live alert said by VoiceOver as it comes, where a sighted pilot sees

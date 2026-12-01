@@ -13,6 +13,9 @@ ci.yml's jobs as they are.
   failure_summary.py infra CONCLUSION STEP TESTS < log   why a job is infrastructure, not code: a sentence, or nothing
   failure_summary.py grep < reds                    a --grep for those reds, each on its own project
 
+Each test's CI rerun is one dispatch with `tests` (ci.yml; rerun.py routes
+it): the test alone, on CI's runner, in minutes.
+
 The order a runner used is given where it shuffles: Vitest's seed
 (vite.config.ts, sequence.shuffle) and pytest-randomly's. nextest, Surefire,
 Gradle, xcodebuild, swift test and Playwright run in their fixed order.
@@ -44,6 +47,8 @@ XCODE = (
 SWIFT = "(cd apps/ios/WingtipKit && swift test --filter {})"
 GRADLE = "(cd apps/android && ./gradlew testDebugUnitTest --tests {})"
 MVN = "(cd services/gateway && ./mvnw -B test -Dtest={})"
+# A test rerun alone on CI: a dispatch's `tests`, one selector (rerun.py).
+RERUN = "gh workflow run ci.yml --ref {} -f tests={}   (alone, on CI)"
 # Playwright's own words for a red test: `[mobile] › e2e/x.spec.ts:82:1 › title`.
 RED_TEST = re.compile(r"\[([\w-]+)\] › (e2e/\S+?\.spec\.ts:\d+)")
 
@@ -53,7 +58,7 @@ def seed(lines: list[str], pattern: str) -> str | None:
     return found.group(1) if found else None
 
 
-def web(lines: list[str]) -> list[str]:
+def web(ref: str, lines: list[str]) -> list[str]:
     # Vitest's `FAIL  src/x.test.ts > a group > the test`.
     order = seed(lines, r"seed\D{0,4}(\d+)")
     out = []
@@ -66,10 +71,11 @@ def web(lines: list[str]) -> list[str]:
             pick = f" -t {shlex.quote(pattern)}" if name else ""
             again = f" --sequence.seed={order}" if order else ""
             out.append(f"(cd apps/web && npx vitest run {m.group(1)}{pick}{again})")
+            out.append(RERUN.format(ref, shlex.quote(f"web:{m.group(1)}")))
     return out + ([] if order else ["Vitest's seed is not in the quoted lines: the job's log starts with it."])
 
 
-def python(service: str, lines: list[str]) -> list[str]:
+def python(ref: str, service: str, lines: list[str]) -> list[str]:
     where = PYTHON_DIRS.get(service, f"services/{service}")
     order = seed(lines, r"--randomly-seed=(\d+)")
     out = []
@@ -78,10 +84,11 @@ def python(service: str, lines: list[str]) -> list[str]:
         if m:
             again = f" -p randomly --randomly-seed={order}" if order else ""
             out.append(f"(cd {where} && pytest {shlex.quote(m.group(1))}{again})")
+            out.append(RERUN.format(ref, shlex.quote(f"py:{service}:{m.group(1)}")))
     return out
 
 
-def engine(lines: list[str]) -> list[str]:
+def engine(ref: str, lines: list[str]) -> list[str]:
     # nextest's `FAIL [ 0.004s] (1/9) wingtip-core::contract tests::name`.
     out = []
     for line in lines:
@@ -90,38 +97,43 @@ def engine(lines: list[str]) -> list[str]:
             crate, binary, test = m.groups()
             target = f" --test {binary}" if binary and not binary.startswith("bin/") else ""
             out.append(f"{CARGO} -p {crate}{target} {test} -- --exact")
+            out.append(RERUN.format(ref, shlex.quote(f"engine:{crate}::{test}")))
     return out + [FIXED.format("nextest")]
 
 
-def gateway(lines: list[str]) -> list[str]:
+def gateway(ref: str, lines: list[str]) -> list[str]:
     # Surefire's `[ERROR] app.x.FooTest.bar -- Time elapsed ... <<< FAILURE!`, or the job's `Class.method` titles.
     out = []
     for line in lines:
         m = re.search(r"(?:^|[\s\]])(?:[a-z]\w*\.)*([A-Z]\w*)[.#](\w+)(?:[:(]|\s).*?(?:<<< (?:FAILURE|ERROR)!|$)", line)
         if m and ("<<<" in line or line.startswith("title:")):
             out.append(MVN.format(f"{m.group(1)}#{m.group(2)}"))
+            out.append(RERUN.format(ref, f"java:{m.group(1)}#{m.group(2)}"))
     return out + [FIXED.format("Surefire")]
 
 
-def ios(device: str, lines: list[str]) -> list[str]:
+def ios(ref: str, device: str, lines: list[str]) -> list[str]:
     out = []
     for line in lines:
         m = re.search(r"Test Case '-\[(\w+)\.(\w+) (\w+)\]' failed", line)
         if m:
             out.append(XCODE.format(device, "/".join(m.groups())))
+            out.append(RERUN.format(ref, f"ios:{m.group(1)}/{m.group(2)}" if m.group(1) == "WingtipTests" else f"ios:{m.group(2)}"))
     return out + [FIXED.format("xcodebuild")]
 
 
-def ios_logic(lines: list[str]) -> list[str]:
+def ios_logic(ref: str, lines: list[str]) -> list[str]:
     out = []
     for line in lines:
         m = re.search(r"Test Case '(?:-\[)?\w+\.(\w+)[ .](\w+)\]?' failed", line) or re.search(r"✘ Test (\w+)\(", line)
         if m:
             out.append(SWIFT.format(shlex.quote(".".join(m.groups()) if m.re.groups == 2 else m.group(1))))
+            if m.re.groups == 2:
+                out.append(RERUN.format(ref, f"ios:{m.group(1)}"))
     return out + [FIXED.format("swift test")]
 
 
-def android(lines: list[str]) -> list[str]:
+def android(ref: str, lines: list[str]) -> list[str]:
     # android_failures.py's `Android test failed: com.x.FooTest.bar`, else Gradle's `FooTest > bar FAILED`.
     out = []
     for line in lines:
@@ -129,13 +141,14 @@ def android(lines: list[str]) -> list[str]:
         if m:
             name = m.group(1) if "." in m.group(1) else f"*.{m.group(1)}"
             out.append(GRADLE.format(shlex.quote(name)))
+            out.append(RERUN.format(ref, f"android:{m.group(1).split('.')[-1]}"))
     return out + [FIXED.format("Gradle")]
 
 
 def browser(run: str, ref: str, lines: list[str]) -> list[str]:
     out = []
     for project, test in sorted({m.groups() for line in lines if (m := RED_TEST.search(line))}):
-        out.append(f"gh workflow run ci.yml --ref {ref} -f specs={test} -f repeat=3   (on CI's page and stack)")
+        out.append(f"gh workflow run ci.yml --ref {ref} -f tests=e2e:{test} -f repeat=3   (on CI's page and stack)")
         out.append(f"scripts/dev/repro.sh {run} {test} --project {project}   (on the Mac, from its trace and HAR, no stack)")
     return out + [FIXED.format("Playwright")]
 
@@ -144,13 +157,13 @@ def commands(job: str, run: str, ref: str, lines: list[str]) -> list[str]:
     name, _, leg = job.partition(" (")
     leg = leg.rstrip(")")
     found = {
-        "web": lambda: web(lines),
-        "python": lambda: python(leg, lines),
-        "engine": lambda: engine(lines),
-        "gateway": lambda: gateway(lines),
-        "ios": lambda: ios(leg, lines),
-        "ios-logic": lambda: ios_logic(lines),
-        "android": lambda: android(lines),
+        "web": lambda: web(ref, lines),
+        "python": lambda: python(ref, leg, lines),
+        "engine": lambda: engine(ref, lines),
+        "gateway": lambda: gateway(ref, lines),
+        "ios": lambda: ios(ref, leg, lines),
+        "ios-logic": lambda: ios_logic(ref, lines),
+        "android": lambda: android(ref, lines),
         "e2e": lambda: browser(run, ref, lines),
     }.get(name, lambda: [])()
     unique = list(dict.fromkeys(found))
@@ -209,13 +222,15 @@ def verdicts(report: dict) -> list[str]:
 
 # A job's steps that are the runner's or an action's, not the area's own script
 # (ci.yml's "Run scripts/ci/<area>.sh"): their failing is the setup's.
-SETUP_STEP = re.compile(r"^(Set up job|Initialize containers|Complete job|Post |Run (actions|docker|dorny|\./\.github)/)")
+SETUP_STEP = re.compile(r"^(Set up job|Initialize containers|Complete job|Post |Run (actions|docker|\./\.github)/)")
 # What a log says when the runner or the network failed, not a test.
 LOST = re.compile(
     r"runner has received a shutdown signal|lost communication with the server|operation was canceled"
     r"|No space left on device|Received request to deprovision|The job was canceled|exceeded the maximum execution time"
     r"|unable to access 'https://|Connection (reset|timed out)|TLS handshake timeout|net/http: request canceled"
-    r"|503 Service Unavailable|failed to pull|toomanyrequests",
+    r"|503 Service Unavailable|failed to pull|toomanyrequests"
+    # A download that failed or stalled (#642's Maven wrapper, 2026-11-30), and lib.sh's stall check.
+    r"|Failed to fetch https?://|Could not transfer artifact|Read timed out|stalled, no output for",
     re.I,
 )
 

@@ -15,12 +15,17 @@ struct WingtipApp: App {
     /// flight (FlightSession) among them.
     @State private var screens: ScreenModels
     /// iOS's hand-over of the chart downloads finished in the background.
+    /// The UI tests' reset of the window (UITestReset), taken only under
+    /// their `-uitest` launch argument.
+    @State private var reset = UITestReset()
     @UIApplicationDelegateAdaptor(OfflineAppDelegate.self) private var offlineDelegate
 
     init() {
         // The gateway's session in the Keychain (SessionCookies), named
         // before anything asks a server (WingtipKit's Gateway.cookies).
         Gateway.cookies = KeychainCookies()
+        // The UI tests' recorded answers, under their launch argument only.
+        RecordedAnswers.installIfAsked()
         // What VoiceOver says of a live alert (WingtipKit's Announce).
         Announce.announcer = VoiceOverAnnouncer()
         // The routes planned kept in the pilot's records (PlanHistory).
@@ -59,12 +64,33 @@ struct WingtipApp: App {
         // > New Window, Stage Manager, an external display), each its own
         // map and cards over the one flight (MainWindow).
         WindowGroup {
-            MainWindow(session: session, charts: charts, screens: screens)
-                // A function, not a closure: a closure written here is the
-                // main actor's, and SwiftUI calls a transaction's off it while
-                // a material animates, which trapped on the actor check
-                // (run 46467894153, SheetPageToggleTests' drag).
-                .transaction(UITestMotion.still)
+            Group {
+                if reset.down {
+                    // A UI test's reset (UITestReset): the window taken down
+                    // first, then, once UIKit has put its sheet away, built
+                    // again over new screen models, as a fresh launch builds
+                    // it (built at once, the old sheet's search stayed up
+                    // over the next card).
+                    WhenSheetsAreGone {
+                        screens = ScreenModels()
+                        session.flight = screens.flight
+                        reset.up()
+                    }
+                } else {
+                    MainWindow(session: session, charts: charts, screens: screens)
+                        // One window per set of models: new models (a UI
+                        // test's reset) build it again whole, its navigator
+                        // and its sheet's measures with them, never the old
+                        // window's state over the new models' environment.
+                        .id(screens.id)
+                        // A function, not a closure: a closure written here is
+                        // the main actor's, and SwiftUI calls a transaction's
+                        // off it while a material animates, which trapped on
+                        // the actor check (run 46467894153, SheetPageToggleTests' drag).
+                        .transaction(UITestMotion.still)
+                }
+            }
+            .environment(\.uiTestReset, reset)
         }
         .commands { WingtipCommands() }
         .backgroundTask(.appRefresh(WeatherWatch.taskId)) { [watch = flight.weatherWatch] in

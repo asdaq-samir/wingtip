@@ -73,8 +73,12 @@ final class AirportShelf {
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
-        favorites = defaults.decoded([KeptAirport].self, forKey: Keys.favorites) ?? []
-        recents = defaults.decoded([KeptAirport].self, forKey: Keys.recents) ?? []
+        // A UI test's or picture's fresh start (-fresh) begins with no
+        // Favorites or Recents, as the plan does (Plan's own guard), so one
+        // test's airports are not the next one's on the same simulator.
+        let fresh = CommandLine.arguments.contains("-fresh")
+        favorites = fresh ? [] : defaults.decoded([KeptAirport].self, forKey: Keys.favorites) ?? []
+        recents = fresh ? [] : defaults.decoded([KeptAirport].self, forKey: Keys.recents) ?? []
         shows = defaults.string(forKey: Keys.shows).flatMap(Shows.init(rawValue:)) ?? .favorites
     }
 

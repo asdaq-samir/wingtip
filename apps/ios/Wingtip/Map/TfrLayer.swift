@@ -206,7 +206,10 @@ final class TfrLabelView: MKAnnotationView, NightWords {
         isEnabled = false
         displayPriority = .defaultHigh
         collisionMode = .rectangle
+        // Words on the chart, not a control: a tap goes to the TFR's area
+        // (TfrTap), so VoiceOver reads it as text, with no hit area to keep.
         isAccessibilityElement = true
+        accessibilityTraits = .staticText
     }
 
     @available(*, unavailable)
@@ -220,4 +223,15 @@ final class TfrLabelView: MKAnnotationView, NightWords {
     }
 
     func dim(_ brightness: CGFloat) { label.brightness = brightness }
+
+    /// What VoiceOver and the accessibility audit find: 44 points each way
+    /// round the words at least, as an airport mark's (AirportMarkView's
+    /// tapFrame), the words not grown.
+    override var accessibilityFrame: CGRect {
+        get {
+            let area = bounds.insetBy(dx: -max(0, 44 - bounds.width) / 2, dy: -max(0, 44 - bounds.height) / 2)
+            return UIAccessibility.convertToScreenCoordinates(area, in: self)
+        }
+        set { super.accessibilityFrame = newValue }
+    }
 }

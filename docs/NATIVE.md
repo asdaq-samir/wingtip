@@ -400,7 +400,9 @@ owner, 2026-11-03):
 - **Scene restoration**: the pages a scene was on come back with it
   (`@SceneStorage` in `RootView`).
 - **A UI smoke test** (`WingtipUITests/LaunchTests`): the app launched
-  and its first screen shown, run by the runner with the unit tests.
+  and its first screen shown, run by the runner with the unit tests,
+  offline on the recorded answers (below, "Recorded answers for the UI
+  tests").
 - **Time-sensitive notifications** (`Wingtip/Notifications.swift`): a
   call to us on the radio, traffic near own ship and a watched
   airplane's takeoff or landing, told at Apple's time-sensitive level
@@ -1023,7 +1025,7 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   (`ios (<device> <i>)`, `scripts/ci/ios_test.sh`):
   `test-without-building` with the shard's `-only-testing` list.
   `scripts/ci/ios_shards.py` plans them from `scripts/ci/ios-timings.json`
-  (each test's seconds from a run's result bundle), longest first onto
+  (each test's seconds on each device, from a run's result bundles: `ios_shards.py refresh <run>`), longest first onto
   the shard with the least: the unit tests as one target, a UI class as
   one, a class over 3 minutes test by test, and a test or class with no
   timing onto the shard with the least, so a new one is never left out.
@@ -1040,8 +1042,29 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   drops SwiftUI's from every transaction, so a test waits on the screen's
   state, not a spring. A test about motion (a drag between the sheet's
   detents) asks `motion: true`. A pilot's launch never has the argument;
+- the UI tests share a launch where their process's arguments are the
+  same (`LaunchReuse`, `WingtipUITests/LaunchReuse.swift`, through
+  `CardTests.launch` and the audit's launch): a launch cost 15 to 30 s on
+  CI, about half of the card rule's time. Between tests the app is reset
+  by a link (`wingtipmaps://uitest-reset`, taken only under `-uitest`;
+  `UITestReset`, Wingtip/Navigation): its window built again over new
+  screen models, as a fresh launch builds it; the test waits for the
+  start mark (`uitest-start-<n>`, up while no card is open), then its
+  `-screen` or `-card` is opened by a second link. A change of
+  `-layout`, `-look`, the text size or motion launches again. LaunchTests,
+  StoreShotsTests, PlateMapTests and ApproachActionsTests keep their own
+  launches (the launch is LaunchTests' subject; the pictures are a fresh
+  process's; the other two plan a route on the planner), and
+  DocumentsIPadTests and the clearance form's test terminate the app at
+  their end (the library on disk, a form's words);
+- each shard boots its simulator first (`scripts/ci/ios_boot.sh`),
+  quiets its background services once booted, and only then fetches and
+  untars the products (`ios-products.tgz`: this run's build, or a green
+  run's of the same inputs, reused by key, docs/CI.md, its iOS artifacts): a
+  boot beside the download slowed the download and the unpacking from 5
+  to 15 s to 2 to 6 minutes (run 46494668460);
 - a red shard keeps its result bundle (`ios-<device>-<i>`, 14 days)
-  beside the run's tests as built (`ios-products`, a week), and
+  beside the run's tests as built (`ios-products.tgz`, a week), and
   `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1|iPad-2]`
   runs that one test on the Mac's simulator, on
   the iOS runtime CI's job ran (it prints the install command when the
@@ -1051,6 +1074,38 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
 
 `WINGTIP_HOST` is the build's host (the repo variable `WINGTIP_URL`'s);
 it is the gateway's address and the app's associated domain.
+
+## Recorded answers for the UI tests
+
+No UI test asks a server. The launch helpers (`CardTests.launch` and
+each test's own) pass `-uitest-recorded <folder>`
+(`WingtipUITests/RecordedServers.swift`), and the app, under that
+argument alone, answers every request from
+`apps/ios/WingtipKit/Recorded/index.json` (`RecordedAnswers`, a
+URLProtocol in every session the servers' clients make and the shared
+one), as the browser specs answer from `apps/web/e2e/recorded`. An entry
+matches a request by its method, its path as the gateway serves it and
+the query members that say what is asked (an ident, a route), never a
+position, the map's box or a time, so the iPad finds the iPhone's
+recording. A planner or gateway call with no recording is answered 599
+and fails the test that launched, naming the call (a plate's picture or a
+field's diagram is recorded like any answer); chart tiles and other sites
+are answered 404, as with no signal, and fail nothing.
+Each body is typed against its generated model (`API…`, `GW…`), which
+`RecordedAnswersTests` decodes it with on Linux (`ios_logic.sh`). A test
+that must reach the real server sets `RecordedServers.live = true`
+before it launches (`StoreShotsTests`, the store's pictures), and
+`TEST_RUNNER_RECORDED_OFF=1` in xcodebuild's environment turns them off
+for a whole run, to tell a recording's part in a failure from the app's.
+A pilot's app never sees the argument, so nothing is installed.
+
+To record a flow, run its tests once against the live stack with
+`TEST_RUNNER_RECORDED_FROM=http://127.0.0.1:8080` in xcodebuild's
+environment: each miss is then asked of the stack and logged as
+`recorded-miss: {json}`. `scripts/dev/record-ios.py <the test log>`
+asks the stack for each logged call, signed out as the tests run, and
+writes its body and entry; `record-ios.py --again` asks every recorded
+call again after a server's answers change shape.
 
 ## What only the owner can do, for TestFlight
 

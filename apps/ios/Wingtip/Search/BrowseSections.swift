@@ -144,7 +144,10 @@ struct SearchRowLabel: View {
                 if flag != nil {
                     FieldFlagLine(flag: flag, detail: detail)
                 } else if !detail.isEmpty {
-                    Text(detail).font(.subheadline).foregroundStyle(.secondary)
+                    // The tokens' muted words, 4.5:1 on the sheet, where the
+                    // system's secondary is about 3.3:1 (WingtipInk.muted;
+                    // the audit's Recents row, run 46468650842).
+                    Text(detail).font(.subheadline).foregroundStyle(WingtipInk.muted)
                 }
                 if let refusal { RefusalLine(refusal) }
             }

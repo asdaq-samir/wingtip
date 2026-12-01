@@ -146,6 +146,9 @@ final class AirportMarkView: MKAnnotationView, NightWords {
         // tell.
         isAccessibilityElement = true
         accessibilityTraits = .button
+        // Every mark the same name for UI tests, which wait for the map's
+        // airports drawn (AccessibilityAuditTests.mapShown).
+        accessibilityIdentifier = "airport-mark"
         // Held, the field's card as a preview and the plan's actions
         // (AirportMarkMenu), as UIKit previews a link.
         AirportMarkMenu.shared.attach(to: self)
@@ -163,12 +166,43 @@ final class AirportMarkView: MKAnnotationView, NightWords {
         show()
     }
 
-    /// The tap's area 44 points tall round a mark drawn 30, the symbol
-    /// and the ident only: the view's own frame is what MapKit collides,
-    /// a far barb's room in it too, and a taller one dropped more of its
-    /// neighbours.
+    /// The tap's area, 44 points each way at least round the mark drawn
+    /// (the symbol and the ident), the mark itself not grown: the view's
+    /// own frame is what MapKit collides, a far barb's room in it too, and
+    /// a bigger one dropped more of its neighbours (CLAUDE.md's hit areas;
+    /// Apple's HIG, 44 by 44 points).
+    var tapFrame: CGRect {
+        markFrame.insetBy(dx: -max(0, Self.target - markFrame.width) / 2, dy: -max(0, Self.target - markFrame.height) / 2)
+    }
+
+    private static let target: CGFloat = 44
+
+    /// A tap on the mark drawn is its own; one in its area round it is the
+    /// nearest mark's, so where two fields' areas overlap the tap goes to
+    /// the one the finger is closer to, never to the one drawn on top.
     override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
-        markFrame.insetBy(dx: 0, dy: -max(0, 44 - height) / 2).contains(point)
+        if markFrame.contains(point) { return true }
+        guard tapFrame.contains(point), let map = superview else { return false }
+        let here = convert(point, to: map)
+        let mine = distance(from: here, in: map)
+        return !map.subviews.contains { view in
+            guard let other = view as? AirportMarkView, other !== self, !other.isHidden, other.alpha > 0 else { return false }
+            let there = other.convert(here, from: map)
+            if other.markFrame.contains(there) { return true }
+            return other.tapFrame.contains(there) && other.distance(from: here, in: map) < mine
+        }
+    }
+
+    /// How far a point of the map's is from the middle of the mark drawn.
+    private func distance(from point: CGPoint, in map: UIView) -> CGFloat {
+        let middle = convert(CGPoint(x: markFrame.midX, y: markFrame.midY), to: map)
+        return hypot(point.x - middle.x, point.y - middle.y)
+    }
+
+    /// The area VoiceOver and the accessibility audit see, the tap's own.
+    override var accessibilityFrame: CGRect {
+        get { UIAccessibility.convertToScreenCoordinates(tapFrame, in: self) }
+        set { super.accessibilityFrame = newValue }
     }
 
     /// The mark drawn at a zoom's size (FieldMark.scale).
