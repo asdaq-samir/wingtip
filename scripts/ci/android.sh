@@ -16,7 +16,9 @@
 # 27 s of checks on run 46496730944, detekt, 45 s, stays with the checks), `apks` (the debug and androidTest APKs, built once and
 # kept as android-apks for the emulator shards), `release` (R8's
 # benchmarkRelease APKs that ReleaseEngineTest installs). Empty, all of
-# the first, as the Mac and a pull request run it.
+# the first, as the Mac and a pull request run it. TESTS (a dispatch's
+# `tests`, android: unit classes as Gradle filters, "*.FooTest[.method]",
+# from rerun.py): those unit tests alone, no lint.
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 build='^apps/android/([^/]+\.(kts|properties|toml)|gradle/|app/[^/]+\.(kts|pro)$|app/src/[^/]+/AndroidManifest\.xml$)'
@@ -45,6 +47,12 @@ if [ "$PART" = lint ]; then
     exit 0
   fi
   gradle lintDebug
+  exit 0
+fi
+if [ -n "${TESTS:-}" ]; then
+  tasks=(testDebugUnitTest)
+  for t in $TESTS; do tasks+=(--tests "$t"); done
+  gradle "${tasks[@]}"
   exit 0
 fi
 { [ -n "$BASE" ] && ! touches '\.kts?$'; } || run scripts/dev/format.sh --check kotlin

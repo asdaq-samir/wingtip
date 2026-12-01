@@ -2,7 +2,8 @@
 # The gateway's area (services/gateway, one Maven module): Spotless's layout
 # and the JUnit suite, failing fast, its Testcontainers classes on one shared
 # Postgres a JVM (SharedPostgres). TESTS narrows it (-Dtest's list), as the
-# Mac's pre-push does for the classes a change touched; on a pull request
+# Mac's pre-push does for the classes a change touched, and a dispatch's
+# `tests` (java:, space-separated, made a comma list here); on a pull request
 # with no TESTS, the classes the change reaches (test_reach.py; none, the
 # tests only compiled). BASE empty: every test.
 # shellcheck source=scripts/ci/lib.sh
@@ -15,6 +16,7 @@ if [ -z "${TESTS:-}" ] && [ -n "$BASE" ]; then
   [ -n "$TESTS" ] || goal=test-compile
   [ "$TESTS" != ALL ] || TESTS=
 fi
+TESTS=${TESTS:+${TESTS// /,}}
 narrow=()
 [ -z "${TESTS:-}" ] || narrow=("-Dtest=$TESTS" -Dsurefire.failIfNoSpecifiedTests=false)
 # A red run names each failed test (junit_annotations.py), which 657038bb8

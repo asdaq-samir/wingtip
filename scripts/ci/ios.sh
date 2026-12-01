@@ -26,11 +26,11 @@ IPAD_SHARDS=${IPAD_SHARDS:-2}
 # (`ios.sh plan`), and the shards read theirs from it.
 plan() {
   local reached=()
-  # A dispatch's ios_tests (ci.yml): those classes alone, "CardRuleTests
-  # AccessibilityAuditTests" or WingtipTests, each device's that it has, so a
-  # red iOS test is rerun on CI in minutes, not with the whole suite.
-  if [ -n "${IOS_TESTS:-}" ]; then
-    for t in $IOS_TESTS; do case $t in */*) echo "$t" ;; WingtipTests) echo "$t" ;; *) echo "WingtipUITests/$t" ;; esac; done > "$OUT/ios-reached.txt"
+  # A dispatch's `tests` (ios:, rerun.py): those classes alone, "CardRuleTests
+  # WingtipTests/AIFeaturesTests" or WingtipTests, each device's that it has,
+  # so a red iOS test is rerun on CI in minutes, not with the whole suite.
+  if [ -n "${TESTS:-}" ]; then
+    for t in $TESTS; do case $t in */*) echo "$t" ;; WingtipTests) echo "$t" ;; *) echo "WingtipUITests/$t" ;; esac; done > "$OUT/ios-reached.txt"
     reached=("$OUT/ios-reached.txt")
   elif [ -n "$BASE" ]; then
     changed | python3 scripts/ci/ios_shards.py reach > "$OUT/ios-reached.txt"
