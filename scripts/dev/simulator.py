@@ -7,15 +7,13 @@ Prints the udid, or nothing and why when this Mac or runner has no such
 simulator. The one pick for simulators.sh, check.sh, validate-wave.sh and
 ci.yml, so CI and the Mac test on the same device and iOS.
 
-The iOS is .tool-versions' `ios-simulator`, the runtime of its `xcode`;
-the devices are named below. Nothing is ranked or guessed: a pick by
-"newest" took a runtime CI's runner kept from before (every iPad shard ran
-on iOS 27.0 beside Xcode 27.2, runs 46612160227 to 46665683205), and the
-"A20 Pro" mini for a Pro, and would have taken the iPhone 18e over the
-18 Pro. The iPad is the mini: XCTest's accessibility audit ran out of its
-time on CI's runner on the 13-inch, on 27.0 and on 27.2 (run 46684514796),
-and on the 11-inch (46659473652); on the mini it does not. A bump of Xcode
-bumps `ios-simulator` with it, and these names where that Xcode has others.
+The iOS is the selected Xcode's own (its simulator SDK's version: Xcode
+27.2's iOS 27.2), so it moves only with .tool-versions' `xcode`; the
+devices are named below. A pick by "newest" that compared names, not
+runtimes, ran every iPad shard on iOS 27.0, a runtime CI's runner keeps
+beside Xcode 27.2's (runs 46612160227 to 46665683205). The iPad is the
+mini: XCTest's accessibility audit ran out of its time on CI's runner on
+the 13-inch, on 27.0 and on 27.2 (run 46684514796); on the mini it does not.
 
 A version given ("27.0") is taken instead, for repro-ios.sh to run where a
 CI job ran.
@@ -25,15 +23,14 @@ import json
 import re
 import subprocess
 import sys
-from pathlib import Path
 
 DEVICES = {"iPhone": "iPhone 18 Pro", "iPad": "iPad mini (A20 Pro)", "iPhone Duo": "iPhone Duo"}
 
 
-def pinned_ios() -> str:
-    """.tool-versions' ios-simulator, "27.2"."""
-    tool = Path(__file__).resolve().parents[2] / "scripts/build/toolchain.sh"
-    return subprocess.run([str(tool), "get", "ios-simulator"], capture_output=True, text=True, check=True).stdout.strip()
+def xcode_ios() -> str:
+    """The selected Xcode's simulator SDK version, "27.2"."""
+    done = subprocess.run(["xcrun", "--sdk", "iphonesimulator", "--show-sdk-version"], capture_output=True, text=True, check=True)
+    return done.stdout.strip()
 
 
 def main() -> int:
@@ -41,7 +38,7 @@ def main() -> int:
     if kind not in DEVICES:
         print(f"simulator.py: a kind is one of {', '.join(DEVICES)}, not {kind}", file=sys.stderr)
         return 64
-    ios = sys.argv[2] if len(sys.argv) > 2 else pinned_ios()
+    ios = sys.argv[2] if len(sys.argv) > 2 else xcode_ios()
     name = DEVICES[kind]
     # A runtime's key ends in iOS-27-2, or iOS-27-2-iPhone19-4 for a device-specific build.
     runtime = re.compile(rf"\.iOS-{ios.replace('.', '-')}(-|$)")
@@ -51,7 +48,7 @@ def main() -> int:
                 if device["name"] == name:
                     print(device["udid"])
                     return 0
-    print(f"simulator.py: no {name} simulator on iOS {ios} (.tool-versions' ios-simulator)", file=sys.stderr)
+    print(f"simulator.py: no {name} simulator on iOS {ios} (the selected Xcode's)", file=sys.stderr)
     return 0
 
 

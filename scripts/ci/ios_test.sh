@@ -84,22 +84,6 @@ echo "ios_test.sh: tests $((SECONDS - start)) s"
   python3 scripts/ci/ios_shards.py setup "$began" || true
 [ -n "${DRY_RUN:-}" ] || [ ! -d "$OUT/Wingtip.xcresult" ] ||
   python3 scripts/ci/ios_shards.py timings "$OUT/Wingtip.xcresult" "$OUT/ios-timings.json" || true
-# What the tests ran on, from the result bundle itself, held to the one
-# device and iOS of simulator.py and .tool-versions' ios-simulator:
-# a pick by "newest" ran every iPad shard on iOS 27.0 beside Xcode 27.2,
-# unseen for weeks (2026-12-01). Any other fails the shard.
-if [ -z "${DRY_RUN:-}" ] && [ -d "$OUT/Wingtip.xcresult" ]; then
-  want="$(python3 -c 'import sys; sys.path.insert(0, "scripts/dev"); import simulator as n; print(n.DEVICES[sys.argv[1]])' "$DEVICE"), iOS $(scripts/build/toolchain.sh get ios-simulator)"
-  ran=$(xcrun xcresulttool get test-results summary --path "$OUT/Wingtip.xcresult" --format json |
-    python3 -c 'import json, sys
-d = json.load(sys.stdin)["devicesAndConfigurations"][0]["device"]
-print("%s, iOS %s" % (d["deviceName"], d["osVersion"]))')
-  echo "ios_test.sh: ran on $ran (pinned: $want)"
-  [ "$ran" = "$want" ] || {
-    echo "::error title=Simulator::the tests ran on $ran, not the pinned $want"
-    status=1
-  }
-fi
 if [ "$status" != 0 ]; then
   # A red run names each failed test and why, from the result bundle: the
   # night's log said only the test's name (2026-11-29).

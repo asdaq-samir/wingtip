@@ -112,6 +112,7 @@ done
 
 if [ "${PHONES:-0}" = 1 ]; then
   (cd "$repo/apps/ios" && xcodegen -q) || true
+  DEVELOPER_DIR=$("$repo/scripts/ci/select-xcode.sh") && export DEVELOPER_DIR
   sim=$(xcrun simctl list devices available -j | python3 "$repo/scripts/dev/simulator.py" iPhone)
   "$repo/scripts/dev/one-at-a-time.sh" "after-merge kept regions iOS" "$repo/scripts/dev/xcodebuild.sh" \
     -project "$repo/apps/ios/Wingtip.xcodeproj" -scheme Wingtip -destination "platform=iOS Simulator,id=$sim" \
