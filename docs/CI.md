@@ -14,7 +14,7 @@ flowchart LR
   changes --> areas["one job per area<br/>guards, web, engine, python,<br/>gateway, ios-logic …<br/>scripts/ci/&lt;area&gt;.sh"]
   changes --> plan["e2e-plan<br/>e2e_plan.sh"]
   plan --> rec["e2e-recorded (i/n)<br/>no stack, recordings"]
-  plan -. "full or specs only" .-> stack["e2e (i/n)<br/>the whole stack"]
+  plan -. "full or tests only" .-> stack["e2e (i/n)<br/>the whole stack"]
   changes -. "night only" .-> phones["ios, ios-test,<br/>android …"]
   areas --> passed{{"CI passed<br/>(the one required check)"}}
   rec --> passed
@@ -43,19 +43,19 @@ flowchart LR
   failed goes to the one issue "Night CI".
 - **A dispatch** (`gh workflow run ci.yml --ref <branch> -f …`) proves a
   branch: `full` for every test, `areas: "e2e"` (or `"ios,android"`) for
-  those alone, `specs: "<file>:<line>"` with `repeat` for browser specs
-  alone.
+  those alone, `tests: "e2e:<file>:<line> py:planner:<node id> …"` for
+  the named tests alone, in any area (with `repeat` for browser specs).
 
 **A failure** is reproduced with one narrow command, which the job's
 summary and the night issue print under it ("Reproducing a failure"): the
-area's own test command for a unit test, a `specs` dispatch on CI, or
+area's own test command for a unit test, a `tests` dispatch on CI, or
 `scripts/dev/repro.sh <run> <file>:<line>` on the Mac for a browser test.
 Locally, only narrow tests run; whole suites run on GitHub.
 
 **The runners** are about 20 jobs at once for the whole account, the five
 macOS among them ("Sharing the runners"). A new push or dispatch on a
 branch cancels its older run; prove a branch narrowly, with `areas` or
-`specs`; and check `scripts/dev/gh-pool.sh --room` before a full proof.
+`tests`; and check `scripts/dev/gh-pool.sh --room` before a full proof.
 
 ## When it runs
 
@@ -65,7 +65,7 @@ branch cancels its older run; prove a branch narrowly, with `areas` or
 | Push to main | nothing is tested again: `images` builds the deploy images when their inputs changed (`:sha-<commit>` and `:latest`), `e2e-images` the browser suite's three by key, and `e2e-images` also the planner's warmed data/raw once a week (`WARM_ONLY=1 e2e.sh`, the shards' cache, pushed as `planner:<key>` for `ci-data.sh`), `caches` the exact-key caches a pull request reads (the web's packages and the engine's wheel), since a pull request's own caches are its own |
 | The night (03:00 on the Mac mini's clock, asked for by its LaunchAgent, `scripts/dev/install-night-run.sh`, since GitHub's own schedule ran hours late, with `full` and `reach`); what failed or was flaky goes to the one open issue "Night CI" (`scripts/ci/night_issue.sh`), which says which night it was | only what changed since the last green night ("The night", below): the areas those commits reach, each running only the tests they reach, as a pull request does but with the night's phones, emulator and iOS audit; on a Sunday, or when CI changed, the full run below |
 | By hand with `full` (no `reach`), and the night's full run | every area in full: every test, Android lint and the debug build, the iPad, the Android emulator, every iPhone and iPad size in the browser specs over 16 shards; it saves the caches the pull requests read (DerivedData, the Android build) |
-| By hand with `specs` (and `repeat`) | the named browser specs alone, each `repeat` times, on CI's built page and fresh stack, nothing else run: a CI failure reproduced where it happened in minutes (`specs: "undo.spec.ts:53 tfr-card.spec.ts"`). Every failed browser test on CI keeps its Playwright trace and a HAR in the shard's `playwright-<n>` artifact, and `scripts/dev/repro.sh` reruns it on the Mac from them ("Reproducing a failure") |
+| By hand with `tests` (and `repeat`) | the named tests alone, in any area, nothing else run ("Reproducing a failure"); a browser spec `repeat` times on CI's built page and fresh stack (`tests: "e2e:undo.spec.ts:53 e2e:tfr-card.spec.ts"`). `specs`, the old browser-only input, is read as `tests` with each spec `e2e:` until the next release. Every failed browser test on CI keeps its Playwright trace and a HAR in the shard's `playwright-<n>` artifact, and `scripts/dev/repro.sh` reruns it on the Mac from them ("Reproducing a failure") |
 | By hand with `full` and `areas` ("ios,android", "e2e") | those areas alone, each in full, so a dispatch proving one area takes no runner (above all no macOS slot, five at once) for the others; a name `scripts/areas.py names` does not give (or `e2e`) fails the run |
 | Saturday 14:17 UTC, `canary.yml` (or by hand with `full` and `canary`) | every area in full with one failure planted per area in each job's checkout, the browser suite on its planted spec alone; the `canary` job checks each went red on it ("The canary", below) |
 
@@ -117,7 +117,7 @@ main.
 | `changes` | `scripts/areas.py hits` over `git diff HEAD^1 HEAD` (`.github/filters.yml`, the matcher `check.sh all-changed` uses); at night `night_base.sh` | the areas to run (the Python ones as `python.sh --list` names them); a change to CI itself reaches all; at night those the commits since the last green night reach ("The night"); `full`, and the ISO `week` the FAA data is cached by, one for the run |
 | `guards` | `guards.sh` | the repository's rules, below |
 | `web` | `web.sh` | the API types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build (beside the checks) within its first-load budget, the generated files touched; tsc's, ESLint's and Prettier's caches kept between runs |
-| `e2e-plan` | `e2e_plan.sh` | the browser suite's one plan: the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches (and, for the stack, the @smoke set when the suite's machinery changed), listed once by Playwright and split by `recorded-specs.mjs --stack-grep` between the stack's shards (a full run or `specs` only) and the no-stack runners (whenever e2e is reached). Each side is balanced by `e2e_shards.py`: each test location's measured seconds (main's last full run's JSON reports, the stack's and the no-stack runners', merged by `e2e-timings` into the `e2e-timings-<run>` cache, else the committed `scripts/ci/e2e_timings.json`; a new test the median) dealt longest first to the shard with the fewest seconds so far, a location over half a shard's share (the iOS audit's loop of every screen at one line) split by project. The stack gets enough shards for about six minutes of tests each on two workers, at most 16; the no-stack side a runner for each 15 tests, at most 8 on a pull request and 16 otherwise. Every location is listed again with its side's own filter to check it selects its tests; none reached, no shard. Playwright's own `--shard` splits by count: run 46428728597's sixteen took 6 to 28 minutes of tests |
+| `e2e-plan` | `e2e_plan.sh` | the browser suite's one plan: the specs `apps/web/scripts/reached-specs.mjs` finds the change reaches (and, for the stack, the @smoke set when the suite's machinery changed), listed once by Playwright and split by `recorded-specs.mjs --stack-grep` between the stack's shards (a full run or `tests` only) and the no-stack runners (whenever e2e is reached). Each side is balanced by `e2e_shards.py`: each test location's measured seconds (main's last full run's JSON reports, the stack's and the no-stack runners', merged by `e2e-timings` into the `e2e-timings-<run>` cache, else the committed `scripts/ci/e2e_timings.json`; a new test the median) dealt longest first to the shard with the fewest seconds so far, a location over half a shard's share (the iOS audit's loop of every screen at one line) split by project. The stack gets enough shards for about six minutes of tests each on two workers, at most 16; the no-stack side a runner for each 15 tests, at most 8 on a pull request and 16 otherwise. Every location is listed again with its side's own filter to check it selects its tests; none reached, no shard. Playwright's own `--shard` splits by count: run 46428728597's sixteen took 6 to 28 minutes of tests |
 | `e2e (<i/n>)` | `RUNS=<its runs> e2e.sh` | the three images pulled by key (`.github/e2e-keys.sh`; built only on a key no commit pushed), the page (cached by key), the stack, all side by side, the gateway's class-data archive from the last run, then its specs. The iOS audit (`e2e/ios`, its iPhone and iPad projects) runs only in a full run, the night's or one asked for in full (`E2E_FULL`), never a pull request's even when reached: main's own findings are #601 |
 | `e2e-recorded (<i/n>)` | `RUNS=<its runs> e2e_recorded.sh` | its share of the plan's tests on recordings, those not tagged `@e2e`, with no stack ("No-stack specs", below): CI's page for its key (the stack shards' cache), the browsers' image on a network with no way out, two workers |
 | `engine` | `engine.sh` | the layers, rustfmt, clippy, cargo-machete, the WebAssembly and its size when a crate changed, nextest over `rdeps()` of the changed crates |
@@ -231,7 +231,7 @@ new proofs pending behind superseded ones):
   spec leaves room for the rest.
 - One full iOS proof at a time: a build and five shards are six of the
   five macOS. With the build reused, the shards start at once.
-- Prove a branch narrowly: `areas` and `specs` name only what it changed.
+- Prove a branch narrowly: `areas` and `tests` name only what it changed.
   A full every-area proof is for a change to CI itself.
 - `scripts/dev/gh-pool.sh` shows what holds the runners now;
   `--room` exits 1 when a macOS job is queued or fewer than 16 jobs' room
@@ -462,17 +462,37 @@ make the change additive: a new field or endpoint beside the old.
 
 ## Reproducing a failure
 
-**A red iOS test, rerun on CI in minutes:** a dispatch with `full`, `areas: ios`
-and `ios_tests` naming its classes (`"CardRuleTests AccessibilityAuditTests"`)
-runs those alone, the build reused or incremental (about 6 to 8 minutes,
-where the whole suite is about 25). First reproduce it on the Mac with
+**A red test, rerun on CI in minutes, in any area:** one dispatch input,
+`tests`, names them, space-separated, each with its area
+(`gh workflow run ci.yml --ref <branch> -f tests="ios:CardRuleTests py:planner:tests/test_x.py::test_y"`).
+Only the areas named run, each only those tests, with no lint and its
+build reused or cached as it already is; the night issue prints each
+failure's. `scripts/ci/rerun.py`, in the `changes` job, routes them and
+fails the run, named, on an area, service, crate, file or class that is
+not there, before any runner starts.
+
+| Selector | Job | What runs | Measured (run) |
+|---|---|---|---|
+| `e2e:<spec[:line]>` | e2e-plan, e2e, e2e-recorded | the spec alone on the stack (and its no-stack tests on recordings), `repeat` times | E2E_TIME |
+| `ios:<Class>` (`WingtipTests/<Class>` or `WingtipTests` for the unit tests) | ios-plan, ios-test | `ios.sh plan`'s shards with those classes alone, the build reused or incremental | IOS_TIME |
+| `ios:<Class>` of WingtipKit | ios-logic | `swift test --filter <Class>` on Linux | LOGIC_TIME |
+| `android:<Class[.method]>`, a unit test | android | `gradlew testDebugUnitTest --tests '*.<Class>'` | ANDROID_TIME |
+| `android:<Class[.method]>`, an instrumented test | android-apks, android-device | the APKs, then `am instrument -e class <pkg.Class[#method]>` on one emulator, the tablet for an `@LargeScreen` class | DEVICE_TIME |
+| `py:<service>:<node id>` | python (service) | `pytest <node ids>` in the service | PY_TIME |
+| `engine:<crate>[::<test>]` | engine | `cargo nextest run -p <crate> -E 'package(<crate>) & test(<test>)'` | ENGINE_TIME |
+| `java:<Class[#method]>` | gateway | `mvnw spotless:check test -Dtest=<Class[#method]>` | JAVA_TIME |
+| `web:<vitest file>` | web | `vitest run <files>` | WEB_TIME |
+
+The time is the job's, from its start to its end (the queue apart); the
+run is its first rerun. First reproduce an iOS test on the Mac with
 `scripts/dev/repro-ios.sh` (about a minute, CI's own built app); one full
 proof at the end, not one after each fix.
 
 Every failure is one command, and the night issue ("Night CI",
 `scripts/ci/night_issue.sh`) writes it under each: its job and artifact
 linked, its failing lines quoted, then the rerun that
-`scripts/ci/failure_summary.py` reads from those lines.
+`scripts/ci/failure_summary.py` reads from those lines, and under each
+named test its CI rerun, `gh workflow run ci.yml --ref <ref> -f tests=<area>:<test>`.
 
 | Failed | The command it gives |
 |---|---|
@@ -482,7 +502,7 @@ linked, its failing lines quoted, then the rerun that
 | the gateway | `(cd services/gateway && ./mvnw -B test -Dtest=<Class>#<method>)`, or `TESTS=<Class> scripts/dev/check.sh java` |
 | iOS | `scripts/dev/xcodebuild.sh ... test -only-testing:<Target>/<Class>/<test>`; `swift test --filter` for WingtipKit (ios-logic) |
 | Android | `(cd apps/android && ./gradlew testDebugUnitTest --tests <class>)` |
-| a browser test | on CI, the manual run with `specs: "<file>:<line>"` (`gh workflow run ci.yml --ref <branch> -f specs=<file>:<line> -f repeat=3`); on the Mac, `scripts/dev/repro.sh <run> <file>:<line> --project <p>` |
+| a browser test | on CI, `gh workflow run ci.yml --ref <branch> -f tests=e2e:<file>:<line> -f repeat=3`; on the Mac, `scripts/dev/repro.sh <run> <file>:<line> --project <p>` |
 | a job no test names | the area's own script, `BASE= scripts/ci/<area>.sh` |
 
 nextest, Surefire, Gradle, Xcode, swift test and Playwright run in a
@@ -788,7 +808,7 @@ journeys and every other spec stay on the stack: `e2e.sh` passes the shards
 one place.
 
 **On CI**, `e2e-plan`'s no-stack side takes the tests the change reaches
-(every one at night, in a full run, with `specs`, or `areas: e2e-recorded`
+(every one at night, in a full run, with `tests`' `e2e:`, or `areas: e2e-recorded`
 alone) and gives a runner to each `RECORDED_MIN_TESTS` (15) of them, at most
 `RECORDED_RUNNERS` (8 on a pull request, 16 otherwise), `RECORDED_WORKERS`
 (2) browsers each, balanced by their tests' seconds (`e2e_shards.py`, as
