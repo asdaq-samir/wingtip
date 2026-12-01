@@ -89,6 +89,8 @@ echo "ios_test.sh: tests $((SECONDS - start)) s"
 [ -n "${DRY_RUN:-}" ] || [ ! -s "$OUT/ios-sim-quiet.log" ] || {
   echo "ios_test.sh: the simulator's busiest processes over the tests (CPU seconds):"
   scripts/ci/ios_boot.sh busiest total || true
+  # The stalls' measure (#653): how short of memory the runner ended.
+  memory_pressure -Q 2> /dev/null | tail -1 || true
 }
 [ -n "${DRY_RUN:-}" ] || [ ! -d "$OUT/Wingtip.xcresult" ] ||
   xcrun xcresulttool get log --path "$OUT/Wingtip.xcresult" --type action --compact 2> /dev/null |

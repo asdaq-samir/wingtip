@@ -88,6 +88,11 @@ if [ "${1:-}" = udid ]; then
 fi
 if [ -n "${GITHUB_ACTIONS:-}" ]; then
   echo "127.0.0.1 developerservices2.apple.com" | sudo -n tee -a /etc/hosts > /dev/null || true
+  # The runner's 7 GB is the stalls' cause (#653): the tests' processes
+  # outgrow it, the kernel compresses memory and the app's accessibility
+  # loader, a background thread, waits past XCTest's 60 s. Spotlight's
+  # indexer is one memory user the tests never need.
+  sudo -n mdutil -a -i off > /dev/null 2>&1 || true
 fi
 start=$SECONDS
 sim=$(udid)
