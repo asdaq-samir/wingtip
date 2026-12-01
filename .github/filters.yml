@@ -143,7 +143,6 @@ android:
   - scripts/ci/phones/**
   - .tool-versions:rust
   - .tool-versions:java
-  - .tool-versions:android-ndk
   - .tool-versions:ktlint
 site:
   - apps/site/**

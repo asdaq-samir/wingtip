@@ -1,7 +1,7 @@
 # actionlint (scripts/ci/guards.sh runs it at .tool-versions's version).
-# ubuntu-26.04 is the runner image the workflows use (docs/CI.md); the
-# release's own label list is older than it.
+# xcode-27 is GitHub's hosted image with the newest Xcode (docs/CI.md), a
+# label the release's own list does not have yet; every Linux job runs on
+# ubuntu-latest, which it knows.
 self-hosted-runner:
   labels:
-    - ubuntu-26.04
     - xcode-27

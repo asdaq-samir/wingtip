@@ -32,12 +32,14 @@ phases and gates are the iOS plan's. Its package is `app.wingtipmaps.android.nat
   them again in the live tree when it is not the checkout's engine; a
   plain `./gradlew` does not look). A panic in the engine comes back as
   `EngineException`, the engine's refusal, never a crash (`guarded` in
-  `engine/bindings/ffi/src/lib.rs`). It uses the NDK `.tool-versions`
-  names (`android-ndk`), the app's `ndkVersion` too: r30, which GitHub's
-  ubuntu-26.04 image has installed, so CI downloads no NDK. On a Mac,
-  install that version once (Android Studio's SDK Manager, SDK Tools, NDK
-  (Side by side), Show Package Details); the script finds it in the SDK,
-  and rustup's cargo when the shell's PATH lacks it.
+  `engine/bindings/ffi/src/lib.rs`). It uses the newest NDK the machine
+  has, no version pinned: on GitHub's runner the image's
+  `ANDROID_NDK_LATEST_HOME`, so CI downloads none; on a Mac the highest
+  `ndk/<version>` in the SDK (install one once: Android Studio's SDK
+  Manager, SDK Tools, NDK (Side by side)). It writes that NDK's path to
+  `app/engine/ndk`, which the app's Gradle build takes as `ndkPath`, so
+  the library is stripped by the NDK that linked it. The script finds
+  rustup's cargo when the shell's PATH lacks it.
 - `app/src/main/kotlin/app/wingtipmaps/android`:
   - `engine/Engine.kt`: the engine's one way in, `Engine.call(name,
     input)` (the generated `engine.ffi.call`), with `EngineException`

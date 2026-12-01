@@ -8,13 +8,15 @@
 # app.wingtipmaps.android.engine.ffi), which loads it through JNA. Both
 # generated from the Rust's #[uniffi::export] functions each time, never
 # edited. The twin of build-xcframework.sh for the iPhone.
-# Needs rustup and the Android NDK .tool-versions names (android-ndk), the
-# one the app's Gradle build (ndkVersion) strips the library with: found
-# at ANDROID_NDK_HOME or ANDROID_NDK_LATEST_HOME when either is that version
-# (GitHub's runner sets both, HOME to an older one), else in the SDK's
-# ndk/<version> ($ANDROID_HOME, ~/Library/Android/sdk on a Mac,
-# ~/Android/Sdk on Linux). The NDK's linker lays out every 64-bit library
-# on 16 KB pages, as Google Play asks (scripts/ci/android_16k.py).
+# Needs rustup and an Android NDK, the newest the machine has, so no NDK
+# version is pinned anywhere (the owner, 2026-12-01: "no upkeep"): on
+# GitHub's runner ANDROID_NDK_LATEST_HOME (ANDROID_NDK_HOME is an older
+# one, the image's default), elsewhere the highest ndk/<version> in the SDK
+# ($ANDROID_HOME, ~/Library/Android/sdk on a Mac, ~/Android/Sdk on Linux).
+# Its path goes in app/engine/ndk, which the app's Gradle build reads as
+# ndkPath, so the library is stripped by the NDK that linked it and no
+# build downloads one. The NDK's linker lays out every 64-bit library on
+# 16 KB pages, as Google Play asks (scripts/ci/android_16k.py).
 # Writes apps/android/app/engine/, which is not committed, with engine.hash,
 # the engine it was built from.
 #
@@ -29,37 +31,31 @@ out="$engine/../apps/android/app/engine"
 # rustup's cargo, where a shell that has not read ~/.cargo/env (an agent's,
 # a launchd job's) has no Rust on its PATH.
 command -v cargo >/dev/null || PATH=$PATH:$HOME/.cargo/bin
-want=$("$engine/../scripts/build/toolchain.sh" get android-ndk)
-ndk=""
-for dir in "${ANDROID_NDK_HOME:-}" "${ANDROID_NDK_LATEST_HOME:-}"; do
-  if [ -n "$dir" ] && [ "$(sed -n 's/^Pkg.Revision *= *//p' "$dir/source.properties" 2>/dev/null)" = "$want" ]; then
-    ndk=$dir
-    break
-  fi
-done
-if [ -z "$ndk" ]; then
+ndk=${ANDROID_NDK_LATEST_HOME:-}
+if [ -z "$ndk" ] || [ ! -f "$ndk/source.properties" ]; then
+  ndk=""
   for sdk in "${ANDROID_HOME:-}" "${ANDROID_SDK_ROOT:-}" "$HOME/Library/Android/sdk" "$HOME/Android/Sdk"; do
-    if [ -n "$sdk" ] && [ -d "$sdk/ndk/$want" ]; then
-      ndk=$sdk/ndk/$want
-      break
+    if [ -n "$sdk" ] && [ -d "$sdk/ndk" ]; then
+      ndk=$(find "$sdk/ndk" -mindepth 2 -maxdepth 2 -name source.properties -exec dirname {} \; | sort -V | tail -1)
+      [ -z "$ndk" ] || break
     fi
   done
 fi
 if [ -z "$ndk" ]; then
-  echo "build-android.sh: no Android NDK $want (.tool-versions' android-ndk): install it with Android Studio's SDK Manager (SDK Tools, NDK (Side by side), Show Package Details) or \`sdkmanager \"ndk;$want\"\`" >&2
+  echo "build-android.sh: no Android NDK: install one with Android Studio's SDK Manager (SDK Tools, NDK (Side by side)) or \`sdkmanager \"ndk;<version>\"\`" >&2
   exit 1
 fi
 echo "build-android.sh: using the NDK at $ndk" >&2
 # Built once per engine on this Mac: a worktree whose engine another has
 # built already copies it from the shared store (scripts/build/shared-cache.sh,
 # docs/LOCAL-DEV.md); 53 s of three targets saved each time (2026-11-10).
-# The NDK is .tool-versions', part of the store's key.
+# The NDK's version is part of the kind, so a newer NDK builds afresh.
 # shellcheck source=scripts/build/shared-cache.sh
 . "$engine/../scripts/build/shared-cache.sh"
 # The engine's hash written beside the libraries (engine_stamp), which
-# go-live.sh holds to the checkout's engine.
-kind=android-engine${WINGTIP_ENGINE_ABIS:+-${WINGTIP_ENGINE_ABIS// /-}}
-if engine_store_restore "$kind" "$out"; then engine_stamp "$out"; exit 0; fi
+# go-live.sh holds to the checkout's engine, and the NDK's path for Gradle.
+kind=android-engine-ndk$(basename "$ndk")${WINGTIP_ENGINE_ABIS:+-${WINGTIP_ENGINE_ABIS// /-}}
+if engine_store_restore "$kind" "$out"; then engine_stamp "$out" && echo "$ndk" > "$out/ndk"; exit 0; fi
 # The NDK's prebuilt clang for the machine building, and the API level
 # the app's minSdk names (apps/android/app/build.gradle.kts): the engine is
 # linked against the same Android libc the app runs on.
@@ -102,5 +98,6 @@ done
 (cd "$engine" && cargo run -p wingtip-ffi-bindgen -- generate --no-format \
   --library "$out/jniLibs/$first/$lib" --language kotlin --out-dir "$out/generated")
 engine_stamp "$out"
+echo "$ndk" > "$out/ndk"
 engine_store_publish "$kind" "$out"
 echo "built $out"

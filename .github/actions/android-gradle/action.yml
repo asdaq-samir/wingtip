@@ -24,13 +24,18 @@ runs:
     # A composite's bash has pipefail on: `yes` ends on a closed pipe.
     - shell: bash
       run: (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+    # The NDK is the image's newest (build-android.sh), in both keys, so a
+    # newer image links and strips afresh with no version pinned here.
+    - id: ndk
+      shell: bash
+      run: echo "name=$(basename "$ANDROID_NDK_LATEST_HOME")" >> "$GITHUB_OUTPUT"
     # The engine's libraries, built here on a miss: main saves them, every
     # other ref only reads (docs/CI.md, "Caches").
     - id: engine
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
       with:
         path: apps/android/app/engine
-        key: engine-android-x86_64-arm64-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
+        key: engine-android-x86_64-arm64-ndk${{ steps.ndk.outputs.name }}-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
     - if: steps.engine.outputs.cache-hit != 'true'
       shell: bash
       run: engine/bindings/ffi/build-android.sh
@@ -43,10 +48,10 @@ runs:
     - id: folder
       shell: bash
       run: printf 'path<<EOF\napps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle\nEOF\n' >> "$GITHUB_OUTPUT"
-    # The toolchain lines the build folder depends on (Java, the NDK).
+    # The toolchains the build folder depends on (Java's line, the NDK).
     - id: lines
       shell: bash
-      run: echo "hash=$(grep -E '^(java|android-ndk) ' .tool-versions | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      run: echo "hash=$({ grep -E '^java ' .tool-versions; basename "$ANDROID_NDK_LATEST_HOME"; } | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
     - id: build
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
       with:

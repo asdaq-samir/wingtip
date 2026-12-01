@@ -81,7 +81,7 @@ jobs:
   # checkout is enough; at night the last green night's commit, whose
   # history lib.sh fetches (night_base.sh), or nothing: everything runs.
   changes:
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     permissions: { contents: read, actions: read }
     outputs:
       areas: ${{ steps.areas.outputs.areas }}
@@ -139,7 +139,7 @@ jobs:
   guards:
     needs: changes
     if: github.event_name != 'push' && needs.changes.outputs.tests == '{}'
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -155,7 +155,7 @@ jobs:
   web:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.areas), 'web')
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions: { contents: read, checks: write }
     steps:
@@ -190,7 +190,7 @@ jobs:
   e2e-plan:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.areas), 'e2e') || contains(fromJSON(needs.changes.outputs.areas), 'e2e-recorded')
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
       shards: ${{ steps.plan.outputs.shards }}
@@ -223,7 +223,7 @@ jobs:
   e2e:
     needs: [changes, e2e-plan]
     if: needs.e2e-plan.outputs.shards != '[]' && needs.e2e-plan.outputs.shards != ''
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions: { contents: read, packages: read, checks: write }
     # What it ran on, for the night issue: each shard's are the same.
@@ -298,7 +298,7 @@ jobs:
   e2e-recorded:
     needs: e2e-plan
     if: needs.e2e-plan.outputs.recorded != '[]' && needs.e2e-plan.outputs.recorded != ''
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -350,7 +350,7 @@ jobs:
   e2e-timings:
     needs: [changes, e2e, e2e-recorded]
     if: always() && (needs.e2e.result != 'skipped' || needs.e2e-recorded.result != 'skipped') && needs.changes.outputs.full == 'true' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -373,7 +373,7 @@ jobs:
   e2e-again:
     needs: [changes, e2e-plan, e2e]
     if: always() && needs.e2e.result == 'failure' && needs.changes.outputs.full == 'true'
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions: { contents: read, packages: read, checks: read }
     outputs:
@@ -436,7 +436,7 @@ jobs:
   engine:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.areas), 'engine')
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions: { contents: read, checks: write }
     # sccache writes from main alone; elsewhere it reads main's (docs/CI.md, "Caches").
@@ -465,7 +465,7 @@ jobs:
   python:
     needs: changes
     if: needs.changes.outputs.python != '[]'
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions: { contents: read, checks: write }
     strategy:
@@ -503,7 +503,7 @@ jobs:
   gateway:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.areas), 'gateway')
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions: { contents: read, checks: write }
     steps:
@@ -771,7 +771,7 @@ jobs:
     needs: changes
     # A rerun's `tests` names it apart (ios-logic), as WingtipKit's classes.
     if: contains(fromJSON(needs.changes.outputs.areas), needs.changes.outputs.tests == '{}' && 'ios' || 'ios-logic')
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     env: { SWIFT_BUILD: "${{ github.workspace }}/../swiftpm-build" }
     steps:
@@ -808,7 +808,7 @@ jobs:
   android:
     needs: changes
     if: (needs.changes.outputs.full == 'true' || needs.changes.outputs.tests != '{}') && contains(fromJSON(needs.changes.outputs.areas), 'android')
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions: { contents: read, checks: write }
     steps:
@@ -835,7 +835,7 @@ jobs:
   android-lint:
     needs: changes
     if: needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -857,7 +857,7 @@ jobs:
   android-apks:
     needs: changes
     if: (needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')) || contains(fromJSON(needs.changes.outputs.areas), 'android-device')
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -880,7 +880,7 @@ jobs:
     name: android-device (${{ matrix.name }})
     needs: [changes, android-apks]
     if: (needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')) || contains(fromJSON(needs.changes.outputs.areas), 'android-device')
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions: { contents: read, checks: write }
     strategy:
@@ -917,7 +917,7 @@ jobs:
   android-release:
     needs: changes
     if: needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     env: { DEVICE: release }
     steps:
@@ -942,7 +942,7 @@ jobs:
   images:
     needs: changes
     if: contains(fromJSON(needs.changes.outputs.areas), 'images')
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     permissions: { contents: read, packages: write }
     env: { REGISTRY: "ghcr.io/${{ github.repository }}", SHA: "${{ github.sha }}", PUSH: "true" }
     steps:
@@ -963,7 +963,7 @@ jobs:
   # packages and the engine's wheel.
   caches:
     if: github.event_name == 'push'
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
@@ -979,7 +979,7 @@ jobs:
   e2e-images:
     needs: changes
     if: github.event_name != 'pull_request' && (needs.changes.outputs.tests == '{}' || contains(fromJSON(needs.changes.outputs.areas), 'e2e'))
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions: { contents: read, packages: write }
     env: { REGISTRY: "ghcr.io/${{ github.repository }}" }
@@ -1019,7 +1019,7 @@ jobs:
     timeout-minutes: 5
     needs: [changes, guards, web, e2e-plan, e2e, e2e-recorded, engine, python, gateway, ios-plan, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release]
     if: always()
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     steps:
       - env: { RESULTS: "${{ toJSON(needs) }}" }
         run: |
@@ -1033,7 +1033,7 @@ jobs:
     name: night (${{ needs.changes.outputs.night || 'full' }})
     needs: [changes, guards, web, e2e-plan, e2e, e2e-again, e2e-recorded, engine, python, gateway, ios-plan, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release]
     if: always() && needs.changes.outputs.full == 'true' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     # Every job's log read once (the caches, the runner): about a minute more.
     timeout-minutes: 10
     permissions: { contents: read, actions: read, checks: read, issues: write }
@@ -1057,7 +1057,7 @@ jobs:
   cache-prune:
     needs: [changes, passed]
     if: always() && needs.changes.outputs.full == 'true' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-26.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     # contents: write for the merged branches' deletion (branch_prune.sh).
     permissions: { actions: write, contents: write }
