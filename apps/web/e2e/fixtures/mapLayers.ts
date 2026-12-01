@@ -121,7 +121,7 @@ export async function answerMapLayer(route: Route, url: URL, cycle: string): Pro
     return true;
   }
   if (route.request().method() !== "GET") return false;
-  if (/^\/(chart-tile|airport-aerial|airport-diagram|airport-photo|approach-plate|faa-chart\/page)\/|^\/airplanes\/[^/]+\/photo$/.test(path))
+  if (/^\/(chart-tile|airport-aerial|airport-diagram|airport-photo|approach-plate(-page)?|faa-chart\/page)\/|^\/airplanes\/[^/]+\/photo$/.test(path))
     await route.fulfill({ body: BLANK, contentType: "image/png" });
   else if (path.startsWith("/terrain-tile/")) await route.fulfill({ body: flat(), contentType: "image/png" });
   else if (path === "/overlay-tiles") await route.fulfill({ json: overlays() });
