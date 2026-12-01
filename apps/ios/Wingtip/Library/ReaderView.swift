@@ -25,6 +25,8 @@ struct ReaderView: View {
     /// Whether this reader's window is the key one (the system's Find):
     /// of two windows side by side, both are active, one is key.
     @State private var window = KeyWindow()
+    /// ⌘F where the bar has folded its search into a button (ReaderSearchOpener).
+    @State private var opener = ReaderSearchOpener()
 
     init(place: DocPlace, library: DocumentLibrary, inWindow: Bool = false) {
         _model = State(initialValue: ReaderModel(place: place, library: library))
@@ -34,6 +36,7 @@ struct ReaderView: View {
     var body: some View {
         NavigationStack {
             page
+                .searchOpener(opener)
                 .navigationTitle(model.title)
                 .navigationSubtitle(model.editionLine ?? "")
                 .navigationBarTitleDisplayMode(.inline)
@@ -54,12 +57,19 @@ struct ReaderView: View {
         .task { await model.load(dark: scheme == .dark) }
         // The menu bar's Find, Back and Forward for this reader
         // (WingtipCommands), the keys a hardware keyboard sends.
-        .focusedSceneValue(\.readerActions, ReaderActions(find: { searching = true }, back: { model.pdf.back() }, forward: { model.pdf.forward() }))
+        .focusedSceneValue(\.readerActions, ReaderActions(find: openSearch, back: { model.pdf.back() }, forward: { model.pdf.forward() }))
         // ⌘F, the system's Find, in this reader's window or over the map.
         .keyWindow(window)
-        .onReceive(NotificationCenter.default.publisher(for: .systemFind)) { _ in if window.isKey { searching = true } }
+        .onReceive(NotificationCenter.default.publisher(for: .systemFind)) { _ in if window.isKey { openSearch() } }
         .onChange(of: scheme) { _, now in if model.places.inverted == nil { model.pdf.invert(now == .dark) } }
         .accessibilityIdentifier("reader")
+    }
+
+    /// The search up from the keyboard: the bar's field where it has room,
+    /// else its Search button unfolded as a tap unfolds it.
+    private func openSearch() {
+        searching = true
+        opener.open()
     }
 
     private func find() {

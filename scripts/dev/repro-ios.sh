@@ -56,9 +56,14 @@ fi
 }
 DEVELOPER_DIR=$(scripts/ci/select-xcode.sh 2> /dev/null) && export DEVELOPER_DIR
 mine=$(xcodebuild -version | sed -n 's/^Build version //p')
+# The build job's log, or where a green build was reused and it was
+# skipped (ios-plan; its log is a 404), the red shard's own, which prints
+# Xcode's version as it boots.
 job=$(scripts/dev/gh-api.sh "actions/runs/$run/jobs?per_page=100" |
   python3 -c 'import json, sys
-print(next((str(j["id"]) for j in json.load(sys.stdin)["jobs"] if j["name"] == "ios"), ""))')
+jobs = [j for j in json.load(sys.stdin)["jobs"] if j["conclusion"] != "skipped"]
+shard = "ios (%s)" % sys.argv[1].replace("-", " ")
+print(next((str(j["id"]) for name in ("ios", shard) for j in jobs if j["name"] == name), ""))' "$shard")
 ci=""
 runtime=""
 if [ -n "$job" ]; then

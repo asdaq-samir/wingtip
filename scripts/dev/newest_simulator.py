@@ -35,19 +35,28 @@ def key(kind: str, name: str) -> tuple:
     return (int(model.group(1)) if model else 0, -len(name))
 
 
+def version(runtime: str) -> tuple:
+    """iOS-27-2, or iOS-27-0-iPhone19-4, as (27, 2)."""
+    found = re.search(r"iOS-(\d+)-(\d+)", runtime)
+    return (int(found.group(1)), int(found.group(2))) if found else (0, 0)
+
+
 def main() -> int:
     kind = sys.argv[1] if len(sys.argv) > 1 else "iPhone"
     # A runtime's key ends in iOS-27-0, or iOS-27-0-iPhone19-4 for a device-specific build.
     only = re.compile(rf"iOS-{sys.argv[2].replace('.', '-')}(-|$)") if len(sys.argv) > 2 else None
+    # The newest runtime first: two of a model on two runtimes, or two
+    # minis whose names tie ("iPad mini (A17 Pro)" on iOS 27.0, "(A20 Pro)"
+    # on 27.2), took the older on CI (run 46665683205's iPad shards).
     devices = [
-        d
+        (version(runtime), d)
         for runtime, ds in json.load(sys.stdin)["devices"].items()
         if "iOS" in runtime and (only is None or only.search(runtime))
         for d in ds
         if d["name"].startswith(kind) and ("Duo" in d["name"]) == (kind == "iPhone Duo")
     ]
     if devices:
-        print(max(devices, key=lambda d: key(kind, d["name"]))["udid"])
+        print(max(devices, key=lambda vd: (vd[0], key(kind, vd[1]["name"])))[1]["udid"])
     return 0
 
 
