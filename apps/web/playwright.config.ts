@@ -41,12 +41,11 @@ process.env.TZ = ZONE;
 // match (pointer: coarse) and (hover: none) as Safari on an iPhone does
 // -- which the "mobile" project below, a viewport alone, never has, so
 // none of the touch sizes or hit areas were under test. Sizes in CSS px,
-// which are points; heights are whole screens. Every run, CI's included,
-// full one (the night's) takes four of them: a phone in portrait, a phone on its side and the
-// large iPad both ways up, the iPad being the primary device (decision
-// 0058) -- about half a minute a shard. IOS_AUDIT=1 takes them all
-// (with --project=webkit-iphone on two workers, --workers=2: WebKit ran
-// slow alongside six others). The other projects leave the folder alone.
+// which are points; heights are whole screens. A run on the Mac, or with
+// E2E_FULL, takes four of them: a phone in portrait, a phone on its side
+// and the large iPad both ways up, the iPad being the primary device
+// (decision 0058) -- about half a minute a shard. IOS_AUDIT=1, which CI's
+// full run sets, takes them all. The other projects leave the folder alone.
 const iosDevice = (name: string, width: number, height: number, deviceScaleFactor: number) => ({
   name,
   testDir: "./e2e/ios",
@@ -78,7 +77,7 @@ const iosDevices = [
 ];
 const iosEveryRun = ["iphone-16-pro", "iphone-landscape", "ipad-pro-13", "ipad-pro-13-landscape"];
 // On CI only in a full run (the night, or one asked for in full: E2E_FULL,
-// scripts/ci/e2e.sh), never a pull request's, reached or not: the audit
+// set by scripts/ci/e2e_plan.sh and e2e.sh), never a pull request's, reached or not: the audit
 // measures every screen, and main's own findings (#601) are worked through
 // at night rather than holding every pull request red.
 const iosOn = !ci || !!process.env.E2E_FULL || !!process.env.IOS_AUDIT;
@@ -201,7 +200,7 @@ export default defineConfig({
       use: { viewport: { width: 1280, height: 800 }, storageState: DEVELOPER_STATE },
     },
     // The phone's sheet in Safari's engine at an iPhone's size and touch
-    // (sheet-webkit.spec): its one @smoke after merge with mobile's, the
+    // (sheet-webkit.spec): its one @smoke beside mobile's, the
     // owner's iPhone having found the sheet's bugs Chromium did not; and
     // the touch styles the iPad's ipad-touch.spec checks, on the iPhone.
     {
@@ -215,9 +214,8 @@ export default defineConfig({
     // touch and its user agent, on an 11-inch iPad Pro upright (834 x 1194):
     // the smoke and flight-critical journeys, and the ipad-* specs, each
     // setting the window to every iPad size, held either way, and every
-    // Split View and Stage Manager width it is measured at. After merge
-    // with mobile's, in a wave's validation and at night
-    // (scripts/ci/e2e.sh). Its own grep keeps the night from
+    // Split View and Stage Manager width it is measured at. In every
+    // browser run beside mobile's (docs/CI.md, "How CI works"). Its own grep keeps the night from
     // running the whole suite a fourth time in WebKit; a grep reads a
     // test's file path too, so the ipad-* specs are named by it.
     {
