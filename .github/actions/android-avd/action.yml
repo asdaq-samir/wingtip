@@ -40,6 +40,8 @@ runs:
         force-avd-creation: false
         emulator-options: ${{ steps.emulator.outputs.flags }}
         disable-animations: false
+        # A cold boot, its own default 600 s (docs/CI.md, "Hangs").
+        emulator-boot-timeout: 300
         script: echo "The AVD's booted snapshot, taken."
     - if: steps.avd.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main' && env.FULL == 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -56,5 +58,8 @@ runs:
         force-avd-creation: false
         emulator-options: -no-snapshot-save ${{ steps.emulator.outputs.flags }} ${{ inputs.options }}
         disable-animations: true
+        # From the snapshot it boots in about 20 s (46529069235), not the 600
+        # the action waits by default (docs/CI.md, "Hangs").
+        emulator-boot-timeout: 90
         working-directory: ${{ inputs.working-directory }}
         script: ${{ inputs.script }}

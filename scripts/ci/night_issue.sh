@@ -33,11 +33,6 @@ repo=$GITHUB_REPOSITORY
 run=$GITHUB_RUN_ID
 server=${GITHUB_SERVER_URL:-https://github.com}
 summary="$(dirname "$0")/failure_summary.py"
-jobs=$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100" --paginate)
-artifacts=$(gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" --jq '.artifacts[] | "\(.name)\t\(.id)"')
-ref=$(gh api "repos/$repo/actions/runs/$run" --jq .head_branch)
-infra_file=$(mktemp)
-trap 'rm -f "$infra_file"' EXIT
 
 post() { # BODY: a comment on the one open issue, or the issue itself
   local open
@@ -48,6 +43,16 @@ post() { # BODY: a comment on the one open issue, or the issue itself
     gh issue create --repo "$repo" --title "Night CI" --label ready --body "$1"
   fi
 }
+
+# The watchdog's one comment an episode (ci_watchdog.py, ci-watchdog.yml):
+# --post BODY writes it to the same issue, and nothing else runs.
+[ "${1:-}" != --post ] || { post "$2" && exit 0; }
+
+jobs=$(gh api "repos/$repo/actions/runs/$run/jobs?per_page=100" --paginate)
+artifacts=$(gh api "repos/$repo/actions/runs/$run/artifacts?per_page=100" --jq '.artifacts[] | "\(.name)\t\(.id)"')
+ref=$(gh api "repos/$repo/actions/runs/$run" --jq .head_branch)
+infra_file=$(mktemp)
+trap 'rm -f "$infra_file"' EXIT
 
 # The night's one rerun (night_rerun.sh) has run: each job it reran, and whether it passed.
 if [ "${GITHUB_RUN_ATTEMPT:-1}" -gt 1 ]; then

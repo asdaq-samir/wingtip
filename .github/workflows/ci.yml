@@ -71,6 +71,13 @@ env:
   WINGTIP_HOST: wingtipmaps.app
   # Read by scripts/ci/lib.sh, which plants the area's failure (canary.sh).
   CANARY: ${{ inputs.canary && '1' || '' }}
+  # Downloads that stall fail in a minute or two, named, not at the job's
+  # limit (docs/CI.md, "Hangs"; lib.sh bounds wget and git): npm 60 s a
+  # request, three tries, where its own is 5 min; Maven's resolver 30 s to
+  # connect, 60 s a request, three tries, where its own request waits 30 min.
+  NPM_CONFIG_FETCH_TIMEOUT: "60000"
+  NPM_CONFIG_FETCH_RETRIES: "3"
+  MAVEN_OPTS: -Daether.transport.http.connectTimeout=30000 -Daether.transport.http.requestTimeout=60000 -Daether.transport.http.retryHandler.count=3
 
 jobs:
   # The areas to run, and what each is held against: on a pull request its
@@ -334,7 +341,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { sparse-checkout: scripts/ci/e2e_shards.py, sparse-checkout-cone-mode: false, persist-credentials: false }
+      # Seconds normally (docs/CI.md, "Hangs"): a stalled download fails here.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        timeout-minutes: 2
         with: { pattern: "timings-*", path: timings }
       - run: python3 scripts/ci/e2e_shards.py merge timings/*/timings-*.json > e2e-timings.json && jq length e2e-timings.json
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -727,7 +736,9 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, sparse-checkout: "scripts/ci\napps/android/app/src/androidTest\n.github/actions", sparse-checkout-cone-mode: false }
+      # 4 to 7 s (46529069235; docs/CI.md, "Hangs"): a stalled download fails here.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        timeout-minutes: 2
         with: { name: android-apks, path: apks }
       - uses: ./.github/actions/android-avd
         with: { profile: "${{ matrix.profile }}", cores: "4", options: "-tcpdump ${{ runner.temp }}/net.pcap", script: scripts/ci/android_device_tests.sh }

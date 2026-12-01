@@ -1,0 +1,32 @@
+name: CI watchdog
+
+# What is hung or blocked in CI, said before anyone asks (docs/CI.md,
+# "Hangs"; scripts/ci/ci_watchdog.py): jobs past 1.5x their usual time or
+# queued over 10 minutes, runs still holding runners after a cancel, pending
+# behind another or waiting on an approval, and open pull requests blocked
+# on a failed check, in conflict, with no check started or no auto-merge.
+# One comment on the "Night CI" issue an episode (night_issue.sh --post),
+# nothing when all is well. On the Mac: scripts/dev/gh-pool.sh --stalled.
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+# One at a time: a late schedule never runs two side by side.
+concurrency: { group: ci-watchdog, cancel-in-progress: true }
+
+permissions: { actions: read, checks: read, contents: read, pull-requests: read, issues: write }
+
+jobs:
+  watch:
+    runs-on: ubuntu-26.04
+    # About 10 s of reads.
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { sparse-checkout: "scripts/ci\n.github/workflows", sparse-checkout-cone-mode: false, persist-credentials: false }
+      - run: |
+          body=$(python3 scripts/ci/ci_watchdog.py --github)
+          [ -z "$body" ] || scripts/ci/night_issue.sh --post "$body"
+        env: { GH_TOKEN: "${{ github.token }}" }
