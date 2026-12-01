@@ -207,7 +207,7 @@ serves the API but no page; the page is on `:8443`.
 ### The phone simulators
 
 `scripts/dev/simulators.sh [ios|android|both] [--tree <dir>]`, after
-`go-live.sh --up`, boots the newest iPhone simulator and an arm64 Android
+`go-live.sh --up`, boots CI's iPhone simulator (`scripts/ci/ios_boot.sh`) and an arm64 Android
 emulator on the live tree (`~/Developer/wingtip-live` unless `--tree` says
 otherwise), builds each app for `localhost:8443` (the gateway's HTTPS port,
 above), installs it and launches it. Each heavy step takes a turn of

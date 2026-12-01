@@ -4,7 +4,7 @@
 # resources"; docs/LOCAL-DEV.md, "Shared build caches"):
 #
 #   scripts/dev/xcodebuild.sh -project apps/ios/Wingtip.xcodeproj -scheme Wingtip \
-#     -destination "platform=iOS Simulator,name=<iPhone>" build-for-testing
+#     -destination "platform=iOS Simulator,name=$(scripts/ci/ios_boot.sh name)" build-for-testing
 #
 # Takes a turn of scripts/dev/one-at-a-time.sh (or runs in the one it is
 # called in) and builds with:

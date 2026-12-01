@@ -2,9 +2,9 @@
 # One shard of the iOS tests (docs/CI.md, "iOS"): shard SHARD of DEVICE's
 # (iPhone or iPad) plan, ios-shards.json, run from the tests as ios.sh built
 # them (PRODUCTS: the .xctestrun and the simulator's products) with
-# test-without-building on the newest simulator of DEVICE, booted from the
-# job's start by ios_boot.sh (here, where it did not run: the Mac's
-# repro-ios.sh). The boot's seconds and xcodebuild's own setup's before
+# test-without-building on DEVICE's simulator by name (ios_boot.sh), booted
+# from the job's start by ios_boot.sh (here, where it did not run: ios.sh
+# on the Mac). The boot's seconds and xcodebuild's own setup's before
 # its tests are printed. Its result bundle is $OUT/Wingtip.xcresult; a red
 # shard names each failed test and why. Each test's seconds are written to
 # $OUT/ios-timings.json, for ios-timings.json's next refresh.
@@ -22,12 +22,12 @@ fi
 # setup of about 3.3 minutes (run 46467894153's CoreSimulator log), by
 # which time the boot (70 to 110 s) is done.
 boot=""
+name=$(scripts/ci/ios_boot.sh name)
 if [ -s "$OUT/ios-sim" ]; then
   sim=$(cat "$OUT/ios-sim")
-else
-  sim=$(xcrun simctl list devices available -j 2> /dev/null | python3 scripts/dev/simulator.py "$DEVICE" || true)
-  [ -n "$sim" ] || [ -n "${DRY_RUN:-}" ] || { echo "ios_test.sh: no $DEVICE simulator" >&2 && exit 1; }
-  [ -n "${DRY_RUN:-}" ] || xcrun simctl bootstatus "$sim" -b > /dev/null 2>&1 &
+elif [ -z "${DRY_RUN:-}" ]; then
+  sim=$(scripts/ci/ios_boot.sh udid)
+  xcrun simctl bootstatus "$sim" -b > /dev/null 2>&1 &
   boot=$!
 fi
 
@@ -47,6 +47,17 @@ echo "ios_test.sh: $DEVICE shard $SHARD: ${only[*]}"
 
 xctestrun=$(find "$PRODUCTS" -maxdepth 1 -name '*.xctestrun' | sed -n 1p)
 [ -n "$xctestrun" ] || [ -n "${DRY_RUN:-}" ] || { echo "ios_test.sh: no .xctestrun in $PRODUCTS" >&2 && exit 1; }
+# Products built by one Xcode are never tested by another: the .xctestrun's
+# name holds the SDK it was built with (Wingtip_iphonesimulator27.2-arm64),
+# and a runner whose image's Xcode moved since the build (ci.yml's ios-plan
+# keys the kept products on its Xcode) stops here, named.
+if [ -z "${DRY_RUN:-}" ]; then
+  sdk=$(xcrun --sdk iphonesimulator --show-sdk-version)
+  case $(basename "$xctestrun") in
+    *"iphonesimulator$sdk-"*) ;;
+    *) echo "::error title=iOS products from another Xcode::$(basename "$xctestrun") was built by another Xcode than this runner's (iOS SDK $sdk); build them again" >&2 && exit 1 ;;
+  esac
+fi
 rm -rf "$OUT/Wingtip.xcresult"
 # The app launched once before the tests and put away, so the first test's
 # launch is a warm one: on a freshly booted simulator the first launch took
@@ -66,7 +77,7 @@ fi
 status=0
 start=$SECONDS
 began=$(date +%s)
-run xcodebuild -quiet test-without-building -xctestrun "$xctestrun" -destination "platform=iOS Simulator,id=$sim" \
+run xcodebuild -quiet test-without-building -xctestrun "$xctestrun" -destination "platform=iOS Simulator,name=$name" \
   -resultBundlePath "$OUT/Wingtip.xcresult" "${only[@]}" || status=$?
 # A shard that ran no test is red, named (tests_ran.py): a stale catalog
 # once hid 900 of them while the run stayed green.

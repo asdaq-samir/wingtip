@@ -4,7 +4,7 @@
 # is pinned (the owner, 2026-12-01: no upkeep for versions): GitHub's
 # runner image defaults to its newest stable Xcode, the Mac to its App
 # Store one, and the simulator follows the Xcode's own SDK
-# (scripts/dev/simulator.py), so a run's build and tests always match.
+# (scripts/ci/ios_boot.sh), so a run's build and tests always match.
 # repro-ios.sh checks the Mac's Xcode against a CI run's.
 #
 #   scripts/ci/select-xcode.sh                      in a workflow step

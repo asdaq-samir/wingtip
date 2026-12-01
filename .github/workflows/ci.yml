@@ -514,15 +514,19 @@ jobs:
         with: { path: "~/.m2/repository\n~/.m2/wrapper", key: "${{ steps.m2.outputs.cache-primary-key }}" }
 
   # The night only (the owner, 2026-11-28): a pull request waits on no
-  # phone build or simulator; a red night is fixed first. First, on Linux:
-  # the products' key, a hash of every input of the build, and whether a
-  # green build of that key is kept (main's cache, else a week's artifact,
-  # whose name is the key), and the shards' plan (ios.sh plan). With
-  # products kept, no build: the shards start at once on them (docs/CI.md, "iOS").
+  # phone build or simulator; a red night is fixed first. First, on the
+  # runner image the build and the shards run on: the products' key, a hash
+  # of every input of the build and of the image's Xcode (its build number;
+  # none is pinned, so a newer image's is a new key and a build), and
+  # whether a green build of that key is kept (main's cache, else a week's
+  # artifact, whose name is the key), and the shards' plan (ios.sh plan).
+  # With products kept, no build: the shards start at once on them
+  # (docs/CI.md, "iOS"); a shard on an image whose Xcode moved meanwhile
+  # refuses them (ios_test.sh).
   ios-plan:
     needs: changes
     if: (needs.changes.outputs.full == 'true' || needs.changes.outputs.tests != '{}') && contains(fromJSON(needs.changes.outputs.areas), 'ios')
-    runs-on: ubuntu-26.04
+    runs-on: xcode-27
     timeout-minutes: 5
     permissions: { contents: read, actions: read }
     outputs:
@@ -538,10 +542,12 @@ jobs:
       - id: reuse
         env:
           GH_TOKEN: ${{ github.token }}
-          FILES: ${{ hashFiles('apps/ios/**', 'engine/**', '.tool-versions', 'apps/web/src/lib/fixtures/**', 'apps/web/src/lib/acs.json', 'services/planner/tests_wingtip/fixtures/native/phone/**', 'scripts/ci/ios.sh', 'scripts/ci/lib.sh', 'scripts/ci/select-xcode.sh', 'scripts/ci/content-mtimes.py', 'scripts/ci/phone_lint.sh', 'scripts/build/tool.sh', 'scripts/build/ios-strings.sh', 'scripts/build/licences.sh') }}
+          FILES: ${{ hashFiles('apps/ios/**', 'engine/**', 'apps/web/src/lib/fixtures/**', 'apps/web/src/lib/acs.json', 'services/planner/tests_wingtip/fixtures/native/phone/**', 'scripts/ci/ios.sh', 'scripts/ci/lib.sh', 'scripts/ci/select-xcode.sh', 'scripts/ci/content-mtimes.py', 'scripts/ci/phone_lint.sh', 'scripts/build/tool.sh', 'scripts/build/ios-strings.sh', 'scripts/build/licences.sh') }}
           SETTINGS: ${{ vars.IOS_BUNDLE_ID || 'app.wingtipmaps.ios' }} ${{ env.WINGTIP_URL }}
         run: |
-          key=ios-products-v1-$FILES-$(printf %s "$SETTINGS" | sha256sum | cut -c1-12)
+          # The Xcode and XcodeGen the products are built with, by version.
+          xcode=$(xcodebuild -version | sed -n 's/^Build version //p')-$(grep '^xcodegen ' .tool-versions | cut -d' ' -f2)
+          key=ios-products-v2-$FILES-$xcode-$(printf %s "$SETTINGS" | shasum -a 256 | cut -c1-12)
           from=build
           if gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=$key&ref=refs/heads/main" --jq '.actions_caches[].key' | grep -qxF "$key"; then
             from=cache
@@ -588,9 +594,11 @@ jobs:
       # night built the app from nothing (found 2026-11-30, run 46405346682).
       # Keyed on the Xcode build this runner has (no Xcode is pinned: the
       # image's default), so a newer Xcode starts fresh, not from another's.
+      # The tools' cache below on their own lines of .tool-versions alone.
       - run: |
           echo "DERIVED=$RUNNER_TEMP/derived" >> "$GITHUB_ENV"
           echo "XCODE=$(xcodebuild -version | sed -n 's/^Build version //p')" >> "$GITHUB_ENV"
+          echo "TOOLS=$(grep -E '^(mise|swiftformat|swiftlint|xcodegen|license-plist) ' .tool-versions | shasum -a 256 | cut -c1-12)" >> "$GITHUB_ENV"
       - id: derived
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with:
@@ -607,7 +615,7 @@ jobs:
       # each job had fetched them (brew's XcodeGen alone 9.5 s, run 46405346682).
       - id: tools
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: ~/.cache/wingtip-tools, key: "tools-macos-${{ hashFiles('.tool-versions') }}" }
+        with: { path: ~/.cache/wingtip-tools, key: "tools-macos-${{ env.TOOLS }}" }
       - run: scripts/ci/ios.sh
         env: { BASE: "${{ needs.changes.outputs.base }}" }
       # Built, even when the catalog's or licences' check is red, so the
@@ -635,17 +643,13 @@ jobs:
       - if: success() && github.ref == 'refs/heads/main'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "${{ runner.temp }}/ios-reuse", key: "${{ needs.ios-plan.outputs.key }}" }
-      # What it ran on, for the night issue: Xcode and the newest simulator runtime
-      # (the one simulator.py's pick runs on, as the runner image has one).
+      # What it ran on, for the night issue: the Xcode and its own iOS, which
+      # the simulators run (xcodebuild picks it for a device by name).
       - id: ran
         if: always()
         run: |
-          DEVELOPER_DIR=$(scripts/ci/select-xcode.sh) && export DEVELOPER_DIR
-          echo "xcode=$(xcodebuild -version 2> /dev/null | paste -sd' ' -)" >> "$GITHUB_OUTPUT"
-          # Printed in the log too, for scripts/dev/repro-ios.sh to run on the same runtime.
-          runtime=$(xcrun simctl list runtimes available -j 2> /dev/null | python3 scripts/dev/ios_runtime.py)
-          echo "simulator runtime: $runtime"
-          echo "runtime=$runtime" >> "$GITHUB_OUTPUT"
+          echo "xcode=$(xcodebuild -version | paste -sd' ' -)" >> "$GITHUB_OUTPUT"
+          echo "runtime=iOS $(xcrun --sdk iphonesimulator --show-sdk-version)" >> "$GITHUB_OUTPUT"
       - if: always() && github.ref == 'refs/heads/main' && steps.tools.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: ~/.cache/wingtip-tools, key: "${{ steps.tools.outputs.cache-primary-key }}" }
@@ -662,8 +666,8 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs", key: "${{ steps.derived.outputs.cache-primary-key }}" }
 
-  # A shard of the iOS tests on its own runner: its device's newest
-  # simulator booted and quieted (ios_boot.sh), the products restored from
+  # A shard of the iOS tests on its own runner: its device's simulator
+  # booted and quieted (ios_boot.sh), the products restored from
   # main's cache, a kept run's artifact or this run's build, and
   # test-without-building (ios_test.sh). Not started before the build: with
   # five macOS runners at once, the build and five shards waiting on it
@@ -729,9 +733,8 @@ jobs:
       - id: ran
         if: always()
         run: |
-          DEVELOPER_DIR=$(scripts/ci/select-xcode.sh) && export DEVELOPER_DIR
-          echo "xcode=$(xcodebuild -version 2> /dev/null | paste -sd' ' -)" >> "$GITHUB_OUTPUT"
-          echo "runtime=$(xcrun simctl list runtimes available -j 2> /dev/null | python3 scripts/dev/ios_runtime.py)" >> "$GITHUB_OUTPUT"
+          echo "xcode=$(xcodebuild -version | paste -sd' ' -)" >> "$GITHUB_OUTPUT"
+          echo "runtime=iOS $(xcrun --sdk iphonesimulator --show-sdk-version)" >> "$GITHUB_OUTPUT"
       # Each test's seconds, for ios-timings.json's next refresh.
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2

@@ -125,7 +125,7 @@ main.
 | `gateway` | `gateway.sh` | Spotless and the JUnit classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource, migration or the pom, all; none, compiled only), `-ff`, one shared Postgres |
 | `ios-logic` | `ios_logic.sh` | every run reaching the iPhone: the engine built for Linux (cached by its hash), then WingtipKit's `swift test` in the `swift` image, its `.build` from the night (docs/NATIVE.md, "WingtipKit") |
 | `ios` | `ios.sh` | the night only (the owner, 2026-11-28; a pull request checks the view models with `ios-logic`, WingtipKit's `swift test` on Linux): SwiftFormat when Swift changed, SwiftLint on what changed, one build-for-testing for any simulator, the iPhone's and the iPad's (arm64, every device's resources, DWARF in the objects, no coverage or index, Xcode's compilation cache; DerivedData from main's night), the strings and licences, then the tests (`BASE` set, a night since the last green one: those `ios_shards.py reach` reaches, the unit tests for any change and the UI classes whose sources in its `REACH` table a change touches, every class for WingtipKit, the project, the UI tests' support, the engine or CI's files; empty: all) planned into shards by `ios_shards.py` and uploaded with the products as `ios-products.tgz` |
-| `ios (<device> <i>)` | `ios_boot.sh`, `ios_test.sh` | one shard (ios-test's matrix, from the plan): the products downloaded and untarred first (each step's seconds printed; a boot beside them had slowed them from 5 to 15 s to 2 to 6 minutes, run 46494668460), then the device's simulator booted (`scripts/dev/simulator.py`: the iPhone 18 Pro or the iPad mini (A20 Pro) on the selected Xcode's own iOS; the Xcode is the machine's default, none pinned), `test-without-building` with the shard's `-only-testing` list. The iPhone runs every test over three shards; the iPad two shards of the tests marked `// @ipad: <why>` (`ios_shards.py ipad` lists them), those whose screen differs on the iPad, as the web's desktop project runs only `@layout`. The UI tests run with no motion (`-uitest-no-motion`, `Launch.app`), but those about a drag's spring |
+| `ios (<device> <i>)` | `ios_boot.sh`, `ios_test.sh` | one shard (ios-test's matrix, from the plan): the products downloaded and untarred first (each step's seconds printed; a boot beside them had slowed them from 5 to 15 s to 2 to 6 minutes, run 46494668460), then the device's simulator booted (`ios_boot.sh`: the iPhone 18 Pro or the iPad mini (A20 Pro), on the selected Xcode's own iOS; the Xcode is the machine's default, none pinned), `test-without-building` on that device by name (`-destination 'platform=iOS Simulator,name=…'`, xcodebuild picking the Xcode's iOS) with the shard's `-only-testing` list. The kept products' key holds the runner image's Xcode build (`ios-plan` runs on that image), so a newer Xcode builds afresh, and a shard whose Xcode is not the one the products' `.xctestrun` names (`…iphonesimulator<SDK>-arm64.xctestrun`) refuses them, named. The iPhone runs every test over three shards; the iPad two shards of the tests marked `// @ipad: <why>` (`ios_shards.py ipad` lists them), those whose screen differs on the iPad, as the web's desktop project runs only `@layout`. The UI tests run with no motion (`-uitest-no-motion`, `Launch.app`), but those about a drag's spring |
 | `android` | `android.sh` | the night only (the owner, 2026-11-28; `PART=checks` there, the APKs being `android-apks`'s and lint `android-lint`'s): ktlint when Kotlin changed, detekt on what changed, Gradle (build and configuration caches, the app's build folder from the night) with the unit test classes reached (`test_reach.py`: a changed test, or one naming a changed class; a resource or the build, all; none, compiled only), lint when a resource, manifest or the build changed, the debug build when the build changed; one ABI (x86_64) |
 | `android-lint` | `PART=lint android.sh` | the night only, beside `android`: Android lint (on a reached night, only when a resource, a manifest or the build changed), so the night's critical path is the longer of the two jobs, not their sum |
 | `android-apks` | `PART=apks android.sh` | the night only: the debug and androidTest APKs, built once and kept as `android-apks` for the shards and `repro-android.sh` |
@@ -561,7 +561,7 @@ its reds alone, three times each with no retry, each on its own project
 none is rerun. The issue ends
 with what the run ran on: each image's key on GHCR, Playwright's image
 and the browsers' versions, the FAA chart cycle and the data cache, Xcode
-and its simulator runtime (also the job log's "simulator runtime:" line), and the Android emulator's API.
+and its own iOS, which the simulators run, and the Android emulator's API.
 
 A test that failed in `e2e-recorded` (its `playwright-recorded-<n>`, with
 CI's page in `page-<key>-recorded-<n>`) is rerun by `repro.sh` the same way
@@ -703,17 +703,11 @@ bad afternoon's traces reached 1 GB a shard.
   `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1|iPad-2]`
   runs that one test with
   `xcodebuild test-without-building -xctestrun … -only-testing:` on the
-  Mac's simulator of the device **on CI's iOS runtime**, in a turn of
+  Mac's simulator of the device, by name as on CI, in a turn of
   `one-at-a-time.sh` (the target found from the class, or named:
-  `WingtipUITests/Class/method`). The runtime is the `ios` job log's
-  `simulator runtime:` line (else the result bundle's own); when the Mac
-  lacks it the script prints `xcodebuild -downloadPlatform iOS
-  -buildVersion <version>` and stops, as the runtime is several GB and
-  the owner installs it (`xcrun simctl list runtimes` names the Mac's;
-  CI's was 27.0 and the Mac's 27.2 on 2026-11-30). CI keeps the runner
-  image's newest runtime rather than pinning one, as a pin would
-  download several GB on every job. It refuses when the job's Xcode
-  build is not the Mac's (both 27.2, 27B52, on 2026-11-30).
+  `WingtipUITests/Class/method`). It refuses when the job's Xcode build
+  is not the Mac's (both 27.2, 27B52, on 2026-11-30); the same Xcode
+  gives the same iOS, its own, which xcodebuild picks on both.
 - **Android.** Every full run keeps `android-apks`, the debug and
   androidTest APKs the shards ran, built with the engine for x86_64
   (CI's emulator) and arm64-v8a (the Mac's), and a red shard its

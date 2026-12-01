@@ -5,15 +5,11 @@
 # .xctestrun and the simulator's products that ios.sh built once for every
 # shard) downloaded through ci-artifact.sh, and
 # `xcodebuild test-without-building -xctestrun … -only-testing:` on the
-# newest simulator of the device (simulator.py), in a turn of
-# one-at-a-time.sh. The Mac's Xcode must be CI's (each the machine's
-# default, select-xcode.sh): the job log's is checked against it. A
+# device's simulator by name (ios_boot.sh), in a turn of one-at-a-time.sh.
+# The Mac's Xcode must be CI's (each the machine's default,
+# select-xcode.sh): the job log's is checked against it, and with it the
+# iOS, the Xcode's own, which xcodebuild picks for a name on both. A
 # simulator this boots is shut down after.
-#
-# The simulator runs the iOS runtime CI's job did (its log's "simulator
-# runtime:" line, else the result bundle's own), not the Mac's newest: a
-# failure can depend on the runtime. When the Mac lacks it the script prints
-# the one command that installs it and stops (several GB: the owner's call).
 #
 #   scripts/dev/repro-ios.sh <run-id> <Class/method | Target/Class/method> [--device iPhone-1|iPad-2|…]
 #   scripts/dev/repro-ios.sh <run-id> --list [--device iPhone-1|iPad-2|…]   what failed, and what was kept
@@ -64,23 +60,12 @@ jobs = [j for j in json.load(sys.stdin)["jobs"] if j["conclusion"] != "skipped"]
 shard = "ios (%s)" % sys.argv[1].replace("-", " ")
 print(next((str(j["id"]) for name in ("ios", shard) for j in jobs if j["name"] == name), ""))' "$shard")
 ci=""
-runtime=""
-if [ -n "$job" ]; then
-  log=$(scripts/dev/gh-api.sh "actions/jobs/$job/logs" -L)
-  ci=$(sed -n 's/.*Z Build version //p' <<< "$log" | head -1)
-  runtime=$(sed -n 's/.*Z simulator runtime: iOS \([0-9][0-9.]*\).*/\1/p' <<< "$log" | head -1)
-fi
-# A run before the log line: the version the result bundle's test ran on.
-if [ -z "$runtime" ] && [ -d "$bundle" ]; then
-  runtime=$(xcrun xcresulttool get test-results summary --path "$bundle" --format json 2> /dev/null |
-    python3 -c 'import json, sys
-print(json.load(sys.stdin)["devicesAndConfigurations"][0]["device"]["osVersion"].split()[0])' 2> /dev/null || true)
-fi
+[ -z "$job" ] || ci=$(scripts/dev/gh-api.sh "actions/jobs/$job/logs" -L | sed -n 's/.*Z Build version //p' | head -1)
 if [ -n "$ci" ] && [ "$ci" != "$mine" ]; then
   echo "repro-ios: CI built with Xcode $ci, this Mac has $mine: install CI's or the run means nothing here" >&2
   exit 1
 fi
-echo "repro-ios: Xcode $mine${ci:+, matching CI}${runtime:+, iOS $runtime as on CI}"
+echo "repro-ios: Xcode $mine${ci:+, matching CI}"
 
 products=$dir/products
 [ -d "$products" ] || { mkdir -p "$products.tmp" && tar -xzf "$dir/ios-products.tgz" -C "$products.tmp" && mv "$products.tmp" "$products"; }
@@ -96,23 +81,12 @@ if [ "$(tr -cd / <<< "$which" | wc -c)" -lt 2 ]; then
   target=$(cut -d/ -f3 <<< "$file")/$which
 fi
 
-if [ -n "$runtime" ]; then
-  xcrun simctl list runtimes available -j | python3 scripts/dev/ios_runtime.py has "$runtime" || {
-    echo "repro-ios: CI ran iOS $runtime, which this Mac does not have (it has: $(xcrun simctl list runtimes available | grep -E '^iOS' | cut -d' ' -f1-2 | paste -sd, -))." >&2
-    echo "Install it (several GB; the owner decides), then run this again:" >&2
-    echo "  xcodebuild -downloadPlatform iOS -buildVersion $runtime" >&2
-    exit 1
-  }
-else
-  echo "repro-ios: CI's runtime unknown (no log line, no result bundle): the Mac's newest simulator" >&2
-fi
-sim=$(xcrun simctl list devices available -j | python3 scripts/dev/simulator.py "$device" ${runtime:+"$runtime"})
-[ -n "$sim" ] || { echo "repro-ios: no $device simulator${runtime:+ on iOS $runtime} for this Xcode" >&2 && exit 1; }
-if ! xcrun simctl list devices | grep -q "$sim) (Booted)"; then
+name=$(DEVICE=$device scripts/ci/ios_boot.sh name)
+sim=$(DEVICE=$device scripts/ci/ios_boot.sh udid)
+if ! grep -q "$sim) (Booted)" <<< "$(xcrun simctl list devices)"; then
   trap 'xcrun simctl shutdown "$sim" 2> /dev/null || true' EXIT
 fi
-xcrun simctl bootstatus "$sim" -b > /dev/null
 out=$dir/repro-$(date +%H%M%S).xcresult
-echo "repro-ios: $target on $(xcrun simctl list devices | grep "$sim" | sed 's/^ *//; s/ (.*//')"
+echo "repro-ios: $target on $name"
 scripts/dev/one-at-a-time.sh "repro-ios $run" xcodebuild test-without-building -xctestrun "$xctestrun" \
-  -destination "platform=iOS Simulator,id=$sim" -only-testing:"$target" -resultBundlePath "$out"
+  -destination "platform=iOS Simulator,name=$name" -only-testing:"$target" -resultBundlePath "$out"

@@ -12,7 +12,7 @@
 # a phone, over the Wi-Fi"), and trust the local authority's ca.pem
 # (infra/local-https/certs, made by make-certs.sh):
 #
-# - iOS: the newest iPhone simulator (the highest model number) is booted, the
+# - iOS: the iPhone simulator CI tests on (scripts/ci/ios_boot.sh) is booted, the
 #   engine XCFramework made (build-xcframework.sh takes it from the shared
 #   store when this engine was built before), XcodeGen run, the app built
 #   with WINGTIP_HOST=localhost:8443 (apps/ios/Wingtip/Config.swift reads
@@ -95,14 +95,6 @@ wait_until() {
 }
 
 # --- iOS ---------------------------------------------------------------
-# The newest iPhone: the highest model number, and of that model the plain
-# one before the Max or the e ("iPhone 18 Pro" over "iPhone 18 Pro Max").
-# Sorting by name alone put "iPhone Air" last, after
-# every numbered model. iPhone Duo is the foldable, tested apart.
-newest_iphone() {
-  xcrun simctl list devices available -j | python3 "$(dirname "$0")/simulator.py" iPhone
-}
-
 # The list read whole, then searched: piped into `grep -q` under pipefail,
 # a match killed simctl with SIGPIPE and failed the pipeline, so a booted
 # simulator could read as not booted (go-live.sh's waits, 2026-11-14).
@@ -112,10 +104,10 @@ ios() {
   command -v xcodegen >/dev/null || die "xcodegen is not installed (brew install xcodegen)."
   DEVELOPER_DIR=$("$tree/scripts/ci/select-xcode.sh") || die "no Xcode selected (xcode-select -p)."
   export DEVELOPER_DIR
-  local sim
-  sim=$(newest_iphone)
-  [ -n "$sim" ] || die "no iPhone simulator in this Xcode. Xcode > Settings > Components: install the newest iOS simulator runtime."
-  say "iOS: simulator $(xcrun simctl list devices available | grep "$sim" | sed 's/ *(.*//;s/^ *//') ($sim)"
+  local sim name
+  name=$("$tree/scripts/ci/ios_boot.sh" name)
+  sim=$("$tree/scripts/ci/ios_boot.sh" udid) || die "no $name simulator for this Xcode. Xcode > Settings > Components: install its iOS simulator runtime."
+  say "iOS: simulator $name ($sim)"
   xcrun simctl boot "$sim" 2>/dev/null || true # already booted is fine
   wait_until "$boot_wait" "the iPhone simulator to boot" sim_booted "$sim"
   # Simulator.app shows the window where this Xcode has it; Xcode 27 has
@@ -147,13 +139,13 @@ ios() {
   rm -rf "$out" && mkdir -p "$out"
   WINGTIP_HOST=$host "$turn" "simulators: iOS app" bash -c '
     set -euo pipefail
-    tree=$1 sim=$2 out=$3
+    tree=$1 name=$2 out=$3
     "$tree/scripts/dev/xcodebuild.sh" -quiet -project "$tree/apps/ios/Wingtip.xcodeproj" -scheme Wingtip \
-      -configuration Debug -destination "platform=iOS Simulator,id=$sim" \
+      -configuration Debug -destination "platform=iOS Simulator,name=$name" \
       CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
       WINGTIP_HOST="$WINGTIP_HOST" build
     ditto "$HOME/Library/Developer/Xcode/DerivedData/wingtip-turn-${ONE_AT_A_TIME_SLOT:?no turn}/Build/Products/Debug-iphonesimulator/Wingtip.app" "$out/Wingtip.app"
-  ' _ "$tree" "$sim" "$out"
+  ' _ "$tree" "$name" "$out"
   local app=$out/Wingtip.app bundle
   [ -d "$app" ] || die "the build left no $app."
   bundle=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$app/Info.plist")
