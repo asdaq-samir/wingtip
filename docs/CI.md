@@ -3,7 +3,7 @@
 ## How CI works
 
 One workflow, `.github/workflows/ci.yml`, with one job per area (decision
-0068). Each job runs one script, `scripts/ci/<area>.sh`, and the Mac runs
+0068; what changed on 2026-11-30 and its measurements: decision 0069). Each job runs one script, `scripts/ci/<area>.sh`, and the Mac runs
 the same script (`scripts/dev/check.sh <area>`), so a red job is
 reproduced with the command it ran. Every job runs on GitHub's own
 runners. The rest of this page is the detail; this section is the map.

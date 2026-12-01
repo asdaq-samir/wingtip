@@ -74,3 +74,4 @@ To change a decision, the owner says so in an issue (the `owner` label); then ad
 | 0066 | [The merge gate is the fast tier, under 3 minutes](0066-merge-gate-is-the-fast-tier.md) | 2026-11-28 | Accepted |
 | 0067 | [A suite that passed on the same inputs is not run again](0067-reuse-green-results.md) | 2026-11-28 | Accepted |
 | 0068 | [One CI, one job per area, the tools' own selection](0068-one-ci-one-job-per-area.md) | 2026-11-28 | Accepted |
+| 0069 | [CI fast, reproducible and iron-clad: what changed on 2026-11-30, and why](0069-ci-fast-reproducible-iron-clad.md) | 2026-11-30 | Accepted |
