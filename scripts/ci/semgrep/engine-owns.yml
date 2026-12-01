@@ -18,7 +18,7 @@ rules:
     severity: ERROR
     languages: [typescript, javascript, kotlin, java, swift]
     paths:
-      exclude: ["apps/web/src/lib/geo.ts"]
+      exclude: ["/apps/web/src/lib/geo.ts"]
     pattern-either:
       - pattern: Math.asin(Math.sqrt($X))
       - pattern: asin(sqrt($X))
@@ -43,7 +43,7 @@ rules:
     severity: ERROR
     languages: [python]
     paths:
-      exclude: ["services/planner/wingtip/geo.py"]
+      exclude: ["/services/planner/wingtip/geo.py"]
     pattern-either:
       - pattern: math.asin(math.sqrt($X))
       - pattern: math.atan2(math.sqrt($A), math.sqrt($B))
@@ -68,9 +68,9 @@ rules:
     languages: [python]
     paths:
       exclude:
-        - "services/planner/wingtip/engine.py"
-        - "services/planner/wingtip/tracing.py"
-        - "services/planner/tests_wingtip/test_tracing.py"
-        - "services/planner/tests_wingtip/test_native.py"
-        - "services/planner/tests_wingtip/test_planner_rules.py"
+        - "/services/planner/wingtip/engine.py"
+        - "/services/planner/wingtip/tracing.py"
+        - "/services/planner/tests_wingtip/test_tracing.py"
+        - "/services/planner/tests_wingtip/test_native.py"
+        - "/services/planner/tests_wingtip/test_planner_rules.py"
     pattern: wingtip_native.call(...)

@@ -412,22 +412,34 @@ defect, held against `BASE`:
 | Check | Tool | Baseline |
 |---|---|---|
 | No new source file over 300 lines, no grown one over 400 | `file_sizes.py` | `file_sizes_allow.txt`, `file_sizes_new_allow.txt` |
-| One home per constant or helper: unit factors, Mercator, hex-to-RGB, hand HTTP to the planner, HTML markers, great-circle maths | Semgrep (`semgrep_check.py`, `semgrep/`) | `semgrep/baseline.json` |
-| No aviation figure outside the engine (a constant with a cited 14 CFR, AIM, AC or ACS source, or an engine rule's name defined again) | `rules_boundary.py` (`--list` prints every hit) | `rules_boundary_allow.txt` |
+| One home per constant or helper: unit factors, Mercator, hex-to-RGB, hand HTTP to the planner, HTML markers, great-circle maths | Semgrep (`semgrep/*.yml`) | Semgrep's own `--baseline-commit BASE`; the findings before a rule carry `nosemgrep` and why |
+| No aviation figure outside the engine (a constant with a cited 14 CFR, AIM, AC or ACS source, or an engine rule's name defined again) | Semgrep (`semgrep/rules-boundary.yml`) | the same |
 | No raw style value outside `design/tokens.json` | `brand_guard.py` | `brand_guard_allow.txt` |
-| A card's head, section title and close drawn by the shared component | `shared_parts_guard.py` | `shared_parts_guard_allow.txt` |
+| A card's head, section title and close drawn by the shared component | Semgrep (`semgrep/shared-parts.yml`) | the same |
 | No new copy-paste over 100 tokens | jscpd (`jscpd_check.py`) | `jscpd_baseline.json` |
 | The simplicity ratchet's counts never rise | `simplicity_ratchet.py` | `simplicity_baseline.json` |
 | No duplicated test or journey: one title a layer (browser, vitest, pytest, JUnit, XCTest, Android), no browser test walking another's path (from the same start: pages, routes mocked and their answers, init scripts, `test.use`, width skips and the helpers' arguments; the same actions with their values, or one walk wholly inside the other) unless it says `// unique: <why>`, no engine fixture's cases run again outside each platform's one wiring test | `test_dupes.py`, the walks `dupe_journeys.py` (`--list` prints every pair; its cases `test_test_dupes.py`) | `test_dupes_baseline.json` |
 | One version of each toolchain; the legal pages; the Python's layout; shellcheck; actionlint; zizmor | `toolchain.sh --check`, `legal_pages.py`, `format.sh`, `tool.sh` | none |
-| No `head` or `grep -q` after a producer under pipefail in `scripts/ci` (the producer dies of SIGPIPE and the pipeline fails, or flips an `if`: a passing iOS shard killed, `lib.sh`'s `touches` reading a long diff as no match); `sed -n 1p`, `grep … > /dev/null` or `< <(…)` instead | `pipe_lint.py` | `pipe_lint_allow.txt` |
+| No `head` or `grep -q` after a producer under pipefail in `scripts/ci` and `scripts/build` (the producer dies of SIGPIPE and the pipeline fails, or flips an `if`: a passing iOS shard killed, `lib.sh`'s `touches` reading a long diff as no match); `sed -n 1p`, `grep … > /dev/null` or `< <(…)` instead (ShellCheck has no rule for it) | `pipe_lint.py` | none |
 | Every job of ci.yml in "CI passed"'s needs and the night issue's, unless `NOT_GATED` says why (both lists are kept by hand: a job left out fails nothing) | `ci_gates.py` | none |
 | CI's own scripts on their failure paths, with stubs or a dry run: exit non-zero with the failure named (a red `run` names its command and how to rerun it; `touches` on a long diff; `night_base.sh` with BSD `date`; `web.sh` installing when only the tools' cache made node_modules; a red `run` printing the `check.sh` command that reruns it; `e2e_closed.py` naming a line it cannot read; the gates) | `test_ci_scripts.py` | none |
 | When an OpenAPI document changed: no break a released phone would meet | oasdiff `breaking` | `.github/api-breaks.txt` |
 | When `infra/` or `apps/site/` changed: cfn-lint and `health.sh`, the site built and checked | cfn-lint, `apps/site/check.py` | none |
 
 A baseline only shrinks: `--write` lowers it, and one raised against main
-fails; a ratchet metric new since main starts at its count (`--seed`). The agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs
+fails; a ratchet metric new since main starts at its count (`--seed`).
+Semgrep keeps no baseline file: the guards scan what the commits since
+`BASE` change with `--baseline-commit BASE --disable-nosem`, so a finding
+`BASE` has is not reported and a new one fails even with a `nosemgrep`
+comment; the ratchet's `semgrep_suppressions` counts those comments, and
+`.semgrepignore` says what Semgrep reads (the code in apps/, services/,
+engine/ and tools/; no tests, fixtures or generated files). The rules
+stay their own scripts where no stock tool says the same: the file sizes
+(no linter holds an old file to its own count), the brand guard
+(three platforms' style values, comments and previews left out, with
+thresholds), jscpd's "no new clone" (jscpd keeps no baseline, only a
+percentage) and the ratchet and test duplicates (counts no tool keeps).
+The agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs
 the same rules on each file as it is written. ESLint (the stock-component
 bans), dependency-cruiser and knip are the web's; SwiftLint and detekt the
 phones' (`phone_lint.sh`, baselines in `phones/`).

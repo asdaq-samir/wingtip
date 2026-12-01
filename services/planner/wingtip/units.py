@@ -21,6 +21,7 @@ M_TO_FT = 1 / M_PER_FT
 M_PER_NM = 1852.0
 
 #: Metres in a statute mile: 1,609.344 exactly (NIST Handbook 44, Appendix
+# nosemgrep: aviation-rule-outside-engine -- the statute mile's definition, a unit, not a rule
 #: C). A METAR's and a TAF's visibility is in statute miles (AIM 7-1-28).
 M_PER_SM = 1609.344
 

@@ -62,7 +62,7 @@ shift
 version=$("$here/scripts/build/toolchain.sh" get "$name")
 
 # A copy at the pinned version, wherever the PATH has it.
-if command -v "$name" > /dev/null && "$name" --version 2> /dev/null | grep -qF "$version"; then
+if command -v "$name" > /dev/null && grep -qF "$version" < <("$name" --version 2> /dev/null); then
   [ -z "$have_only" ] || exit 0
   [ -z "$want_path" ] || { command -v "$name"; exit 0; }
   exec "$name" "$@"

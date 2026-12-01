@@ -161,6 +161,7 @@ def wrap180(deg: float) -> float:
 
 #: Below this, m, two points are the same place and give no course.
 _STILL_M = 0.5
+# nosemgrep: great-circle-outside-geo-python -- known before the rule came in
 _EARTH_M = 6371008.8  # the mean Earth radius (IUGG), for the still test only
 
 

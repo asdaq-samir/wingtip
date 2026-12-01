@@ -45,6 +45,7 @@ export function FlowBubble({
   const point = usePlayer((s) => s.point);
   const set = usePlayer((s) => s.set);
   const el = useMemo(() => document.createElement("div"), []);
+  // nosemgrep: html-marker-on-the-map -- known before the rule came in
   const marker = useMemo(() => new Marker({ element: el, anchor: "center" }), [el]);
 
   useEffect(() => {

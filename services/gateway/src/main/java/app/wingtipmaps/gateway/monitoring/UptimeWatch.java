@@ -122,6 +122,7 @@ public class UptimeWatch {
 
     /** The planner's feeds as it last checked them; none where it does not say. */
     private List<PlannerFeedState> feedStates() {
+        // nosemgrep: planner-http-by-hand-java -- known before the rule came in
         HealthProbe.Answer answer = probe.get(plannerBaseUrl + "/api/status/feeds");
         if (!answer.ok()) {
             log.warn(

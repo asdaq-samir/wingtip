@@ -19,7 +19,7 @@ rules:
     severity: ERROR
     languages: [typescript, javascript]
     paths:
-      exclude: ["apps/web/src/lib/api/"]
+      exclude: ["/apps/web/src/lib/api/"]
     patterns:
       - pattern-either:
           - pattern-inside: fetch(...)
@@ -36,7 +36,7 @@ rules:
     severity: ERROR
     languages: [python]
     paths:
-      exclude: ["services/planner/app/generated/planner_calls.py"]
+      exclude: ["/services/planner/app/generated/planner_calls.py"]
     patterns:
       - pattern-inside: $F(...)
       # A route's own path in its decorator (@router.get("/api/...")) is
@@ -56,9 +56,9 @@ rules:
     languages: [java]
     paths:
       exclude:
-        - "services/gateway/src/main/java/app/wingtipmaps/gateway/service/PlannerClient.java"
-        - "services/gateway/src/main/java/app/wingtipmaps/gateway/controller/StreamingProxy.java"
-        - "services/gateway/src/main/java/app/wingtipmaps/gateway/controller/UpstreamRoutes.java"
+        - "/services/gateway/src/main/java/app/wingtipmaps/gateway/service/PlannerClient.java"
+        - "/services/gateway/src/main/java/app/wingtipmaps/gateway/controller/StreamingProxy.java"
+        - "/services/gateway/src/main/java/app/wingtipmaps/gateway/controller/UpstreamRoutes.java"
     patterns:
       - pattern: $BASE + "$PATH"
       - metavariable-regex:
@@ -77,11 +77,11 @@ rules:
     languages: [swift, kotlin]
     paths:
       exclude:
-        - "apps/ios/WingtipKit/Sources/WingtipKit/API/"
-        - "apps/android/app/src/main/kotlin/app/wingtipmaps/android/api/"
+        - "/apps/ios/WingtipKit/Sources/WingtipKit/API/"
+        - "/apps/android/app/src/main/kotlin/app/wingtipmaps/android/api/"
         # The one home of the planner's prefix (Config.plannerPath).
-        - "apps/ios/WingtipKit/Sources/WingtipKit/Config.swift"
-        - "apps/android/app/src/main/kotlin/app/wingtipmaps/android/Config.kt"
+        - "/apps/ios/WingtipKit/Sources/WingtipKit/Config.swift"
+        - "/apps/android/app/src/main/kotlin/app/wingtipmaps/android/Config.kt"
     # Any string that is an /api/ path, or a host and then one (Kotlin's
     # "${Config.gateway}/api/…", Swift's "\(base)/api/…"), wherever it goes:
     # inside URL(...) alone missed Swift's gateway.appending(path: "/api/…")
