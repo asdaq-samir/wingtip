@@ -82,7 +82,7 @@ pick=$(find "$dir"/playwright-* -name network.json 2> /dev/null | while read -r 
   jq -r --arg f "$file" --argjson l "$line" --arg p "$project" \
     'select(.file == $f and .line == $l and .project == $p) | "\(.retry)\t\(input_filename)"' "$j"
 done | sort -n | head -1 | cut -f2)
-again="gh workflow run ci.yml --ref $ref -f specs=$file:$line -f repeat=1"
+again="gh workflow run ci.yml --ref $ref -f tests=e2e:$file:$line -f repeat=1"
 if [ -z "$pick" ]; then
   base=$(basename "$file" .spec.ts)
   traces=$(find "$dir"/playwright-* -path "*/$base-*-$project*/trace.zip" 2> /dev/null || true)

@@ -5,6 +5,8 @@
 # (anything but Python under the service) runs them all, as BASE empty does.
 #   BASE=origin/main scripts/ci/python.sh planner
 #   INSTALL=1 ...   installs the service's requirements first (CI)
+#   TESTS="tests/test_x.py::test_y ..."  those node ids alone, no lint
+#                    (a dispatch's `tests`, py:<service>:)
 #   --where SERVICE  prints its directory and requirements (check.sh's image)
 #   --list           prints every service, one a line (ci.yml's python matrix)
 # shellcheck source=scripts/ci/lib.sh
@@ -33,6 +35,11 @@ if [ -n "${INSTALL:-}" ]; then
   else
     run uv pip install --system -q "$(grep -E '^pytest==' services/planner/requirements-dev.txt | sed 's/ .*//')"
   fi
+fi
+if [ -n "${TESTS:-}" ]; then
+  # shellcheck disable=SC2086  # the node ids are a word list
+  run_in "$dir" pytest -q $TESTS
+  exit 0
 fi
 ruff=ruff
 [ "$(ruff --version 2> /dev/null)" = "ruff $(scripts/build/toolchain.sh get ruff)" ] || ruff="uvx -q ruff@$(scripts/build/toolchain.sh get ruff)"

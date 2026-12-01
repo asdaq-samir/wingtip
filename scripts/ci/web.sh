@@ -8,6 +8,8 @@
 # cache keeps them between runs).
 #   BASE=origin/main scripts/ci/web.sh     a pull request's
 #   scripts/ci/web.sh                       everything, as the night
+#   TESTS="src/x.test.ts ..." scripts/ci/web.sh   those test files alone,
+#                                           nothing else (a dispatch's `tests`, web:)
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 W=apps/web
@@ -16,6 +18,11 @@ W=apps/web
 # made node_modules exist with nothing in it, so a bare -d skipped npm ci and
 # the job failed on "openapi-typescript: not found" (#629, 2026-11-30).
 [ -f $W/node_modules/.package-lock.json ] || run_in $W npm ci --no-audit --no-fund
+if [ -n "${TESTS:-}" ]; then
+  # shellcheck disable=SC2086  # the files are a word list
+  run_in $W npx vitest run $TESTS
+  exit 0
+fi
 run_in $W npm run -s types
 run_in $W env WINGTIP_PRECOMPRESS=0 npx vite build --logLevel warn &
 build=$!

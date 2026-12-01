@@ -117,6 +117,7 @@ class RedSaysWhy(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             self.assertIn("[python (planner)](u11)", r.stdout)
             self.assertIn("pytest tests/test_x.py::test_y", r.stdout)
+            self.assertIn("-f tests=py:planner:tests/test_x.py::test_y", r.stdout)
             self.assertIn("[engine](u12)", r.stdout)
             self.assertIn("BASE= scripts/ci/engine.sh", r.stdout)
             self.assertIn("runner ubuntu-26.04: 20261123.1 → 20261130.1", r.stdout)
@@ -311,6 +312,36 @@ class Canary(unittest.TestCase):
         self.assertIn("web (web): success, not red", r.stdout)
         self.assertIn("engine (engine): red, but its log never names", r.stdout)
         self.assertIn("gateway (gateway): never ran", r.stdout)
+
+
+class Rerun(unittest.TestCase):
+    """A dispatch's `tests` (rerun.py): each selector to its area's job, the
+    old `specs` as e2e:, and a name that is no test's red before a runner starts."""
+
+    def route(self, tests: str, specs: str = "") -> subprocess.CompletedProcess:
+        return sh("python3 scripts/ci/rerun.py", {"TESTS": tests, "SPECS": specs})
+
+    def test_each_selector_reaches_its_area_alone(self):
+        r = self.route("py:planner:tests/test_x.py::test_y engine:wingtip-core::tests::a java:FooTest#bar", "undo.spec.ts:53")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        out = dict(line.split("=", 1) for line in r.stdout.splitlines())
+        self.assertEqual(json.loads(out["areas"]), ["e2e", "engine", "gateway", "planner"])
+        self.assertEqual(
+            json.loads(out["tests"]),
+            {"planner": "tests/test_x.py::test_y", "engine": "wingtip-core::tests::a", "gateway": "FooTest#bar", "e2e": "undo.spec.ts:53"},
+        )
+        self.assertEqual(json.loads(out["android_device"]), [])
+
+    def test_nothing_named_runs_as_before(self):
+        r = self.route("")
+        self.assertEqual(r.stdout.splitlines(), ["areas=[]", "tests={}", "android_device=[]"])
+
+    def test_an_unknown_area_or_crate_is_red_and_named(self):
+        cases = (("foo:bar", "no area foo"), ("engine:nope", "no crate nope"), ("py:nope:t.py", "py:<service>"))
+        for bad, said in cases:
+            r = self.route(bad)
+            self.assertEqual(r.returncode, 1, bad)
+            self.assertIn(said, r.stderr)
 
 
 if __name__ == "__main__":

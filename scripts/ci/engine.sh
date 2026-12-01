@@ -4,7 +4,8 @@
 # its size, then the tests: on a pull request the crates the change touches
 # and every crate that uses them (nextest's own rdeps() filterset), all of
 # them when the workspace, the contract or the shared fixtures changed, or
-# BASE is empty.
+# BASE is empty. TESTS ("<crate> <crate>::<test>", a dispatch's `tests`,
+# engine:): those crates' tests alone, or those matching <test>, no lint.
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 M=(--manifest-path engine/Cargo.toml)
@@ -18,6 +19,17 @@ if [ -z "${DRY_RUN:-}" ]; then
   command -v cargo-machete > /dev/null || cargo install -q --locked "cargo-machete@$MACHETE"
 fi
 
+if [ -n "${TESTS:-}" ]; then
+  pkgs=() expr=
+  for t in $TESTS; do
+    crate=${t%%::*} name=${t#*::}
+    pkgs+=(-p "$crate")
+    if [ "$name" = "$t" ]; then pick="package($crate)"; else pick="(package($crate) & test($name))"; fi
+    expr="${expr:+$expr | }$pick"
+  done
+  run cargo nextest run --cargo-profile ci "${M[@]}" "${pkgs[@]}" -E "$expr"
+  exit 0
+fi
 run python3 scripts/ci/engine_layers.py
 run scripts/dev/format.sh --check rust
 run cargo clippy "${M[@]}" --workspace --all-targets -- -D warnings
