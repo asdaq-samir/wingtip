@@ -14,7 +14,7 @@ MACHETE=0.9.2
 if [ -z "${DRY_RUN:-}" ]; then
   command -v cargo-nextest > /dev/null || {
     case "$(uname -m)" in aarch64 | arm64) os=linux-arm ;; *) os=linux ;; esac
-    mkdir -p "$HOME/.cargo/bin" && curl -LsSf "https://get.nexte.st/$NEXTEST/$os" | tar -xzf - -C "$HOME/.cargo/bin"
+    mkdir -p "$HOME/.cargo/bin" && curl -LsSf --connect-timeout 20 --max-time 120 --retry 3 "https://get.nexte.st/$NEXTEST/$os" | tar -xzf - -C "$HOME/.cargo/bin"
   }
   command -v cargo-machete > /dev/null || cargo install -q --locked "cargo-machete@$MACHETE"
 fi

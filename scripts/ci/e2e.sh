@@ -64,39 +64,43 @@ missing=()
 for p in "${pulls[@]}"; do wait "${p%%:*}" || missing+=("${p#*:}"); done
 echo "e2e: images pulled in $((SECONDS - start)) s${missing[*]:+, building ${missing[*]}}"
 [ ${#missing[@]} = 0 ] || run docker buildx bake -f .github/ci-images.hcl "${missing[@]}" --load
-warmed() {
-  planner_warm 8084 900 || { echo "::error::the planner never reported itself warm" && compose logs --tail 80 planner && exit 1; }
+# The stack's start and the planner's warm-up, each bounded about 3x its
+# normal (docs/CI.md, "Hangs"): a shard's stack is healthy 47 to 73 s in and
+# the planner warm up to 27 s after (46529069235, 46536749354); main's
+# WARM_ONLY warm-up may fetch a cold week's FAA files, so keeps its 15 min.
+warmed() { # SECONDS_TO_WARM SECONDS_TO_SCORE
+  planner_warm 8084 "$1" || { echo "::error::the planner never reported itself warm" && compose logs --tail 80 planner && exit 1; }
   # And the chart scorer: a route's first checkpoints read each hop's chart
   # and load the model, cold over a minute (de4acaf37: checkpoints.spec's
   # rows short at 30 s, its next test 1.7 min), so the specs' own route
   # is scored here, once, before any test asks.
   local t=$SECONDS
-  curl -sf --max-time 600 -o /dev/null 'http://localhost:8084/api/checkpoints?dep=C81&dest=KDLH' ||
+  curl -sf --max-time "$2" -o /dev/null 'http://localhost:8084/api/checkpoints?dep=C81&dest=KDLH' ||
     echo "::warning::the first checkpoints (C81 to KDLH) were not scored"
   echo "e2e: planner warm at $((SECONDS - start)) s, its scorer $((SECONDS - t)) s of it"
   compose logs planner 2> /dev/null | grep -E 'warm-up failed|Traceback' | sed 's/^/::warning::/' || true
 }
 if [ -n "${WARM_ONLY:-}" ]; then
-  run compose up -d --no-build --wait db planner weather
-  warmed
+  run compose up -d --no-build --wait --wait-timeout 300 db planner weather
+  warmed 900 600
   run compose down
   exit 0
 fi
 # Stopped at the end, on CI, so the JVM writes its class-data archive.
 [ -z "${GITHUB_ACTIONS:-}" ] || trap 'compose stop -t 20 gateway > /dev/null 2>&1 || true' EXIT
-run compose up -d --no-build --wait db mailpit gateway planner weather
+run compose up -d --no-build --wait --wait-timeout 180 db mailpit gateway planner weather
 echo "e2e: stack healthy at $((SECONDS - start)) s"
 for p in "${pids[@]}"; do wait "$p"; done
 for _ in $(seq 240); do
-  if curl -sf -o /dev/null http://localhost:8080/app/plan; then break; fi
+  if curl -sf --max-time 5 -o /dev/null http://localhost:8080/app/plan; then break; fi
   sleep 1
 done
-warmed
+warmed 120 180
 echo "e2e: gateway $(compose logs gateway 2> /dev/null | grep -o 'Started [A-Za-z]* in [0-9.]* seconds' | sed -n 1p || true)"
 # What this shard ran on, for the night issue (ci.yml's e2e outputs): the
 # FAA chart cycle the planner drew and the browsers' own versions.
 if [ -n "${GITHUB_OUTPUT:-}" ]; then
-  echo "cycle=$(curl -sf http://localhost:8084/api/chart | jq -r '.chart_cycle // "?"')" >> "$GITHUB_OUTPUT"
+  echo "cycle=$(curl -sf --max-time 10 http://localhost:8084/api/chart | jq -r '.chart_cycle // "?"')" >> "$GITHUB_OUTPUT"
   docker run --rm -v "$PWD/apps/web:/w" -w /w "$PW" node -e 'const p = require("playwright");
     (async () => { const v = []; for (const b of ["chromium", "webkit"]) { const x = await p[b].launch(); v.push(b + " " + x.version()); await x.close(); }
     console.log("browsers=" + v.join(", ")); })()' >> "$GITHUB_OUTPUT" 2> /dev/null || true

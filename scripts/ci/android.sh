@@ -24,8 +24,10 @@
 build='^apps/android/([^/]+\.(kts|properties|toml)|gradle/|app/[^/]+\.(kts|pro)$|app/src/[^/]+/AndroidManifest\.xml$)'
 PART=${PART:-}
 [ -d apps/android/app/engine ] || run engine/bindings/ffi/build-android.sh
+# Gradle silent ten minutes is hung (lib.sh's watched): the whole of
+# android-release, R8 and all, took 612 s on run 46529069235.
 gradle() { # TASK...
-  run_in apps/android ./gradlew --build-cache --configuration-cache --stacktrace "$@" || {
+  STALL_MINUTES=${STALL_MINUTES:-10} run_in apps/android ./gradlew --build-cache --configuration-cache --stacktrace "$@" || {
     python3 scripts/ci/android_failures.py apps/android
     exit 1
   }

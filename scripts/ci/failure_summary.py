@@ -228,7 +228,9 @@ LOST = re.compile(
     r"runner has received a shutdown signal|lost communication with the server|operation was canceled"
     r"|No space left on device|Received request to deprovision|The job was canceled|exceeded the maximum execution time"
     r"|unable to access 'https://|Connection (reset|timed out)|TLS handshake timeout|net/http: request canceled"
-    r"|503 Service Unavailable|failed to pull|toomanyrequests",
+    r"|503 Service Unavailable|failed to pull|toomanyrequests"
+    # A download that failed or stalled (#642's Maven wrapper, 2026-11-30), and lib.sh's stall check.
+    r"|Failed to fetch https?://|Could not transfer artifact|Read timed out|stalled, no output for",
     re.I,
 )
 
