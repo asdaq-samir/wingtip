@@ -146,6 +146,9 @@ final class AirportMarkView: MKAnnotationView, NightWords {
         // tell.
         isAccessibilityElement = true
         accessibilityTraits = .button
+        // Every mark the same name for UI tests, which wait for the map's
+        // airports drawn (AccessibilityAuditTests.mapShown).
+        accessibilityIdentifier = "airport-mark"
         // Held, the field's card as a preview and the plan's actions
         // (AirportMarkMenu), as UIKit previews a link.
         AirportMarkMenu.shared.attach(to: self)
