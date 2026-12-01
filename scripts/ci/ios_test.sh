@@ -7,7 +7,8 @@
 # on the Mac). The boot's seconds and xcodebuild's own setup's before
 # its tests are printed. Its result bundle is $OUT/Wingtip.xcresult; a red
 # shard names each failed test and why. Each test's seconds are written to
-# $OUT/ios-timings.json, for ios-timings.json's next refresh.
+# $OUT/ios-timings.json, which main's full runs merge into the next plan's
+# (ci.yml's ios-timings).
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 DEVICE=${DEVICE:-iPhone}

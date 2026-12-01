@@ -11,7 +11,9 @@ rather than Playwright's --shard, which splits by count: on run
                    run, so its two workers stay busy to the end; two runs
                    one after the other each idled a worker at its tail,
                    run 46452324484). Each location costs its seconds in
-                   TIMINGS (a new one the median a test, times its tests);
+                   TIMINGS, main's last full run's (ci.yml's e2e-timings
+                   saves them in CI's cache; a new one the median a test,
+                   times its tests; no file, 20 s a test: a split by count);
                    one over half a shard's share, alone in its file (the
                    iOS audit's loop, every screen at one line), is split
                    into one unit a project. The units go longest first to
@@ -26,7 +28,7 @@ title (Playwright's: " <project> <file> <describes> <title> <tags>") it
 matches, or does not, as a --grep or --grep-invert would keep them; that is
 how ci.yml's one plan (e2e_plan.sh) splits one listing between the stack's
 shards and the no-stack ones (recorded-specs.mjs --stack-grep).
-  merge REPORT...  Playwright JSON reports (the night's shards'); prints
+  merge REPORT...  Playwright JSON reports (main's full run's shards'); prints
                    the timings, {"e2e/a.spec.ts:12": {"mobile": seconds}},
                    every try added up.
 """

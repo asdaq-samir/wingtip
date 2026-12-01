@@ -60,8 +60,8 @@ list=$(listed "$specs")
   exit 1
 }
 grep=$(web node scripts/recorded-specs.mjs --stack-grep)
+# Main's last full run's seconds, restored by ci.yml (none: an equal split).
 timings=e2e-timings.json
-[ -f "$timings" ] || timings=scripts/ci/e2e_timings.json
 
 # One side's plan: e2e_shards.py over the listing kept by FILTER (--only or
 # --except the stack grep), then its locations listed again with the flags

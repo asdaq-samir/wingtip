@@ -1024,8 +1024,10 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   plan, and the tests run in shards side by side, each its own runner
   (`ios (<device> <i>)`, `scripts/ci/ios_test.sh`):
   `test-without-building` with the shard's `-only-testing` list.
-  `scripts/ci/ios_shards.py` plans them from `scripts/ci/ios-timings.json`
-  (each test's seconds on each device, from a run's result bundles: `ios_shards.py refresh <run>`), longest first onto
+  `scripts/ci/ios_shards.py` plans them from `ios-timings.json`
+  (each test's seconds on each device from main's last full run, kept by
+  CI's cache: `ios-timings` merges the shards' result bundles' seconds;
+  none restored, an equal split by count), longest first onto
   the shard with the least: the unit tests as one target, a UI class as
   one, a class over 3 minutes test by test, and a test or class with no
   timing onto the shard with the least, so a new one is never left out.
