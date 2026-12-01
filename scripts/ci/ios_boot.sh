@@ -78,12 +78,4 @@ nohup bash -c 'xcrun simctl bootstatus "$1" -b > /dev/null 2>&1; rc=$?
     (sleep 60 && kill -9 "$q" 2> /dev/null && echo "quieting stopped at 60 s" >> "$5") &
   fi' \
   _ "$sim" "$(($(date +%s) - (SECONDS - start)))" "$OUT/ios-sim-booted" "$quiet" "$OUT/ios-sim-quiet.log" > /dev/null 2>&1 &
-# Named with its runtime, so a run says what it tested on: every iPad
-# shard had run on iOS 27.0 beside Xcode 27.2's 27.2 unseen until its
-# result bundles were read (2026-12-01).
-what=$(xcrun simctl list devices available -j 2> /dev/null | python3 -c 'import json, sys
-for runtime, ds in json.load(sys.stdin)["devices"].items():
-    for d in ds:
-        if d["udid"] == sys.argv[1]:
-            print("%s, %s" % (d["name"], runtime.rsplit(".", 1)[-1]))' "$sim" || true)
-echo "ios_boot.sh: $DEVICE $sim ($what) booting, found in $((SECONDS - start)) s"
+echo "ios_boot.sh: $DEVICE $sim booting, found in $((SECONDS - start)) s"

@@ -84,31 +84,6 @@ echo "ios_test.sh: tests $((SECONDS - start)) s"
   python3 scripts/ci/ios_shards.py setup "$began" || true
 [ -n "${DRY_RUN:-}" ] || [ ! -d "$OUT/Wingtip.xcresult" ] ||
   python3 scripts/ci/ios_shards.py timings "$OUT/Wingtip.xcresult" "$OUT/ios-timings.json" || true
-# What the runner is, beside how long the tests took: its CPU, cores and
-# GPU, and its load as the tests end (a runner with no GPU and 3 cores was
-# the iPad audit's cause, inferred for hours, 2026-12-01).
-[ -n "${DRY_RUN:-}" ] || echo "ios_test.sh: runner $(sysctl -n machdep.cpu.brand_string 2> /dev/null), $(sysctl -n hw.ncpu) cores, GPU: $(system_profiler SPDisplaysDataType 2> /dev/null | sed -n 's/^ *Chipset Model: //p' | paste -sd, - | sed 's/^$/none/'), load $(sysctl -n vm.loadavg | tr -d '{}')"
-# Newer than the pin on this runner (Renovate has no source for Xcode or
-# its simulators): a warning, which the night's issue lists, never a change.
-if [ -z "${DRY_RUN:-}" ]; then
-  pinned_xcode=$(scripts/build/toolchain.sh get xcode) pinned_ios=$(scripts/build/toolchain.sh get ios-simulator)
-  newest_xcode=$(for app in /Applications/Xcode*.app; do /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$app/Contents/Info.plist" 2> /dev/null; done | sort -V | tail -n 1)
-  newest_ios=$(xcrun simctl list runtimes available -j 2> /dev/null | python3 -c 'import json, sys
-print(max((r["version"] for r in json.load(sys.stdin)["runtimes"] if r.get("platform") == "iOS"), key=lambda v: [int(x) for x in v.split(".")], default=""))')
-  for pair in "Xcode $pinned_xcode $newest_xcode" "iOS-simulator $pinned_ios $newest_ios"; do
-    read -r what pin have <<< "$pair"
-    [ -z "$have" ] || [ "$(printf '%s\n%s\n' "$pin" "$have" | sort -V | tail -n 1)" = "$pin" ] ||
-      echo "::warning title=Newer than the pin::$what $have on the runner, .tool-versions pins $pin"
-  done
-fi
-# Read from the bundle onto the run's page (ios_report.py): each audit
-# call's seconds, tests far slower than their kept time, and each failed
-# test's screen, its files in ios-failures for the artifact.
-if [ -z "${DRY_RUN:-}" ] && [ -d "$OUT/Wingtip.xcresult" ]; then
-  python3 scripts/ci/ios_report.py audit "$OUT/Wingtip.xcresult" || true
-  [ ! -s "$OUT/ios-timings.json" ] || python3 scripts/ci/ios_report.py slower "$OUT/ios-timings.json" "$DEVICE" || true
-  [ "$status" = 0 ] || python3 scripts/ci/ios_report.py failures "$OUT/Wingtip.xcresult" "$OUT/ios-failures" || true
-fi
 # What the tests ran on, from the result bundle itself, held to the one
 # device and iOS of simulator.py and .tool-versions' ios-simulator:
 # a pick by "newest" ran every iPad shard on iOS 27.0 beside Xcode 27.2,

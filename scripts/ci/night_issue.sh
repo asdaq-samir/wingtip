@@ -84,7 +84,7 @@ artifact_links() {
     # A shard, "ios (iPad 2)": its result bundle, and the tests as built.
     device=${name#ios \(}
     device=${device%\)}
-    set -- "ios-${device// /-}" "ios-failures-${device// /-}" ios-products.tgz
+    set -- "ios-${device// /-}" ios-products.tgz
   elif [[ $name == android* ]]; then
     # Each Android job's reports, and the APKs a shard ran (android-apks).
     set -- "android-reports-*" android-apks
@@ -98,20 +98,6 @@ artifact_links() {
     done <<< "$artifacts"
   done
   return 0
-}
-
-# Each job's last five nights before this one (ci.yml's dispatches on main),
-# newest first, a red job's history beside it: one that has been red for a
-# week reads apart from one red tonight (Mini1 read five runs by hand to
-# see the iPad audit fail on its shard every night, 2026-12-01).
-history=$(mktemp)
-trap 'rm -rf "$infra_file" "$logs" "$history"' EXIT
-gh api "repos/$repo/actions/workflows/ci.yml/runs?event=workflow_dispatch&branch=main&per_page=6" --jq ".workflow_runs[] | select(.id != $run) | .id" 2> /dev/null |
-  sed -n 1,5p | while read -r past; do
-  gh api "repos/$repo/actions/runs/$past/jobs?per_page=100" --paginate --jq '.jobs[] | "\(.name)\t\(.conclusion // "running")"' 2> /dev/null || true
-done > "$history" || true
-past_nights() { # NAME: its last nights' marks, ✓ passed, ✗ failed, · neither
-  awk -F'\t' -v n="$1" '$1 == n { printf "%s ", ($2 == "success" ? "✓" : $2 == "failure" ? "✗" : "·") }' "$history"
 }
 
 # Each failed job with the lines its tool names the failure by, from its
@@ -146,8 +132,6 @@ failed=$(jq -r '.jobs[] | select(.conclusion == "failure" or .conclusion == "can
       continue
     fi
     echo "- [ ] [$name]($url)$(artifact_links "$name")"
-    marks=$(past_nights "$name")
-    [ -z "$marks" ] || echo "      The last nights, newest first: $marks"
     awk '!seen[$0]++' <<< "$lines" | sed -n 1,6p | cut -c1-240 | sed '/^$/d; s/^/      /'
     if [[ $name == "e2e ("* ]]; then
       clues=$(python3 "$summary" reds <<< "$notes" | awk -F'\t' '{ print "[" $1 "] › " $2 }')
@@ -189,11 +173,7 @@ if [ -n "${RECORD:-}" ]; then
   infra+=${missed:+${infra:+$'\n'}$missed}
 fi
 
-# Pins with a newer version on the runner, which Renovate's dashboard cannot
-# list (Xcode, its simulators, Google's emulator and images): each job's
-# "Newer than the pin" warning, once.
-newer=$(cat "$logs"/* 2> /dev/null | sed -n 's/.*Newer than the pin::\(.*\)$/- [ ] \1/p' | awk '!seen[$0]++')
-[ -n "$failed$flaky$infra$top$newer" ] || { echo "night: green, nothing flaky" && exit 0; }
+[ -n "$failed$flaky$infra$top" ] || { echo "night: green, nothing flaky" && exit 0; }
 # Which night it was (ci.yml's changes job, night_base.sh): everything, or
 # only what changed since the last green night.
 kind=${NIGHT:-full}
@@ -203,7 +183,6 @@ body="Night of $(date -u +%F) ($kind), [run $run]($server/$repo/actions/runs/$ru
 [ -z "$failed" ] || body+=$'\n\n**Failed**\n'"$failed"
 [ -z "$infra" ] || body+=$'\n\n**Infrastructure, not code** (the runner or the network, not a test; rerun once)\n'"$infra"
 [ -z "$flaky" ] || body+=$'\n\n**Flaky** (passed on a retry)\n'"$flaky"
-[ -z "$newer" ] || body+=$'\n\n**Newer than the pin** (bump it in .tool-versions or ci.yml, with the names simulator.py gives, and prove it on a dispatch)\n'"$newer"
 # What the run ran on, as its jobs reported it (ci.yml passes their outputs).
 registry="ghcr.io/$repo"
 ran=$(
