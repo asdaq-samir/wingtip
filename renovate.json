@@ -1,7 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "description": "Dashboard only. Renovate lists what has a newer release (every toolchain, library, image and pinned Action) in one issue, the Dependency Dashboard, and opens no pull request and merges nothing by itself: every update waits for a tick the owner puts in that issue, one pull request at a time. The owner's GitHub account was suspended once for a burst of writes (October 2026), so nothing here writes more than that issue. docs/versions.md and docs/CI.md say how to read it.",
-  "extends": ["helpers:pinGitHubActionDigests"],
+  "extends": ["helpers:pinGitHubActionDigests", "docker:pinDigests"],
   "dependencyDashboard": { "enabled": true, "title": "Newer versions (Renovate dashboard)" },
   "dependencyDashboardApproval": true,
   "prCreation": "approval",
