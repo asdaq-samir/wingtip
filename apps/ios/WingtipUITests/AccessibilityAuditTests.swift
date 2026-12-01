@@ -224,22 +224,9 @@ final class AccessibilityAuditTests: XCTestCase {
         for group in Self.groups {
             let type = group.intersection(types)
             if type.isEmpty { continue }
-            // Overran, asked once more, the same checks whole: CI's first test
-            // on a fresh iPad overran 25 s in on a map at rest (46542019024).
-            for attempt in 1...2 {
-                var issues: [XCUIAccessibilityAuditIssue] = []
-                let start = Date()
-                do {
-                    try app.performAccessibilityAudit(for: type) { issue in
-                        issues.append(issue)
-                        return true
-                    }
-                } catch let error as NSError where error.code == -56 && attempt == 1 {
-                    print("audit \(screen) \(type.rawValue): overran after \(Int(Date().timeIntervalSince(start))) s, asked again")
-                    continue
-                }
-                found += issues
-                break
+            try app.performAccessibilityAudit(for: type) { issue in
+                found.append(issue)
+                return true
             }
         }
         for issue in found where !Self.known(issue, screen: screen, screenHeight: height, keyboard: keyboard) {
@@ -357,6 +344,13 @@ final class AccessibilityAuditTests: XCTestCase {
         // than with the fixed sleeps (run 46456329118).
         let loading = app.activityIndicators["map-loading"]
         XCTAssertTrue(loading.waitForNonExistence(timeout: 15), "the map did not show")
+        // On the iPad, the map beside the plan, the recorded airports' marks
+        // drawn too: the map at rest as a pilot's warm app has it. CI's first
+        // test on a cold simulator audited it while still drawing and the
+        // audit ran out of its time (code -56, run 46542019024).
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertTrue(app.buttons["airport-mark"].firstMatch.waitForExistence(timeout: 30), "no airport drawn on the map")
+        }
     }
 
     /// The Native look (Look.native: iOS out of the box, no tint, type or
