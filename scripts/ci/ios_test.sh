@@ -25,7 +25,7 @@ boot=""
 if [ -s "$OUT/ios-sim" ]; then
   sim=$(cat "$OUT/ios-sim")
 else
-  sim=$(xcrun simctl list devices available -j 2> /dev/null | python3 scripts/dev/newest_simulator.py "$DEVICE" || true)
+  sim=$(xcrun simctl list devices available -j 2> /dev/null | python3 scripts/dev/simulator.py "$DEVICE" || true)
   [ -n "$sim" ] || [ -n "${DRY_RUN:-}" ] || { echo "ios_test.sh: no $DEVICE simulator" >&2 && exit 1; }
   [ -n "${DRY_RUN:-}" ] || xcrun simctl bootstatus "$sim" -b > /dev/null 2>&1 &
   boot=$!
@@ -110,11 +110,11 @@ if [ -z "${DRY_RUN:-}" ] && [ -d "$OUT/Wingtip.xcresult" ]; then
   [ "$status" = 0 ] || python3 scripts/ci/ios_report.py failures "$OUT/Wingtip.xcresult" "$OUT/ios-failures" || true
 fi
 # What the tests ran on, from the result bundle itself, held to the one
-# device and iOS of newest_simulator.py and .tool-versions' ios-simulator:
+# device and iOS of simulator.py and .tool-versions' ios-simulator:
 # a pick by "newest" ran every iPad shard on iOS 27.0 beside Xcode 27.2,
 # unseen for weeks (2026-12-01). Any other fails the shard.
 if [ -z "${DRY_RUN:-}" ] && [ -d "$OUT/Wingtip.xcresult" ]; then
-  want="$(python3 -c 'import sys; sys.path.insert(0, "scripts/dev"); import newest_simulator as n; print(n.DEVICES[sys.argv[1]])' "$DEVICE"), iOS $(scripts/build/toolchain.sh get ios-simulator)"
+  want="$(python3 -c 'import sys; sys.path.insert(0, "scripts/dev"); import simulator as n; print(n.DEVICES[sys.argv[1]])' "$DEVICE"), iOS $(scripts/build/toolchain.sh get ios-simulator)"
   ran=$(xcrun xcresulttool get test-results summary --path "$OUT/Wingtip.xcresult" --format json |
     python3 -c 'import json, sys
 d = json.load(sys.stdin)["devicesAndConfigurations"][0]["device"]

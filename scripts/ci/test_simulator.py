@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""scripts/dev/newest_simulator.py's pick, the one simulator CI and the Mac
+"""scripts/dev/simulator.py's pick, the one simulator CI and the Mac
 test on: the named device of each kind, on the iOS asked for and no other.
 The iOS is given, so no Xcode is needed: `python3
-scripts/ci/test_newest_simulator.py`, or pytest."""
+scripts/ci/test_simulator.py`, or pytest."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import sys
 import unittest
 from pathlib import Path
 
-PICK = Path(__file__).resolve().parents[1] / "dev" / "newest_simulator.py"
+PICK = Path(__file__).resolve().parents[1] / "dev" / "simulator.py"
 RT = "com.apple.CoreSimulator.SimRuntime."
 
 

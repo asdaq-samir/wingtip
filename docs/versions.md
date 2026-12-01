@@ -158,7 +158,7 @@ simulator newer than `.tool-versions`' `xcode` and `ios-simulator` on the
 macOS runner (`ios_test.sh`), and an Android emulator image or emulator
 newer than ci.yml's `ANDROID_API` and `ANDROID_EMULATOR_BUILD`
 (`android_device_tests.sh`). The bump is one change: the pin, with
-`newest_simulator.py`'s device names where that Xcode has others, proved
+`simulator.py`'s device names where that Xcode has others, proved
 on a dispatch.
 
 ## How an upgrade lands

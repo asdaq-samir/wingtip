@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The simulator to test on, by its id: one device of each kind, on one iOS.
 
-    xcrun simctl list devices available -j | scripts/dev/newest_simulator.py iPhone|iPad|"iPhone Duo" [<iOS version>]
+    xcrun simctl list devices available -j | scripts/dev/simulator.py iPhone|iPad|"iPhone Duo" [<iOS version>]
 
 Prints the udid, or nothing and why when this Mac or runner has no such
 simulator. The one pick for simulators.sh, check.sh, validate-wave.sh and
@@ -39,7 +39,7 @@ def pinned_ios() -> str:
 def main() -> int:
     kind = sys.argv[1] if len(sys.argv) > 1 else "iPhone"
     if kind not in DEVICES:
-        print(f"newest_simulator.py: a kind is one of {', '.join(DEVICES)}, not {kind}", file=sys.stderr)
+        print(f"simulator.py: a kind is one of {', '.join(DEVICES)}, not {kind}", file=sys.stderr)
         return 64
     ios = sys.argv[2] if len(sys.argv) > 2 else pinned_ios()
     name = DEVICES[kind]
@@ -51,7 +51,7 @@ def main() -> int:
                 if device["name"] == name:
                     print(device["udid"])
                     return 0
-    print(f"newest_simulator.py: no {name} simulator on iOS {ios} (.tool-versions' ios-simulator)", file=sys.stderr)
+    print(f"simulator.py: no {name} simulator on iOS {ios} (.tool-versions' ios-simulator)", file=sys.stderr)
     return 0
 
 

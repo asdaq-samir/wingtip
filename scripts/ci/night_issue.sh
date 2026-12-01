@@ -203,7 +203,7 @@ body="Night of $(date -u +%F) ($kind), [run $run]($server/$repo/actions/runs/$ru
 [ -z "$failed" ] || body+=$'\n\n**Failed**\n'"$failed"
 [ -z "$infra" ] || body+=$'\n\n**Infrastructure, not code** (the runner or the network, not a test; rerun once)\n'"$infra"
 [ -z "$flaky" ] || body+=$'\n\n**Flaky** (passed on a retry)\n'"$flaky"
-[ -z "$newer" ] || body+=$'\n\n**Newer than the pin** (bump it in .tool-versions or ci.yml, with the names newest_simulator.py gives, and prove it on a dispatch)\n'"$newer"
+[ -z "$newer" ] || body+=$'\n\n**Newer than the pin** (bump it in .tool-versions or ci.yml, with the names simulator.py gives, and prove it on a dispatch)\n'"$newer"
 # What the run ran on, as its jobs reported it (ci.yml passes their outputs).
 registry="ghcr.io/$repo"
 ran=$(

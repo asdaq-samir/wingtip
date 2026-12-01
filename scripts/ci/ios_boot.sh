@@ -58,7 +58,7 @@ if [ -n "${GITHUB_ACTIONS:-}" ]; then
   echo "127.0.0.1 developerservices2.apple.com" | sudo -n tee -a /etc/hosts > /dev/null || true
 fi
 start=$SECONDS
-sim=$(xcrun simctl list devices available -j 2> /dev/null | python3 scripts/dev/newest_simulator.py "$DEVICE" || true)
+sim=$(xcrun simctl list devices available -j 2> /dev/null | python3 scripts/dev/simulator.py "$DEVICE" || true)
 [ -n "$sim" ] || { echo "ios_boot.sh: no $DEVICE simulator" >&2 && exit 1; }
 echo "$sim" > "$OUT/ios-sim"
 rm -f "$OUT/ios-sim-booted"

@@ -5,7 +5,7 @@
 # .xctestrun and the simulator's products that ios.sh built once for every
 # shard) downloaded through ci-artifact.sh, and
 # `xcodebuild test-without-building -xctestrun … -only-testing:` on the
-# newest simulator of the device (newest_simulator.py), in a turn of
+# newest simulator of the device (simulator.py), in a turn of
 # one-at-a-time.sh. The Mac's Xcode must be CI's (.tool-versions'
 # `xcode`, select-xcode.sh): the job log's is checked against it. A
 # simulator this boots is shut down after.
@@ -102,7 +102,7 @@ if [ -n "$runtime" ]; then
 else
   echo "repro-ios: CI's runtime unknown (no log line, no result bundle): the Mac's newest simulator" >&2
 fi
-sim=$(xcrun simctl list devices available -j | python3 scripts/dev/newest_simulator.py "$device" ${runtime:+"$runtime"})
+sim=$(xcrun simctl list devices available -j | python3 scripts/dev/simulator.py "$device" ${runtime:+"$runtime"})
 [ -n "$sim" ] || { echo "repro-ios: no $device simulator${runtime:+ on iOS $runtime} for this Xcode" >&2 && exit 1; }
 if ! xcrun simctl list devices | grep -q "$sim) (Booted)"; then
   trap 'xcrun simctl shutdown "$sim" 2> /dev/null || true' EXIT

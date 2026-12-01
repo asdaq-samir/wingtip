@@ -14,7 +14,7 @@
 #   no head or grep -q after a producer under pipefail         pipe_lint.py
 #   every job in "CI passed"'s needs and the night issue's     ci_gates.py
 #   CI's scripts fail loud on their failure paths              test_ci_scripts.py
-#   the iOS tests on the pinned Xcode's own simulator runtime   test_newest_simulator.py
+#   the iOS tests on the pinned Xcode's own simulator runtime   test_simulator.py
 #   no runner, base image or emulator chosen as it runs        pins_guard.py
 #   what repro-ios.sh and the iOS report read of a run         test_ci_run_info.py
 #   the legal pages, the Python's layout, the shell and the workflows
@@ -33,7 +33,7 @@ run python3 scripts/ci/jscpd_check.py --base "$base"
 run python3 scripts/ci/simplicity_ratchet.py --base "$base"
 run python3 scripts/ci/test_test_dupes.py
 run python3 scripts/ci/test_ios_shards.py
-run python3 scripts/ci/test_newest_simulator.py
+run python3 scripts/ci/test_simulator.py
 run python3 scripts/ci/pins_guard.py
 run python3 scripts/ci/test_ci_run_info.py
 run python3 scripts/ci/test_dupes.py --base "$base"

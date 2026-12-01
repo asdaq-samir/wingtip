@@ -7,8 +7,8 @@ the day ("newest", "latest") ran every iPad test on iOS 27.0 beside Xcode
 - a workflow's runs-on is never a moving label (ubuntu-latest, macos-latest);
 - a Dockerfile's FROM an outside image is held by its digest (@sha256);
 - every android-emulator-runner step names its emulator-build;
-- the iOS simulator is newest_simulator.py's named device on .tool-versions'
-  ios-simulator (test_newest_simulator.py), and each shard's result bundle
+- the iOS simulator is simulator.py's named device on .tool-versions'
+  ios-simulator (test_simulator.py), and each shard's result bundle
   is held to it after the tests (ios_test.sh).
 
 `python3 scripts/ci/pins_guard.py`: each break printed, exit 1."""
