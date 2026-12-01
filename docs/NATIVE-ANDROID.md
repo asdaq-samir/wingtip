@@ -554,9 +554,8 @@ runner:
   builds the debug and androidTest APKs once and keeps them as
   `android-apks`; the `android-device` shards install those with adb and
   run `am instrument` with no Gradle (`scripts/ci/android_device_tests.sh`,
-  `android_instrument.py`), the phone's classes over two shards balanced
-  by the seconds each took (`android_shards.py`, `android_shards.json`;
-  a new class goes to the smallest shard) and the Pixel Tablet's
+  `android_instrument.py`), the phone's tests over two shards by the
+  runner's own `numShards`/`shardIndex` split and the Pixel Tablet's
   `@LargeScreen` set (WidePanesTest, TabletLayoutTest); `android-release`
   builds R8's benchmarkRelease and runs `ReleaseEngineTest` (below). Every
   emulator boots from a quickboot snapshot cached by API level, image and
