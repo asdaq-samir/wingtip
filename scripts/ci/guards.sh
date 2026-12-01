@@ -15,6 +15,7 @@
 #   every job in "CI passed"'s needs and the night issue's     ci_gates.py
 #   CI's scripts fail loud on their failure paths              test_ci_scripts.py
 #   the iOS tests on the pinned Xcode's own simulator runtime   test_newest_simulator.py
+#   no runner, base image or emulator chosen as it runs        pins_guard.py
 #   the legal pages, the Python's layout, the shell and the workflows
 #   and, when they changed: no API break a released phone would meet
 #   (oasdiff), the infrastructure's templates, the website
@@ -32,6 +33,7 @@ run python3 scripts/ci/simplicity_ratchet.py --base "$base"
 run python3 scripts/ci/test_test_dupes.py
 run python3 scripts/ci/test_ios_shards.py
 run python3 scripts/ci/test_newest_simulator.py
+run python3 scripts/ci/pins_guard.py
 run python3 scripts/ci/test_dupes.py --base "$base"
 run python3 scripts/ci/pipe_lint.py
 run python3 scripts/ci/ci_gates.py

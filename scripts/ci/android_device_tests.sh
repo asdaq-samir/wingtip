@@ -36,6 +36,16 @@ if [[ "$device" == release ]]; then
   exit 0
 fi
 
+# What the tests run on, held to ci.yml's ANDROID_API: the emulator's
+# Android, said, and another fails the job, as the iOS shards' are held to
+# .tool-versions (2026-12-01).
+api=$(adb shell getprop ro.build.version.sdk | tr -d '\r')
+echo "android_device_tests: on $(adb shell getprop ro.product.model | tr -d '\r'), API $api (pinned: API ${ANDROID_API:-?})"
+[[ -z "${ANDROID_API:-}" || "$api" == "$ANDROID_API" ]] || {
+  echo "::error title=Emulator::the tests run on API $api, not the pinned API $ANDROID_API"
+  exit 1
+}
+
 apks=${APKS:-app/build/outputs/apk}
 app=$(find "$apks" -path '*debug/*.apk' ! -name '*androidTest*' | sed -n 1p)
 tests=$(find "$apks" -name '*androidTest*.apk' | sed -n 1p)
