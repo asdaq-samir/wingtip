@@ -37,8 +37,10 @@ def key(kind: str, name: str) -> tuple:
     size = re.search(r"(\d+)-inch", name)
     if kind == "iPad":
         return (name.startswith("iPad mini"), name.startswith("iPad Pro"), -int(size.group(1)) if size else 0, -len(name))
-    model = re.match(rf"{re.escape(kind)} (\d+)", name)
-    return (int(model.group(1)) if model else 0, -len(name))
+    model = re.match(rf"{re.escape(kind)} (\d+)(e?)", name)
+    # The e, the budget model, after the others of its number: by length
+    # alone "iPhone 18e" came before "iPhone 18 Pro".
+    return (int(model.group(1)) if model else 0, not (model and model.group(2)), -len(name))
 
 
 def version(runtime: str) -> tuple:
