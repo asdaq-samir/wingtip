@@ -8,7 +8,7 @@ simulator. The one pick for simulators.sh, check.sh, validate-wave.sh and
 ci.yml, so CI and the Mac test on the same device and iOS.
 
 The iOS is the selected Xcode's own (its simulator SDK's version: Xcode
-27.2's iOS 27.2), so it moves only with .tool-versions' `xcode`; the
+27.2's iOS 27.2), so it moves only with the machine's default Xcode; the
 devices are named below. A pick by "newest" that compared names, not
 runtimes, ran every iPad shard on iOS 27.0, a runtime CI's runner keeps
 beside Xcode 27.2's (runs 46612160227 to 46665683205). The iPad is the

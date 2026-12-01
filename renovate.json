@@ -1,15 +1,15 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "No upkeep for versions (the owner, 2026-12-01): a minor or patch release of any toolchain, library, image or pinned Action is a pull request Renovate opens and GitHub merges by itself once CI passes; a major one waits for the owner's tick in the Dependency Dashboard issue, as it usually needs code changed. One pull request at a time, one an hour, on Monday mornings: Renovate writes as its own app, gently (the owner's account was suspended once for a burst of writes, October 2026). docs/versions.md says how to read it.",
+  "description": "Dashboard only. Renovate lists what has a newer release (every toolchain, library, image and pinned Action) in one issue, the Dependency Dashboard, and opens no pull request and merges nothing by itself: every update waits for a tick the owner puts in that issue, one pull request at a time. The owner's GitHub account was suspended once for a burst of writes (October 2026), so nothing here writes more than that issue. docs/versions.md and docs/CI.md say how to read it.",
   "extends": ["helpers:pinGitHubActionDigests"],
   "dependencyDashboard": { "enabled": true, "title": "Newer versions (Renovate dashboard)" },
-  "dependencyDashboardApproval": false,
-  "prCreation": "immediate",
+  "dependencyDashboardApproval": true,
+  "prCreation": "approval",
   "prConcurrentLimit": 1,
   "prHourlyLimit": 1,
   "branchConcurrentLimit": 1,
-  "automerge": true,
-  "platformAutomerge": true,
+  "automerge": false,
+  "platformAutomerge": false,
   "onboarding": false,
   "requireConfig": "required",
   "configMigration": false,
@@ -49,12 +49,6 @@
     }
   ],
   "packageRules": [
-    {
-      "description": "A major release waits for the owner's tick and is merged by hand.",
-      "matchUpdateTypes": ["major"],
-      "dependencyDashboardApproval": true,
-      "automerge": false
-    },
     {
       "description": "Where each .tool-versions tool's releases are.",
       "matchDepNames": ["shellcheck"],

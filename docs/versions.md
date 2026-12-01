@@ -37,11 +37,9 @@ The owner, 2026-11-09, standing:
 - **Exact pins.** Python requirements pin `==`, the web's lockfile is
   committed, every image is pinned by digest beside its tag, and every
   GitHub Action is pinned to its newest release's commit with the
-  release in a comment. Renovate opens a pull request for each minor or
-  patch release and GitHub merges it once CI passes; a major one waits
-  in its dashboard (the owner, 2026-12-01: no upkeep for versions, in
-  place of decision [0024](decisions/0024-no-dependabot-prs.md)'s
-  dashboard only). Dependabot's alerts stay on.
+  release in a comment. No bot opens pull requests (decision
+  [0024](decisions/0024-no-dependabot-prs.md)): Renovate only lists, in its
+  dashboard; Dependabot's alerts stay on.
 
 ## What each part pins today
 
@@ -151,9 +149,8 @@ Maven Central, and takes whatever is newer; this table is only what is
 already known to be coming.
 Renovate's Dependency Dashboard ("Newer versions (Renovate dashboard)",
 `renovate.json`) lists them between passes, with the pinned Actions' newest
-commits. A minor or patch update is a pull request it opens on Monday
-mornings, one at a time, merged by itself once CI passes; a major one
-waits for the owner's tick in that issue. The holds above are rules in
+commits. It is dashboard only: it opens no pull request and merges nothing
+unless the owner ticks an update in that issue. The holds above are rules in
 `renovate.json` (TypeScript below 7, Java 25), so they are not listed as new.
 
 ## How an upgrade lands
