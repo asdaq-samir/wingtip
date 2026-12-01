@@ -103,7 +103,7 @@ run() {
     sleep 2
   done
   say "The simulator is flying. The browser test follows it to the end."
-  image=$(sed -nE 's/^ *PLAYWRIGHT_IMAGE: *([^ ]+).*/\1/p' "$here/.github/workflows/ci.yml" | head -1)
+  image=$("$here/scripts/ci/playwright_image.sh")
   vol=wingtip-npm-branch-specs-$({ cat "$here/apps/web/package-lock.json"; echo "$image"; } | shasum -a 256 | cut -c1-12)
   auth=$(sed -n 's/^MAILPIT_UI_AUTH=//p' "$HOME/Developer/wingtip/.env" 2>/dev/null || true)
   "$turn" "sim-flight browser test ($(basename "$here"))" docker run --rm --network host \

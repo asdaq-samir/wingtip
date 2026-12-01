@@ -202,7 +202,7 @@ run() {
   ports || { say "$project is not up (ci-stack.sh up)" >&2; return 2; }
   curl -sf -o /dev/null "http://localhost:$gateway_port/app/" || { say "not up on :$gateway_port (ci-stack.sh up)" >&2; return 2; }
   gateway=$(stack ps -q gateway)
-  image=$(sed -nE 's/^ *PLAYWRIGHT_IMAGE: *([^ ]+).*/\1/p' "$here/.github/workflows/ci.yml" | head -1)
+  image=$("$here/scripts/ci/playwright_image.sh")
   # The suite's packages, as installed in the Playwright image, kept in a
   # volume per lock (docker-tidy.sh keeps wingtip-npm*).
   vol=wingtip-npm-e2e-$({ cat "$here/apps/web/package-lock.json"; echo "$image"; } | shasum -a 256 | cut -c1-12)

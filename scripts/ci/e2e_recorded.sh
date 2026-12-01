@@ -10,10 +10,10 @@
 # tests' seconds); SPECS names them by hand instead, those on recordings
 # kept. WORKERS is the browsers a runner. The page is apps/web/dist when it
 # holds this commit's key (CI's cache, the stack shards' too), else built.
-# Needs PLAYWRIGHT_IMAGE.
+# Playwright's image is apps/web/package.json's (playwright_image.sh).
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
-PW=${PLAYWRIGHT_IMAGE:?the image ci.yml names}
+PW=${PLAYWRIGHT_IMAGE:-$(scripts/ci/playwright_image.sh)}
 start=$SECONDS
 (cd apps/web && { [ -f node_modules/.package-lock.json ] || npm ci --no-audit --no-fund >&2; })
 

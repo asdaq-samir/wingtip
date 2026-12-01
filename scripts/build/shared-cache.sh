@@ -29,7 +29,7 @@ WINGTIP_CACHE=${WINGTIP_CACHE:-$([ "$(uname -s)" = Darwin ] && echo "$HOME/Libra
 _shared_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 # The release's sha256 for each Linux it runs on in Docker: an
 # Apple-silicon Mac's, and an x86_64 one (the .wasm's linux/amd64 build).
-# scripts/build/toolchain.sh --check holds the version to .tool-versions'.
+# The version is this line's alone: a person moves it with its sums.
 SCCACHE_SUMS="0.19.0 aarch64-unknown-linux-musl:3e47fc4a71b1ddd1b4294a0de9d34498922fdf41e3cd0bda5df3954e3d6deb9d x86_64-unknown-linux-musl:aa73c7270c997894038c0d8f0d297865f57569e1687883322bc431713d4bb9dd"
 # sccache evicts its oldest entries past this, in each of its caches (one
 # per turn of one-at-a-time.sh, and BuildKit's for the wheel); the engine

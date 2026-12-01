@@ -183,7 +183,7 @@ run a branch's npm code. What changed:
 
 Left for the owner (GitHub settings, no code): fork approval to "all
 outside collaborators" (M7), `sha_pinning_required` on, workflow tokens
-not allowed to approve pull requests, and `PLAYWRIGHT_IMAGE` by digest
+not allowed to approve pull requests, and Playwright's image by digest
 (L15; the scripts tag the slim copy by that name, so a digest needs them
 changed too).
 

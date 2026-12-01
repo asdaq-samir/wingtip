@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # The toolchain's versions, from .tool-versions, the one source:
 #
-#   scripts/build/toolchain.sh              write every place that states one
-#   scripts/build/toolchain.sh --check      fail where a place differs (CI's architecture job)
-#   scripts/build/toolchain.sh get <name>   one version: java, python, rust, nodejs, xcode, ...
+#   scripts/build/toolchain.sh --check      fail where a file that names a version differs (guards)
+#   scripts/build/toolchain.sh get <name>   one version: java, python, rust, nodejs, ...
 #
 # The places and how each is held are scripts/build/toolchain.py's.
 set -euo pipefail

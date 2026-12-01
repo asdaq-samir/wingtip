@@ -94,8 +94,11 @@ Everything runs instead (`base` empty, `night (full: <why>)`):
 - when no green night is found, or the last green full night is 7 days
   old or more;
 - when CI itself changed since: `.github/`, `scripts/ci/`'s scripts (not its baselines),
-  `scripts/areas.*`, `.tool-versions`, `services/Dockerfile.base`,
-  `engine/rust-toolchain.toml`;
+  `scripts/areas.*`, `services/Dockerfile.base`,
+  `engine/rust-toolchain.toml`. A `.tool-versions` line is not CI: its
+  bump reaches the areas that use that tool (`.github/filters.yml`'s
+  `.tool-versions:<tool>`, which `scripts/areas.py` matches against the
+  lines that changed), so Renovate's weekly linter bump runs no phone;
 - when asked by hand: `full` without `reach` is a full run.
 
 By hand, `full` with `since: <full sha>` runs only what changed since that
@@ -184,7 +187,7 @@ beside them.
 
 Python and testmon (runs 46495049305 and 46498274048 on claude/py-android,
 a reached night held against the commit before): a miss of the engine
-wheel's cache, which any change to `engine/` or `.tool-versions` makes,
+wheel's cache, which any change to `engine/` made (then `.tool-versions` too),
 pip-installed maturin, so testmon found its environment changed and ran
 every test: 1,412 in 2 min 26 s and 689 in 40 s (the jobs 3 min 39 s and
 1 min 52 s). With `uv`, `maturin` and `pip` left out of the package list
@@ -302,7 +305,10 @@ is said within ten minutes:
   names its contents' inputs, never the commit or the run (the Android
   build and WingtipKit's `.build` by their sources' hash, with
   restore-keys to the nearest), so a night that changed nothing saves
-  nothing. Main's full run ends with `cache-prune` (`cache_prune.sh`):
+  nothing. The tools are one composite action too, `.github/actions/tools`:
+  mise-action installing the `.tool-versions` names a job lists (Python,
+  Node, uv, ruff, the linters), its cache keyed by those lines and saved by
+  main; Java stays setup-java's, whose JDK the runner image carries. Main's full run ends with `cache-prune` (`cache_prune.sh`):
   each kind's older entries on main, and other refs' unused for a day, at
   most 30, ten seconds apart; then `branch_prune.sh` deletes every
   `claude/` branch already merged into main (none with an open pull
@@ -310,7 +316,8 @@ is said within ten minutes:
   token (the owner, 2026-11-30: "Each branch that's merged to main should be
   deleted"). GitHub itself deletes a pull request's branch at its merge.
 - **Never build what did not change.** Caches are `actions/cache`, keyed
-  by the lockfile, the toolchain and the sources: node_modules and the web
+  by the lockfile, the `.tool-versions` lines they are built with (not the
+  whole file, which Renovate changes weekly) and the sources: node_modules and the web
   tools' caches, Cargo and sccache, Gradle and the Android build folder,
   DerivedData (both saved by the night), the engine's wheel, XCFramework
   and Android libraries (by the engine's source hash), the browser page,

@@ -66,9 +66,9 @@ run on one machine at once; stop the first.
 
 ### In a VS Code dev container
 
-"Reopen in Container" builds `.devcontainer/devcontainer.json`: Node 26,
-Python 3.15 and Rust 1.100 (`.tool-versions`), the Docker CLI and the
-recommended extensions.
+"Reopen in Container" builds `.devcontainer/devcontainer.json`: Node and
+Python at `.tool-versions`' versions, Rust at `rust-toolchain.toml`'s, the
+Docker CLI and the recommended extensions.
 It shares the host's Docker (docker-outside-of-docker), so `make dev` and
 `make check` start containers beside the dev container, and it mounts the
 checkout at its own host path so those containers find its files. It has
@@ -432,22 +432,22 @@ Installed by [mise](https://mise.jdx.dev), at the version each has in
 `.tool-versions`, through one script: `scripts/build/tool.sh <tool> [args]`
 (`--have <tool>` asks whether it can be had, `--path <tool>` where it is). Nothing
 is installed by hand: the first call fetches mise's release (checked against
-its sum in the script) into `~/.cache/wingtip-tools`, and mise fetches the
-tool; a copy already on the PATH at the right version is used as it is. CI's
-`guards` job calls the same scripts, so a finding is the same on the Mac:
+its sum in the script) into `~/.cache/wingtip-tools`, unless mise is on the
+PATH, and mise fetches the tool; a copy already on the PATH at the right
+version is used as it is. CI's `guards` job calls the same scripts, with the
+tools mise-action put on the PATH (`.github/actions/tools`), so a finding is
+the same on the Mac:
 
 | Tool | Run by |
 |---|---|
 | shellcheck | `scripts/ci/shellcheck.sh` (`.shellcheckrc`) |
 | actionlint, zizmor | `python3 scripts/ci/workflow_rules.py` (`.github/actionlint.yaml`, `.github/zizmor.yml`) |
-| lychee | `scripts/ci/check_links.sh` (`lychee.toml`) |
 | SwiftFormat, ktlint | `scripts/dev/format.sh swift kotlin` |
 | SwiftLint, Semgrep | `scripts/ci/phone_lint.sh ios`, `scripts/ci/semgrep_check.py` |
 
 A tool mise cannot fetch (no network) is a skip on the Mac, a failure in CI.
-A bump is a line in `.tool-versions` (Renovate lists the newer ones in its
-dashboard issue), then `scripts/build/toolchain.sh --check`; mise's own
-version carries its sums in `scripts/build/tool.sh`. The legal pages are
+A bump is Renovate's, merged by itself once CI passes (docs/versions.md);
+mise's own version is its sums' line in `scripts/build/tool.sh`. The legal pages are
 written with markdown-it-py by `scripts/build/legal_pages.py`, which uv
 runs with the dependency pinned in its own header.
 
@@ -493,7 +493,7 @@ worktrees served one worktree's older build of a crate to another,
 2026-11-08; sccache's key is the content, so it cannot), and TypeScript's
 `tsBuildInfo` and Vite's cache (seconds, not worth a shared cache that
 could go stale). Cargo's own content-based freshness
-(`-Zchecksum-freshness`) is still unstable in Rust 1.100.
+(`-Zchecksum-freshness`) is still unstable (Rust 1.100, 2026-11).
 
 No sccache for the phones' engine on the Mac: Rust's cache key holds the
 compile's directory and output paths, which are each worktree's own, and

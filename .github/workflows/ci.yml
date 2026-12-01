@@ -56,7 +56,6 @@ env:
   # A full run: the night, or one asked for in full. A job's `if` cannot read
   # env, so the jobs read it as `changes`'s output `full`.
   FULL: ${{ inputs.full == true && !inputs.specs && !inputs.tests }}
-  PLAYWRIGHT_IMAGE: mcr.microsoft.com/playwright:v1.65.0-noble
   # The no-stack specs' runners (e2e-recorded): one for each MIN_TESTS tests,
   # at most RUNNERS, WORKERS browsers each (docs/CI.md, "No-stack specs").
   RECORDED_MIN_TESTS: "15"
@@ -133,7 +132,7 @@ jobs:
               grep -qx "$a" <<< "$known" || { echo "::error title=areas::unknown area \"$a\"; known: $(paste -sd, - <<< "$known")"; exit 1; }
             done
           elif [ "$FULL" = true ] && [ -n "$NIGHT_BASE" ]; then
-            areas=$(BASE=$NIGHT_BASE bash -c '. scripts/ci/lib.sh && changed' | python3 scripts/areas.py areas | list)
+            areas=$(BASE=$NIGHT_BASE bash -c '. scripts/ci/lib.sh && changed' | BASE=$NIGHT_BASE python3 scripts/areas.py areas | list)
           elif [ "$FULL" = true ] || { [ "$EVENT" = pull_request ] && jq -e 'index("ci")' <<< "$hits" > /dev/null; }; then
             areas=$(python3 scripts/areas.py names | list)
           elif [ "$EVENT" = pull_request ]; then
@@ -153,14 +152,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with: { python-version-file: .tool-versions }
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        with: { node-version-file: .tool-versions }
+      - uses: ./.github/actions/tools
+        with: { tools: python nodejs uv ruff shellcheck actionlint zizmor }
       - if: github.event_name == 'pull_request'
         uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294  # v5.0.0
         with: { fail-on-severity: high }
-      - run: pip install -q uv && scripts/ci/guards.sh
+      - run: scripts/ci/guards.sh
         env: { BASE: "${{ needs.changes.outputs.base || 'HEAD^1' }}" }
 
   web:
@@ -171,8 +168,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        with: { node-version-file: .tool-versions }
+      - uses: ./.github/actions/tools
+        with: { tools: nodejs }
       - uses: ./.github/actions/web-packages
       # tsc's build info and ESLint's and Prettier's caches: main's last run's.
       - id: tools
@@ -208,8 +205,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        with: { node-version-file: .tool-versions }
+      - uses: ./.github/actions/tools
+        with: { tools: nodejs }
       - uses: ./.github/actions/web-packages
       # Each test's seconds from main's last full run (e2e-timings, below).
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
@@ -244,8 +241,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
       - uses: ./.github/actions/hub-mirror
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        with: { node-version-file: .tool-versions }
+      - uses: ./.github/actions/tools
+        with: { tools: nodejs }
       - uses: ./.github/actions/web-packages
       - uses: ./.github/actions/e2e-data
         with: { week: "${{ needs.changes.outputs.week }}" }
@@ -309,11 +306,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        with: { node-version-file: .tool-versions }
+      - uses: ./.github/actions/tools
+        with: { tools: nodejs }
       - uses: ./.github/actions/web-packages
-      # The page the stack's shards serve, by the same key (.github/e2e-keys.sh).
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+      # The page the stack's shards serve, by the same key (.github/e2e-keys.sh),
+      # built here on a miss and saved by main's first runner alone.
+      - id: page
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: apps/web/dist, key: "e2e-page-v1-${{ needs.e2e-plan.outputs.page }}" }
       - run: scripts/ci/e2e_recorded.sh
         env:
@@ -325,6 +324,9 @@ jobs:
           # Main's full run keeps each test's seconds for the next plan, as e2e's.
           REPORTER: ${{ env.FULL == 'true' && github.ref == 'refs/heads/main' && 'list,github,json' || '' }}
           PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/timings-recorded.json
+      - if: always() && github.ref == 'refs/heads/main' && strategy.job-index == 0 && steps.page.outputs.cache-hit != 'true' && hashFiles('apps/web/dist/.page-key') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/web/dist, key: "${{ steps.page.outputs.cache-primary-key }}" }
       - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "timings-recorded-${{ strategy.job-index }}", path: "apps/web/test-results/timings-*.json", if-no-files-found: ignore, retention-days: 1 }
@@ -396,8 +398,8 @@ jobs:
       - if: steps.reds.outputs.specs != ''
         uses: ./.github/actions/hub-mirror
       - if: steps.reds.outputs.specs != ''
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        with: { node-version-file: .tool-versions }
+        uses: ./.github/actions/tools
+        with: { tools: nodejs }
       - if: steps.reds.outputs.specs != ''
         uses: ./.github/actions/web-packages
       - if: steps.reds.outputs.specs != ''
@@ -465,8 +467,8 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with: { python-version-file: .tool-versions }
+      - uses: ./.github/actions/tools
+        with: { tools: python uv ruff }
       - if: matrix.service != 'xplane' && matrix.service != 'sim'
         uses: ./.github/actions/engine-wheel
       - id: raw
@@ -938,12 +940,10 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
-        with: { node-version-file: .tool-versions }
+      - uses: ./.github/actions/tools
+        with: { tools: nodejs python uv }
       - uses: ./.github/actions/web-packages
         with: { save: "true" }
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
-        with: { python-version-file: .tool-versions }
       - uses: ./.github/actions/engine-wheel
 
   # Main's push and the night: each browser-suite image whose key

@@ -30,9 +30,9 @@ done
 # A missing tool is a skip (3) on a Mac and a failure in CI (guards.sh's rule).
 skip=3
 [ -z "${GITHUB_ACTIONS:-}" ] || skip=1
-version() { awk -v n="$1" '$1 == n { print $2 }' .tool-versions; }
 
-# Maven Central's .sha1 beside detekt's jar (mise has no detekt build to run).
+# detekt's version, and Maven Central's .sha1 beside its jar (mise has no
+# detekt build to run): its one home, as a sum cannot follow a bump by itself.
 DETEKT_SHA1="2.0.0-alpha.6 543c524afee8f40330b4bf66e760cb141accb87a"
 
 sum_of() { # FILE ALGO
@@ -101,8 +101,7 @@ jar="" jflags=() detekt_ok=false
 detekt_ready() {
   local v want major
   ! $detekt_ok || return 0
-  v=$(version detekt)
-  [ "$v" = "${DETEKT_SHA1%% *}" ] || { echo "phone_lint: DETEKT_SHA1 is for ${DETEKT_SHA1%% *}, .tool-versions says $v"; return 1; }
+  v=${DETEKT_SHA1%% *}
   if ! java -version > /dev/null 2>&1; then
     echo "phone_lint: no Java here for detekt"
     return "$skip"

@@ -58,8 +58,8 @@ if [ -n "$req" ]; then
   mkdir -p .testmon
   # testmon re-runs every test when the installed packages differ from the
   # recorded ones, and CI's own tools come and go: maturin, installed only
-  # when the engine wheel's cache missed (a change to engine/ or
-  # .tool-versions), and uv, installed unpinned. They are no code a test
+  # when the engine wheel's cache missed (a change to engine/), and uv,
+  # pip's where mise's is not on the PATH. They are no code a test
   # reaches, so they are left out of that list, here and in the report.
   ignore=(pytest-testmon uv maturin pip)
   select=(-n auto --dist loadfile --testmon-noselect -o "testmon_ignore_dependencies=${ignore[*]}")
