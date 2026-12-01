@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# One artifact of a CI run, downloaded and unzipped on the Mac, for the
+# One artifact of a CI run, downloaded (and unzipped) on the Mac, for the
 # repro scripts (repro-ios.sh, repro-android.sh): prints the folder it is
 # in, ${CI_REPRO_DIR:-~/wingtip-ci-repro}/<run>/<name>, fetched once.
 # Through gh-api.sh (the owner's git login; the token never printed).
@@ -35,7 +35,13 @@ if [ ! -f "$dir/.complete" ]; then
   rm -rf "$dir" && mkdir -p "$dir"
   echo "ci-artifact: downloading $name ($id) of run $run" >&2
   "$api" "actions/artifacts/$id/zip" -L -o "$dir.zip"
-  unzip -q "$dir.zip" -d "$dir" && rm "$dir.zip"
+  # An artifact uploaded as one file (archive: false, ci.yml's
+  # ios-products.tgz) comes as that file, not a zip: kept under its name.
+  if [ "$(head -c 2 "$dir.zip")" = PK ]; then
+    unzip -q "$dir.zip" -d "$dir" && rm "$dir.zip"
+  else
+    mv "$dir.zip" "$dir/$name"
+  fi
   touch "$dir/.complete"
 fi
 echo "$dir"

@@ -20,6 +20,7 @@ struct RootView: View {
     @Environment(ScreenModels.self) var screens
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.uiTestReset) private var reset
     @State var detent: PresentationDetent = .half
     @State private var sheetUp = true
     /// The card and the pages in it (Navigator): the pages a scene was on
@@ -98,13 +99,8 @@ struct RootView: View {
             AirportMarkMenu.shared.input = markPreview // a field's mark held: its card's preview
             let arguments = CommandLine.arguments
             if let at = arguments.firstIndex(of: "-layout"), at + 1 < arguments.count { layoutName = arguments[at + 1] }
-            if let at = arguments.firstIndex(of: "-screen"), at + 1 < arguments.count, let screen = Screen(rawValue: arguments[at + 1]) {
-                openScreen(screen)
-            } else if let at = arguments.firstIndex(of: "-card"), at + 1 < arguments.count, let page = SheetPage(stored: arguments[at + 1]) {
-                // A card as a scene keeps it (`-card @KOSH`, `-card +map`),
-                // for the card rule's UI tests (CardRuleTests).
-                nav.open(page)
-            } else if !arguments.contains("-fresh") {
+            if !LaunchedScreen.open(reset?.arguments ?? arguments, screen: { openScreen($0) }, card: { nav.open($0) }),
+               !arguments.contains("-fresh") {
                 // A fresh launch (the UI tests', CI's pictures') starts
                 // clean: the card the last launch kept came back over a
                 // screen the build does not know (`-screen search`), so
@@ -112,6 +108,8 @@ struct RootView: View {
                 nav.restore(SheetPage.restore(scenePages))
             }
         }
+        // A UI test's next screen in the launch it shares (UITestReset).
+        .modifier(LaunchedScreen(screen: { openScreen($0) }))
         .onChange(of: nav.stored) { _, now in scenePages = SheetPage.store(now) }
         // The sheet rises with the search (SheetFollowsSearch).
         .modifier(SheetFollowsSearch(search: search, layout: layout, detent: $detent))

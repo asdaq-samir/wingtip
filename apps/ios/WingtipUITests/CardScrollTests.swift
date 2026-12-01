@@ -24,7 +24,7 @@ final class CardScrollTests: XCTestCase {
                 let context = "\(title ?? "You") at \(size.name)"
                 let app = CardTests.open(entry, size: size.arguments)
                 let card = CardTests.card(app, id)
-                XCTAssertTrue(card.waitForExistence(timeout: 20), "\(context): did not open")
+                XCTAssertTrue(card.appears(timeout: 20), "\(context): did not open")
                 // Swiped on the card itself on the iPad, where the screen's
                 // middle is the map beside it.
                 for _ in 0..<8 { (CardTests.split ? card : app as XCUIElement).swipeUp() }
@@ -37,7 +37,6 @@ final class CardScrollTests: XCTestCase {
                 } else {
                     XCTAssertTrue(app.buttons["settings-gear"].isHittable, "\(context): the gear left the bar")
                 }
-                app.terminate()
             }
         }
     }
@@ -54,9 +53,9 @@ final class CardScrollTests: XCTestCase {
         for size in CardTests.sizes {
             let app = CardTests.launch(["-card", "+map"], size: size.arguments, motion: true)
             let card = CardTests.card(app, "card-map")
-            XCTAssertTrue(card.waitForExistence(timeout: 20), "the Map card did not open at \(size.name)")
+            XCTAssertTrue(card.appears(timeout: 20), "the Map card did not open at \(size.name)")
             let grabber = CardTests.grabber(app)
-            XCTAssertTrue(grabber.waitForExistence(timeout: 10), "no grabber at \(size.name)")
+            XCTAssertTrue(grabber.appears(timeout: 10), "no grabber at \(size.name)")
             CardTests.settled(grabber)
             XCTAssertNotEqual(grabber.value as? String, "Expanded", "the Map card did not open half way at \(size.name)")
             let title = app.navigationBars["Map"]
@@ -71,7 +70,6 @@ final class CardScrollTests: XCTestCase {
             title.swipeDown()
             CardTests.settled(grabber)
             XCTAssertNotEqual(grabber.value as? String, "Expanded", "a drag down at the top did not lower the card at \(size.name)")
-            app.terminate()
         }
     }
 
@@ -81,26 +79,25 @@ final class CardScrollTests: XCTestCase {
     func testTheLastRowIsReachedAndTheListKeepsItsPlace() throws {
         for size in CardTests.sizes {
             let app = CardTests.launch(["-screen", "setup"], size: size.arguments)
-            XCTAssertTrue(CardTests.card(app, "card-setup").waitForExistence(timeout: 20), "You did not open at \(size.name)")
+            XCTAssertTrue(CardTests.card(app, "card-setup").appears(timeout: 20), "You did not open at \(size.name)")
             app.buttons["settings-gear"].tap()
-            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "the gear did not open Settings at \(size.name)")
+            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "the gear did not open Settings at \(size.name)")
             let help = app.buttons["help-row"].firstMatch
             CardTests.scrollTo(help, in: app)
             let at = help.frame.minY
             help.tap()
-            XCTAssertTrue(app.navigationBars["Help & About"].waitForExistence(timeout: 10), "Help & About did not open at \(size.name)")
+            XCTAssertTrue(app.navigationBars["Help & About"].appears(timeout: 10), "Help & About did not open at \(size.name)")
             CardTests.back(app).tap()
-            XCTAssertTrue(help.waitForExistence(timeout: 10) && help.isHittable, "Back lost the list's place at \(size.name)")
+            XCTAssertTrue(help.appears(timeout: 10) && help.isHittable, "Back lost the list's place at \(size.name)")
             XCTAssertEqual(help.frame.minY, at, accuracy: 4, "Back moved the list at \(size.name)")
             CardTests.back(app).tap()
             CardTests.away(app, from: CardTests.card(app, "card-setup")).tap()
             let account = app.buttons["account-button"]
-            XCTAssertTrue(account.waitForExistence(timeout: 10), "no account button at \(size.name)")
+            XCTAssertTrue(account.appears(timeout: 10), "no account button at \(size.name)")
             account.tap()
             let signIn = app.buttons["you-sign-in"]
-            XCTAssertTrue(signIn.waitForExistence(timeout: 10) && signIn.isHittable,
+            XCTAssertTrue(signIn.appears(timeout: 10) && signIn.isHittable,
                           "You opened again did not start at its top at \(size.name)")
-            app.terminate()
         }
     }
 
@@ -111,7 +108,7 @@ final class CardScrollTests: XCTestCase {
         for size in CardTests.sizes {
             let app = CardTests.launch(["-card", "+clearance"], size: size.arguments)
             let card = CardTests.card(app, "card-clearance")
-            XCTAssertTrue(card.waitForExistence(timeout: 20), "the clearance did not open at \(size.name)")
+            XCTAssertTrue(card.appears(timeout: 20), "the clearance did not open at \(size.name)")
             // At the accessibility sizes the form's field is below the half
             // card: the card swiped up until it is in sight. The card's own
             // field: on the iPad the FPL's From and To stay in the sidebar
@@ -119,11 +116,11 @@ final class CardScrollTests: XCTestCase {
             let fields = card.descendants(matching: .any).matching(NSPredicate(
                 format: "elementType == %d OR elementType == %d",
                 XCUIElement.ElementType.textField.rawValue, XCUIElement.ElementType.textView.rawValue))
-            for _ in 0..<4 where !(fields.firstMatch.waitForExistence(timeout: 3) && fields.firstMatch.isHittable) {
+            for _ in 0..<4 where !(fields.firstMatch.appears(timeout: 3) && fields.firstMatch.isHittable) {
                 card.swipeUp()
             }
             let field = fields.firstMatch
-            XCTAssertTrue(field.waitForExistence(timeout: 10), "no field to type in at \(size.name)")
+            XCTAssertTrue(field.appears(timeout: 10), "no field to type in at \(size.name)")
             field.tap()
             field.typeText("CLEARED TO KOSH")
             // A swipe down is the iPhone's sheet's; the iPad's inspector
@@ -135,7 +132,7 @@ final class CardScrollTests: XCTestCase {
             }
             app.navigationBars.buttons["Cancel"].tap()
             let asked = app.staticTexts["Discard your changes?"]
-            XCTAssertTrue(asked.waitForExistence(timeout: 10), "Cancel did not ask at \(size.name)")
+            XCTAssertTrue(asked.appears(timeout: 10), "Cancel did not ask at \(size.name)")
             XCTAssertTrue(app.buttons["Discard"].exists, "the question has no Discard at \(size.name)")
             // Keep Editing, the dialog's cancel: a button where the dialog
             // is an action sheet, and a tap outside it where iOS 26 shows
@@ -145,12 +142,14 @@ final class CardScrollTests: XCTestCase {
             // "dismiss popup"), at its middle, under the popover and above
             // the keyboard still up for the field being typed in.
             if keep.exists { keep.tap() } else { app.otherElements["PopoverDismissRegion"].tap() }
-            XCTAssertTrue(asked.waitForNonExistence(timeout: 5), "Keep Editing did not put the question away at \(size.name)")
+            XCTAssertTrue(asked.disappears(timeout: 5), "Keep Editing did not put the question away at \(size.name)")
             XCTAssertTrue(card.exists, "Keep Editing put the form away at \(size.name)")
             // Once the pilot leaves the field, the words read as a clearance
             // fold into its Transcript, the field with them.
             if !field.exists { app.buttons["Transcript"].tap() }
             XCTAssertTrue((field.value as? String ?? "").contains("KOSH"), "Keep Editing lost the words at \(size.name)")
+            // Its own launch next time (LaunchReuse): the words typed and the
+            // keyboard up are more than a reset puts back.
             app.terminate()
         }
     }

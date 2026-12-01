@@ -65,7 +65,8 @@ enum CourseRenderers {
 /// is not Sendable; it is coloured on the main actor alone, by OverlayDim.
 final nonisolated class HazardLegRenderer: MKPolylineRenderer, NightDimmed, @unchecked Sendable {
     override init(polyline: MKPolyline) {
-        super.init(polyline: polyline)
+        // init(overlay:), as CourseEdgeRenderer's below.
+        super.init(overlay: polyline)
         strokeColor = Self.ink(brightness: 1)
     }
 
@@ -95,7 +96,11 @@ final nonisolated class CourseEdgeRenderer: MKPolylineRenderer, @unchecked Senda
     @MainActor
     init(polyline: CourseEdgePolyline, night: Bool) {
         self.night = night
-        super.init(polyline: polyline)
+        // MKOverlayRenderer's own designated init: MapKit's init(polyline:)
+        // calls init(overlay:) on the object, which this class does not
+        // inherit, and that trapped as the first route was drawn (iOS
+        // 27.2; found by the UI tests once their route came recorded).
+        super.init(overlay: polyline)
         strokeColor = NightPalette.routeEdge(night: night)
         NotificationCenter.default.addObserver(self, selector: #selector(contrastChanged),
                                                name: UIAccessibility.darkerSystemColorsStatusDidChangeNotification, object: nil)

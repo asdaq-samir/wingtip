@@ -61,13 +61,11 @@ enum CardTests {
         Card(name: "Plate", id: "card-plate", entries: [.card("+plate:KOSH:I36")]),
     ]
 
+    /// The app at the plan, its launch shared with the tests before it
+    /// where their arguments allow (LaunchReuse).
     @MainActor
     static func launch(_ arguments: [String], size: [String], motion: Bool = false) -> XCUIApplication {
-        let app = Launch.app(motion: motion)
-        app.launchArguments += ["-layout", "plan"] + arguments + size + ["-fresh"]
-        app.launch()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app did not come to the foreground")
-        return app
+        LaunchReuse.app(["-layout", "plan"] + arguments + size + ["-fresh"], motion: motion)
     }
 
     /// The app opened at the plan, then the way in taken.
@@ -83,12 +81,12 @@ enum CardTests {
             // field (the FPL page has no bar of its own).
             let app = launch(["-screen", "search"], size: size)
             let button = app.buttons[handle]
-            XCTAssertTrue(button.waitForExistence(timeout: 20), "no \(handle) button")
+            XCTAssertTrue(button.appears(timeout: 20), "no \(handle) button")
             button.tap()
             return app
         case .youRow(let words):
             let app = launch(["-screen", "setup"], size: size)
-            XCTAssertTrue(card(app, "card-setup").waitForExistence(timeout: 20), "You did not open")
+            XCTAssertTrue(card(app, "card-setup").appears(timeout: 20), "You did not open")
             let row = app.buttons[words].firstMatch
             scrollTo(row, in: app)
             row.tap()

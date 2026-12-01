@@ -5,7 +5,9 @@ import XCTest
 /// route C81 to KDLH on the chart, its Brief and nav log, O'Hare's card
 /// and the Downloads page, each written as a PNG into SHOTS_DIR for
 /// scripts/build/store-frames.sh to frame. Skipped unless SHOTS_DIR is
-/// set, so the suite's own runs never wait on it.
+/// set, so the suite's own runs never wait on it. Its own launches
+/// (Launch.app, not LaunchReuse): each picture from a fresh process, as
+/// a pilot first sees it.
 final class StoreShotsTests: XCTestCase {
     private static let planner: TimeInterval = 120
     private var dir: URL!
@@ -20,6 +22,8 @@ final class StoreShotsTests: XCTestCase {
 
     @MainActor
     private func launch(screen: String) -> XCUIApplication {
+        // The store's pictures are of the real planner's answers.
+        RecordedServers.live = true
         let app = Launch.app()
         // Traffic off: the live airplanes round Chicago bury the chart.
         app.launchArguments += ["-layout", "plan", "-screen", screen, "-fresh", "-traffic", "<false/>"]
@@ -38,14 +42,14 @@ final class StoreShotsTests: XCTestCase {
     @MainActor
     private func plan(_ app: XCUIApplication) {
         let from = app.textFields["From"]
-        XCTAssertTrue(from.waitForExistence(timeout: 30))
+        XCTAssertTrue(from.appears(timeout: 30))
         from.tap()
         from.typeText("C81")
         let to = app.textFields["To"]
         to.tap()
         to.typeText("KDLH")
         app.buttons["Plan"].tap()
-        XCTAssertTrue(app.buttons["More"].waitForExistence(timeout: Self.planner), "the route did not come")
+        XCTAssertTrue(app.buttons["More"].appears(timeout: Self.planner), "the route did not come")
     }
 
     @MainActor
@@ -55,7 +59,7 @@ final class StoreShotsTests: XCTestCase {
         // (docs/decisions/0011), and there is no nav log or verdict.
         let app = launch(screen: "airplane")
         let tail = app.textFields["N-number"]
-        XCTAssertTrue(tail.waitForExistence(timeout: 30))
+        XCTAssertTrue(tail.appears(timeout: 30))
         tail.tap()
         tail.typeText("N3429J\n")
         // The registry lookup's answer has no element of its own to wait for, so a fixed wait before leaving the page.
@@ -72,21 +76,21 @@ final class StoreShotsTests: XCTestCase {
         let low = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.84))
         low.press(forDuration: 0.1, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
         let item = app.buttons["Nav Log"]
-        XCTAssertTrue(item.waitForExistence(timeout: Self.planner))
+        XCTAssertTrue(item.appears(timeout: Self.planner))
         CardTests.waitHittable(item, timeout: 10)
         item.tap()
         let navLog = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Nav Log'")).firstMatch
-        XCTAssertTrue(navLog.waitForExistence(timeout: Self.planner))
+        XCTAssertTrue(navLog.appears(timeout: Self.planner))
         save(app, "03-navlog", settle: 8)
         app.navigationBars.buttons.element(boundBy: 0).tap()
         let brief = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'Brief'")).firstMatch
-        XCTAssertTrue(brief.waitForExistence(timeout: Self.planner))
+        XCTAssertTrue(brief.appears(timeout: Self.planner))
         CardTests.waitHittable(brief, timeout: 10)
         brief.tap()
-        XCTAssertTrue(app.navigationBars["Brief"].waitForExistence(timeout: Self.planner))
+        XCTAssertTrue(app.navigationBars["Brief"].appears(timeout: Self.planner))
         // Until the verdict is in, not its "Checking the flight…".
         let checking = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Checking the flight'")).firstMatch
-        _ = checking.waitForNonExistence(timeout: Self.planner)
+        _ = checking.disappears(timeout: Self.planner)
         // With no airplane picked the app assumes none (docs/decisions/0011)
         // and the Brief has no verdict to show: no picture of that.
         let noAirplane = app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'aircraft profile'")).firstMatch
@@ -97,13 +101,13 @@ final class StoreShotsTests: XCTestCase {
     func testAirportCard() throws {
         let app = launch(screen: "airport")
         let search = app.searchFields["Search"]
-        XCTAssertTrue(search.waitForExistence(timeout: 30))
+        XCTAssertTrue(search.appears(timeout: 30))
         search.tap()
         search.typeText("KORD")
-        let result = app.descendants(matching: .any)["airport-result-KORD"]
-        XCTAssertTrue(result.waitForExistence(timeout: Self.planner))
+        let result = app.buttons["airport-result-KORD"].firstMatch
+        XCTAssertTrue(result.appears(timeout: Self.planner))
         result.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["airport-card-head"].waitForExistence(timeout: Self.planner))
+        XCTAssertTrue(app.staticTexts["airport-card-head"].firstMatch.appears(timeout: Self.planner))
         save(app, "04-airport", settle: 12)
     }
 
@@ -111,7 +115,7 @@ final class StoreShotsTests: XCTestCase {
     func testDownloads() throws {
         // Downloads is a page of Settings now (Data); its own link opens it.
         let app = launch(screen: "downloads")
-        XCTAssertTrue(app.navigationBars["Downloads"].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.navigationBars["Downloads"].appears(timeout: 30))
         save(app, "05-downloads", settle: 8)
     }
 }
