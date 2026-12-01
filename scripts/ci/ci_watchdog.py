@@ -125,8 +125,12 @@ def usual(job: dict, siblings: list[dict], limits: dict[str, int]) -> float:
         return min(half, sum(sum(t.values()) for t in tests.values()) / 60 / 2 / int(m.group(2)) + 2)
     if m := re.match(r"ios \((\w+) \d+\)", name):
         n = sum(1 for j in siblings if j["name"].startswith(f"ios ({m.group(1)} "))
-        # The iPhone's every test over its shards, five minutes' boot and install.
-        return min(half, sum(json.loads((CI / "ios-timings.json").read_text()).values()) / 60 / max(n, 1) + 5)
+        # The device's every test over its shards, five minutes' boot and
+        # install: ios-timings.json keeps each device's seconds apart
+        # ({"iPhone": {...}, "iPad": {...}}); a flat file is the older form.
+        timings = json.loads((CI / "ios-timings.json").read_text())
+        seconds = timings.get(m.group(1), timings) if isinstance(timings.get(m.group(1)), dict) else timings
+        return min(half, sum(v for v in seconds.values() if isinstance(v, (int, float))) / 60 / max(n, 1) + 5)
     return half
 
 
