@@ -24,13 +24,8 @@
 build='^apps/android/([^/]+\.(kts|properties|toml)|gradle/|app/[^/]+\.(kts|pro)$|app/src/[^/]+/AndroidManifest\.xml$)'
 PART=${PART:-}
 [ -d apps/android/app/engine ] || run engine/bindings/ffi/build-android.sh
-# Gradle silent ten minutes is hung (lib.sh's watched): the whole of
-# android-release, R8 and all, took 612 s on run 46529069235.
 gradle() { # TASK...
-  STALL_MINUTES=${STALL_MINUTES:-10} run_in apps/android ./gradlew --build-cache --configuration-cache --stacktrace "$@" || {
-    python3 scripts/ci/android_failures.py apps/android
-    exit 1
-  }
+  run_in apps/android ./gradlew --build-cache --configuration-cache --stacktrace "$@"
 }
 case $PART in
   apks)
@@ -76,9 +71,5 @@ elif [ "$PART" = checks ]; then
 else
   tasks+=(lintDebug assembleDebug)
 fi
-# A red build names each failed test and lint error (android_failures.py),
-# as android_build.sh's does: CI runs this one, which never did (proved on
-# claude/canary, 2026-11-30: "canaryAndroid FAILED" in the log, no annotation).
+# The job reads Gradle's JUnit reports (ci.yml's action-junit-report).
 gradle "${tasks[@]}"
-# Gradle's JUnit reports count the unit tests that ran (tests_ran.py).
-[ "${tasks[0]}" != testDebugUnitTest ] || tests_ran junit apps/android/app/build/test-results/testDebugUnitTest --expect

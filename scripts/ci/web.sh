@@ -41,17 +41,15 @@ run_in $W npm run -s format:check
 run_in $W npx knip --no-progress
 run_in $W npm run -s layers
 run python3 scripts/build/web_rules.py --check
-# Vitest's JUnit report counts what ran (tests_ran.py); none on a full run is red.
+# Vitest's JUnit report is what ci.yml's action-junit-report reads.
 junit=${RUNNER_TEMP:-/tmp}/vitest-junit.xml
 rm -f "$junit"
 report=(--reporter=default --reporter=junit "--outputFile.junit=$junit")
 [ -z "${GITHUB_ACTIONS:-}" ] || report+=(--reporter=github-actions)
 if [ -n "$BASE" ]; then
   run_in $W npx vitest run --changed "$BASE" --passWithNoTests "${report[@]}"
-  tests_ran junit "$junit"
 else
   run_in $W npx vitest run "${report[@]}"
-  tests_ran junit "$junit" --expect
 fi
 wait "$build"
 run_in $W node scripts/first-load.mjs dist --budget 1100000
