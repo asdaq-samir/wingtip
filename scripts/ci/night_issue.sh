@@ -189,7 +189,11 @@ if [ -n "${RECORD:-}" ]; then
   infra+=${missed:+${infra:+$'\n'}$missed}
 fi
 
-[ -n "$failed$flaky$infra$top" ] || { echo "night: green, nothing flaky" && exit 0; }
+# Pins with a newer version on the runner, which Renovate's dashboard cannot
+# list (Xcode, its simulators, Google's emulator and images): each job's
+# "Newer than the pin" warning, once.
+newer=$(cat "$logs"/* 2> /dev/null | sed -n 's/.*Newer than the pin::\(.*\)$/- [ ] \1/p' | awk '!seen[$0]++')
+[ -n "$failed$flaky$infra$top$newer" ] || { echo "night: green, nothing flaky" && exit 0; }
 # Which night it was (ci.yml's changes job, night_base.sh): everything, or
 # only what changed since the last green night.
 kind=${NIGHT:-full}
@@ -199,6 +203,7 @@ body="Night of $(date -u +%F) ($kind), [run $run]($server/$repo/actions/runs/$ru
 [ -z "$failed" ] || body+=$'\n\n**Failed**\n'"$failed"
 [ -z "$infra" ] || body+=$'\n\n**Infrastructure, not code** (the runner or the network, not a test; rerun once)\n'"$infra"
 [ -z "$flaky" ] || body+=$'\n\n**Flaky** (passed on a retry)\n'"$flaky"
+[ -z "$newer" ] || body+=$'\n\n**Newer than the pin** (bump it in .tool-versions or ci.yml, with the names newest_simulator.py gives, and prove it on a dispatch)\n'"$newer"
 # What the run ran on, as its jobs reported it (ci.yml passes their outputs).
 registry="ghcr.io/$repo"
 ran=$(

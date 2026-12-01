@@ -46,6 +46,20 @@ echo "android_device_tests: on $(adb shell getprop ro.product.model | tr -d '\r'
   exit 1
 }
 
+# Newer than the pin (Renovate has no source for Google's emulator or its
+# images): a warning, which the night's issue lists, never a change.
+sdk=$(ls -d "${ANDROID_HOME:-/nonexistent}"/cmdline-tools/*/bin 2> /dev/null | sort -V | tail -n 1 || true)
+if [[ -n "$sdk" ]]; then
+  list=$("$sdk/sdkmanager" --list 2> /dev/null || true)
+  newest_api=$(sed -n 's/^ *system-images;android-\([0-9]*\);default;x86_64 .*/\1/p' <<< "$list" | sort -n | tail -n 1)
+  [[ -z "$newest_api" || "$newest_api" -le "${ANDROID_API:-0}" ]] ||
+    echo "::warning title=Newer than the pin::Android API $newest_api's emulator image is out, ci.yml pins API $ANDROID_API"
+  newest_emulator=$(sed -n 's/^ *emulator *| *\([0-9.]*\) .*/\1/p' <<< "$list" | sort -V | tail -n 1)
+  have_emulator=$("${ANDROID_HOME}/emulator/emulator" -version 2> /dev/null | sed -n 's/.*emulator version \([0-9.]*\).*/\1/p' | head -n 1 || true)
+  [[ -z "$newest_emulator" || -z "$have_emulator" || "$(printf '%s\n%s\n' "$have_emulator" "$newest_emulator" | sort -V | tail -n 1)" == "$have_emulator" ]] ||
+    echo "::warning title=Newer than the pin::Android emulator $newest_emulator is out, ci.yml pins $have_emulator (ANDROID_EMULATOR_BUILD ${ANDROID_EMULATOR_BUILD:-?})"
+fi
+
 apks=${APKS:-app/build/outputs/apk}
 app=$(find "$apks" -path '*debug/*.apk' ! -name '*androidTest*' | sed -n 1p)
 tests=$(find "$apks" -name '*androidTest*.apk' | sed -n 1p)

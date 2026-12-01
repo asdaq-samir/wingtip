@@ -152,6 +152,14 @@ Renovate's Dependency Dashboard ("Newer versions (Renovate dashboard)",
 commits. It is dashboard only: it opens no pull request and merges nothing
 unless the owner ticks an update in that issue. The holds above are rules in
 `renovate.json` (TypeScript below 7, Java 25), so they are not listed as new.
+What Renovate has no source for, the test devices' platforms, the night
+lists instead, under "Newer than the pin" in its issue: an Xcode or iOS
+simulator newer than `.tool-versions`' `xcode` and `ios-simulator` on the
+macOS runner (`ios_test.sh`), and an Android emulator image or emulator
+newer than ci.yml's `ANDROID_API` and `ANDROID_EMULATOR_BUILD`
+(`android_device_tests.sh`). The bump is one change: the pin, with
+`newest_simulator.py`'s device names where that Xcode has others, proved
+on a dispatch.
 
 ## How an upgrade lands
 
