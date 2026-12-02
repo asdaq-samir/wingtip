@@ -232,7 +232,7 @@ then `mise run e2e:down`.
 |---|---|---|
 | `guards` | `guards.sh` | file sizes, Semgrep, the rules boundary, the brand and shared-parts guards, jscpd, the ratchet, the toolchain, shellcheck, actionlint, zizmor; oasdiff, cfn-lint, the site when changed |
 | `web` | `web.sh` | types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build and its first-load budget, the generated files touched |
-| `e2e` | `mise-tasks/e2e` (`e2e.yml`) | the browser suite, Playwright's `--shard` over 16 stack runners and 8 no-stack ones (docs/CI.md, "e2e") |
+| `e2e` | `mise-tasks/e2e` (`e2e.yml`) | the browser suite, Playwright's `--shard` over 16 stack runners and 16 no-stack ones (docs/CI.md, "e2e") |
 | `engine` | `engine.sh` | the layers, rustfmt, clippy `-D warnings`, cargo-machete, the wasm when a crate changed, nextest over `rdeps()` of the changed crates |
 | `planner`, `wingtip`, `ingest`, `weather`, `jobs`, `xplane`, `sim` | `python.sh <service>` | ruff, import-linter, pytest with testmon |
 | `gateway` | `gateway.sh` | Spotless and `mvn -ff test`, one shared Postgres |
