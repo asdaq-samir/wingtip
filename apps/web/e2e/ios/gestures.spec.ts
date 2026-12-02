@@ -67,14 +67,28 @@ test("the imagery over the chart comes in under a finger's pan, before it lifts"
   await openMapSettings(page);
   await page.getByTestId("overlay-select").getByRole("button", { name: "USGS" }).click();
   await page.keyboard.press("Escape");
-  await expect.poll(() => asked, { timeout: slow(15_000) }).toBeGreaterThan(0);
+  // The imagery on the map, not only the menu's picture of it (one of the
+  // same host's tiles, which alone once passed the count below).
+  await expect(page.locator(".maplibregl-map")).toHaveAttribute("data-imagery", /^usgs /);
+  await expect.poll(() => asked, { timeout: slow(15_000) }).toBeGreaterThan(1);
   await mapStill(page);
   const before = asked;
-  const at = await chartMiddle(page);
+  // Across the chart in sight, its middle between the finger's ends (the
+  // map's buttons along its right edge left alone), leftwards farther than
+  // one of the imagery's columns (256 points at the region's zoom, 7: a 256-pixel
+  // tile of the level above, BaseGl's useTiles), so the strip that comes
+  // into sight holds a column not yet asked for wherever the camera
+  // rests. A pan of 240 points from the middle did not when the columns
+  // asked already reached 246 points past the edge, where the camera had
+  // come to rest 1.1 degrees west of where it opened, the menu just
+  // closed (the iPad mini, run 46763129554; on ci-stack.sh, 2 runs of 3
+  // under a 6x CPU throttle).
+  const middle = await chartMiddle(page);
+  const [x, y] = [middle.x + 140, middle.y];
   const touch = await fingers(page);
-  await touch("touchStart", [[at.x, at.y]]);
+  await touch("touchStart", [[x, y]]);
   for (let i = 1; i <= 20; i++) {
-    await touch("touchMove", [[at.x - i * 12, at.y]]);
+    await touch("touchMove", [[x - i * 14, y]]);
     await hold(page, 30);
   }
   // Still held: the imagery asked for where the chart has come into sight.

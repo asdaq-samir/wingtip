@@ -77,7 +77,7 @@ Node container (the Mac has no Node), its UI on 6274:
 
 ```sh
 docker run --rm -it -p 127.0.0.1:6274:6274 -p 127.0.0.1:6277:6277 -e HOST=0.0.0.0 \
-  node:26-slim npx -y @modelcontextprotocol/inspector@2.14.0
+  node:$(scripts/build/toolchain.sh get nodejs)-slim npx -y @modelcontextprotocol/inspector@2.14.0
 ```
 
 Open the address it prints, choose Streamable HTTP, URL

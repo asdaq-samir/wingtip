@@ -1,0 +1,23 @@
+name: The tools, from .tool-versions
+description: >
+  CI's one setup for tools (Python, Node, uv and the linters): mise-action
+  installs the .tool-versions names given, at their lines' versions, and
+  puts them on the PATH. Its cache is keyed by those lines alone, so a
+  bump elsewhere in the file keeps it, and saved by main alone; every other
+  ref reads main's. Java stays setup-java's, whose JDK is on the runner.
+inputs:
+  tools: { description: "The .tool-versions names, space-separated", required: true }
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      env: { TOOLS: "${{ inputs.tools }}" }
+      run: |
+        lines=$(for t in $TOOLS; do grep "^$t " .tool-versions || { echo "::error::no $t in .tool-versions"; exit 1; }; done)
+        echo "key=mise-v1-$RUNNER_OS-$RUNNER_ARCH-$(sha256sum <<< "$lines" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+    - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      with:
+        install_args: ${{ inputs.tools }}
+        cache_key: ${{ steps.key.outputs.key }}
+        cache_save: ${{ github.ref == 'refs/heads/main' }}

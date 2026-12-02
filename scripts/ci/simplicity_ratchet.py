@@ -5,11 +5,11 @@ rules"; the owner, 2026-11-12: "make simplicity rules as hard rules so we
 don't have to run simplicity fixes").
 
 Each metric below is one of the audit's regex counts (the 2026-11-12
-report, measured the same way at both commits) or a total another guard
-keeps. scripts/ci/simplicity_baseline.json holds each at its lowest so far:
-a count above it fails, with what to do; a count below it is said, and
-`--write` lowers the baseline to it. Nothing raises it: `--write` takes the
-lower of the two, and a metric is added only with `--seed`.
+report) or a total another tool keeps, measured on the working tree and on
+the base commit (`--base REF`, CI's main; origin/main by default), the same
+way at both: a count above REF's fails, with what to do. REF's counts are
+read live from its tree (git archive), so no baseline is kept by hand and a
+count that falls is held at its new low from the next merge on.
 
 The median files a change touches (the audit's change amplification) is
 reported with `--report`, not gated: one commit's size is not a fault.
@@ -23,10 +23,8 @@ merge, it left no room, and wave 3 spent five commits trimming to it).
 
 The standard library only, for the Mac's python3 (3.9); a second or two.
 
-  python3 scripts/ci/simplicity_ratchet.py             check
-  python3 scripts/ci/simplicity_ratchet.py --base REF  and the baseline not raised against REF (guards)
-  python3 scripts/ci/simplicity_ratchet.py --write     lower the baseline to today's counts
-  python3 scripts/ci/simplicity_ratchet.py --report    print every count, and the change median
+  python3 scripts/ci/simplicity_ratchet.py [--base REF]           check (guards)
+  python3 scripts/ci/simplicity_ratchet.py [--base REF] --report  print every count, and the change median
 """
 
 from __future__ import annotations
@@ -37,9 +35,10 @@ import re
 import statistics
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
-import changed
+import source_literals
 from source_literals import ENGINE_UNIT, HAVERSINE, HAVERSINE_HOMES, MERCATOR, MERCATOR_HOMES, SEARCH_BOX, SEARCH_BOX_HOMES, UNIT
 from source_literals import DEGREE_MARGIN, DEGREE_MARGIN_HOMES, EVERY_SOURCE, code_of, rust_code, text
 
@@ -47,7 +46,9 @@ ROOT = Path(__file__).resolve().parents[2]
 ROUTE_LOAD = "apps/web/e2e/route-load.spec.ts"
 ROUTE_LOAD_BUDGET = re.compile(r"^const ROUTE_LOAD_BUDGET = ([\d_]+);", re.M)
 WAVE_BRANCH = re.compile(r"^claude/(integration|validate-.+|wave[\w.-]*)$")
-BASELINE = ROOT / "scripts/ci/simplicity_baseline.json"
+# The commit being measured instead of the working tree (measure_at), its
+# files read from an archive of it that source_literals.ROOT points to.
+AT: str | None = None
 # Tests, fixtures and what a generator writes, as the audit leaves them out.
 SKIP = re.compile(
     r"(\.test\.|\.spec\.|/e2e/|/tests?/|tests_wingtip/|Tests?/|androidTest/|/fixtures/|/[Gg]enerated/|apps/ios/WingtipKit/API/|\.d\.ts$"
@@ -55,9 +56,15 @@ SKIP = re.compile(
 )
 
 
+def listed(*prefixes: str) -> list[str]:
+    """The tracked files under the prefixes, in the working tree or at AT."""
+    ls = ["ls-tree", "-r", "-z", "--name-only", AT] if AT else ["ls-files", "-z"]
+    out = subprocess.run(["git", "-C", str(ROOT), *ls, "--", *prefixes], capture_output=True, check=True)
+    return [p for p in out.stdout.decode().split("\0") if p]
+
+
 def files(prefix: str, suffix: str) -> list[str]:
-    out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--", prefix], capture_output=True, check=True)
-    return [p for p in out.stdout.decode().split("\0") if p.endswith(suffix) and not SKIP.search(p)]
+    return [p for p in listed(prefix) if p.endswith(suffix) and not SKIP.search(p)]
 
 
 def occurrences(prefix: str, suffix: str, pattern: str) -> int:
@@ -74,21 +81,15 @@ def lines(path: str) -> int:
     return text(path).count("\n")
 
 
-def json_total(path: str) -> int:
-    """The findings another guard's baseline holds (it only shrinks; counted here to show the trend)."""
-    data = json.loads(text(path) or "{}")
-    if isinstance(data, dict):
-        return sum(v if isinstance(v, int) else sum(v.values()) for v in data.values())
-    return len(data)
-
-
 def in_code(rx: re.Pattern, homes: tuple, tops=(("engine", ".rs"), ("services", ".py"))) -> int:
     """How often `rx` is found in the code (comments and strings out) of every file under `tops` but its homes."""
     return sum(len(rx.findall(code_of(p))) for top, suffix in tops for p in files(top, suffix) if not p.endswith(homes))
 
 
-def allow_total(path: str) -> int:
-    return sum(int(line.split("#", 1)[0].split()[-1]) for line in text(path).splitlines() if line.split("#", 1)[0].strip())
+def git_grep(word: str, *paths: str) -> list[str]:
+    """Each place `word` is found in the tracked files under `paths`."""
+    grep = ["git", "-C", str(ROOT), "grep", "-o", word, *([AT] if AT else []), "--", *paths]
+    return subprocess.run(grep, capture_output=True, text=True).stdout.splitlines()
 
 
 def web_suppressed(tests: bool) -> int:
@@ -99,8 +100,7 @@ def web_suppressed(tests: bool) -> int:
 
 def tracked(prefixes: tuple, suffix: str) -> list[str]:
     """Every tracked file under the prefixes, tests included (files() leaves them out)."""
-    out = subprocess.run(["git", "-C", str(ROOT), "ls-files", "-z", "--", *prefixes], capture_output=True, check=True)
-    return [p for p in out.stdout.decode().split("\0") if p.endswith(suffix)]
+    return [p for p in listed(*prefixes) if p.endswith(suffix)]
 
 
 ANDROID = "apps/android/app/src/main"
@@ -240,19 +240,13 @@ METRICS = {
         "a great-circle distance worked by hand: ask wingtip.geo.distance_nm or nearest, or the engine's geo",
     ),
     "degree_margin_formulas": (lambda: in_code(DEGREE_MARGIN, DEGREE_MARGIN_HOMES), "margin in degrees: geo::corridor_bbox, core::flat"),
-    # The other guards' baselines, their totals (each only shrinks; here
-    # for the one trend line).
-    "copy_paste_clones": (
-        lambda: json_total("scripts/ci/jscpd_baseline.json"),
-        "scripts/ci/jscpd_baseline.json grew: it never does; take the copy out",
-    ),
-    "one_home_findings": (
-        lambda: json_total("scripts/ci/semgrep/baseline.json"),
-        "scripts/ci/semgrep/baseline.json grew: it never does; import from the one home",
-    ),
-    "rules_outside_engine": (
-        lambda: allow_total("scripts/ci/rules_boundary_allow.txt"),
-        "scripts/ci/rules_boundary_allow.txt grew: move the rule into the engine",
+    # The Semgrep findings let stand (the one-home rules, no aviation rule
+    # outside the engine, the shared parts): each a `nosemgrep` comment with
+    # why, which CI's guards do not honour for a new finding (--disable-nosem
+    # against the base). Counted here so the list of them only shrinks.
+    "semgrep_suppressions": (
+        lambda: len(git_grep("nosemgrep", "apps", "services", "engine", "tools")),
+        "a new `nosemgrep`: import from the one home, move the rule into the engine or use the shared component",
     ),
     "hand_built_web_controls": (lambda: web_suppressed(tests=False), "apps/web/eslint-suppressions.json grew: use the stock component"),
     # A sleep in a test (the owner, 2026-11-30), each platform's lint
@@ -276,15 +270,28 @@ METRICS = {
         lambda: occurrences("apps/web/src", ".tsx", r"\bafter:-inset-") + occurrences("apps/web/src", ".ts", r"\bafter:-inset-"),
         "a hand-written after:-inset-… hit area: use hit-y-3, hit-x-2 hit-y-3 or hit-3 (apps/web/src/index.css)",
     ),
-    "files_over_400_lines": (
-        lambda: len([line for line in text("scripts/ci/file_sizes_allow.txt").splitlines() if line.strip() and not line.startswith("#")]),
-        "scripts/ci/file_sizes_allow.txt grew: split the file",
-    ),
 }
 
 
 def measure() -> dict[str, int]:
     return {name: int(count()) for name, (count, _why) in METRICS.items()}
+
+
+# What the metrics read, archived from the base commit.
+READ = ("apps", "services", "engine", "tools", "scripts/ci/phones")
+
+
+def measure_at(ref: str) -> dict[str, int]:
+    """The counts at REF, read from an archive of its tree."""
+    global AT
+    with tempfile.TemporaryDirectory() as tree:
+        archive = subprocess.run(["git", "-C", str(ROOT), "archive", ref, *READ], capture_output=True, check=True).stdout
+        subprocess.run(["tar", "-x", "-C", tree], input=archive, check=True)
+        AT, source_literals.ROOT = ref, Path(tree)
+        try:
+            return measure()
+        finally:
+            AT, source_literals.ROOT = None, ROOT
 
 
 def route_load_budget(source: str) -> int | None:
@@ -335,41 +342,33 @@ def change_median(commits: int = 60) -> tuple[float, float]:
 
 
 def main(argv: list[str]) -> int:
-    now = measure()
-    base: dict[str, int] = json.loads(BASELINE.read_text()) if BASELINE.exists() else {}
+    ref = argv[argv.index("--base") + 1] if "--base" in argv else "origin/main"
+    now, before = measure(), measure_at(ref)
     if "--report" in argv:
         for name, n in now.items():
-            print(f"{name:38} {n:6}  (baseline {base.get(name, '-')})")
+            print(f"{name:38} {n:6}  ({ref}: {before[name]})")
         f, m = change_median()
         print(f"{'median files per change (not gated)':38} {f:6}  over {m} module(s), the last 60 commits")
         return 0
-    if "--write" in argv:
-        kept = {k: min(v, base[k]) if k in base else v for k, v in now.items() if k in base or "--seed" in argv}
-        BASELINE.write_text(json.dumps(kept, indent=1) + "\n")
-        print(f"simplicity ratchet: baseline written, {len(kept)} metric(s)")
-        return 0
     failed = False
-    ref = argv[argv.index("--base") + 1] if "--base" in argv else None
-    for line in changed.raised(ref, "scripts/ci/simplicity_baseline.json", base, new_ok=True):
-        failed = True
-        print(f"::error file=scripts/ci/simplicity_baseline.json::raised against the base ({line}): it only goes down")
-    why = route_load_moved(ref) if ref else None
+    why = route_load_moved(ref)
     if why:
         failed = True
         print(f"::error file={ROUTE_LOAD},title=Route-load budget::{why} (simplicity_ratchet.py)")
+    # A metric the base's ratchet does not have yet starts at its count here.
+    show = ["git", "-C", str(ROOT), "show", f"{ref}:{Path(__file__).relative_to(ROOT)}"]
+    known = subprocess.run(show, capture_output=True, text=True).stdout
     for name, n in now.items():
-        if name not in base:
-            print(f"{name}: {n}, not in the baseline (add it with --write --seed)")
-        elif n > base[name]:
+        if f'"{name}"' not in known:
+            print(f"{name}: {n}, a new count, held from the next merge")
+        elif n > before[name]:
             failed = True
             print(
-                f"::error title=Simplicity ratchet::{name} rose from {base[name]} to {n}: {METRICS[name][1]}. "
-                "The baseline only goes down (CLAUDE.md, 'Simplicity rules')."
+                f"::error title=Simplicity ratchet::{name} rose from {before[name]} at {ref} to {n}: {METRICS[name][1]}. "
+                "It only goes down (CLAUDE.md, 'Simplicity rules')."
             )
-        elif n < base[name]:
-            print(f"{name}: {n}, below the baseline's {base[name]}: `python3 scripts/ci/simplicity_ratchet.py --write` lowers it")
     if not failed:
-        print(f"simplicity ratchet: {len(now)} counts, none above the baseline")
+        print(f"simplicity ratchet: {len(now)} counts, none above {ref}'s")
     return 1 if failed else 0
 
 

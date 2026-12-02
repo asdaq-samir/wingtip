@@ -1,7 +1,8 @@
 name: The web's packages
 description: >
   apps/web/node_modules and the Swift OpenAPI generator's cache, restored by
-  the lockfile and the toolchains. Main's push saves them (ci.yml's caches,
+  the lockfile and the .tool-versions lines they are built with (Node, the
+  generator and its Swift). Main's push saves them (ci.yml's caches,
   `save: true`: installed and kept on a miss); every other job and ref
   reads main's entry, one entry for all.
 inputs:
@@ -11,11 +12,14 @@ outputs:
 runs:
   using: composite
   steps:
+    - id: lines
+      shell: bash
+      run: echo "hash=$(grep -E '^(nodejs|swift|swift-openapi-generator) ' .tool-versions | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
     - id: packages
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
       with:
         path: "apps/web/node_modules\n~/.cache/wingtip/swift-openapi-generator"
-        key: web-v2-${{ hashFiles('apps/web/package-lock.json', '.tool-versions') }}
+        key: web-v3-${{ steps.lines.outputs.hash }}-${{ hashFiles('apps/web/package-lock.json') }}
     - if: inputs.save == 'true' && steps.packages.outputs.cache-hit != 'true'
       shell: bash
       run: cd apps/web && npm ci --no-audit --no-fund

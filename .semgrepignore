@@ -1,0 +1,42 @@
+# What Semgrep reads (scripts/ci/semgrep/*.yml; CLAUDE.md, "Simplicity
+# rules"): the code in apps/, services/, engine/ and tools/. Not code a
+# rule could hide in: tests, fixtures, what a generator writes (its
+# generator is checked instead), and the planner's hashed detection.py.
+# Git's ignored files are left out by themselves.
+/.claude/
+/.devcontainer/
+/.github/
+/data/
+/design/
+/docs/
+/infra/
+/ml/
+/scripts/
+*.test.*
+*.spec.*
+*.d.ts
+e2e/
+test/
+tests/
+tests_wingtip/
+test_*.py
+*Test/
+*Tests/
+androidTest/
+fixtures/
+generated/
+Generated/
+node_modules/
+dist/
+build/
+bin/
+obj/
+/apps/ios/WingtipKit/API/
+/apps/web/src/lib/engine/contract.ts
+/apps/web/src/lib/engine/pkg/
+/apps/web/src/lib/api/types.ts
+EngineContract.swift
+EngineContract.kt
+/services/planner/app/detection.py
+planner_client.py
+planner_models.py

@@ -31,9 +31,6 @@ out() { # STACK_PLAN RECORDED_PLAN, each {"i/n": [argument, ...]}
 }
 
 specs=${SPECS:-}
-# The weekly canary runs its planted spec alone (canary.sh): the question is
-# whether a red spec turns a shard red, which one shard answers.
-[ -z "${CANARY:-}" ] || specs=e2e/canary.spec.ts
 if [ -z "$specs" ] && [ -n "$BASE" ]; then
   specs=$(changed | web node scripts/reached-specs.mjs)
   if [ -n "${STACK:-}" ] && touches '^(scripts/ci/e2e|\.github/(ci-images\.hcl|e2e-keys\.sh|workflows/ci\.yml)|infra/docker-compose\.ci\.yml|docker-compose\.yml)'; then
@@ -63,8 +60,8 @@ list=$(listed "$specs")
   exit 1
 }
 grep=$(web node scripts/recorded-specs.mjs --stack-grep)
+# Main's last full run's seconds, restored by ci.yml (none: an equal split).
 timings=e2e-timings.json
-[ -f "$timings" ] || timings=scripts/ci/e2e_timings.json
 
 # One side's plan: e2e_shards.py over the listing kept by FILTER (--only or
 # --except the stack grep), then its locations listed again with the flags

@@ -1024,8 +1024,10 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   plan, and the tests run in shards side by side, each its own runner
   (`ios (<device> <i>)`, `scripts/ci/ios_test.sh`):
   `test-without-building` with the shard's `-only-testing` list.
-  `scripts/ci/ios_shards.py` plans them from `scripts/ci/ios-timings.json`
-  (each test's seconds on each device, from a run's result bundles: `ios_shards.py refresh <run>`), longest first onto
+  `scripts/ci/ios_shards.py` plans them from `ios-timings.json`
+  (each test's seconds on each device from main's last full run, kept by
+  CI's cache: `ios-timings` merges the shards' result bundles' seconds;
+  none restored, an equal split by count), longest first onto
   the shard with the least: the unit tests as one target, a UI class as
   one, a class over 3 minutes test by test, and a test or class with no
   timing onto the shard with the least, so a new one is never left out.
@@ -1057,7 +1059,10 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   process's; the other two plan a route on the planner), and
   DocumentsIPadTests and the clearance form's test terminate the app at
   their end (the library on disk, a form's words);
-- each shard boots its simulator first (`scripts/ci/ios_boot.sh`),
+- each shard boots its simulator first (`scripts/ci/ios_boot.sh`: the
+  iPhone 18 Pro or the iPad mini (A20 Pro) on the selected Xcode's own
+  iOS, the device xcodebuild's `-destination 'platform=iOS
+  Simulator,name=…'` then picks),
   quiets its background services once booted, and only then fetches and
   untars the products (`ios-products.tgz`: this run's build, or a green
   run's of the same inputs, reused by key, docs/CI.md, its iOS artifacts): a
@@ -1066,9 +1071,8 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
 - a red shard keeps its result bundle (`ios-<device>-<i>`, 14 days)
   beside the run's tests as built (`ios-products.tgz`, a week), and
   `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1|iPad-2]`
-  runs that one test on the Mac's simulator, on
-  the iOS runtime CI's job ran (it prints the install command when the
-  Mac lacks it), in about a minute, without building (docs/CI.md, "Reproducing a red job");
+  runs that one test on the Mac's simulator of the same name, on the
+  same Xcode as CI's job (it refuses another), in about a minute, without building (docs/CI.md, "Reproducing a red job");
 - on `main`, with the App Store Connect key the owner sets (below), the
   app is archived and uploaded to TestFlight.
 

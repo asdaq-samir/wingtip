@@ -15,7 +15,7 @@ rules:
     severity: ERROR
     languages: [typescript, javascript]
     paths:
-      exclude: ["apps/web/src/lib/map/tileMath.ts"]
+      exclude: ["/apps/web/src/lib/map/tileMath.ts"]
     pattern-either:
       - pattern: Math.atan(Math.sinh($X))
       - pattern: Math.asinh(Math.tan($X))
@@ -31,7 +31,7 @@ rules:
     severity: ERROR
     languages: [python]
     paths:
-      exclude: ["services/planner/wingtip/geo.py"]
+      exclude: ["/services/planner/wingtip/geo.py"]
     pattern-either:
       - pattern: math.atan(math.sinh($X))
       - pattern: math.asinh(math.tan($X))
@@ -50,8 +50,8 @@ rules:
     languages: [swift, kotlin, java]
     paths:
       exclude:
-        - "apps/android/app/src/main/kotlin/app/wingtipmaps/android/tiles/TileGrid.kt"
-        - "apps/ios/Wingtip/Tiles/TileMath.swift"
+        - "/apps/android/app/src/main/kotlin/app/wingtipmaps/android/tiles/TileGrid.kt"
+        - "/apps/ios/Wingtip/Tiles/TileMath.swift"
     pattern-either:
       - pattern: atan(sinh($X))
       - pattern: asinh(tan($X))
@@ -72,7 +72,7 @@ rules:
     severity: ERROR
     languages: [typescript, javascript]
     paths:
-      exclude: ["apps/web/src/lib/rgb.ts"]
+      exclude: ["/apps/web/src/lib/rgb.ts"]
     pattern-either:
       - pattern: parseInt($H.slice($A, $B), 16)
       - pattern: parseInt($H.substring($A, $B), 16)
@@ -103,7 +103,7 @@ rules:
     severity: ERROR
     languages: [typescript, javascript]
     paths:
-      exclude: ["apps/web/src/lib/map/gl/layers/ownShipMarker.ts"]
+      exclude: ["/apps/web/src/lib/map/gl/layers/ownShipMarker.ts"]
     pattern-either:
       - pattern: new maplibregl.Marker(...)
       - pattern: new Marker(...)

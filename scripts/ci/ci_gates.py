@@ -22,11 +22,11 @@ NOT_GATED = {
     "passed": "the gate itself",
     "night-issue": "reports the night once every gated job is done",
     "cache-prune": "housekeeping after the gate",
-    "canary": "the weekly canary's own verdict, on a run that is red by design",
     "images": "main's push only: builds images, tests nothing",
     "caches": "main's push only: fills caches, tests nothing",
     "e2e-images": "main's push and the night: builds the suite's images, tests nothing",
     "e2e-timings": "main's full run: merges the shards' seconds, tests nothing",
+    "ios-timings": "main's full run: merges the iOS shards' seconds, tests nothing",
 }
 # Waited for by the night issue only: a verdict on reds that already failed e2e.
 NIGHT_ONLY = {"e2e-again"}

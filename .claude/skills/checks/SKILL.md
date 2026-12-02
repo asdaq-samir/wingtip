@@ -46,18 +46,18 @@ The commands below are what it runs, for reading a failure or running one by han
 
 **Web.** These are CI's steps; node 26 is `.tool-versions`' (`apps/web/.nvmrc` is written from it).
 ```sh
-docker run --rm -v "$PWD":/repo -w /repo/apps/web node:26-slim sh -c 'npm run -s types && npx tsc --noEmit && npx eslint . --max-warnings 0 && npx vitest run'
+docker run --rm -v "$PWD":/repo -w /repo/apps/web node:$(scripts/build/toolchain.sh get nodejs)-slim sh -c 'npm run -s types && npx tsc --noEmit && npx eslint . --max-warnings 0 && npx vitest run'
 ```
 
 **Python.** This mirrors CI: Python 3.15, the suite's requirements installed with uv, and a cache volume that brings a repeat run down to under a minute. Both suites run from `-w /repo/services/planner`: `requirements-dev-wingtip.txt` with `ruff check wingtip tests_wingtip && pytest tests_wingtip/`, or `requirements-dev.txt` with `ruff check app tests && pytest tests/`.
 ```sh
-docker run --rm -v "$PWD":/repo -v fp-uv-cache:/root/.cache/uv -w /repo/services/planner python:3.15-slim sh -c 'pip install -q uv && uv pip install --system -q -r requirements-dev.txt && ruff check app tests && pytest tests/ -q -p no:cacheprovider'
+docker run --rm -v "$PWD":/repo -v fp-uv-cache:/root/.cache/uv -w /repo/services/planner python:$(scripts/build/toolchain.sh get python)-slim sh -c 'pip install -q uv && uv pip install --system -q -r requirements-dev.txt && ruff check app tests && pytest tests/ -q -p no:cacheprovider'
 ```
 The planner's OpenAPI document comes from the same container: `python -m app.openapi` in `services/planner`.
 
 **Java.** Java 25 is required. The socket mount and the host override are what let Testcontainers start Postgres. The anonymous `target` volume keeps any stray host build output out of the run. `fp-m2` caches Maven's downloads, so never prune it.
 ```sh
-docker run --rm -v "$PWD/services/gateway":/build -v /build/target -v fp-m2:/root/.m2 -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /build maven:4.0.0-rc-7-eclipse-temurin-25 mvn -B test
+docker run --rm -v "$PWD/services/gateway":/build -v /build/target -v fp-m2:/root/.m2 -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal -w /build maven:$(scripts/build/toolchain.sh get maven)-eclipse-temurin-$(scripts/build/toolchain.sh get java) mvn -B test
 ```
 To rewrite `services/gateway/openapi.json`, run the same command with `-e WRITE_OPENAPI=1 … mvn -B test -Dtest=OpenApiDocumentTest`.
 
@@ -81,9 +81,9 @@ docker compose up -d
 scripts/dev/one-at-a-time.sh "session: <spec>" docker run --rm --network host -v "$PWD/apps/web":/w -w /w \
   -e BASE_URL=http://localhost:8080 -e MAILPIT_URL=http://localhost:8025 \
   -e MAILPIT_UI_AUTH="$(grep '^MAILPIT_UI_AUTH=' .env | cut -d= -f2-)" \
-  mcr.microsoft.com/playwright:v1.65.0-noble npx playwright test e2e/<spec>.spec.ts --reporter=list
+  "$(scripts/ci/playwright_image.sh)" npx playwright test e2e/<spec>.spec.ts --reporter=list
 ```
-- The image tag must equal `@playwright/test` in `apps/web/package.json`. Change both together.
+- The image is `@playwright/test`'s in `apps/web/package.json` (`scripts/ci/playwright_image.sh`).
 - Reach the stack at `localhost`, as CI does: the browser counts it as a secure origin and gives the page a position. Over `host.docker.internal` it is not one, and every test that taps the location arrow fails ("No position over this connection"). Four dry-run tests failed that way on 2026-10-19 and passed over `localhost`.
 - The `setup` project signs in developer@example.com through Mailpit, and every spec reuses that session.
 - **Locally, run only the specs the change touches, and its new test** (the owner's pick, 2026-10-15). The whole suite runs on GitHub, in the wave's validation (`scripts/dev/validate-wave.sh`: `--check` a branch, `<wave> --failed` after a red run, `<wave> --full` last; docs/CI.md "Validating a wave", decisions 0054 and 0062), and the guard refuses it here. Run a broader local set only where CI can't stand in, such as a WebKit-only bug or a measurement. Keep the full log rather than piping it through `tail`, so the details of a real failure survive.

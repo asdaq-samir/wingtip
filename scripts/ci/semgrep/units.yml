@@ -6,8 +6,9 @@
 # hides. The factors are exact by definition (NIST Handbook 44, Appendix C:
 # the international foot is 0.3048 m, the nautical mile 1,852 m).
 #
-# Run through scripts/ci/semgrep_check.py, which holds today's copies in
-# scripts/ci/semgrep/baseline.json (a count per file, which only shrinks).
+# Run by scripts/ci/guards.sh against the base (Semgrep's own
+# --baseline-commit) and by the edit-time hook; the copies there when the
+# rule came in carry `nosemgrep` and why, a count the ratchet only lowers.
 rules:
   - id: unit-constant-outside-units-module
     message: >-
@@ -21,11 +22,11 @@ rules:
     languages: [python, typescript, javascript, swift, kotlin, java, csharp]
     paths:
       exclude:
-        - "services/planner/wingtip/units.py"
-        - "apps/web/src/lib/geo.ts"
-        - "apps/web/src/lib/units.ts"
-        - "apps/ios/WingtipKit/Sources/WingtipKit/Format/Units.swift"
-        - "apps/android/app/src/main/kotlin/app/wingtipmaps/android/format/Units.kt"
+        - "/services/planner/wingtip/units.py"
+        - "/apps/web/src/lib/geo.ts"
+        - "/apps/web/src/lib/units.ts"
+        - "/apps/ios/WingtipKit/Sources/WingtipKit/Format/Units.swift"
+        - "/apps/android/app/src/main/kotlin/app/wingtipmaps/android/format/Units.kt"
     patterns:
       - pattern: $N
       - metavariable-regex:
@@ -43,7 +44,7 @@ rules:
     severity: ERROR
     languages: [typescript, javascript]
     paths:
-      exclude: ["apps/web/src/lib/geo.ts"]
+      exclude: ["/apps/web/src/lib/geo.ts"]
     patterns:
       - pattern: $N
       - metavariable-regex:
@@ -59,7 +60,7 @@ rules:
     languages: [python]
     paths:
       exclude:
-        - "services/planner/wingtip/units.py"
+        - "/services/planner/wingtip/units.py"
         - "**/tests/**"
         - "**/tests_wingtip/**"
         - "**/test_*.py"

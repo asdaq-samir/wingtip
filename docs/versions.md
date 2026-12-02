@@ -1,21 +1,18 @@
 # Versions: what each part runs, the rules, and what is next
 
-What every part of Wingtip pins today, the rules a version follows, the
-upgrades already known to be coming and what each one waits on, and how
-an upgrade lands. Checked against the files on 2026-11-10; the files win
-where this page and they differ, so correct the page in the same commit
-as a bump.
+What every part of Wingtip pins, where each pin lives, the rules a version
+follows, the upgrades known to be coming and how an upgrade lands. This
+page names no version number for what Renovate moves: the files are the
+record (`.tool-versions` for the toolchains and tools, each part's own
+list for its libraries).
 
 ## The rules
 
 The owner, 2026-11-09, standing:
 
 - **Newest, always, majors too.** Every toolchain, image, library and
-  Action is on its newest stable release, checked that day against the
-  project's own release page, the installed SDK or its registry (PyPI,
-  npm, Maven Central, Google Maven), never from memory. "Yes definitely
-  do it, don't even ask": an upgrade needs no approval; it is reported
-  after. Anything held back is listed below with the reason.
+  Action is on its newest stable release. An upgrade needs no approval;
+  anything held back is listed below with the reason.
 - **Warnings are errors** in every toolchain: tsc, ESLint
   (`--max-warnings 0`), Vite and vitest, ruff, Python tests under
   `-W error`, Rust (`-D warnings`, clippy), Swift
@@ -24,103 +21,64 @@ The owner, 2026-11-09, standing:
   the newest is how deprecation warnings are kept away; a suppression
   needs a comment saying why the cause cannot be fixed.
 - **One version of each toolchain everywhere**: the Mac, every Docker
-  image and CI read [`.tool-versions`](../.tool-versions). The places that
-  cannot read a file (a Dockerfile's `FROM`, the pom, the Gradle files,
-  `rust-toolchain.toml`, `.nvmrc`, the dev container, the docs) are
-  written from it by `scripts/build/toolchain.sh`, and
-  `scripts/build/toolchain.sh --check`, in CI's architecture job, fails
-  on any place that differs.
+  image and CI read [`.tool-versions`](../.tool-versions) (CI through
+  mise-action and setup-java, the scripts through
+  `scripts/build/toolchain.sh get <name>`). The files that cannot read it
+  (a Dockerfile's `FROM`, `.nvmrc`, `rust-toolchain.toml`, the Maven
+  wrapper, the dev container, the requirements' ruff, the pom, the Gradle
+  files) name the version themselves; Renovate moves them in the same
+  pull request as the `.tool-versions` line (`renovate.json`'s groups),
+  and `scripts/build/toolchain.sh --check`, in CI's `guards`, fails
+  where one differs. A tool with a home of its own is not repeated in
+  `.tool-versions`: Gradle (its wrapper), Prettier and dependency-cruiser
+  (`apps/web/package.json`), Playwright's image (`@playwright/test` there,
+  through `scripts/ci/playwright_image.sh`), maturin
+  (`engine/bindings/py/pyproject.toml`), and the release binaries checked
+  against their sums (mise in `scripts/build/tool.sh`, sccache in
+  `scripts/build/shared-cache.sh`, detekt in `scripts/ci/phone_lint.sh`,
+  cargo-about and LicensePlist in `scripts/build/licences.sh`), which a
+  person moves with their sums.
 - **The platform's own component, even in a release candidate**, never a
   copy of our own, and bumped to stable when it ships (decision
-  [0016](decisions/0016-stock-components.md)). Android's Material 3
-  1.5.0-rc01 is on that rule (AppFunctions went stable, 1.0.0, 2026-11-18).
+  [0016](decisions/0016-stock-components.md)).
 - **Exact pins.** Python requirements pin `==`, the web's lockfile is
   committed, every image is pinned by digest beside its tag, and every
-  GitHub Action is pinned to its newest release's commit with the
-  release in a comment. No bot opens pull requests (decision
-  [0024](decisions/0024-no-dependabot-prs.md)): Renovate only lists, in its
-  dashboard; Dependabot's alerts stay on.
+  GitHub Action is pinned to its release's commit with the release in a
+  comment.
+- **No upkeep for versions** (the owner, 2026-12-01, replacing decision
+  [0024](decisions/0024-no-dependabot-prs.md)'s "dashboard only"):
+  Renovate opens one pull request at a time, on Monday mornings, and
+  merges it by itself once CI passes (GitHub's auto-merge). A major
+  release waits for a tick in its Dependency Dashboard issue ("Newer
+  versions (Renovate dashboard)") and a person's merge. Dependabot's
+  alerts stay on.
 
-## What each part pins today
+## Where each part's pins live
 
-### Toolchains (`.tool-versions`)
-
-| Tool | Version | Read by |
+| Part | Its pins | Also named by |
 |---|---|---|
-| Java | Temurin 25 (`temurin-25`, the LTS) | the gateway (pom `java.version`, `maven:4.0.0-rc-7-eclipse-temurin-25-resolute`, `eclipse-temurin:25-jre-resolute`, both on Ubuntu 26.04) and Android (Gradle's daemon JVM, Java 25 bytecode) |
-| Python | 3.15.2 | every service and job image (`python:3.15-slim`), CI's setup-python, the dev container |
-| Rust | 1.100.0, edition 2024 | `engine/rust-toolchain.toml`, every engine crate, the WebAssembly build |
-| Node | 26 | `apps/web/.nvmrc`, the web build (`node:26-slim`), CI |
-| Gradle | 9.9.3 | `apps/android/gradle/wrapper/gradle-wrapper.properties` |
-| Maven | 4.0.0-rc-7 | the gateway: its build image (`maven:4.0.0-rc-7-eclipse-temurin-25-resolute`) and `./mvnw`, the Maven Wrapper CI and a Mac without Docker run (`services/gateway/.mvn/wrapper`, checked by its sha256) |
-| Xcode | 27.2 (the iOS 27.2 SDK) | `scripts/ci/select-xcode.sh`, CI's `xcode-27` runner and the Mac mini |
-| Debian | trixie | every Debian-based image (`postgres:18-trixie`; a `-slim` tag is trixie) |
-| Formatters | ruff 0.17.5, SwiftFormat 0.64.6, ktlint 2.0.0-ALPHA-4, palantir-java-format 2.103.0, Prettier 3.10.1 | `scripts/dev/format.sh` (SwiftFormat and ktlint installed by mise) |
-| Linters | shellcheck 0.11.0, actionlint 1.7.12, zizmor 1.32.0, lychee 0.24.2, SwiftLint 0.65.1, Semgrep 1.185.0; mise 2026.11.8 installs them | `scripts/build/tool.sh`, CI's `guards` job, the pre-push hook |
-| XcodeGen | 2.48.0, installed by mise | `scripts/build/tool.sh xcodegen` in `scripts/ci/ios.sh`; CI keeps mise's tools in its `tools-macos` cache |
+| Java (Temurin, the LTS) | `.tool-versions` `java` | the pom's `java.version`, the gateway's images, Android's Gradle files and daemon JVM |
+| Python | `.tool-versions` `python` | every service and job image (`python:<minor>-slim`), the dev container |
+| Rust and its edition | `.tool-versions` `rust`, `rust-edition` | `engine/rust-toolchain.toml` (rustup reads it), the engine crates, the images that build the engine |
+| Node | `.tool-versions` `nodejs` | `apps/web/.nvmrc`, the `node:<major>-slim` images, the dev container |
+| Maven | `.tool-versions` `maven` | `./mvnw`'s wrapper (`services/gateway/.mvn/wrapper`), the gateway's build image |
+| Gradle | `apps/android/gradle/wrapper/gradle-wrapper.properties` | |
+| Xcode | none: each machine's default, the newest stable (`scripts/ci/select-xcode.sh`) | |
+| Debian | `.tool-versions` `debian` | every Debian-based image's tag |
+| Formatters and linters | `.tool-versions` (ruff, SwiftFormat, ktlint, palantir-java-format, shellcheck, actionlint, zizmor, SwiftLint, Semgrep, jscpd, oasdiff, cfn-lint, XcodeGen, uv) | the requirements' ruff, the pom's palantir-java-format; Prettier is `apps/web/package.json`'s |
+| Web | `apps/web/package.json` and its lockfile | Playwright's image follows `@playwright/test` |
+| iPhone, iPad and Watch | `apps/ios/project.yml` | |
+| Android | `apps/android/gradle/libs.versions.toml` | |
+| Servers | `services/*/requirements*.txt`, `services/gateway/pom.xml` | |
+| Machine learning | `ml/requirements-ml.txt` (scikit-learn only, decision [0027](decisions/0027-scikit-learn-only.md)) | |
+| Images the stack runs | `docker-compose.yml`, `infra/docker-compose.prod.yml` | |
 
 Not held to `.tool-versions` on purpose (`scripts/build/toolchain.py`
-says why): ruff's `target-version` and the engine wheel's `abi3-py311`
-floor say the oldest Python the code reads on, not the one it runs on.
-
-### Web (`apps/web/package.json`, its lockfile)
-
-React 19.3.1, Vite 8.3.7, TypeScript 6.0.3, React Router 8.5.2
-(`react-router`; `react-router-dom` went with v8), Base UI 1.9.0
-(`@base-ui/react`) under shadcn 4.23.0 in its `base-vega` style
-(`components.json`, neutral base), React Aria 3.53.1 and React Aria
-Components 1.22.1 (date, time and number fields, drag and drop, long
-press), Tailwind CSS 4.3.5, MapLibre GL 6.19.0, TanStack Query 5.108.2
-and Table 9.3.1, react-hook-form 7.92.0, recharts 3.11.0, lucide-react
-1.77.0, react-hotkeys-hook 5.4.0, zod 4.6.7, ESLint 10.14.0 with typescript-eslint
-8.72.2, vitest 5.1.0, knip 6.44.2, Playwright 1.65.0 (CI's image
-`mcr.microsoft.com/playwright:v1.65.0-noble`).
-
-### iPhone, iPad and Watch (`apps/ios/project.yml`)
-
-Built with Xcode 27.2 against the iOS 27.2 SDK; deployment target iOS
-27.0 and watchOS 26.0 (the owner's rule: the newest APIs, the floor raised
-when they need it, so nothing sits behind `#available`; the Watch kept on
-26 until launch for the Series 6 to 8, SE 2 and first Ultra, decision 0040); Swift 6 language
-mode with complete strict concurrency.
-
-### Android (`apps/android/gradle/libs.versions.toml`)
-
-AGP **9.6.0-alpha05** (its built-in Kotlin compiles the app), Kotlin
-**2.5.0-RC**, KSP 2.3.13, the Compose alpha BOM (`compose-bom-alpha`)
-2026.11.01, which carries Material 3 **1.5.0-rc01** (for Material 3
-Expressive) and Material adaptive 1.4.0-alpha03 with its Navigation 3
-scenes, Navigation 3 **1.3.0-alpha04**, Lifecycle **2.12.0-alpha05**,
-Activity 1.14.0-alpha03, Hilt (Dagger) 2.60.1 with AndroidX Hilt 1.4.0,
-Room 3.0.3
-(`androidx.room3`), DataStore 1.3.0, WorkManager 2.12.0, Glance 1.2.0,
-MapLibre Android 13.7.1, OkHttp 5.5.1, AppFunctions 1.0.0, ML Kit's
-Prompt API (`genai-prompt`) 1.0.0-beta5. compileSdk 37 (its 37.2 minor
-SDK), targetSdk 37, minSdk 26.
-
-### Servers (`services/*/requirements*.txt`, `services/gateway/pom.xml`)
-
-- **Gateway:** Spring Boot 4.2.0-RC2 on Java 25, Maven 4.0.0-rc-7.
-- **Planner, weather, ingest, jobs:** Python 3.15 with FastAPI
-  0.162.7, pydantic 2.14.3, uvicorn 0.54.0, numpy 2.5.4, pandas 3.1.1,
-  shapely 2.2.0, pyproj 3.8.0, rasterio 1.5.2, scikit-learn 1.9.1,
-  pytest 9.2.0; the engine's Python binding on PyO3
-  0.30.1.
-- **Images the stack runs:** PostgreSQL 18 (`postgres:18-trixie`), Caddy
-  2.11.9, Mailpit 1.33.1, Jaeger 2.23.0.
-
-### Machine learning (`ml/requirements-ml.txt`)
-
-scikit-learn only (decision [0027](decisions/0027-scikit-learn-only.md)):
-scikit-learn 1.9.1, matplotlib 3.11.2, Pillow 13.0.0, folium 0.20.0,
-Jupyter 1.1.1, over wingtip's own list, on Python 3.15 like every other
-image. Nothing here is held back today: the notebooks' image was held on
-Python 3.13 for TensorFlow, and that hold went with the PyTorch,
-TensorFlow and Spark notebooks on 2026-11-06 (`ml/Dockerfile.ml`).
-PyTorch comes back only in an image of its own, for vision or speech,
-and only if it ships wheels for the Python in `.tool-versions`; if it
-does not, that image is the one place allowed to lag, with the reason
-written here.
+says why): ruff's `target-version` and the engine wheel's
+`requires-python` floor say the oldest Python the code reads on, not the
+one it runs on. The iPhone's deployment target and the Watch's (decision
+0040) and Android's SDK levels are the owner's choices, not versions to
+chase.
 
 ## Held back, and why
 
@@ -143,25 +101,20 @@ written here.
 | When the tools accept it | TypeScript 7 | typescript-eslint and openapi-typescript (above) | [typescript-eslint](https://typescript-eslint.io/users/dependency-versions/) |
 | 2026-12-24 | Rust 1.101.0 | Nothing | [releases.rs](https://releases.rs/) |
 
-Each wave's end pass also runs `npm outdated`, the Python pins against
-PyPI, `./gradlew` dependency updates and the Maven versions against
-Maven Central, and takes whatever is newer; this table is only what is
-already known to be coming.
-Renovate's Dependency Dashboard ("Newer versions (Renovate dashboard)",
-`renovate.json`) lists them between passes, with the pinned Actions' newest
-commits. It is dashboard only: it opens no pull request and merges nothing
-unless the owner ticks an update in that issue. The holds above are rules in
-`renovate.json` (TypeScript below 7, Java 25), so they are not listed as new.
+Renovate takes whatever is newer between them (above, "No upkeep for
+versions"); the holds above are rules in `renovate.json` (TypeScript below
+7, Java 25), so they are not offered.
 
 ## How an upgrade lands
 
-1. **A toolchain** (Java, Python, Rust, Node, Xcode, Gradle, Maven,
-   Debian, a formatter): change its line in `.tool-versions`, run
-   `scripts/build/toolchain.sh` (it rewrites the images' tags and
-   digests, the pom, the Gradle files, `rust-toolchain.toml`, `.nvmrc`,
-   the dev container and the docs that name it, and prints any step only
-   another tool can do, such as `./gradlew updateDaemonJvm`), then
-   `scripts/build/toolchain.sh --check`.
+1. **By Renovate**, on its own: its pull request moves the
+   `.tool-versions` line and every file that names the version, CI runs
+   the areas that tool reaches (`.github/filters.yml`'s
+   `.tool-versions:<tool>` entries), and it merges once CI passes. A
+   major waits for a tick in the dashboard. By hand (Java, a tool held
+   to its sums): change the line and every file
+   `scripts/build/toolchain.sh --check` then names, with any step it
+   prints only another tool can do, such as `./gradlew updateDaemonJvm`.
 2. **A library**: change its pin where it lives (`apps/web/package.json`
    with `npm install`, `services/*/requirements*.txt`,
    `services/gateway/pom.xml`, `apps/android/gradle/libs.versions.toml`,
@@ -179,4 +132,4 @@ unless the owner ticks an update in that issue. The holds above are rules in
    `scripts/dev/format.sh --check`, `python3 scripts/ci/file_sizes.py` and
    `scripts/build/toolchain.sh --check`.
 5. **Commit** with what moved from what to what, why anything stayed, and
-   the checks that passed; update this page in the same commit.
+   the checks that passed.

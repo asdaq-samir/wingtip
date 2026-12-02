@@ -155,6 +155,7 @@ function bestStopIndex(points: LatLon[], at: LatLon): number {
 }
 
 /** True bearing from `a` to `b`, 0 to 360; 0 to itself. */
+// nosemgrep: aviation-rule-outside-engine -- the sphere's figures where they are the host's own: MapLibre's drawing between frames
 function bearingDeg(a: LatLon, b: LatLon): number {
   return callEngine("bearing_deg", ends(a, b));
 }

@@ -28,6 +28,7 @@ function PageError({ error }: { error: unknown }) {
   }, [error]);
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-3 bg-background px-6 text-center" data-testid="page-error">
+      {/* nosemgrep: heading-drawn-by-hand -- the whole-page error's words, the only thing on the screen, with no card round them */}
       <h1 className={cn("font-semibold text-foreground", TEXT.card)}>{words.title}</h1>
       <p className={cn("max-w-sm text-muted-foreground", TEXT.detail)}>{words.line}</p>
       <Button type="button" onClick={() => window.location.reload()}>

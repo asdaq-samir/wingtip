@@ -55,13 +55,13 @@ val uploadPassword: String? = System.getenv("WINGTIP_UPLOAD_PASSWORD")?.ifEmpty 
 
 android {
     namespace = "app.wingtipmaps.android"
-    // The NDK that strips the engine's library, .tool-versions'
-    // android-ndk (held there by scripts/build/toolchain.sh), and the one
-    // engine/bindings/ffi/build-android.sh builds the engine with: r30, the
-    // newest stable NDK GitHub's ubuntu-26.04 image already has
-    // (ANDROID_NDK_LATEST_HOME). Left to AGP's default (28.2), every CI run
-    // downloaded it, and a "Premature EOF" there failed run 42876898472.
-    ndkVersion = "30.0.16248370"
+    // The NDK that linked the engine strips it (build-android.sh's engine/ndk: the newest,
+    // none pinned), its version given too, or AGP warns (CXX1100). AGP's default NDK was a
+    // download each CI run, and a "Premature EOF" there failed run 42876898472.
+    file("engine/ndk").takeIf { it.isFile }?.readText()?.trim()?.let(::file)?.takeIf { it.resolve("source.properties").isFile }?.let { ndk ->
+        ndkPath = ndk.path
+        ndkVersion = ndk.resolve("source.properties").readLines().first { it.startsWith("Pkg.Revision") }.substringAfter("=").trim()
+    }
     // Android 17 at its newest minor SDK, 37.2 (the platform's stable
     // release in Google's SDK repository, 2026-11-09): the APIs added in
     // the year's minor releases, while targetSdk stays 37 below.

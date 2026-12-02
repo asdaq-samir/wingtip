@@ -71,7 +71,7 @@ Hard rules, checked as you write (the edit-time hook), at the push and in
   path typed elsewhere. Semgrep, ArchUnit, detekt.
 - **No HTML markers** on the map but the own-ship arrow: draw a layer. Semgrep.
 - **The engine owns every rule and the great-circle maths**: no cited
-  figure outside it (`rules_boundary.py`), no haversine or bearing
+  figure outside it (Semgrep, `rules-boundary.yml`), no haversine or bearing
   (Semgrep, ArchUnit); only `wingtip.geo` and the web's `lib/geo.ts` keep
   their own.
 - **Stock components**: no raw `<button>`, `<details>` or `role="alert"`
@@ -86,8 +86,11 @@ Hard rules, checked as you write (the edit-time hook), at the push and in
 - **New files ≤300 lines**, old ones ≤400 (`file_sizes.py`).
 - **The ratchet only goes down**: `scripts/ci/simplicity_ratchet.py`'s
   counts (`.shared`, root-screen lines, gateway HTTP clients …) never rise.
-- **Never raise a baseline or an allow list to pass**: fix the code. Each
-  `--write` only lowers one, and CI fails one raised against main.
+- **Never raise a baseline or an allow list to pass**: fix the code. The
+  size, copy-paste and ratchet checks count main's tree live (no baseline
+  file); the rest's `--write` only lowers one, and CI fails one raised
+  against main; Semgrep's baseline is main itself, and CI reads no new
+  `nosemgrep`.
 
 ## Branches
 
@@ -237,8 +240,10 @@ starts its own; a ci-stack only to reproduce a CI failure, then down.
 
 - **Python outside check.sh** wants `pip install -r requirements-dev.txt`
   (the app) or `requirements-dev-wingtip.txt` (wingtip) in `services/planner`.
-- **Toolchains:** one version each, in `.tool-versions`; bump it there and
-  run `scripts/build/toolchain.sh` (docs/versions.md).
+- **Toolchains:** one version each, in its one home (`.tool-versions` or
+  the tool's own file); Renovate bumps minor and patch releases by itself,
+  every copy in one pull request, and `scripts/build/toolchain.sh --check`
+  checks they agree (docs/versions.md).
 - **Formatting:** `scripts/dev/format.sh`, one pinned formatter a language;
   `--check` to check.
 - **Edit-time hook** (`.claude/settings.json`, `scripts/dev/simplicity_hook.py`):

@@ -88,7 +88,7 @@ def distance_nm(lat1, lon1, lat2, lon2):
     return _figure("inverse", lat1, lon1, lat2, lon2)[0]
 
 
-def bearing_deg(lat1, lon1, lat2, lon2):
+def bearing_deg(lat1, lon1, lat2, lon2):  # nosemgrep: aviation-rule-outside-engine -- the host's own sphere (pyproj)
     """Initial great-circle bearing from point 1 to point 2, in degrees
     [0, 360).
 

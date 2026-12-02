@@ -48,6 +48,7 @@ export function MapCard({
       {inSheet?.slot &&
         createPortal(
           <div className="min-w-0 flex-1">
+            {/* nosemgrep: heading-drawn-by-hand -- a map card's mark and name, put in the shared head row's slot (SheetCard's CardHeadSlot), which draws the row round it */}
             <h2
               id={inSheet.headingId}
               tabIndex={-1}

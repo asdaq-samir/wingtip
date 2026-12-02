@@ -65,77 +65,39 @@ planner_warm() {
 run() {
   echo "+ $*" >&2
   [ -z "${DRY_RUN:-}" ] || return 0
-  watched "$@" || failed $? "$*"
+  "$@" || failed $? "$*"
 }
 run_in() {
   local dir=$1
   shift
   echo "+ (in $dir) $*" >&2
   [ -z "${DRY_RUN:-}" ] || return 0
-  (cd "$dir" && watched "$@") || failed $? "(in $dir) $*"
+  (cd "$dir" && "$@") || failed $? "(in $dir) $*"
 }
 
-# STALL_MINUTES set, a command whose output and STALL_DIR (its result
-# folder, if named) both stay the same size that long is hung: what its
-# processes are doing is printed (macOS's `sample`, Linux's /proc) and it is
-# stopped, named (docs/CI.md, "Hangs"). For the tools that go quiet for
-# minutes on end, Gradle and xcodebuild -quiet; unset, the command just runs.
-watched() {
-  [ -n "${STALL_MINUTES:-}" ] || { "$@"; return; }
-  local out flag pid status=0
-  out=$(mktemp) flag=$(mktemp -u)
-  "$@" > >(tee "$out") 2>&1 &
-  pid=$!
-  stall_watch "$pid" "$out" "$flag" "$*" &
-  wait "$pid" || status=$?
-  descendants "$!" | xargs kill 2> /dev/null || true
-  rm -f "$out"
-  if [ -f "$flag" ]; then
-    rm -f "$flag"
-    return 124
-  fi
-  return "$status"
-}
-stall_watch() { # PID OUTPUT FLAG COMMAND
-  local size last="" still=0 p
-  while kill -0 "$1" 2> /dev/null; do
-    sleep "${STALL_POLL:-30}" > /dev/null 2>&1
-    size="$(wc -c < "$2") $( [ -z "${STALL_DIR:-}" ] || du -sk "$STALL_DIR" 2> /dev/null)"
-    if [ "$size" = "$last" ]; then still=$((still + ${STALL_POLL:-30})); else still=0 last=$size; fi
-    [ "$still" -ge $((STALL_MINUTES * 60)) ] || continue
-    echo "::error title=$(basename "$0")::$4 stalled, no output for $STALL_MINUTES min; what it was doing:" >&2
-    for p in $(descendants "$1" | sed -n 1,6p); do
-      ps -o pid=,stat=,etime=,command= -p "$p" | cut -c1-200 >&2 || true
-      if [ -r "/proc/$p/wchan" ]; then
-        echo "  waiting in $(cat "/proc/$p/wchan"); $(grep -E '^State' "/proc/$p/status")" >&2
-      elif command -v sample > /dev/null; then
-        sample "$p" 1 2> /dev/null | grep -E '^ +[0-9]+ ' | sed -n 1,15p >&2 || true
-      fi
-    done
-    touch "$3"
-    descendants "$1" | xargs kill 2> /dev/null || true
-    return 0
-  done
-}
-descendants() { # PID: it and every process under it, deepest last
-  local c
-  echo "$1"
-  for c in $(pgrep -P "$1" 2> /dev/null); do descendants "$c"; done
-}
+# The command that reproduces a red check on the Mac: check.sh, the same
+# scripts/ci/<area>.sh in Docker, held against the same BASE (every test when
+# BASE is empty, as the night runs it). A Python service is python.sh's argument.
+lib_area=$(basename "$0" .sh)
+[ "$lib_area" != python ] || lib_area=${1:-python}
+lib_area=${lib_area//_/-}
 failed() { # STATUS COMMAND
-  [[ " ${RUN_OK:-} " == *" $1 "* ]] || echo "::error title=$(basename "$0")::$2 exited $1" >&2
+  [[ " ${RUN_OK:-} " == *" $1 "* ]] || {
+    echo "::error title=$(basename "$0")::$2 exited $1" >&2
+    if [ -n "$BASE" ]; then
+      echo "rerun on the Mac: BASE=$BASE scripts/dev/check.sh $lib_area" >&2
+    else
+      echo "rerun on the Mac: scripts/dev/check.sh --full $lib_area" >&2
+    fi
+  }
   return "$1"
 }
 
-# How many tests ran, from the tool's report (tests_ran.py report KIND
-# PATH... [--expect]): a notice ci.yml's tests-ran job adds up, and with
-# --expect none is red. Where there is no Python (the Mac's Java image), skipped.
+# The phones' tests that ran, from their result bundle or xunit
+# (tests_ran.py report KIND PATH... [--expect]): none with --expect is red.
+# The other areas' JUnit is ci.yml's mikepenz/action-junit-report.
 tests_ran() {
   echo "+ tests_ran $*" >&2
   [ -z "${DRY_RUN:-}" ] && command -v python3 > /dev/null || return 0
   python3 scripts/ci/tests_ran.py report "$@"
 }
-
-# The weekly canary (canary.yml, ci.yml's `canary` input): this area's one
-# failure, planted in this checkout alone, which its checks must turn red.
-[ -z "${CANARY:-}" ] || scripts/ci/canary.sh plant "$(basename "$0")" "${1:-}"

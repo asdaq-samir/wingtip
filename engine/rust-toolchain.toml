@@ -1,4 +1,4 @@
 [toolchain]
-# The engine's Rust, written from .tool-versions by scripts/build/toolchain.sh.
+# The engine's Rust, .tool-versions' rust (Renovate moves both; toolchain.sh --check).
 channel = "1.100.0"
 profile = "minimal"

@@ -45,6 +45,7 @@ export default function AboutPanel() {
     <div className="space-y-5 pb-1" data-testid="about-panel">
       <header className="flex flex-col items-center gap-2 pt-2 text-center">
         <img src="/app/icon-192.png" alt="" className="size-16 rounded-[22%] shadow-card" />
+        {/* nosemgrep: heading-drawn-by-hand -- the app's name in About's content, under the page's own head: a content heading, not a page's name */}
         <h2 className={cn("font-bold text-foreground", TEXT.card)}>Wingtip Maps</h2>
         <p className={cn("text-foreground", TEXT.detail)}>VFR and IFR flight planning on the FAA chart</p>
       </header>

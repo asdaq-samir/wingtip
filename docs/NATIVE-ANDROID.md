@@ -32,12 +32,14 @@ phases and gates are the iOS plan's. Its package is `app.wingtipmaps.android.nat
   them again in the live tree when it is not the checkout's engine; a
   plain `./gradlew` does not look). A panic in the engine comes back as
   `EngineException`, the engine's refusal, never a crash (`guarded` in
-  `engine/bindings/ffi/src/lib.rs`). It uses the NDK `.tool-versions`
-  names (`android-ndk`), the app's `ndkVersion` too: r30, which GitHub's
-  ubuntu-26.04 image has installed, so CI downloads no NDK. On a Mac,
-  install that version once (Android Studio's SDK Manager, SDK Tools, NDK
-  (Side by side), Show Package Details); the script finds it in the SDK,
-  and rustup's cargo when the shell's PATH lacks it.
+  `engine/bindings/ffi/src/lib.rs`). It uses the newest NDK the machine
+  has, no version pinned: on GitHub's runner the image's
+  `ANDROID_NDK_LATEST_HOME`, so CI downloads none; on a Mac the highest
+  `ndk/<version>` in the SDK (install one once: Android Studio's SDK
+  Manager, SDK Tools, NDK (Side by side)). It writes that NDK's path to
+  `app/engine/ndk`, which the app's Gradle build takes as `ndkPath`, so
+  the library is stripped by the NDK that linked it. The script finds
+  rustup's cargo when the shell's PATH lacks it.
 - `app/src/main/kotlin/app/wingtipmaps/android`:
   - `engine/Engine.kt`: the engine's one way in, `Engine.call(name,
     input)` (the generated `engine.ffi.call`), with `EngineException`
@@ -554,9 +556,8 @@ runner:
   builds the debug and androidTest APKs once and keeps them as
   `android-apks`; the `android-device` shards install those with adb and
   run `am instrument` with no Gradle (`scripts/ci/android_device_tests.sh`,
-  `android_instrument.py`), the phone's classes over two shards balanced
-  by the seconds each took (`android_shards.py`, `android_shards.json`;
-  a new class goes to the smallest shard) and the Pixel Tablet's
+  `android_instrument.py`), the phone's tests over two shards by the
+  runner's own `numShards`/`shardIndex` split and the Pixel Tablet's
   `@LargeScreen` set (WidePanesTest, TabletLayoutTest); `android-release`
   builds R8's benchmarkRelease and runs `ReleaseEngineTest` (below). Every
   emulator boots from a quickboot snapshot cached by API level, image and

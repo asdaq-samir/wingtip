@@ -67,6 +67,7 @@ export default function FiltersPage() {
         >
           Cancel
         </Button>
+        {/* nosemgrep: heading-drawn-by-hand -- a form sheet's Cancel, title and Done, iOS's own form header */}
         <h2 className={cn("font-bold", TEXT.title)}>Filters</h2>
         <Button
           variant="link"

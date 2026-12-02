@@ -1,51 +1,46 @@
-# The one version of each toolchain, for the Mac, the Docker images and CI
-# alike (the owner, 2026-11-09: "make it all consistent"). asdf's format,
-# because CI's setup-python, setup-java and setup-node read it as their
-# *-version-file, and mise or asdf on a Mac read it as it is. The rest
-# reads it through scripts/build/toolchain.sh (`get <name>`), and what
-# cannot read a file at all (a Dockerfile's FROM, the pom, the Gradle
-# files, rust-toolchain.toml, .nvmrc) is written from it by
-# `scripts/build/toolchain.sh`; `--check`, in CI's architecture job, fails
-# on any place that differs. Bump a version here, run the script, commit
-# what it changed.
+# The one version of each toolchain and tool, for the Mac, the Docker images
+# and CI alike (the owner, 2026-11-09: "make it all consistent"; 2026-12-01:
+# "no upkeep for versions"). asdf's format: CI's mise-action and setup-java
+# and a Mac's mise or asdf read it as it is, the scripts through
+# scripts/build/toolchain.sh (`get <name>`). Renovate bumps each line, and in
+# the same pull request (renovate.json's groups) every file a tool must name
+# it in itself: a Dockerfile's FROM, .nvmrc, rust-toolchain.toml, the dev
+# container, the Maven wrapper, the requirements' ruff. `toolchain.sh
+# --check` fails where one differs. A version with a home of its own is not
+# repeated here: Gradle's wrapper, Prettier's and dependency-cruiser's
+# apps/web/package.json, maturin's engine/bindings/py/pyproject.toml, and
+# the release binaries fetched against their sums (mise in tool.sh, sccache
+# in shared-cache.sh, detekt in scripts/ci/phone_lint.sh).
 java temurin-25
 python 3.15.2
 rust 1.100.0
 nodejs 26
-gradle 9.9.3
 maven 4.0.0-rc-7
 # Below, tools mise and asdf do not install: read by this repo's scripts only.
-xcode 27.2
-# The Swift of Xcode 27.2, the image scripts/build/api-models-apps.sh
+# The Swift of the newest Xcode, the image scripts/build/api-models-apps.sh
 # builds swift-openapi-generator in, and the generator itself.
 swift 6.4.2
 swift-openapi-generator 1.14.4
-# The Android NDK: the app's ndkVersion and engine/bindings/ffi/build-android.sh.
-# One GitHub's ubuntu-26.04 runner image has installed, so CI downloads none.
-android-ndk 30.0.16248370
 # The Debian release every Debian-based image is built on (a -slim tag
 # without one is the current release, trixie, by the same digest).
 debian trixie
 rust-edition 2024
-# Cargo's compile cache, shared by every worktree on the Mac
-# (scripts/build/shared-cache.sh fetches its release, checked by sum).
-sccache 0.19.0
-# The formatters (scripts/dev/format.sh); Prettier is apps/web's package,
-# pinned with its lockfile there, and only checked against this line.
+# The formatters (scripts/dev/format.sh); Prettier is apps/web's package.
 ruff 0.17.5
 swiftformat 0.64.6
 ktlint 2.0.0-ALPHA-4
 palantir-java-format 2.103.0
-prettier 3.10.1
-# The release binary scripts/build/tool.sh fetches to install the tools
-# below (mise cannot install itself); its sums are in that script.
-mise 2026.11.8
-# Installed by mise through scripts/build/tool.sh, at these versions, on the
-# Mac, in the pre-push hook and in CI (ci.yml's guards job).
+# Installed by mise (scripts/build/tool.sh on the Mac and in the pre-push
+# hook, mise-action in CI), at these versions.
 shellcheck 0.11.0
 actionlint 1.7.12
 zizmor 1.32.0
-lychee 0.24.2
+# Python's installer, in CI's Python jobs and guards.
+uv 0.13.10
+# guards.sh's, when their files change: the API break check (the
+# tufin/oasdiff image) and the CloudFormation linter (by uvx).
+oasdiff 1.39.0
+cfn-lint 1.60.0
 
 # The open-source notices' tools (scripts/build/licences.sh), release
 # binaries checked there against their sums: cargo-about (MIT OR
@@ -56,14 +51,10 @@ license-plist 3.28.3
 
 # The simplicity guards (CLAUDE.md, "Simplicity rules"). Semgrep's free
 # command line (LGPL-2.1, metrics off, no login), run by uvx at this version;
-# jscpd (MIT) and dependency-cruiser (MIT) by npx (dependency-cruiser pinned
-# in apps/web/package.json and checked against this line); SwiftLint (MIT)
-# and detekt's command line (Apache-2.0) by scripts/ci/phone_lint.sh.
+# jscpd (MIT) by npx; SwiftLint (MIT) by scripts/ci/phone_lint.sh.
 semgrep 1.185.0
 jscpd 5.4.3
-dependency-cruiser 18.8.0-beta-2
 swiftlint 0.65.1
 # The iOS project's generator (apps/ios/project.yml), the release binary
 # through scripts/build/tool.sh, kept in CI's tools cache.
 xcodegen 2.48.0
-detekt 2.0.0-alpha.6

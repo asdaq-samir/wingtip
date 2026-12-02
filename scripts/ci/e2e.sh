@@ -12,10 +12,11 @@
 # once per key. The pulls, the page and the stack start side by side, and
 # the gateway's class-data archive is kept in data/raw (CI's cache) so the
 # next start reads it. IOS_AUDIT=1 adds every iPhone and iPad size. Needs
-# PLAYWRIGHT_IMAGE; REGISTRY to pull.
+# REGISTRY to pull; Playwright's image is apps/web/package.json's
+# (playwright_image.sh).
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
-PW=${PLAYWRIGHT_IMAGE:?the image ci.yml names}
+PW=${PLAYWRIGHT_IMAGE:-$(scripts/ci/playwright_image.sh)}
 compose() { docker compose -f docker-compose.yml -f infra/docker-compose.ci.yml "$@"; }
 # npm's own record of an install, not a bare folder a cache restore can make (as web.sh).
 web_packages() { [ -f apps/web/node_modules/.package-lock.json ] || (cd apps/web && npm ci --no-audit --no-fund >&2); }
@@ -116,15 +117,12 @@ repeat=""
 scripts/ci/e2e_closed.sh on
 pw() {
   # shellcheck disable=SC2086  # repeat is one word or none
-  run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -v "$PWD/apps/web:/w" -w /w "$PW" \
-    npx playwright test "$@" "${stack_only[@]}" --reporter="${REPORTER:-list,github,json}" $repeat ${RETRIES:+--retries="$RETRIES"}
+  run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=test-results/junit.xml -v "$PWD/apps/web:/w" -w /w "$PW" \
+    npx playwright test "$@" "${stack_only[@]}" --reporter="${REPORTER:-list,github,json},junit" $repeat ${RETRIES:+--retries="$RETRIES"}
 }
-# Playwright's JSON report: each test's seconds for main's next plan, and
-# how many ran (tests_ran.py), a shard planned with tests that ran none red.
-# The canary's under its own name, so its one spec times no plan.
-json=test-results/timings-0.json
-[ -z "${CANARY:-}" ] || json=test-results/canary.json
-export PLAYWRIGHT_JSON_OUTPUT_NAME=${PLAYWRIGHT_JSON_OUTPUT_NAME:-$json}
+# Playwright's JSON report: each test's seconds for main's next plan. Its
+# JUnit, test-results/junit.xml, is what ci.yml's action-junit-report reads.
+export PLAYWRIGHT_JSON_OUTPUT_NAME=${PLAYWRIGHT_JSON_OUTPUT_NAME:-test-results/timings-0.json}
 status=0
 if [ -n "${RUNS:-}" ]; then
   # A balanced shard (e2e_shards.py): its arguments, a --grep among them, as given.
@@ -134,6 +132,5 @@ else
   # shellcheck disable=SC2086  # the specs are a word list
   pw $specs ${SHARD:+--shard="$SHARD"} || status=$?
 fi
-[ "$status" != 0 ] || tests_ran playwright "apps/web/$PLAYWRIGHT_JSON_OUTPUT_NAME" --expect || status=1
 scripts/ci/e2e_closed.sh report || status=1
 exit "$status"

@@ -4,8 +4,8 @@ shell am instrument -w -r` on the emulator (android_device_tests.sh, one
 ci.yml shard), its raw status read as it comes and written as JUnit XML
 where Gradle's connected run wrote its own
 (app/build/outputs/androidTest-results/connected/), so
-android_failures.py, android_shards.py --write and repro-android.sh
---list read it the same. Each test's seconds are timed here, as the
+the stock JUnit reporter and repro-android.sh --list read it the same.
+Each test's seconds are timed here, as the
 lines arrive. Exits 1 on a failed test, a crashed process or no test run.
 
   python3 scripts/ci/android_instrument.py OUT.xml RUNNER [am instrument -e ARGS...]

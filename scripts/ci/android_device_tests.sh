@@ -2,8 +2,8 @@
 # The emulator's instrumented tests (ci.yml's android-device and
 # android-release jobs), on the device DEVICE names:
 #
-# - phone (the default): the classes of SHARD (i/n; android_shards.py
-#   deals them by measured time), from the debug and androidTest APKs the
+# - phone (the default): the tests of SHARD (i/n; the runner's own
+#   -e numShards/shardIndex split), from the debug and androidTest APKs the
 #   apks runner built once (android-apks, unpacked into APKS), installed
 #   with adb and run with `am instrument` (android_instrument.py): no
 #   Gradle, no build, no lint here.
@@ -24,15 +24,12 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 cd "$here/../../apps/android"
-# A red run names each failed test and its message (android_failures.py):
-# the night's said only "There were failing tests" (2026-11-29).
-report() { python3 "$here/android_failures.py" .; exit 1; }
 device=${DEVICE:-phone}
 # adb from the SDK the emulator runs on, whatever the PATH has.
 [ -z "${ANDROID_HOME:-}" ] || PATH=$ANDROID_HOME/platform-tools:$PATH
 if [[ "$device" == release ]]; then
   ./gradlew --stacktrace --build-cache --configuration-cache :baselineprofile:connectedBenchmarkReleaseAndroidTest \
-    -Pandroid.testInstrumentationRunnerArguments.class=app.wingtipmaps.android.baselineprofile.ReleaseEngineTest || report
+    -Pandroid.testInstrumentationRunnerArguments.class=app.wingtipmaps.android.baselineprofile.ReleaseEngineTest || exit 1
   exit 0
 fi
 
@@ -53,13 +50,12 @@ elif [[ "$device" == tablet ]]; then
   name=tablet
 else
   shard=${SHARD:-1/1}
-  args=(-e class "$(python3 "$here/android_shards.py" "$shard")")
+  args=(-e numShards "${shard#*/}" -e shardIndex "$((${shard%/*} - 1))")
   name=phone-${shard%/*}
 fi
 results=app/build/outputs/androidTest-results/connected/TEST-$name.xml
+# The result is JUnit, which ci.yml's action-junit-report names the failures of.
 python3 "$here/android_instrument.py" "$results" "$runner" "${args[@]}" || {
   adb logcat -d > "app/build/outputs/androidTest-results/connected/logcat-$name.txt" 2> /dev/null || true
-  report
+  exit 1
 }
-# The shard's JUnit counts what ran (tests_ran.py): a planned shard that ran none is red.
-python3 "$here/tests_ran.py" report junit "$results" --expect

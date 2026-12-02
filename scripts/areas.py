@@ -2,7 +2,11 @@
 
   areas.py areas        reads paths on stdin, prints the areas of
                         .github/filters.yml they touch; a change to CI
-                        itself (`ci`) reaches every area
+                        itself (`ci`) reaches every area. A changed
+                        .tool-versions is the tools whose lines changed
+                        against $BASE (HEAD^1 without it), each a path
+                        `.tool-versions:<tool>`: a linter's bump reaches
+                        the areas that run it, not every area
   areas.py hits         reads paths on stdin, prints every filter they
                         touch, `ci` and `images` among them (ci.yml's
                         `changes` job)
@@ -18,7 +22,9 @@ are read by a small parser for their own layout: two-space indents,
 comments.
 """
 
+import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -77,8 +83,25 @@ def glob_regex(pattern):
     return re.compile(out + r"\Z")
 
 
+def tool_lines(paths):
+    """The paths, a changed .tool-versions also as `.tool-versions:<tool>` for
+    each line added or removed against $BASE; every tool where git cannot say."""
+    if ".tool-versions" not in paths:
+        return paths
+    diff = subprocess.run(
+        ["git", "-C", str(ROOT), "diff", "-U0", os.environ.get("BASE") or "HEAD^1", "--", ".tool-versions"], capture_output=True, text=True
+    )
+    if diff.returncode == 0:
+        lines = [x[1:] for x in diff.stdout.splitlines() if x[:1] in "+-" and x[:3] not in ("+++", "---")]
+    else:
+        lines = (ROOT / ".tool-versions").read_text().splitlines()
+    tools = {x.split()[0] for x in lines if x.strip() and not x.lstrip().startswith("#")}
+    return paths + [f".tool-versions:{t}" for t in sorted(tools)]
+
+
 def hits(paths):
     filters = parse(FILTERS.read_text())
+    paths = tool_lines(paths)
     return [name for name, globs in filters.items() if any(glob_regex(g).match(p) for p in paths for g in globs)]
 
 

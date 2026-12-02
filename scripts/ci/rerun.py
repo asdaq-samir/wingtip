@@ -13,8 +13,7 @@ given, so a red test in any area is rerun on CI alone, in minutes
   java:<Class[#method]>        a gateway test (gateway.sh)
   web:<vitest file>            a unit test file (web.sh)
 
-Reads TESTS (space-separated selectors) and SPECS (the old browser-spec
-input, each one e2e:), and prints for $GITHUB_OUTPUT:
+Reads TESTS (space-separated selectors) and prints for $GITHUB_OUTPUT:
 
   areas=[...]           the jobs' areas: ci.yml's names, with ios-logic and
                         android-device for those parts alone
@@ -136,7 +135,7 @@ def route(selectors: list[str]) -> tuple[list[str], dict[str, list[str]], list[d
 
 
 def main() -> None:
-    selectors = os.environ.get("TESTS", "").split() + [f"e2e:{s}" for s in os.environ.get("SPECS", "").split()]
+    selectors = os.environ.get("TESTS", "").split()
     areas, tests, matrix = route(selectors)
     print("areas=" + json.dumps(areas, separators=(",", ":")))
     print("tests=" + json.dumps({a: " ".join(v) for a, v in tests.items()}, separators=(",", ":")))

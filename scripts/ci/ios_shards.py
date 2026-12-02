@@ -10,11 +10,9 @@ ci.yml's ios-test jobs; docs/CI.md, "iOS").
       targets, limits them to those; with none, every test.
   timings <xcresult> [out]   a run's result bundle's seconds, written to out
       (ios_test.sh's $OUT/ios-timings.json, ci.yml's ios-timings-<device>-<i>).
-  refresh <run-id | file>...   ios-timings.json refreshed from each run's
-      ios-timings-<device>-<i> artifacts (scripts/dev/ci-artifact.sh) or a
-      file of `timings` whose name holds its device; a later one's figure
-      wins. Run on a full run's id when the tests have changed much, or
-      when a shard runs far past the others.
+  merge <file>...      ios-timings.json (main's last, restored by ci.yml's
+      ios-timings job) with each shard's `timings` over it, the device from
+      the file's path; printed. Main's full runs save it, so no one keeps it.
   reach                the -only-testing targets a change reaches, one a
       line, from the changed paths on stdin (ios.sh, at night since the
       last green night): see REACH.
@@ -25,9 +23,10 @@ ci.yml's ios-test jobs; docs/CI.md, "iOS").
       by ios_test.sh.
 
 Each shard is filled longest first, onto the one with the least time so far
-(timings from ios-timings.json, CI's measured seconds for each device, as
-the iPad's simulator runs the same test slower; a test the device has no
-figure for takes the other's). The unit tests go
+(timings from ios-timings.json, main's last full run's seconds for each
+device as CI's cache keeps them, restored by ios-plan; the iPad's simulator
+runs the same test slower, and a test the device has no figure for takes
+the other's; with none restored, an equal split by count). The unit tests go
 as one target, a UI class as one unless it is slow (over SLOW seconds), when
 its tests go one by one so no class sets the shards' pace. A class or test
 with no timing (new since the file was written) goes to the shard with the
@@ -45,7 +44,19 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "apps" / "ios" / "WingtipUITests"
-TIMINGS = Path(__file__).with_name("ios-timings.json")
+TIMINGS = ROOT / "ios-timings.json"
+# The seed when no cache came back (a branch before main's first full run
+# saves one): main's timings of 2026-12-01, never refreshed by hand, as the
+# cache supersedes them. A split by count put 30 minutes on one shard and
+# 5 on another (run 46767363731).
+SEED = ROOT / "scripts" / "ci" / "ios-timings.json"
+
+
+def known() -> dict:
+    path = TIMINGS if TIMINGS.is_file() else SEED
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
 SLOW = 180.0
 UNKNOWN = 30.0
 APP = "apps/ios/Wingtip/"
@@ -158,7 +169,7 @@ def items(device: str, timings: dict[str, float], reached: set[str] | None) -> l
 
 
 def device_timings(device: str) -> dict[str, float]:
-    every = json.loads(TIMINGS.read_text()) if TIMINGS.is_file() else {}
+    every = known()
     other = "iPhone" if device == "iPad" else "iPad"
     return every.get(other, {}) | every.get(device, {})
 
@@ -233,27 +244,14 @@ def reach(changed: list[str]) -> list[str]:
     return sorted(out)
 
 
-def refresh(sources: list[str]) -> None:
-    every: dict[str, dict[str, float]] = json.loads(TIMINGS.read_text()) if TIMINGS.is_file() else {}
-    every = {d: t for d, t in every.items() if isinstance(t, dict)}
-    files: list[Path] = []
-    for source in sources:
-        if not source.isdigit():
-            files.append(Path(source))
-            continue
-        fetch = ROOT / "scripts" / "dev" / "ci-artifact.sh"
-        names = subprocess.run([fetch, source, "--names"], check=True, capture_output=True, text=True).stdout
-        for name in sorted({line.split()[0] for line in names.splitlines() if line.startswith("ios-timings-")}):
-            folder = subprocess.run([fetch, source, name], check=True, capture_output=True, text=True).stdout.strip()
-            files.append(Path(folder) / "ios-timings.json")
-    for path in files:
+def merge(paths: list[str]) -> dict[str, dict[str, float]]:
+    every: dict[str, dict[str, float]] = known()
+    for path in map(Path, paths):
         device = next((d for d in ("iPhone", "iPad") if d in f"{path.parent.name}/{path.name}"), None)
-        if device is None or not path.is_file():
-            sys.exit(f"ios_shards.py: no device in {path}'s name, or no such file")
+        if device is None:
+            sys.exit(f"ios_shards.py: no device in {path}'s name")
         every.setdefault(device, {}).update(json.loads(path.read_text()))
-        print(f"ios_shards.py: {device} from {path}")
-    out = {d: dict(sorted(every[d].items())) for d in sorted(every)}
-    TIMINGS.write_text(json.dumps(out, indent=1) + "\n")
+    return {d: dict(sorted(every[d].items())) for d in sorted(every)}
 
 
 def main(argv: list[str]) -> None:
@@ -266,8 +264,8 @@ def main(argv: list[str]) -> None:
         Path(argv[2]).write_text(json.dumps(timings_from(argv[1]), indent=1) + "\n")
     elif argv[0] == "reach":
         print("\n".join(reach([line.strip() for line in sys.stdin if line.strip()])))
-    elif argv[0] == "refresh":
-        refresh(argv[1:])
+    elif argv[0] == "merge":
+        print(json.dumps(merge(argv[1:]), indent=1))
     elif argv[0] == "setup":
         action = json.load(sys.stdin)
         print(f"ios_test.sh: xcodebuild's setup {action['startTime'] - float(argv[1]):.0f} s before its tests")

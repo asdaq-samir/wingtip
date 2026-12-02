@@ -6,10 +6,12 @@ rules"; the owner, 2026-11-12: "how do you make them hard rules so agents
 know to follow them").
 
 For a file under apps/, services/, engine/ or tools/ it runs, at once and
-on that file only, the checks that take a second or two: the one-home rules
-(scripts/ci/semgrep_check.py), no aviation rule outside the engine
-(scripts/ci/rules_boundary.py), the file-size budget (scripts/ci/file_sizes.py),
-and for a .tsx the stock-component bans (ESLint, where Node is installed).
+on that file only, the checks that take a second or two: Semgrep's rules
+(scripts/ci/semgrep: one home per constant or helper, no aviation rule
+outside the engine, the shared parts), the file-size budget
+(scripts/ci/file_sizes.py), and for a .tsx the stock-component bans
+(ESLint, where Node is installed). Semgrep honours a `nosemgrep` comment
+here, as a finding there before is one; CI's guards do not, for a new one.
 Each runs from the edited file's own checkout, so a worktree's agent is
 held to its own branch's rules. A break goes back to the agent as the
 hook's "block" decision with the checks' words, for it to put right at
@@ -68,10 +70,9 @@ def main() -> int:
     py = sys.executable or "python3"
     ci = root / "scripts/ci"
     checks = []
-    if (ci / "semgrep_check.py").exists():
-        checks.append(("one home per constant or helper", [py, str(ci / "semgrep_check.py"), rel]))
-    if (ci / "rules_boundary.py").exists():
-        checks.append(("no aviation rule outside the engine", [py, str(ci / "rules_boundary.py"), rel]))
+    if (ci / "semgrep").is_dir():
+        semgrep = [str(root / "scripts/build/tool.sh"), "semgrep", "scan", "--config", str(ci / "semgrep"), "--error"]
+        checks.append(("Semgrep's rules", [*semgrep, "--metrics=off", "--disable-version-check", "--oss-only", "--quiet", rel]))
     if (ci / "file_sizes.py").exists():
         checks.append(("file size", [py, str(ci / "file_sizes.py"), rel]))
     # A test written: the whole tree's tests against the baseline, under a second.
@@ -95,7 +96,7 @@ def main() -> int:
             {
                 "decision": "block",
                 "reason": f"{rel} breaks the simplicity rules (CLAUDE.md, \"Simplicity rules\"). Fix it now, in this "
-                f"file: never by raising a baseline or an allow list.\n\n{reason}",
+                f"file: never by raising a baseline or an allow list, or by a nosemgrep comment.\n\n{reason}",
             }
         )
     )

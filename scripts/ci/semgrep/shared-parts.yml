@@ -1,0 +1,66 @@
+# Every card's head, section title and close drawn by its shared component,
+# never by hand (docs/design/rules.md, the card rule's 8: "The same thing
+# is the same component"). Settings drew its own title at a drawer's 17
+# points under its own pages' 22, a card's head typed out again beside the
+# shared one (the owner, 2026-11-11: "Why is the title smaller, isn't it
+# shared code?"). What is rightly its own (a form sheet's Cancel, title and
+# Done, iOS's own form header; a page's content heading; a name put in the
+# shared head's slot) carries `nosemgrep: <the rule>` and why; CI's guards
+# scan with --disable-nosem against the base, so no new one is let through
+# by a new comment.
+rules:
+  - id: heading-drawn-by-hand
+    message: >-
+      A heading element given a card's, a page's or a section's type role,
+      drawn by hand: a card's or a page's name is CardHeadRow's (CardHead,
+      CardTitle, SheetCard and ListPageHead draw it), a section's title
+      SectionTitle's (ListGroup's, PillSection's, AccordionSection's and
+      SectionPane's are).
+    severity: ERROR
+    languages: [typescript]
+    paths:
+      include: ["/apps/web/src/**/*.tsx"]
+      exclude:
+        - "/apps/web/src/components/ui/"
+        - "/apps/web/src/components/CardHead.tsx"
+        - "/apps/web/src/components/SectionTitle.tsx"
+    patterns:
+      - pattern-either:
+          - patterns:
+              - pattern-either:
+                  - pattern: <$H $A={<... TEXT.$ROLE ...>}>...</$H>
+                  - pattern: <$H $A={<... TEXT.$ROLE ...>} />
+              - metavariable-regex:
+                  metavariable: $ROLE
+                  regex: ^(hero|card|title|heading)$
+          - pattern: <$H $A={<... SECTION_TITLE ...>}>...</$H>
+          - pattern: <$H $A={<... SECTION_TITLE ...>} />
+          - pattern: <$H $A={<... "=~/--type-(hero|card|title|heading)\b/" ...>}>...</$H>
+          - pattern: <$H $A={<... "=~/--type-(hero|card|title|heading)\b/" ...>} />
+          - pattern: <$H $A="=~/--type-(hero|card|title|heading)\b/">...</$H>
+          - pattern: <$H $A="=~/--type-(hero|card|title|heading)\b/" />
+      - metavariable-regex:
+          metavariable: $H
+          regex: ^h[1-6]$
+  - id: close-drawn-by-hand
+    message: >-
+      A cross in a button, a panel's close drawn by hand: a panel's close
+      is CloseButton (CardClose on a card held by a device's Back).
+    severity: ERROR
+    languages: [typescript]
+    paths:
+      include: ["/apps/web/src/**/*.tsx"]
+      exclude:
+        - "/apps/web/src/components/ui/"
+        - "/apps/web/src/components/CloseButton.tsx"
+    patterns:
+      - pattern-either:
+          - pattern-inside: <$B ...>...</$B>
+          - pattern-inside: <$B ... />
+      - metavariable-regex:
+          metavariable: $B
+          regex: ^(button|Button|IconButton|ToolbarButton)$
+      - pattern-either:
+          - pattern: <X ... />
+          - pattern: <X ...>...</X>
+          - pattern: <ICON.close ... />

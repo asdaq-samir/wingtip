@@ -8,12 +8,12 @@
 #   scripts/build/tool.sh --path shellcheck   its path (for a tool that runs another)
 #
 # The name is a mise tool and a .tool-versions line (shellcheck, actionlint,
-# zizmor, lychee, swiftformat, ktlint, ...); a copy on the PATH at that
-# version is used as it is. mise itself is a release binary at the version
-# .tool-versions' `mise` line pins, checked against the sums below and kept
-# in the cache; scripts/build/toolchain.sh --check holds the sums' version to
-# that line. Exits 3 where mise cannot be had (no network, an OS without a
-# build below), which a caller reports as a skip on the Mac.
+# zizmor, swiftformat, ktlint, ...); a copy on the PATH at that version is
+# used as it is (in CI, the one mise-action put there: .github/actions/tools).
+# mise is the PATH's, else a release binary at the version MISE_SUMS names,
+# its one home, checked against those sums and kept in the cache. Exits 3
+# where mise cannot be had (no network, an OS without a build below), which
+# a caller reports as a skip on the Mac.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/../.." && pwd)
@@ -26,7 +26,7 @@ sha256() { if command -v shasum > /dev/null; then shasum -a 256 "$1" | cut -d' '
 # Prints mise's path, fetching it once.
 mise_path() {
   local version=${MISE_SUMS%% *} os arch key sum dir tmp
-  if command -v mise > /dev/null && [ "$(mise --version 2> /dev/null | cut -d' ' -f1)" = "$version" ]; then
+  if command -v mise > /dev/null; then
     command -v mise
     return
   fi
@@ -62,7 +62,7 @@ shift
 version=$("$here/scripts/build/toolchain.sh" get "$name")
 
 # A copy at the pinned version, wherever the PATH has it.
-if command -v "$name" > /dev/null && "$name" --version 2> /dev/null | grep -qF "$version"; then
+if command -v "$name" > /dev/null && grep -qF "$version" < <("$name" --version 2> /dev/null); then
   [ -z "$have_only" ] || exit 0
   [ -z "$want_path" ] || { command -v "$name"; exit 0; }
   exec "$name" "$@"
