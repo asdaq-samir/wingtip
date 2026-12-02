@@ -75,7 +75,7 @@ One job per area; the script's header says what it runs.
 | `gateway` | `gateway.sh` | Spotless, the JUnit classes reached, one shared Postgres |
 | `ios-logic` | `ios_logic.sh` | WingtipKit's `swift test` on Linux, on every run reaching the iPhone |
 | `ios-plan`, `ios`, `ios-test` | `ios.sh`, `ios_test.sh` | the night only; see "iOS" |
-| `android*` | `android.sh`, `android_device_tests.sh` | the night only; see "Android" |
+| `android*` | `android.sh`; the emulator's tests in ci.yml | the night only; see "Android" |
 | `images`, `caches`, `e2e-images` | | main's push only |
 | `passed` | `ci_gates.py` keeps its list whole | the gate |
 | `branch-prune` | `branch_prune.sh` | main's full run: merged `claude/` branches deleted |
@@ -326,11 +326,11 @@ docs/NATIVE.md).
 
 `android.sh` is split over runners, with `PART=` choosing: checks (ktlint,
 detekt, unit tests), `android-lint`, `android-apks` (the debug and androidTest
-APKs, built once, kept as `android-apks`), `android-device` shards running
-`am instrument` on an emulator from a cached quickboot snapshot
-(`.github/actions/android-avd`, saved only by main's full runs, so a branch's
-first run boots cold), and `android-release` (R8's build and
-`ReleaseEngineTest`). The night's critical path is the longer of the
+APKs, built once, kept as `android-apks` for `repro-android.sh`),
+`android-device` shards, each building the same APKs warm from that part's
+cache and running Gradle's `connectedDebugAndroidTest` on an emulator the
+stock way (reactivecircus/android-emulator-runner, a cold boot of about 30 s),
+and `android-release` (R8's build and `ReleaseEngineTest`). The night's critical path is the longer of the
 parallel jobs, not their sum. The APKs carry the engine for x86_64 (CI) and
 arm64-v8a (the Mac) so `repro-android.sh` runs them locally.
 
