@@ -187,14 +187,37 @@ test.describe("with Reduce Motion", () => {
     await page.goto("/app/plan");
     await settle(page);
     await grabberTo(page, "half");
+    // The slide read from the browser's own transition on the sheet, as the
+    // card's fade above is: sampled a frame at a time, its 450 ms fell
+    // between two frames on CI's runner (main's night run 46811854119, both
+    // tries: no top between half's and the pill's), and with the browser
+    // held to one CPU here too. A jump would run on Reduce Motion's
+    // 0.01 ms, or not at all.
+    await page.evaluate(() => {
+      const w = window as unknown as { slide: string[] };
+      w.slide = [];
+      document.addEventListener("transitionrun", (e) => {
+        const el = e.target as HTMLElement;
+        if (e.propertyName !== "transform" || el.getAttribute("data-slot") !== "map-panel") return;
+        const move = el.getAnimations().find((a) => (a as CSSTransition).transitionProperty === "transform");
+        w.slide.push(`run:${String(move?.effect?.getTiming().duration)}ms`);
+        move?.finished.then(
+          () => w.slide.push("end"),
+          () => w.slide.push("cut"),
+        );
+      });
+    });
     const tops = frames<number>(page, `document.querySelector('[data-slot="map-panel"]').getBoundingClientRect().top`, PANEL_AT("peek"));
     await grabberTo(page, "peek");
     const seen = await tops;
     const [first, last] = [seen[0]!, seen.at(-1)!];
     expect(last).toBeGreaterThan(first + 100);
-    expect(
-      seen.some((t) => t > first + 20 && t < last - 20),
-      "between half and the pill over frames",
-    ).toBe(true);
+    // Slid on the Drawer's own time (--motion-drawer, 0.45 s) and run to
+    // its end, not cut short.
+    await expect
+      .poll(() => page.evaluate(() => (window as unknown as { slide: string[] }).slide), {
+        message: "between half and the pill over the Drawer's 450 ms",
+      })
+      .toEqual(["run:450ms", "end"]);
   });
 });
