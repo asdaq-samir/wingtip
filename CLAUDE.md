@@ -103,7 +103,9 @@ integration branch"):
   `origin/claude/integration` when the wave's brief says so); the main
   checkout stays on `main`, and no session switches it or commits on it.
 - Each piece of work is a `claude/<topic>` branch, pushed once when the
-  code is done, with no pull request yet (a push starts no CI). Before
+  code is done, with no pull request yet (a push starts no CI; pushed to
+  `claude/check-<topic>` too, ci.yml runs the areas it changes: the early
+  check). Before
   that push: a compile or type check of what changed, the generated files it
   needs, and **the change's own tests, run narrowly** (decision 0042):
   `vitest <files>` or `--changed`, `pytest <paths>`, `cargo test -p
@@ -152,8 +154,9 @@ integration branch"):
   the checks and unit tests of every area the wave reaches, each only what
   changed, in about three minutes (iOS's logic tests on Linux among them);
   the browser suite and the phones' builds and UI tests run at night and
-  on a full dispatch (docs/CI.md). "CI passed" waits for every area that ran. A failure is reproduced with its
-  job's script (docs/CI.md, "Reproducing a failure"), fixed in one commit
+  on a full dispatch (docs/CI.md). "CI passed" waits for every area that ran. A failure is reproduced on GitHub:
+  "Re-run failed jobs", or its area's workflow dispatched with `tests`, the
+  tool's own filter (docs/CI.md, "Reproducing a failure"), fixed in one commit
   set and pushed once; the pull request merges by itself once "CI passed"
   is green (auto-merge-agents.yml). Nothing merges red. An asked-for
   review is put right in "Address review:" commits.
@@ -164,8 +167,8 @@ integration branch"):
   - Generated files are never merged by hand: take either side and
     regenerate (contract-gen, `npm run types`, the wasm,
     `engine-contract-apps.sh`, `api-models-apps.sh`).
-  - Shared lists (`docker-compose.yml`, `ci.yml`, `check.sh`,
-    `scripts/areas.yml`, the CloudFormation template, the docs' tables):
+  - Shared lists (`docker-compose.yml`, `ci.yml`, `.github/filters.yml`,
+    `check.sh`, `scripts/areas.yml`, the CloudFormation template, the docs' tables):
     add an entry in its own block, in order, changing no neighbour.
   - Branches don't merge `main` in during a wave; the integration branch
     does, once, and keeps a log of each conflict and how it was resolved.
@@ -178,10 +181,10 @@ integration branch"):
   files.
 - **Smarter validation (the owner, 2026-11-28, docs/CI.md):** a red run's
   summary names each failure and its rerun command; a fix reruns only what
-  failed (a `specs` and `repeat` dispatch of ci.yml for browser specs,
-  `repro-ios.sh` or `repro-android.sh` for the phones, the named unit
-  command otherwise), and a branch is proved by one dispatch before its
-  pull request opens.
+  failed (the area's workflow dispatched with `tests`: Playwright's own
+  arguments for e2e.yml, `-only-testing` for ios.yml, Gradle's `--tests`
+  for android.yml, the named unit command otherwise), and a branch is
+  proved by its `claude/check-<topic>` push before its pull request opens.
 - Never push to `main`. Never force-push. Merge to bring a branch up to
   date; never rebase a pushed one.
 - Claude's review is on demand (the "review" label), not a gate. The
@@ -214,13 +217,14 @@ integration branch"):
 ## Checks
 
 While writing code, a compile or type check and the change's own tests,
-narrowly (decision 0042). Each area is one script, `scripts/ci/<area>.sh`,
-that its CI job and the Mac both run (decision 0068; docs/CI.md):
-`scripts/dev/check.sh <area>` runs it in Docker where the Mac lacks the
-tool, held against origin/main so only what the branch changed runs
-(`--full` for everything); `all-changed` runs the guards and every area the
-branch reaches. `.github/filters.yml` is the one table of which area a path
-reaches, read by CI's `changes` job, check.sh and the pre-push hook. Every
+narrowly (decision 0042). Each area is one reusable workflow,
+`.github/workflows/<area>.yml`, of stock steps whose commands are mise tasks
+(`mise-tasks/<area>/`) the Mac runs too (decision 0068; docs/CI.md):
+`scripts/dev/check.sh <area>` runs them in Docker where the Mac lacks the
+tool (`all-changed`: the guards and every area the branch reaches).
+`ci.yml` calls each area that `.github/filters.yml` says a change reaches
+(dorny/paths-filter), and "CI passed" (re-actors/alls-green) waits for
+them all. Every
 worktree's builds share the engine store, sccache, Xcode's and Gradle's
 caches (docs/LOCAL-DEV.md, "Shared build caches").
 
