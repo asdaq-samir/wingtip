@@ -10,17 +10,19 @@ name: CI
 
 on:
   pull_request:
+  # main after a merge; claude/check-* a branch's early check (CLAUDE.md,
+  # Branches), the areas it changes against main.
   push:
-    branches: [main]
+    branches: [main, "claude/check-*"]
   workflow_dispatch:
     inputs:
       full: { description: Every area, type: boolean, default: true }
 
-# A newer push to a pull request or a branch's dispatch replaces the older
-# run; main's runs queue, so none is lost.
+# A newer push to a pull request, a check branch or a branch's dispatch
+# replaces the older run; main's runs queue, so none is lost.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name != 'push' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -44,7 +46,8 @@ jobs:
         with: { persist-credentials: false }
       - id: f
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4.0.3
-        with: { filters: .github/filters.yml }
+        # A check branch's push compares with main, not with its last push.
+        with: { filters: .github/filters.yml, base: "${{ github.ref == 'refs/heads/main' && '' || 'main' }}" }
       - id: all
         env: { FULL: "${{ inputs.full }}", CI_CHANGED: "${{ steps.f.outputs.ci }}" }
         run: echo "all=$([ "$FULL" = true ] || [ "$CI_CHANGED" = true ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
