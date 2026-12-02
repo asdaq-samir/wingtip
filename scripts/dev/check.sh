@@ -55,7 +55,9 @@ run_area() {
       docker run --rm -v "$here:/repo" -v /repo/services/gateway/target -v fp-m2:/root/.m2 -w /repo -e BASE -e TESTS \
         -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
         "$JAVA_IMAGE" scripts/ci/gateway.sh ;;
-    ios | android | guards) "$here/scripts/ci/$1.sh" ;;
+    ios | guards) "$here/scripts/ci/$1.sh" ;;
+    # The Android app's mise tasks, as .github/workflows/android.yml runs them.
+    android) (cd "$here" && { [ -d apps/android/app/engine ] || mise run android:engine; } && mise run android:check && mise run android:lint) ;;
     # The iPhone's logic on Linux, `swift test` in the swift image (WingtipKit).
     ios-logic) "$here/scripts/ci/ios_logic.sh" ;;
     *) echo "check: no area '$1'" >&2 && return 64 ;;

@@ -46,7 +46,7 @@ val genai: Boolean = providers.gradleProperty("wingtip.genai").orNull?.toBoolean
 // / The upload key the release is signed with for Google Play, which re-signs what it serves
 // / with the app-signing key it holds (Play App Signing; docs/NATIVE-ANDROID.md, "Releasing to
 // / Google Play"): a keystore file and its password, from the workflow's secrets
-// / (scripts/ci/android_build.sh writes the file) or a developer's shell; without both, unsigned.
+// / (mise-tasks/android/release writes the file) or a developer's shell; without both, unsigned.
 val uploadKeystore: File? = System.getenv("WINGTIP_UPLOAD_KEYSTORE")?.ifEmpty { null }?.let(::file)?.takeIf { it.isFile }
 val uploadPassword: String? = System.getenv("WINGTIP_UPLOAD_PASSWORD")?.ifEmpty { null }
 

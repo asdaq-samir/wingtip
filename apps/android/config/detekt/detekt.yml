@@ -1,7 +1,7 @@
 # detekt (Apache-2.0, a pre-release as the newest) over the Android app,
 # its Gradle plugin as it comes (the version in gradle/libs.versions.toml),
 # which finds this file and app/detekt-baseline.xml at their stock paths:
-# scripts/ci/android.sh runs `detekt` (the code, without types) and
+# mise-tasks/android/check runs `detekt` (the code, without types) and
 # `detektDebugUnitTest detektDebugAndroidTest` (the tests, with them, for
 # ForbiddenMethodCall). Only the rules below: the
 # layout is ktlint's (scripts/dev/format.sh) and the cross-language bans

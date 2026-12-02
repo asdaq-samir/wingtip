@@ -75,7 +75,7 @@ One job per area; the script's header says what it runs.
 | `gateway` | `gateway.sh` | Spotless, the JUnit classes reached, one shared Postgres |
 | `ios-logic` | `ios_logic.sh` | WingtipKit's `swift test` on Linux, on every run reaching the iPhone |
 | `ios-plan`, `ios`, `ios-test` | `ios.sh`, `ios_test.sh` | the night only; see "iOS" |
-| `android*` | `android.sh`; the emulator's tests in ci.yml | the night only; see "Android" |
+| `android` | `.github/workflows/android.yml` (`mise run android:<task>`) | the night only; see "Android" |
 | `images`, `caches`, `e2e-images` | | main's push only |
 | `passed` | `ci_gates.py` keeps its list whole | the gate |
 | `branch-prune` | `branch_prune.sh` | main's full run: merged `claude/` branches deleted |
@@ -233,7 +233,7 @@ The size, copy-paste and ratchet checks keep no baseline: each counts
 hand. The agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs the
 same rules on each file as it is written. ESLint, dependency-cruiser and knip
 are the web's; SwiftLint (`apps/ios/.swiftlint.yml`, run by `ios.sh`) and
-detekt (its Gradle plugin, run by `android.sh`) the phones'.
+detekt (its Gradle plugin, `mise run android:check`) the phones'.
 
 ### API compatibility
 
@@ -325,15 +325,25 @@ docs/NATIVE.md).
 
 ### Android
 
-`android.sh` is split over runners, with `PART=` choosing: checks (ktlint,
-detekt, unit tests), `android-lint`, `android-apks` (the debug and androidTest
-APKs, built once, kept as `android-apks` for `repro-android.sh`),
-`android-device` shards, each building the same APKs warm from that part's
-cache and running Gradle's `connectedDebugAndroidTest` on an emulator the
-stock way (reactivecircus/android-emulator-runner, a cold boot of about 30 s),
-and `android-release` (R8's build and `ReleaseEngineTest`). The night's critical path is the longer of the
-parallel jobs, not their sum. The APKs carry the engine for x86_64 (CI) and
-arm64-v8a (the Mac) so `repro-android.sh` runs them locally.
+`.github/workflows/android.yml`, stock, each step a mise task in
+`mise-tasks/android/` that the Mac runs the same way (`mise run
+android:<task>`). `engine` builds the engine's libraries once (cargo-ndk
+from taiki-e/install-action, Swatinem/rust-cache shared and saved by main,
+`build-android.sh`) and hands them on as the artifact `android-engine`.
+Then, side by side, on setup-java and setup-gradle's own cache (Gradle's
+build cache, configuration cache and parallel builds on in
+`gradle.properties`): `check` (ktlint, detekt, `testDebugUnitTest`; the
+`tests` input takes Gradle `--tests` filters), `lint` (`lintDebug`), and
+with `full`: `device`, which assembles the debug and androidTest APKs once
+(kept as `android-apks` for `repro-android.sh`) and runs Gradle's
+`connectedDebugAndroidTest` on a phone emulator (every test) and then a
+tablet's (the `@LargeScreen` ones) on reactivecircus/android-emulator-runner
+(KVM opened as its README says; the `device-tests` input takes
+AndroidJUnitRunner's class filter, on the phone alone), and `release`
+(R8's benchmarkRelease build and `ReleaseEngineTest`). The store's release
+build and its 16 KB check are release.yml's (`mise run android:release`).
+The APKs carry the engine for every ABI, so `repro-android.sh` runs them on
+the Mac's arm64 emulator too.
 
 ## No live internet
 

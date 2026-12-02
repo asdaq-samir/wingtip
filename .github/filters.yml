@@ -138,7 +138,8 @@ android:
   - .editorconfig
   - scripts/build/api-models-apps.*
   - scripts/build/engine-contract-apps.*
-  - scripts/ci/android.sh
+  - mise-tasks/android/**
+  - .github/workflows/android.yml
   - .tool-versions:rust
   - .tool-versions:java
   - .tool-versions:ktlint
