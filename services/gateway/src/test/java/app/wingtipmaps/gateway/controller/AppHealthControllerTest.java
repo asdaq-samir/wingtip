@@ -46,9 +46,13 @@ class AppHealthControllerTest {
     @MockitoBean
     private PilotService pilotService;
 
+    /** The developer's reading doors, closed signed out: by build here, and
+     *  the reports themselves (DiagnosticsController), one SecurityConfig rule. */
     @Test
     void nobodySignedInReadsThem() throws Exception {
-        mockMvc.perform(get("/api/diagnostics/versions")).andExpect(status().isUnauthorized());
+        for (String path : new String[] {"/api/diagnostics/versions", "/api/diagnostics"}) {
+            mockMvc.perform(get(path)).andExpect(status().isUnauthorized());
+        }
     }
 
     @Test

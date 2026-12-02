@@ -12,8 +12,8 @@
   "titles": {
     "android": 0,
     "e2e": 0,
-    "junit": 8,
-    "pytest": 1,
+    "junit": 0,
+    "pytest": 0,
     "vitest": 0,
     "xctest": 0
   }

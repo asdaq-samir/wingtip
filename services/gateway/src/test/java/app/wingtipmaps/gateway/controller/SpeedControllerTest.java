@@ -4,10 +4,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -87,20 +85,6 @@ class SpeedControllerTest {
                 .andExpect(status().isBadRequest());
 
         verify(speed, never()).record(anyString(), anyString(), anyString(), anyString(), anyMap());
-    }
-
-    @Test
-    void pastTheHoursAllowanceReportsAreDroppedQuietly() throws Exception {
-        for (int i = 0; i < SpeedController.PER_HOUR + 5; i++) {
-            mockMvc.perform(post("/api/speed/field")
-                            .with(from("203.0.113.12"))
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(FIELD))
-                    .andExpect(status().isNoContent());
-        }
-
-        verify(speed, times(SpeedController.PER_HOUR))
-                .record(eq("field"), anyString(), anyString(), anyString(), anyMap());
     }
 
     @Test

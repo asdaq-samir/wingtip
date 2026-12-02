@@ -43,7 +43,7 @@ def test_each_runway_end_carries_its_heading_and_its_side(tmp_path):
     assert 245 < ends[1]["heading_true_deg"] < 250
 
 
-def test_the_pattern_is_the_faas_where_published_and_1000_ft_where_not(tmp_path):
+def test_a_fields_pattern_altitude_is_its_elevation_plus_the_height_with_its_remarks(tmp_path):
     _files(tmp_path)
     rfd = pattern.pattern_at("KRFD", 742.0, tmp_path)
     assert {k: v for k, v in rfd.items() if k != "remarks"} == {"agl_ft": 800.0, "altitude_ft": 1542, "flown_ft": 1500, "published": True}

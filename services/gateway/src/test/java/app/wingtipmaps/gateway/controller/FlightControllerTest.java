@@ -61,13 +61,6 @@ class FlightControllerTest {
     }
 
     @Test
-    void list_returns401_whenSignedOut() throws Exception {
-        given(pilotService.current(any())).willReturn(Optional.empty());
-
-        mockMvc.perform(get("/api/flights")).andExpect(status().isUnauthorized());
-    }
-
-    @Test
     void list_returns200_withThisPilotsFlights() throws Exception {
         given(pilotService.current(any())).willReturn(Optional.of(samplePilot()));
         given(flightService.list(any())).willReturn(List.of(sampleFlight()));

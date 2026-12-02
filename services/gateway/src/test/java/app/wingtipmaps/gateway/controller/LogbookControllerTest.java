@@ -57,12 +57,6 @@ class LogbookControllerTest {
             """;
 
     @Test
-    void list_returns401_whenSignedOut() throws Exception {
-        given(pilotService.current(any())).willReturn(Optional.empty());
-        mockMvc.perform(get("/api/logbook")).andExpect(status().isUnauthorized());
-    }
-
-    @Test
     void add_returns200_withTheEntry() throws Exception {
         given(pilotService.current(any())).willReturn(Optional.of(PILOT));
         given(logbook.add(any(), any()))

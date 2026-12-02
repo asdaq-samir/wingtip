@@ -158,11 +158,6 @@ class DiagnosticsControllerTest {
         verify(diagnostics, times(DiagnosticsController.PER_HOUR)).record(any(), any(), anyString(), anyMap());
     }
 
-    @Test
-    void nobodySignedInReadsThem() throws Exception {
-        mockMvc.perform(get("/api/diagnostics")).andExpect(status().isUnauthorized());
-    }
-
     /** A caller of its own, as Tomcat names it once its RemoteIpValve has
      *  read a trusted proxy's X-Forwarded-For (application.yml). */
     private static org.springframework.test.web.servlet.request.RequestPostProcessor from(String address) {
