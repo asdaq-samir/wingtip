@@ -1,29 +1,17 @@
-# CI: which areas a change reaches (dorny/paths-filter over
-# .github/filters.yml), each area's own workflow for those (GitHub's
-# reusable workflows, .github/workflows/<area>.yml), and one check, "CI
-# passed", over all of them (re-actors/alls-green), which branch protection
-# and auto-merge wait for. Every area runs on a dispatch with `full` (the
-# night's run) and when CI itself changes. To re-run one failure, dispatch
-# that area's workflow with its test filter, or use GitHub's "Re-run failed
-# jobs" (docs/CI.md).
+# The orchestrator: docs/CI.md, "How CI works" and "The tiers".
 name: CI
 
 on:
   pull_request:
-  # main after a merge; claude/check-* a branch's early check (CLAUDE.md,
-  # Branches), the areas it changes against main.
   push:
     branches: [main, "claude/check-*"]
   workflow_dispatch:
     inputs:
       full: { description: Every area, type: boolean, default: true }
-  # The night: every area, at an odd minute (GitHub delays runs set on the
-  # hour). On a day GitHub is slow it may start late; nothing waits on it.
+  # An odd minute: GitHub delays runs set on the hour.
   schedule:
     - cron: "47 8 * * *"
 
-# A newer push to a pull request, a check branch or a branch's dispatch
-# replaces the older run; main's runs queue, so none is lost.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -109,8 +97,6 @@ jobs:
     with:
       full: ${{ needs.changes.outputs.all == 'true' }}
 
-  # The browser suite runs at night, on a full dispatch and when CI itself
-  # changes, not on every pull request (decision 0068).
   e2e:
     needs: changes
     if: needs.changes.outputs.all == 'true'
@@ -119,7 +105,6 @@ jobs:
     with:
       full: ${{ needs.changes.outputs.all == 'true' }}
 
-  # Main's push: the server's images (.github/images.hcl), built and pushed.
   images:
     needs: changes
     if: github.event_name == 'push' && needs.changes.outputs.images == 'true'
@@ -149,8 +134,6 @@ jobs:
           allowed-skips: web, engine, python, gateway, android, ios, e2e, images
           jobs: ${{ toJSON(needs) }}
 
-  # Main's full run, last: the claude/ branches merged into main deleted
-  # (scripts/ci/branch_prune.sh). The caches are GitHub's to evict.
   branch-prune:
     needs: [changes, passed]
     if: always() && github.event_name != 'pull_request' && needs.changes.outputs.all == 'true' && github.ref == 'refs/heads/main'

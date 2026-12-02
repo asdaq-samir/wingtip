@@ -1,10 +1,7 @@
 name: Python
 
-# The Python packages (docs/CI.md, "Python"): each one's ruff, import-linter
-# and pytest, every test, through its mise task (mise-tasks/services/<package>),
-# the commands the Mac runs too. The engine's wheel (wingtip_native) is built
-# once here by PyO3/maturin-action, at pyproject.toml's maturin and
-# rust-toolchain.toml's Rust, and handed to the packages as an artifact.
+# The Python packages (docs/CI.md, "Python and the gateway"): the engine's
+# wheel once, then each package's ruff, import-linter and every pytest test.
 
 on:
   workflow_call:
@@ -58,17 +55,13 @@ jobs:
           - { package: xplane, requirements: tools/xplane-driver/requirements-dev.txt }
           - { package: sim, requirements: tools/sim-flight/requirements-dev.txt }
     env:
-      # mise runs the task alone; the tools are setup-uv's venv.
       MISE_TASK_RUN_AUTO_INSTALL: "false"
       # The JUnit report action-junit-report reads.
       PYTEST_ADDOPTS: --junitxml=${{ github.workspace }}/pytest.xml
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
-      # uv and Python at .tool-versions' lines, in a venv on the PATH, the
-      # packages' downloads and the interpreter in setup-uv's cache, keyed
-      # by the requirements; saved off pull requests (main, the night), read
-      # by them.
+      # Saved off pull requests (main, the night), read by them.
       - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e  # v10.4.1
         with:
           version-file: .tool-versions
@@ -77,7 +70,6 @@ jobs:
           cache-python: true
           cache-dependency-glob: "**/requirements*.txt"
           save-cache: ${{ github.event_name != 'pull_request' }}
-      # mise only runs the task.
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
         with: { install: false, cache: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
@@ -86,8 +78,6 @@ jobs:
         env: { REQUIREMENTS: "${{ matrix.requirements }}" }
       - if: matrix.package == 'jobs'
         run: sudo apt-get install -y -qq --no-install-recommends tippecanoe > /dev/null
-      # The FAA's and OurAirports' files the wingtip and planner tests fetch
-      # into data/raw, kept a week (docs/CI.md, "No live internet").
       - id: week
         run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
       - if: matrix.package == 'wingtip' || matrix.package == 'planner'

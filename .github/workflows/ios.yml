@@ -1,14 +1,8 @@
 name: iOS
 
-# The iPhone and iPad app (apps/ios; docs/CI.md, "iOS"). WingtipKit's logic
-# on Linux on every run that reaches the area; the app built once and its
-# tests run from that build, a test plan a runner, on a full run (the night)
-# or for named tests (a red test rerun) alone: a pull request waits on no
-# simulator (the owner, 2026-11-28). The steps are the tools' own: mise's
-# tasks (mise-tasks/ios), which the Mac runs too, xcodebuild's
-# build-for-testing and test-without-building over Xcode test plans
-# (apps/ios/TestPlans), and swift test in the Swift image. Actions are
-# pinned to a commit, their tag in the comment.
+# The iPhone and iPad app (apps/ios; docs/CI.md, "iOS"): WingtipKit's logic
+# on every run; the app's build and test plans on a full run or for named
+# tests alone, so a pull request waits on no simulator (the owner, 2026-11-28).
 
 on:
   workflow_call:
@@ -30,17 +24,14 @@ permissions:
   contents: read
 
 env:
-  # Only the tools mise-action installs (.tool-versions also names tools
-  # mise has no registry for).
+  # .tool-versions also names tools mise has no registry for.
   MISE_TASK_RUN_AUTO_INSTALL: "false"
   WINGTIP_HOST: wingtipmaps.app
   WINGTIP_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'app.wingtipmaps.ios' }}
 
 jobs:
-  # Built once, for the iPhone and the iPad alike: the tests as a test
-  # products bundle, an artifact the plans' runners download. The checks
-  # that need no simulator follow the upload, so a red one still lets the
-  # tests run.
+  # The checks that need no simulator follow the upload, so a red one still
+  # lets the tests run.
   build:
     if: inputs.full || inputs.tests != '' || contains(github.workflow_ref, '/ios.yml@')
     runs-on: xcode-27
@@ -95,10 +86,6 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "${{ runner.temp }}/cas", key: "${{ steps.cas.outputs.cache-primary-key }}" }
 
-  # A test plan on its own runner, from the build's products. Five plans,
-  # the five macOS runners the account has at once, balanced by hand from
-  # main's class times (apps/ios/TestPlans; docs/CI.md, "iOS"). Named
-  # tests: the Wingtip plan (every test), narrowed, on the device asked.
   test:
     needs: build
     if: ${{ !cancelled() && needs.build.outputs.built == 'true' }}
@@ -145,9 +132,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "ios-${{ matrix.plan }}", path: "${{ runner.temp }}/Wingtip.xcresult", if-no-files-found: ignore, retention-days: 14 }
 
-  # WingtipKit's view models and their logic (docs/NATIVE.md, "WingtipKit"):
-  # swift test in the Swift image, over the engine built for Linux. The
-  # files' times are their last commit's (git-restore-mtime), so the
+  # The files' times are their last commit's (git-restore-mtime), so the
   # package's .build from main's cache recompiles only what changed.
   logic:
     runs-on: ubuntu-latest

@@ -1,10 +1,7 @@
 name: Gateway
 
-# The gateway (services/gateway; docs/CI.md, "Gateway"): Spotless's layout
-# and `mvn -B test` through Maven's wrapper, its Testcontainers classes on
-# the runner's Docker, the OpenAPI document checked by OpenApiDocumentTest,
-# through its mise task (mise-tasks/gateway/test), the command the Mac runs
-# too. setup-java's Maven cache keeps the repository and the wrapper's Maven.
+# The gateway (services/gateway; docs/CI.md, "Python and the gateway"):
+# Spotless and every test, Testcontainers on the runner's Docker.
 
 on:
   workflow_call:
@@ -29,7 +26,6 @@ jobs:
     timeout-minutes: 20
     permissions: { contents: read, checks: write }
     env:
-      # mise runs the task alone; Java is setup-java's.
       MISE_TASK_RUN_AUTO_INSTALL: "false"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

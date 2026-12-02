@@ -1,7 +1,6 @@
 name: CodeQL
-# Code scanning on main's push and weekly, never on a pull request, and with no
-# dependency cache (docs/CI.md, "The tiers"): GitHub's default setup ran on each
-# PR push and filled the cache store. Live once that setup is off (docs/CI.md).
+# Never on a pull request, with no dependency cache: GitHub's default setup
+# ran on each push and filled the cache store.
 on: {push: {branches: [main]}, schedule: [{cron: "23 10 * * 1"}]}
 permissions: {contents: read}
 jobs:

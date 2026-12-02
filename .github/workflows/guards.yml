@@ -1,11 +1,6 @@
 name: Guards
 
-# CLAUDE.md's simplicity rules and CI's own correctness (docs/CI.md,
-# "Guards"), each a stock tool's command as a mise task in mise-tasks/guards,
-# the same on the Mac (`mise run guards`, the pre-push hook). Held against
-# the merge base with main: a finding main has is not reported, a new one
-# fails. Four jobs side by side, each with its tool's own setup and cache.
-# Called by ci.yml; a push to claude/stock-ci-guards runs it alone.
+# CLAUDE.md's simplicity rules and CI's own correctness (docs/CI.md, "Guards").
 
 on:
   workflow_call:
@@ -22,8 +17,7 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 env:
-  # mise-action installs each job's tools from .tool-versions; a task
-  # installs nothing more (.tool-versions also lists the other areas' tools).
+  # .tool-versions also lists the other areas' tools.
   MISE_TASK_RUN_AUTO_INSTALL: "false"
 
 jobs:

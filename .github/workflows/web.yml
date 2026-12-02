@@ -1,8 +1,6 @@
 name: web
 
-# The web app's area (apps/web; docs/CI.md, "web"): stock steps, the
-# checks themselves in mise file tasks (mise-tasks/web) the Mac runs too.
-# Every unit test on every run: the whole of Vitest is about 1.5 minutes.
+# The web app (apps/web; docs/CI.md, "web"): every unit test on every run.
 
 on:
   workflow_call:
@@ -18,7 +16,6 @@ permissions:
   contents: read
 
 env:
-  # The tools come from the setup steps; mise only runs the tasks.
   MISE_TASK_RUN_AUTO_INSTALL: "false"
 
 concurrency:
@@ -66,8 +63,6 @@ jobs:
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
         with: { check_name: "web tests", report_paths: apps/web/test-results/vitest-junit.xml, require_tests: "true" }
 
-  # The files the apps commit, generated from design/, the OpenAPI documents
-  # and the engine's contract: each regenerated, then git diff.
   generated:
     if: inputs.tests == ''
     runs-on: ubuntu-latest

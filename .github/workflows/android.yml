@@ -1,14 +1,7 @@
 name: android
 
-# The Android app's area (apps/android; docs/CI.md, "Android"), stock: the
-# engine's libraries built once by cargo-ndk and passed on as an artifact,
-# Gradle through setup-gradle's own cache, the device tests on
-# reactivecircus/android-emulator-runner. Each step is a mise task
-# (mise-tasks/android), which the Mac runs as `mise run android:<task>`.
-# Without `full`: the checks (ktlint, detekt, the unit tests) and Android
-# lint. With it (the night, and this branch's own push): the emulator's
-# tests and R8's release build too. Actions are pinned to a commit, their
-# tag in the comment.
+# The Android app (apps/android; docs/CI.md, "Android"): the checks and lint,
+# and with `full` or on a push the emulator's tests and R8's release build.
 
 on:
   workflow_call:
@@ -34,11 +27,9 @@ env:
   WINGTIP_HOST: wingtipmaps.app
   # The emulator's Android.
   ANDROID_API: "35"
-  # mise runs the tasks only; each job's tools come from their setup actions.
   MISE_TASK_RUN_AUTO_INSTALL: "false"
 
 jobs:
-  # The engine's .so for the three ABIs and its Kotlin, built once.
   engine:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -55,7 +46,6 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: android-engine, path: apps/android/app/engine, include-hidden-files: true, retention-days: 1 }
 
-  # ktlint, detekt and the unit tests.
   check:
     needs: engine
     if: inputs.device-tests == ''
@@ -176,9 +166,6 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: android-reports-tablet, path: apps/android/app/build/outputs/androidTest-results, if-no-files-found: ignore, retention-days: 30 }
 
-  # R8's release build (benchmarkRelease), started and its engine called
-  # (ReleaseEngineTest). The store's build and its 16 KB check are
-  # release.yml's (mise run android:release).
   release:
     needs: engine
     if: (inputs.full || github.event_name == 'push') && inputs.tests == '' && inputs.device-tests == ''

@@ -54,7 +54,6 @@ jobs:
         with:
           path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine"
           key: ${{ steps.engine.outputs.cache-primary-key }}
-      # XcodeGen at .tool-versions' version, as CI's iOS jobs run it.
       - run: |
           scripts/build/tool.sh xcodegen generate --spec apps/ios/project.yml --project apps/ios
           scripts/ci/ios_testflight.sh

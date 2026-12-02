@@ -1,8 +1,6 @@
 name: engine
 
-# The engine's area (engine/; docs/CI.md, "engine"): stock steps, the
-# checks themselves in mise file tasks (mise-tasks/engine) the Mac runs too.
-# Every crate's tests on every run.
+# The engine (engine/; docs/CI.md, "engine"): every crate's tests on every run.
 
 on:
   workflow_call:
@@ -18,7 +16,6 @@ permissions:
   contents: read
 
 env:
-  # The tools come from the setup steps; mise only runs the tasks.
   MISE_TASK_RUN_AUTO_INSTALL: "false"
   CARGO_TERM_COLOR: always
 
@@ -76,8 +73,6 @@ jobs:
         with: { check_name: "engine tests", report_paths: engine/target/nextest/default/junit.xml, require_tests: "true" }
         env: { TESTS: "${{ inputs.tests }}" }
 
-  # The committed WebAssembly (built in Docker, the same bytes as the Mac's)
-  # within its budget, and the licence notices: each rebuilt, then git diff.
   generated:
     if: inputs.tests == ''
     runs-on: ubuntu-latest
