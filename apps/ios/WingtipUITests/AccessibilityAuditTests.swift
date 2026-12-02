@@ -13,7 +13,7 @@ import XCTest
 /// The exceptions are in `known`, each with why; anything else fails.
 final class AccessibilityAuditTests: XCTestCase {
     @MainActor
-    private func launch(_ arguments: [String]) -> XCUIApplication {
+    func launch(_ arguments: [String]) -> XCUIApplication {
         // On the recorded answers (Launch.app, through LaunchReuse): their
         // airports on the map, each mark's tap area 44 points each way
         // (AirportMarkView's tapFrame). Its launch shared with the tests before it.
@@ -186,7 +186,7 @@ final class AccessibilityAuditTests: XCTestCase {
     /// The audits at the default text size leave clipping to the largest
     /// text run, where it is measured rather than projected ("may be
     /// clipped at larger sizes").
-    private static let atDefaultSize = XCUIAccessibilityAuditType.all.subtracting(.textClipped)
+    static let atDefaultSize = XCUIAccessibilityAuditType.all.subtracting(.textClipped)
 
     /// The system's question for the position answered, where a screen
     /// asked it: the emergency assistant asks the first time it opens
@@ -206,7 +206,7 @@ final class AccessibilityAuditTests: XCTestCase {
     }
 
     @MainActor
-    private func audit(_ app: XCUIApplication, _ screen: String, _ types: XCUIAccessibilityAuditType = atDefaultSize) throws {
+    func audit(_ app: XCUIApplication, _ screen: String, _ types: XCUIAccessibilityAuditType = atDefaultSize) throws {
         answerTheSystemsQuestion()
         let height = app.frame.height
         let keyboard = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame : .null
@@ -240,53 +240,11 @@ final class AccessibilityAuditTests: XCTestCase {
         .contrast, .elementDetection, .sufficientElementDescription, .hitRegion, .trait, [.dynamicType, .textClipped],
     ]
 
-    /// The sheet brought up to its full height, so the audit reads what
-    /// the pilot sees there: at the pill's or half height the rest of the
-    /// sheet is laid out under the screen's foot, and every text there was
-    /// reported cut short or faint.
-    ///
-    /// Dragged by the system's own grabber, never by a point of the
-    /// screen: the drag used to start at a fixed fraction of the screen's
-    /// height, and where the sheet opened (at half height, RootView's
-    /// detent, not the pill) that point was inside the strip's content, on
-    /// or near its "Where to?" card. A press there went to the content, the
-    /// sheet stayed down, and the audit read the walkthrough or a sheet
-    /// half under the screen's foot (a run of 2026-11-09). The
-    /// grabber is above everything the sheet holds, and the sheet says when
-    /// it is up: the grabber's value is "Expanded", which the test waits
-    /// for, and then for the sheet to stop moving, rather than sleeping.
-    ///
-    /// Not on an iPad, whose full-screen layout has no sheet to raise
-    /// (SplitLayout: the plan in the sidebar, the figures over the map):
-    /// there the drag only panned the map. It waits instead for the map to
-    /// show, its loading mark gone (MapLoading, at ChartMap.revealCap's
-    /// 2.5 s at most), so the audit reads the map and not the mark.
-    @MainActor
-    private func raiseTheSheet(_ app: XCUIApplication) {
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            mapShown(app)
-            return
-        }
-        let grabber = app.buttons["Sheet Grabber"]
-        XCTAssertTrue(grabber.appears(timeout: 20), "the sheet has no grabber to raise it by")
-        // Dragged again if the first drag left it at half: with no motion a
-        // drag let go early can settle back (run 46456329118, the native
-        // look's strip), where the sheet's spring had carried it up.
-        let top = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05))
-        let up = NSPredicate(format: "value == %@", "Expanded")
-        for _ in 0..<3 where grabber.value as? String != "Expanded" {
-            grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.1, thenDragTo: top)
-            _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: up, object: grabber)], timeout: 4)
-        }
-        XCTAssertEqual(grabber.value as? String, "Expanded", "the sheet did not come up: \(grabber.value ?? "no value")")
-        settled(grabber)
-    }
-
     /// Until the element is where it was a quarter of a second before:
     /// the sheet's spring has stopped, so the audit's screenshot is of
     /// the sheet at rest.
     @MainActor
-    private func settled(_ element: XCUIElement) {
+    func settled(_ element: XCUIElement) {
         var last = element.frame
         for _ in 0..<40 {
             usleep(250_000)
@@ -309,12 +267,11 @@ final class AccessibilityAuditTests: XCTestCase {
         // simulator too; the iPhone audits the recorded airports.
         // TODO(ios-audit-ipad): the iPad's audit with the recorded airports.
         if UIDevice.current.userInterfaceIdiom == .pad { RecordedServers.live = true }
-        for screen in ["fpl", "airport", "airplane", "setup"] {
-            // The layout said, as the simulator keeps the last one picked.
-            let app = launch(["-layout", "plan", "-screen", screen])
-            if screen == "fpl" { raiseTheSheet(app) } else { settle(app) }
-            try audit(app, screen)
-        }
+        // FPL and the search focused each a launch of their own: FPL opened
+        // by its link from the search was audited with the search's rows
+        // still fading under it.
+        for screen in ["fpl", "airport"] { try auditInTurn([screen]) }
+        try auditInTurn(["airplane", "setup"])
     }
 
     /// The pages the native-look pass rebuilt that open with no route or
@@ -323,40 +280,9 @@ final class AccessibilityAuditTests: XCTestCase {
     /// downloads and About.
     @MainActor
     func testTheRebuiltPagesPassTheAudit() throws {
-        for screen in ["brief", "navlog", "emergency", "downloads", "about"] {
-            let app = launch(["-layout", "plan", "-screen", screen])
-            settle(app)
-            try audit(app, screen)
-        }
-    }
-
-    /// A page or the search opened by its link brings the sheet up by
-    /// itself (RootView.openScreen): the audit waits for the map shown, as
-    /// raiseTheSheet does on the iPad, and for the sheet's grabber, where
-    /// the page has one, at rest. Was a fixed 2 s (4 s on the iPad).
-    @MainActor
-    private func settle(_ app: XCUIApplication) {
-        mapShown(app)
-        let grabber = app.buttons["Sheet Grabber"]
-        if grabber.exists { settled(grabber) }
-    }
-
-    /// Until the map's loading mark is gone: the map is shown.
-    @MainActor
-    private func mapShown(_ app: XCUIApplication) {
-        // A typed query: one over every element type read the app's whole
-        // tree at each poll, and the five rebuilt pages took 56 s longer
-        // than with the fixed sleeps (run 46456329118).
-        let loading = app.activityIndicators["map-loading"]
-        XCTAssertTrue(loading.disappears(timeout: 15), "the map did not show")
-        // On the iPad, the map beside the plan, the recorded airports' marks
-        // drawn too: the map at rest as a pilot's warm app has it. CI's first
-        // test on a cold simulator audited it while still drawing and the
-        // audit ran out of its time (code -56, run 46542019024).
-        // On the planner's servers (RecordedServers.live) none are drawn.
-        if UIDevice.current.userInterfaceIdiom == .pad, !RecordedServers.live {
-            XCTAssertTrue(app.buttons["airport-mark"].firstMatch.appears(timeout: 30), "no airport drawn on the map")
-        }
+        // The emergency assistant last: the system's alert it raises for
+        // the position stays up over what comes after it.
+        try auditInTurn(["brief", "navlog", "downloads", "about", "emergency"])
     }
 
     /// The Native look (Look.native: iOS out of the box, no tint, type or
