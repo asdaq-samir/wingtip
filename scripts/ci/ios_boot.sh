@@ -10,8 +10,7 @@
 # run 46467894153's result bundle), and xcodebuild asking
 # developerservices2.apple.com, which a simulator's tests never need, is a
 # wait reported on CI elsewhere; with this and the early boot the setup
-# was 11 s (run 46494668460), which ios_test.sh prints each run. Once
-# booted, the simulator is quieted (`quiet`, below).
+# was 11 s (run 46494668460), which ios_test.sh prints each run.
 # shellcheck source=scripts/ci/lib.sh
 . "$(dirname "$0")/lib.sh"
 DEVICE=${DEVICE:-iPhone}
@@ -45,56 +44,6 @@ udid() {
   echo "$sim"
 }
 
-# The simulator's own processes (their executables are in its runtime's
-# root, a .simruntime), the busiest first: by CPU now (`now`) or by CPU
-# seconds since they started (`total`, ios_test.sh's after the tests).
-busiest() {
-  local col=1
-  [ "$1" = total ] && col=2
-  # shellcheck disable=SC2009  # every process's figures, not one's pid
-  ps -Ao pcpu=,cputime=,comm= | { grep -F .simruntime/ || true; } | awk '{ n = split($2, t, ":"); s = 0
-    for (i = 1; i <= n; i++) s = s * 60 + t[i]
-    name = $0; sub(/^ *[^ ]+ +[^ ]+ +/, "", name); sub(/.*\//, "", name); gsub(/ /, "_", name)
-    printf "%s %.0f %s\n", $1, s, name }' |
-    sort -rn -k"$col" | awk 'NR <= 8 { printf "  %5s%% %5ss %s\n", $1, $2, $3 }'
-}
-# On a runner (3 cores), the background services a fresh simulator runs
-# that the tests never use, put out of the way once it has booted: the Mac
-# saw BackgroundShortcutRunner, icloudmailagent and ManagementTestSubscriber
-# each at about 80% of a core (2026-11-30). icloudmailagent (no iCloud
-# account here) is disabled in the simulator's launchd; the two XPC
-# services, started on demand by their clients, are only stopped, and
-# ios_test.sh's `total` shows whether they came back. diagnosticd, the
-# fourth, is the Mac's own, outside the simulator: left alone.
-if [ "${1:-}" = busiest ]; then
-  busiest "${2:-now}"
-  exit 0
-fi
-if [ "${1:-}" = quiet ]; then
-  sim=$2
-  echo "busiest after the boot:" && busiest now
-  # The job's Xcode is already chosen (ci.yml runs select-xcode.sh first,
-  # into $GITHUB_ENV): asking again here, in the background, died on
-  # "echo: write error: Broken pipe" under set -e, so no line below ever
-  # ran on a runner (run 46784139210's quieting log).
-  [ -n "${DEVELOPER_DIR:-}" ] || { DEVELOPER_DIR=$(scripts/ci/select-xcode.sh 2> /dev/null) && export DEVELOPER_DIR; }
-  # #653: the apps it launches log nowhere (diagnosticd took 300 to 400
-  # CPU seconds a shard streaming them), and apsd, push's daemon, stays
-  # off (with Apple's servers blocked it reconnected 5,400 times a shard).
-  # Disabled, then killed: launchd starts no disabled service again, and
-  # bootout could hang. Each step says it is done, to find a hang.
-  xcrun simctl spawn "$sim" launchctl setenv OS_ACTIVITY_MODE disable 2>&1 | sed 's/^/  /' || true
-  echo "  logging off for new processes"
-  for service in apsd icloudmailagent; do
-    xcrun simctl spawn "$sim" launchctl disable "user/foreground/com.apple.$service" 2>&1 | grep -v rdar | sed 's/^/  /' || true
-  done
-  echo "  apsd and icloudmailagent disabled"
-  pkill -9 -f '\.simruntime/.*/(BackgroundShortcutRunner|ManagementTestSubscriber|icloudmailagent|apsd)( |$)' || true
-  sleep 5
-  echo "apsd after quieting: $(pgrep -f '\.simruntime/.*/apsd( |$)' | wc -l | tr -d ' ') running"
-  echo "busiest 5 s after quieting:" && busiest now
-  exit 0
-fi
 DEVELOPER_DIR=$(scripts/ci/select-xcode.sh) && export DEVELOPER_DIR
 if [ "${1:-}" = udid ]; then
   udid
@@ -102,21 +51,14 @@ if [ "${1:-}" = udid ]; then
 fi
 if [ -n "${GITHUB_ACTIONS:-}" ]; then
   echo "127.0.0.1 developerservices2.apple.com" | sudo -n tee -a /etc/hosts > /dev/null || true
-  # The runner's 7 GB is the stalls' cause (#653): the tests' processes
-  # outgrow it, the kernel compresses memory and the app's accessibility
-  # loader, a background thread, waits past XCTest's 60 s. Spotlight's
-  # indexer is one memory user the tests never need.
-  sudo -n mdutil -a -i off > /dev/null 2>&1 || true
 fi
 start=$SECONDS
 sim=$(udid)
 echo "$sim" > "$OUT/ios-sim"
 rm -f "$OUT/ios-sim-booted"
-# The boot's end is noted in the background. The quieting runs in
-# ios_test.sh, in the foreground before the tests (on a runner only): run
-# here in the background it was ended with the boot step, mid-line, before
-# it had quieted anything (run 46786219560), and inside the boot a
-# launchctl call that hung held the step's 5 minutes (run 46516007358).
+# The boot's end is noted in the background. No quieting of the
+# simulator's services: measured on the runners (#653, runs 46786219560 to
+# 46788114461) launchd restarts apsd and diagnosticd's load stays the same.
 nohup bash -c 'xcrun simctl bootstatus "$1" -b > /dev/null 2>&1; rc=$?
   echo "$(($(date +%s) - $2)) s, exit $rc" > "$3"' \
   _ "$sim" "$(($(date +%s) - (SECONDS - start)))" "$OUT/ios-sim-booted" > /dev/null 2>&1 &

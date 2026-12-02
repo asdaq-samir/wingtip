@@ -60,18 +60,6 @@ if [ -z "${DRY_RUN:-}" ]; then
   esac
 fi
 rm -rf "$OUT/Wingtip.xcresult"
-# On a runner, the booted simulator's background services quieted (#653;
-# ios_boot.sh quiet) before the app's first launch, 60 s at most, as a
-# launchctl call into the simulator can hang.
-if [ -z "${DRY_RUN:-}" ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
-  xcrun simctl bootstatus "$sim" -b > /dev/null 2>&1 || true
-  scripts/ci/ios_boot.sh quiet "$sim" > "$OUT/ios-sim-quiet.log" 2>&1 &
-  q=$!
-  (sleep 60 && kill -9 "$q" 2> /dev/null && echo "quieting stopped at 60 s" >> "$OUT/ios-sim-quiet.log") &
-  timer=$!
-  wait "$q" || true
-  kill "$timer" 2> /dev/null || true
-fi
 # The app launched once before the tests and put away, so the first test's
 # launch is a warm one: on a freshly booted simulator the first launch took
 # 40 s and the first accessibility audit ran out of XCTest's own time 25 s
@@ -97,15 +85,6 @@ run xcodebuild -quiet test-without-building -xctestrun "$xctestrun" -destination
 [ "$status" != 0 ] || [ ! -d "$OUT/Wingtip.xcresult" ] || tests_ran xcresult "$OUT/Wingtip.xcresult" --expect || status=1
 echo "ios_test.sh: tests $((SECONDS - start)) s"
 [ ! -s "$OUT/ios-sim-booted" ] || echo "ios_test.sh: the simulator booted in $(cat "$OUT/ios-sim-booted")"
-# Where the runner's CPU went: the simulator's busiest processes over the
-# run, to see whether the services ios_boot.sh quieted came back.
-[ -n "${DRY_RUN:-}" ] || [ ! -s "$OUT/ios-sim-quiet.log" ] || {
-  echo "ios_test.sh: the quieting (ios_boot.sh quiet):" && sed 's/^/  /' "$OUT/ios-sim-quiet.log"
-  echo "ios_test.sh: the simulator's busiest processes over the tests (CPU seconds):"
-  scripts/ci/ios_boot.sh busiest total || true
-  # The stalls' measure (#653): how short of memory the runner ended.
-  memory_pressure -Q 2> /dev/null | tail -1 || true
-}
 [ -n "${DRY_RUN:-}" ] || [ ! -d "$OUT/Wingtip.xcresult" ] ||
   xcrun xcresulttool get log --path "$OUT/Wingtip.xcresult" --type action --compact 2> /dev/null |
   python3 scripts/ci/ios_shards.py setup "$began" || true
