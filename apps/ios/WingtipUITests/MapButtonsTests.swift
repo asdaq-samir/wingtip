@@ -61,12 +61,35 @@ final class MapButtonsTests: XCTestCase {
     /// a 44-point tap at least, and tappable.
     @MainActor
     private func assertOverTheSheet(_ map: XCUIElement, search: XCUIElement, in app: XCUIApplication, at context: String) {
-        XCTAssertTrue(map.isHittable, "the map button is out of reach at \(context)")
+        let hittable = map.isHittable
+        XCTAssertTrue(hittable, "the map button is out of reach at \(context)")
+        if !hittable { attachWhatCovers(map, in: app, at: context) }
         XCTAssertLessThanOrEqual(map.frame.maxY, search.frame.minY, "the map button is not above the search at \(context)")
         // The group (Map, My Position, Ask) sits within a few rows of
         // the sheet's top, not left at the top of the screen.
         XCTAssertGreaterThan(map.frame.minY, search.frame.minY - 260, "the map button is not riding the sheet at \(context)")
         XCTAssertEqual(map.frame.maxX, app.frame.maxX, accuracy: 24, "the map button is not at the right edge at \(context)")
         XCTAssertGreaterThanOrEqual(map.frame.height, 44, "the map button's tap is under 44 points at \(context)")
+    }
+
+    /// What the screen and the accessibility tree held when the button was
+    /// out of reach, kept with the result. Run 46928446528 (iPhone 2, at
+    /// half, accessibility XXL) found the button drawn where it belongs,
+    /// {{346, 332}, {44, 44}}, but with no point of it that the system's
+    /// accessibility hit test gave back (visible point {-1, -1}), while the
+    /// tree held MapKit's own place labels, which no run on the Mac shows.
+    /// The whole tree with frames names what lies over that square.
+    /// XCTest has no public call for the element the hit test answers at
+    /// a point, so the tree and the screenshot are what there is.
+    @MainActor
+    private func attachWhatCovers(_ map: XCUIElement, in app: XCUIApplication, at context: String) {
+        let tree = XCTAttachment(string: "The map button: \(map.frame)\n\n" + app.debugDescription)
+        tree.name = "Accessibility tree, the map button out of reach at \(context)"
+        tree.lifetime = .keepAlways
+        add(tree)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "Screen, the map button out of reach at \(context)"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 }
