@@ -55,14 +55,16 @@ if [ -n "${TESTS:-}" ]; then
 fi
 { [ -n "$BASE" ] && ! touches '\.kts?$'; } || run scripts/dev/format.sh --check kotlin
 
-# detekt first, in the same Gradle run: Gradle's cache skips it when no Kotlin changed.
-lint=(detekt detektDebugUnitTest detektDebugAndroidTest)
-tasks=("${lint[@]}" testDebugUnitTest)
+# detekt first, in a Gradle run of its own (its cache skips it when no Kotlin
+# changed): beside the unit tests, detektDebugUnitTest reads KSP's test
+# output without depending on it, which Gradle refuses (run 46941960812).
+gradle detekt detektDebugUnitTest detektDebugAndroidTest
+tasks=(testDebugUnitTest)
 if [ -n "$BASE" ]; then
   mine=$(changed | grep '^apps/android/' || true)
   reach=$(changed | python3 scripts/ci/test_reach.py android)
   if [ -z "$reach" ]; then
-    tasks=("${lint[@]}" compileDebugUnitTestKotlin)
+    tasks=(compileDebugUnitTestKotlin)
   elif [ "$reach" != ALL ]; then
     for t in $reach; do tasks+=(--tests "*.$t"); done
   fi
