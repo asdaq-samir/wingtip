@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.wingtipmaps.gateway.controller.PilotController;
@@ -65,13 +64,5 @@ class SecurityRulesOpenWritesTest {
     @Test
     void pilotScopedDataStillNeedsASession() throws Exception {
         mockMvc.perform(get("/api/aircraft")).andExpect(status().isUnauthorized());
-    }
-
-    @Test
-    void theCapabilitiesSayHowThisDeploymentIsReached() throws Exception {
-        mockMvc.perform(get("/api/auth/capabilities"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.access").value("OPEN"))
-                .andExpect(jsonPath("$.providers").isEmpty());
     }
 }

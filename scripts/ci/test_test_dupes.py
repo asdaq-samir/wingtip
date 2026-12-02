@@ -12,8 +12,6 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import dupe_journeys  # noqa: E402
-import dupe_swift_journeys  # noqa: E402
 import test_dupes  # noqa: E402
 
 WALK = """
@@ -38,8 +36,8 @@ def spec(second_note: str = "") -> str:
 
 class Journeys(unittest.TestCase):
     def found(self, src: str) -> list[str]:
-        with mock.patch.object(dupe_journeys, "read", lambda _path: src):
-            return dupe_journeys.same_journeys(["apps/web/e2e/x.spec.ts"])
+        with mock.patch.object(test_dupes, "read", lambda _path: src):
+            return test_dupes.same_walks(test_dupes.spec_tests("apps/web/e2e/x.spec.ts"), "actions", "start")
 
     def test_the_same_walk_twice_is_found(self):
         found = self.found(spec())
@@ -77,8 +75,8 @@ final class {cls}: XCTestCase {{
 class SwiftJourneys(unittest.TestCase):
     def found(self, first: str, second: str) -> list[str]:
         files = {"apps/ios/WingtipUITests/A.swift": first, "apps/ios/WingtipUITests/B.swift": second}
-        with mock.patch.object(dupe_swift_journeys, "read", files.__getitem__):
-            return dupe_swift_journeys.same_swift_journeys(list(files))
+        with mock.patch.object(test_dupes, "read", files.__getitem__):
+            return test_dupes.same_walks([t for p in files for t in test_dupes.ui_tests(p)], "steps", "launch")
 
     def test_the_same_launch_and_taps_in_two_classes_are_found(self):
         found = self.found(SWIFT.format(cls="A", name="One", note=""), SWIFT.format(cls="B", name="Two", note=""))

@@ -1,7 +1,7 @@
 """An approach taught and an approach debriefed, worked out here rather
 than in the browser: the web's WebAssembly is downloaded by every phone
 as the planner opens, and these two, read only on their own pages, were a
-twentieth of it (scripts/ci/wasm_size.py). The rules are the engine's
+twentieth of it (mise-tasks/engine/generated). The rules are the engine's
 (engine/crates/route/src/approach/lesson and debrief), asked by name with
 the drawings the web already holds, so the answers are the ones its own
 module gave; the phones ask the same rules on the device."""

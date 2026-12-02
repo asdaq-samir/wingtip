@@ -1,7 +1,7 @@
 """A past flight's points made ready to replay by the engine (replay_track,
 engine/crates/route/src/motion/replay.rs), here rather than on the phone or
 the page: the web's WebAssembly has no room for the rule under its budget
-(scripts/ci/wasm_size.py), and every app then plays the same figures.
+(mise-tasks/engine/generated), and every app then plays the same figures.
 
 In time order, a hole of no report said as a gap, the height smoothed
 through the 25 ft steps, the climb the rate sent or the heights' trend (a

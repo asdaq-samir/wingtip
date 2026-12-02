@@ -18,7 +18,7 @@
 
 /// The contractions, a line each: the contraction, a colon and its words
 /// in lower case. One string rather than a table of pairs, which kept the
-/// web's WebAssembly within its budget (scripts/ci/wasm_size.py).
+/// web's WebAssembly within its budget (mise-tasks/engine/generated).
 const TABLE: &str = concat!(
     // Surfaces and the movement area (JO 7930.2 3-3-5, 3-3-6, 5-1).
     "RWY:runway\n", "RWYS:runways\n", "TWY:taxiway\n", "TWYS:taxiways\n", "APN:apron\n", "AP:airport\n", "THR:threshold\n",

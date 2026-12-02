@@ -1,30 +1,23 @@
 #!/usr/bin/env python3
-"""The simplicity ratchet: the counts the simplicity audits measure by hand,
-measured on every change, none allowed to rise (CLAUDE.md, "Simplicity
-rules"; the owner, 2026-11-12: "make simplicity rules as hard rules so we
-don't have to run simplicity fixes").
+"""The simplicity ratchet's counts that are not a code pattern (CLAUDE.md,
+"Simplicity rules"; the owner, 2026-11-12: "make simplicity rules as hard
+rules"). The patterns are Semgrep's (scripts/ci/semgrep/counts.yml, held
+against the base by --baseline-commit); what is left here is a file's
+size, a count of suppressions another tool keeps, and what Semgrep cannot
+see (its .semgrepignore leaves the tests out).
 
-Each metric below is one of the audit's regex counts (the 2026-11-12
-report) or a total another tool keeps, measured on the working tree and on
-the base commit (`--base REF`, CI's main; origin/main by default), the same
-way at both: a count above REF's fails, with what to do. REF's counts are
-read live from its tree (git archive), so no baseline is kept by hand and a
-count that falls is held at its new low from the next merge on.
-
-The median files a change touches (the audit's change amplification) is
-reported with `--report`, not gated: one commit's size is not a fault.
+Each count is measured on the working tree and on the base commit
+(`--base REF`, origin/main by default), read live from its tree, so no
+baseline is kept by hand: a count above REF's fails, with what to do.
 
 The route link's JavaScript budget (apps/web/e2e/route-load.spec.ts) is
-the wave's start figure: the spec fails only on growth past it, and with
-`--base` this never lets it rise, and lets it fall only on the wave's own
-branch (claude/integration, or its validation), at the wave's end, to the
-figure measured then (simplicity audit 2026-11-23, O1: lowered at every
-merge, it left no room, and wave 3 spent five commits trimming to it).
+the wave's start figure: it never rises, and falls only on the wave's own
+branch (claude/integration, or its validation), at the wave's end
+(simplicity audit 2026-11-23, O1).
 
-The standard library only, for the Mac's python3 (3.9); a second or two.
+The standard library only.
 
-  python3 scripts/ci/simplicity_ratchet.py [--base REF]           check (guards)
-  python3 scripts/ci/simplicity_ratchet.py [--base REF] --report  print every count, and the change median
+  python3 scripts/ci/simplicity_ratchet.py [--base REF] [--report]
 """
 
 from __future__ import annotations
@@ -32,349 +25,154 @@ from __future__ import annotations
 import json
 import os
 import re
-import statistics
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-import source_literals
-from source_literals import ENGINE_UNIT, HAVERSINE, HAVERSINE_HOMES, MERCATOR, MERCATOR_HOMES, SEARCH_BOX, SEARCH_BOX_HOMES, UNIT
-from source_literals import DEGREE_MARGIN, DEGREE_MARGIN_HOMES, EVERY_SOURCE, code_of, rust_code, text
-
 ROOT = Path(__file__).resolve().parents[2]
 ROUTE_LOAD = "apps/web/e2e/route-load.spec.ts"
 ROUTE_LOAD_BUDGET = re.compile(r"^const ROUTE_LOAD_BUDGET = ([\d_]+);", re.M)
 WAVE_BRANCH = re.compile(r"^claude/(integration|validate-.+|wave[\w.-]*)$")
-# The commit being measured instead of the working tree (measure_at), its
-# files read from an archive of it that source_literals.ROOT points to.
-AT: str | None = None
-# Tests, fixtures and what a generator writes, as the audit leaves them out.
-SKIP = re.compile(
-    r"(\.test\.|\.spec\.|/e2e/|/tests?/|tests_wingtip/|Tests?/|androidTest/|/fixtures/|/[Gg]enerated/|apps/ios/WingtipKit/API/|\.d\.ts$"
-    r"|lib/engine/contract\.ts$|planner_client\.py$|planner_models\.py$)"
-)
+READ = ("apps", "services", "engine", "tools")
+ANDROID = "apps/android/app/src/main/kotlin/app/wingtipmaps/android/ui"
+IOS_TESTS = tuple(f"apps/ios/{d}/" for d in ("WingtipTests", "WingtipUITests", "WingtipWatchTests", "WingtipKit/Tests"))
+# Tests, fixtures and what a generator writes, left out of the .shared count.
+SKIP = re.compile(r"(\.test\.|\.spec\.|/e2e/|/tests?/|Tests?/|/fixtures/|/[Gg]enerated/|apps/ios/WingtipKit/API/)")
 
 
-def listed(*prefixes: str) -> list[str]:
-    """The tracked files under the prefixes, in the working tree or at AT."""
-    ls = ["ls-tree", "-r", "-z", "--name-only", AT] if AT else ["ls-files", "-z"]
-    out = subprocess.run(["git", "-C", str(ROOT), *ls, "--", *prefixes], capture_output=True, check=True)
-    return [p for p in out.stdout.decode().split("\0") if p]
+class Tree:
+    """The tracked files, of the working tree or (ref) of a commit, read from an archive of it."""
+
+    def __init__(self, ref: str | None = None):
+        self.ref, self.root = ref, ROOT
+        if ref:
+            self.tmp = tempfile.TemporaryDirectory()
+            archive = subprocess.run(["git", "-C", str(ROOT), "archive", ref, *READ], capture_output=True, check=True).stdout
+            subprocess.run(["tar", "-x", "-C", self.tmp.name], input=archive, check=True)
+            self.root = Path(self.tmp.name)
+
+    def git(self, *args: str) -> str:
+        return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, errors="replace").stdout
+
+    def files(self, *prefixes: str) -> list[str]:
+        ls = ["ls-tree", "-r", "--name-only", self.ref] if self.ref else ["ls-files"]
+        return self.git(*ls, "--", *prefixes).splitlines()
+
+    def text(self, path: str) -> str:
+        try:
+            return (self.root / path).read_text(errors="replace")
+        except (FileNotFoundError, IsADirectoryError):
+            return ""
+
+    def count(self, rx: str, prefix: str, suffix: str, skip: re.Pattern | None = None) -> int:
+        found = re.compile(rx)
+        return sum(len(found.findall(self.text(p))) for p in self.files(prefix) if p.endswith(suffix) and not (skip and skip.search(p)))
+
+    def lines(self, path: str) -> int:
+        return self.text(path).count("\n")
+
+    def suppressed(self, tests: bool) -> int:
+        data = json.loads(self.text("apps/web/eslint-suppressions.json") or "{}")
+        return sum(v.get("no-restricted-syntax", {}).get("count", 0) for k, v in data.items() if (".test." in k) == tests)
 
 
-def files(prefix: str, suffix: str) -> list[str]:
-    return [p for p in listed(prefix) if p.endswith(suffix) and not SKIP.search(p)]
-
-
-def occurrences(prefix: str, suffix: str, pattern: str) -> int:
-    rx = re.compile(pattern, re.M)
-    return sum(len(rx.findall(text(p))) for p in files(prefix, suffix))
-
-
-def files_matching(prefix: str, suffix: str, *patterns: str) -> int:
-    rxs = [re.compile(p, re.M) for p in patterns]
-    return sum(1 for p in files(prefix, suffix) if all(rx.search(text(p)) for rx in rxs))
-
-
-def lines(path: str) -> int:
-    return text(path).count("\n")
-
-
-def in_code(rx: re.Pattern, homes: tuple, tops=(("engine", ".rs"), ("services", ".py"))) -> int:
-    """How often `rx` is found in the code (comments and strings out) of every file under `tops` but its homes."""
-    return sum(len(rx.findall(code_of(p))) for top, suffix in tops for p in files(top, suffix) if not p.endswith(homes))
-
-
-def git_grep(word: str, *paths: str) -> list[str]:
-    """Each place `word` is found in the tracked files under `paths`."""
-    grep = ["git", "-C", str(ROOT), "grep", "-o", word, *([AT] if AT else []), "--", *paths]
-    return subprocess.run(grep, capture_output=True, text=True).stdout.splitlines()
-
-
-def web_suppressed(tests: bool) -> int:
-    """The web's bulk-suppressed no-restricted-syntax findings: the tests' (sleeps) or the rest's (hand-built controls)."""
-    data = json.loads(text("apps/web/eslint-suppressions.json") or "{}")
-    return sum(v.get("no-restricted-syntax", {}).get("count", 0) for k, v in data.items() if (".test." in k) == tests)
-
-
-def tracked(prefixes: tuple, suffix: str) -> list[str]:
-    """Every tracked file under the prefixes, tests included (files() leaves them out)."""
-    return [p for p in listed(*prefixes) if p.endswith(suffix)]
-
-
-ANDROID = "apps/android/app/src/main"
 # name -> (how it is counted, what to do when it rises)
 METRICS = {
-    # The phones' root screens, the event bus the audit's finding 5 names.
     "ios_shared_references": (
-        lambda: occurrences("apps/ios", ".swift", r"\.shared\b"),
+        lambda t: t.count(r"\.shared\b", "apps/ios", ".swift", SKIP),
         "a new singleton reference: pass the screen's model in through .environment (FlightSession) instead",
     ),
     "ios_root_view_lines": (
-        lambda: lines("apps/ios/Wingtip/Views/RootView.swift"),
-        "RootView grew: put the new state in its screen's model, not the root",
+        lambda t: t.lines("apps/ios/Wingtip/Views/RootView.swift"),
+        "RootView grew: put the new state in its screen's model",
     ),
     "android_root_screen_lines": (
-        lambda: lines(f"{ANDROID}/kotlin/app/wingtipmaps/android/ui/RootScreen.kt"),
-        "RootScreen grew: put the new state in its screen's ViewModel, not the root",
+        lambda t: t.lines(f"{ANDROID}/RootScreen.kt"),
+        "RootScreen grew: put the new state in its screen's ViewModel",
     ),
-    "android_map_pane_lines": (
-        lambda: lines(f"{ANDROID}/kotlin/app/wingtipmaps/android/ui/MapPane.kt"),
-        "MapPane grew: move the new state into a ViewModel",
-    ),
+    "android_map_pane_lines": (lambda t: t.lines(f"{ANDROID}/MapPane.kt"), "MapPane grew: move the new state into a ViewModel"),
     "android_map_pane_state_lines": (
-        lambda: len(re.findall(r"remember|mutableStateOf|collectAsState", text(f"{ANDROID}/kotlin/app/wingtipmaps/android/ui/MapPane.kt"))),
+        lambda t: len(re.findall(r"remember|mutableStateOf|collectAsState", t.text(f"{ANDROID}/MapPane.kt"))),
         "MapPane holds more state: move it into a ViewModel",
     ),
     "web_plan_workspace_lines": (
-        lambda: lines("apps/web/src/features/fpl/vm/usePlanWorkspace.ts"),
-        "usePlanWorkspace grew: give the new state its own hook",
+        lambda t: t.lines("apps/web/src/features/fpl/vm/usePlanWorkspace.ts"),
+        "usePlanWorkspace grew: give the state its own hook",
     ),
-    # Views that ask the engine themselves, rather than through their model (MVVM).
-    "android_composables_calling_engine": (
-        lambda: files_matching(ANDROID, ".kt", r"@Composable", r"\bEngine\.\w+\("),
-        "a composable asks the engine: ask it from the screen's ViewModel",
-    ),
-    "ios_views_calling_engine": (
-        lambda: files_matching("apps/ios/Wingtip/Views", ".swift", r"\bEngine\.\w+\("),
-        "a view asks the engine: ask it from the screen's model",
-    ),
-    # A failed engine call read as an answer (the audit's "Valid states").
-    "ios_try_engine_default": (
-        lambda: occurrences("apps/ios", ".swift", r"try\?\s*Engine\.[^\n]*\?\?"),
-        "`try? Engine… ?? default` reads a failure as an answer: show the failure (lib/problems' way)",
-    ),
-    # An airplane's own figure bounded by literals in a planner endpoint,
-    # where the engine states each figure's range once (airplane_figure_ranges,
-    # app.plan_query; the 2026-11-14 audit's CODE-10).
-    "planner_airplane_figure_literals": (
-        lambda: occurrences(
-            "services/planner/app",
-            ".py",
-            r"\b(\w*tas_kt|\w*ias_kt|\w*burn_gph|\w+_fuel_gal|cruise_power_pct|service_ceiling_ft|climb_rate_fpm|glide_ratio)\s*:\s*Annotated\[float[^\]]*Query\([^)]*\b[gl][te]=",
-        ),
-        "an airplane figure's bounds written by hand: take its range from app.plan_query (the engine's airplane_figure_ranges)",
-    ),
-    # The gateway's own HTTP clients (finding 6).
     "gateway_http_client_builders": (
-        lambda: occurrences("services/gateway/src/main", ".java", r"HttpClient\.new(Builder|HttpClient)\(|RestClient\.(builder|create)\("),
+        lambda t: t.count(
+            r"HttpClient\.new(Builder|HttpClient)\(|RestClient\.(builder|create)\(", "services/gateway/src/main", ".java", SKIP
+        ),
         "a new HTTP client in the gateway: ask the planner through PlannerClient",
     ),
-    # Copied constant groups (finding 10): unit factors set as constants
-    # outside the units modules, per stack.
-    "python_unit_constants": (
-        lambda: sum(
-            len(re.findall(rf"^_?[A-Z][A-Z0-9_]*\s*=.*{UNIT}", text(p), re.M))
-            for p in files("services", ".py") + files("tools", ".py")
-            if not p.endswith("wingtip/units.py")
-        ),
-        "a unit factor set again: import it from wingtip.units",
-    ),
-    "engine_unit_literals": (
-        lambda: sum(
-            len(ENGINE_UNIT.findall(rust_code(text(p))))
-            for p in files("engine", ".rs")
-            if not p.endswith("engine/crates/core/src/units.rs")
-        ),
-        "a unit factor written in the engine: take it from wingtip_core::units",
-    ),
-    # The web's unit literals, the engine's list, set or used inline outside
-    # lib/geo.ts, its one units home: a `const … =` line alone let
-    # `speed * 1.943844` pass (round 3's K6). A unit constant set on the web
-    # is Semgrep's unit-constant-outside-units-module (the calm wave folded
-    # the ratchet's web_unit_constants into it).
-    # Comments and double-quoted strings are taken out as in Rust.
-    "web_unit_literals": (
-        lambda: sum(
-            len(ENGINE_UNIT.findall(rust_code(text(p))))
-            for p in files("apps/web/src", ".ts") + files("apps/web/src", ".tsx")
-            if not p.endswith("lib/geo.ts")
-        ),
-        "a unit factor written on the web: take it from lib/geo (M_PER_FT, M_PER_NM, KT_PER_M_S, FT_PER_SM, M_PER_SM)",
-    ),
-    # The phones' unit literals, the engine's list, outside each phone's one
-    # units home (Foundation's Measurement and Units.swift; format/Units.kt).
-    "phone_unit_literals": (
-        lambda: sum(
-            len(ENGINE_UNIT.findall(rust_code(text(p))))
-            for p in files("apps/ios", ".swift") + files("apps/android", ".kt")
-            if not p.endswith(("apps/ios/WingtipKit/Sources/WingtipKit/Format/Units.swift", "android/format/Units.kt"))
-        ),
-        "a unit factor written on a phone: convert with Foundation's Measurement or take it from Units.swift / format/Units.kt",
-    ),
-    # Web Mercator formulas on the phones: the iPhone's are Tiles/TileMath.swift's
-    # alone, Android's tiles/TileGrid.kt's.
-    "phone_tile_maths": (
-        lambda: (
-            sum(
-                len(re.findall(r"log\(tan\(|atan\(sinh\(|6_378_137", text(p)))
-                for p in files("apps/ios", ".swift")
-                if not p.endswith("Tiles/TileMath.swift")
-            )
-            + sum(
-                len(re.findall(r"\bln\(tan\(|atan\(sinh\(|6378137", text(p)))
-                for p in files("apps/android", ".kt")
-                if not p.endswith("tiles/TileGrid.kt")
-            )
-        ),
-        "tile maths written again on a phone: use TileMath (iPhone) or TileGrid (Android)",
-    ),
-    # The Web Mercator world's size and edge and the earth's radius,
-    # written as a number outside each platform's home, in any language
-    # (round 4's K2 and K7).
-    "mercator_literals": (
-        lambda: in_code(MERCATOR, MERCATOR_HOMES, EVERY_SOURCE),
-        "the earth's size or Web Mercator's edge written again: take it from lib/map/tileMath.ts, Tiles/TileMath.swift, "
-        "tiles/TileGrid.kt, wingtip/geo.py or the engine's core geo (and tags.rs's TERPS_EARTH_FT)",
-    ),
-    # A search box padded by hand in the engine or a Python service, outside
-    # core's geo.rs and wingtip/geo.py (round 5's S1).
-    "search_box_formulas": (
-        lambda: in_code(SEARCH_BOX, SEARCH_BOX_HOMES),
-        "a search box padded by hand: take it from the engine's geo::corridor_bbox or box_around, or wingtip.geo's",
-    ),
-    # A great-circle distance worked by hand outside the geo homes (round 6's T4).
-    "haversine_formulas": (
-        lambda: in_code(HAVERSINE, HAVERSINE_HOMES),
-        "a great-circle distance worked by hand: ask wingtip.geo.distance_nm or nearest, or the engine's geo",
-    ),
-    "degree_margin_formulas": (lambda: in_code(DEGREE_MARGIN, DEGREE_MARGIN_HOMES), "margin in degrees: geo::corridor_bbox, core::flat"),
-    # The Semgrep findings let stand (the one-home rules, no aviation rule
-    # outside the engine, the shared parts): each a `nosemgrep` comment with
-    # why, which CI's guards do not honour for a new finding (--disable-nosem
-    # against the base). Counted here so the list of them only shrinks.
+    # Each `nosemgrep` is a finding let stand with why; CI's guards do not
+    # honour a new one (--disable-nosem), and the list of them only shrinks.
     "semgrep_suppressions": (
-        lambda: len(git_grep("nosemgrep", "apps", "services", "engine", "tools")),
+        lambda t: len(t.git("grep", "-o", "nosemgrep", *([t.ref] if t.ref else []), "--", *READ).splitlines()),
         "a new `nosemgrep`: import from the one home, move the rule into the engine or use the shared component",
     ),
-    "hand_built_web_controls": (lambda: web_suppressed(tests=False), "apps/web/eslint-suppressions.json grew: use the stock component"),
-    # A sleep in a test (the owner, 2026-11-30), each platform's lint
-    # refusing a new one; today's held where each linter holds them.
+    "hand_built_web_controls": (lambda t: t.suppressed(tests=False), "apps/web/eslint-suppressions.json grew: use the stock component"),
+    # A sleep in a test (the owner, 2026-11-30), each platform's lint refusing a new one.
     "web_test_sleeps": (
-        lambda: web_suppressed(tests=True),
+        lambda t: t.suppressed(tests=True),
         "apps/web/eslint-suppressions.json grew a test's sleep: wait for the state (vi.waitFor, findBy, expect.poll) or use fake timers",
     ),
     "python_test_sleeps": (
-        lambda: sum(text(p).count("noqa: TID251") for p in tracked(("services/", "tools/"), ".py")),
+        lambda t: sum(t.text(p).count("noqa: TID251") for p in t.files("services/", "tools/") if p.endswith(".py")),
         "a new `noqa: TID251`: wait for the state (threading.Event.wait, a condition polled to a deadline, a fake clock), never time.sleep",
     ),
     "ios_test_sleeps": (
         # SwiftLint's no_test_sleep (apps/ios/.swiftlint.yml), counted the same way in both trees.
-        lambda: sum(
-            len(re.findall(r"\b(?:sleep|usleep|Thread\.sleep)\s*\(", text(p)))
-            for p in tracked(
-                tuple(f"apps/ios/{d}/" for d in ("WingtipTests", "WingtipUITests", "WingtipWatchTests", "WingtipKit/Tests")), ".swift"
-            )
+        lambda t: sum(
+            len(re.findall(r"\b(?:sleep|usleep|Thread\.sleep)\s*\(", t.text(p))) for p in t.files(*IOS_TESTS) if p.endswith(".swift")
         ),
         "a new sleep in an iOS test: wait for the element (waitForExistence, an expectation), never sleep",
-    ),
-    # A control's 44-point hit area is the `hit-*` utility (apps/web/src/index.css);
-    # what remains is a fragment kept by hand, because it sits where the
-    # base layer's `button::after` gives the area or a neighbour sets its size.
-    "web_hand_hit_areas": (
-        lambda: occurrences("apps/web/src", ".tsx", r"\bafter:-inset-") + occurrences("apps/web/src", ".ts", r"\bafter:-inset-"),
-        "a hand-written after:-inset-… hit area: use hit-y-3, hit-x-2 hit-y-3 or hit-3 (apps/web/src/index.css)",
     ),
 }
 
 
-def measure() -> dict[str, int]:
-    return {name: int(count()) for name, (count, _why) in METRICS.items()}
+def measure(tree: Tree) -> dict[str, int]:
+    return {name: int(count(tree)) for name, (count, _why) in METRICS.items()}
 
 
-# What the metrics read, archived from the base commit.
-READ = ("apps", "services", "engine", "tools")
-
-
-def measure_at(ref: str) -> dict[str, int]:
-    """The counts at REF, read from an archive of its tree."""
-    global AT
-    with tempfile.TemporaryDirectory() as tree:
-        archive = subprocess.run(["git", "-C", str(ROOT), "archive", ref, *READ], capture_output=True, check=True).stdout
-        subprocess.run(["tar", "-x", "-C", tree], input=archive, check=True)
-        AT, source_literals.ROOT = ref, Path(tree)
-        try:
-            return measure()
-        finally:
-            AT, source_literals.ROOT = None, ROOT
-
-
-def route_load_budget(source: str) -> int | None:
-    found = ROUTE_LOAD_BUDGET.search(source)
-    return int(found.group(1).replace("_", "")) if found else None
-
-
-def branch() -> str:
-    named = os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME")
-    if named:
-        return named
-    return subprocess.run(["git", "-C", str(ROOT), "branch", "--show-current"], capture_output=True, text=True).stdout.strip()
-
-
-def route_load_moved(ref: str) -> str | None:
-    """Why the route-load budget may not change as it has against `ref`, or None."""
-    shown = subprocess.run(["git", "-C", str(ROOT), "show", f"{ref}:{ROUTE_LOAD}"], capture_output=True, text=True)
-    before, now = route_load_budget(shown.stdout), route_load_budget(text(ROUTE_LOAD))
-    if before is None or now is None or now == before:
+def route_load_moved(base: Tree) -> str | None:
+    """Why the route-load budget may not change as it has against the base, or None."""
+    budget = [ROUTE_LOAD_BUDGET.search(t.text(ROUTE_LOAD)) for t in (base, Tree())]
+    if not all(budget):
         return None
+    before, now = (int(m.group(1).replace("_", "")) for m in budget)
+    branch = os.environ.get("GITHUB_HEAD_REF") or os.environ.get("GITHUB_REF_NAME") or Tree().git("branch", "--show-current").strip()
     if now > before:
         return f"ROUTE_LOAD_BUDGET rose from {before} to {now}: it only goes down; take the bytes out instead"
-    if not WAVE_BRANCH.match(branch()):
+    if now < before and not WAVE_BRANCH.match(branch):
         return (
-            f"ROUTE_LOAD_BUDGET lowered from {before} to {now} on {branch() or 'a detached HEAD'}: it is the wave's start "
+            f"ROUTE_LOAD_BUDGET lowered from {before} to {now} on {branch or 'a detached HEAD'}: it is the wave's start "
             "figure, lowered once at the wave's end on claude/integration, so the wave's savings stay its room"
         )
     return None
 
 
-# The audit's file filter and module rule (scratchpad amp.py of 2026-11-12):
-# a module is apps/<x>, services/<x> or a top-level folder; merges are not changes.
-def change_median(commits: int = 60) -> tuple[float, float]:
-    log = subprocess.run(
-        # Each commit's own files, merges left out: on main a wave's merge
-        # counted every file of the wave as one change (3,372 on 2026-11-23).
-        ["git", "-C", str(ROOT), "log", "--no-merges", f"-{commits}", "--name-only", "--format=format:@@"],
-        capture_output=True,
-        text=True,
-    ).stdout
-    sizes, modules = [], []
-    for chunk in log.split("@@")[1:]:
-        names = [n for n in chunk.split() if not SKIP.search(n) and not n.endswith(".md") and not n.startswith("docs/")]
-        if names:
-            sizes.append(len(names))
-            modules.append(len({"/".join(n.split("/")[:2]) if n.startswith(("apps/", "services/")) else n.split("/")[0] for n in names}))
-    return (statistics.median(sizes), statistics.median(modules)) if sizes else (0, 0)
-
-
 def main(argv: list[str]) -> int:
     ref = argv[argv.index("--base") + 1] if "--base" in argv else "origin/main"
-    now, before = measure(), measure_at(ref)
+    base = Tree(ref)
+    now, before = measure(Tree()), measure(base)
     if "--report" in argv:
         for name, n in now.items():
-            print(f"{name:38} {n:6}  ({ref}: {before[name]})")
-        f, m = change_median()
-        print(f"{'median files per change (not gated)':38} {f:6}  over {m} module(s), the last 60 commits")
+            print(f"{name:32} {n:6}  ({ref}: {before[name]})")
         return 0
-    failed = False
-    why = route_load_moved(ref)
-    if why:
-        failed = True
-        print(f"::error file={ROUTE_LOAD},title=Route-load budget::{why} (simplicity_ratchet.py)")
-    # A metric the base's ratchet does not have yet starts at its count here.
-    show = ["git", "-C", str(ROOT), "show", f"{ref}:{Path(__file__).relative_to(ROOT)}"]
-    known = subprocess.run(show, capture_output=True, text=True).stdout
+    failed = []
+    if why := route_load_moved(base):
+        failed.append(f"::error file={ROUTE_LOAD},title=Route-load budget::{why} (simplicity_ratchet.py)")
+    # A count the base's ratchet does not have yet starts at its count here.
+    known = Tree().git("show", f"{ref}:{Path(__file__).relative_to(ROOT)}")
     for name, n in now.items():
-        if f'"{name}"' not in known:
-            print(f"{name}: {n}, a new count, held from the next merge")
-        elif n > before[name]:
-            failed = True
-            print(
+        if f'"{name}"' in known and n > before[name]:
+            failed.append(
                 f"::error title=Simplicity ratchet::{name} rose from {before[name]} at {ref} to {n}: {METRICS[name][1]}. "
                 "It only goes down (CLAUDE.md, 'Simplicity rules')."
             )
-    if not failed:
-        print(f"simplicity ratchet: {len(now)} counts, none above {ref}'s")
+    print("\n".join(failed) or f"simplicity ratchet: {len(now)} counts, none above {ref}'s")
     return 1 if failed else 0
 
 
