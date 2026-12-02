@@ -133,8 +133,8 @@ on the engine's sources, and WingtipKit's `.build`, keyed on its
 `Package.resolved` and the runner's Swift, the newest for its sources
 first (`.github/actions/ios-logic`); `ios_logic.sh` stamps the package's
 files by content (`content-mtimes.py`) so a restored `.build` recompiles
-only what changed. The browser suite's page is built once a run, into the
-gateway's image ("e2e").
+only what changed. The browser suite's page is built once a run, by e2e.yml's
+`page` job ("e2e").
 
 ### Versions
 
@@ -338,7 +338,7 @@ recipe ([playwright.dev/docs/ci](https://playwright.dev/docs/ci),
 stack, each step a mise task (`mise-tasks/e2e`) the Mac runs too:
 
 1. **images**: `docker/bake-action` bakes `.github/ci-images.hcl` (the
-   gateway, with the page built into it once; the planner; the weather
+   gateway; the planner; the weather
    service) from the commit, reading GitHub's cache (`type=gha`) and main's
    `:buildcache`, and pushes each to GHCR as `<name>:e2e-<sha>`. The
    packages are public: the shards pull them with no login.
@@ -355,6 +355,10 @@ stack, each step a mise task (`mise-tasks/e2e`) the Mac runs too:
    specs"), 8 shards of `mise run e2e:recorded --shard=<i>/8`, four
    browsers each, the page copied out of the gateway's image; the stack's
    shards leave those tests out (`recorded-specs.mjs --stack-grep`).
+   Both read the page from the **page** job: `vite build` once on the
+   runner, as main's web build, handed over as the artifact `page` and
+   mounted over the gateway image's (whose own build of the same tree
+   loaded 16% more JavaScript on a route link).
 5. **report**: `npx playwright merge-reports` makes one HTML report
    (`playwright-report`, each failure's trace in it) and the JUnit file
    `mikepenz/action-junit-report` annotates.

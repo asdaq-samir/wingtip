@@ -43,6 +43,10 @@ services:
         condition: service_started
     healthcheck:
       start_interval: 1s
+    # The page built once a run (e2e.yml's page job, or `vite build`), as
+    # main's web build makes it, over the one built into the image.
+    volumes:
+      - ./apps/web/dist:/app/static/app:ro
   # The weather the planner reads (wingtip.weather_store): a recorded day
   # (apps/web/e2e/fixtures/weather, app.replay) of METARs, TAFs, winds
   # aloft, advisories, PIREPs, GLMP and TFRs, written at the start with its
