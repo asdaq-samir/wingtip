@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Every claude/ branch already merged into main is deleted, each night, by
-# the workflow's own token (cache-prune's job; the owner, 2026-11-30: "Each
+# the workflow's own token (ci.yml's branch-prune; the owner, 2026-11-30: "Each
 # branch that's merged to main should be deleted"). GitHub deletes a pull
 # request's branch at its merge; this takes the rest: proofs dispatched on
 # a branch of their own, merge branches, a session's leftovers. A branch

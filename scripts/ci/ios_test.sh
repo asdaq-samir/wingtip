@@ -2,10 +2,9 @@
 # One shard of the iOS tests (docs/CI.md, "iOS"): shard SHARD of DEVICE's
 # (iPhone or iPad) plan, ios-shards.json, run from the tests as ios.sh built
 # them (PRODUCTS: the .xctestrun and the simulator's products) with
-# test-without-building on DEVICE's simulator by name (ios_boot.sh), booted
-# from the job's start by ios_boot.sh (here, where it did not run: ios.sh
-# on the Mac). The boot's seconds and xcodebuild's own setup's before
-# its tests are printed. Its result bundle is $OUT/Wingtip.xcresult; a red
+# test-without-building on DEVICE's simulator by name (ios_boot.sh names
+# it), which xcodebuild boots itself. xcodebuild's own setup's seconds
+# before its tests are printed. Its result bundle is $OUT/Wingtip.xcresult; a red
 # shard names each failed test and why. Each test's seconds are written to
 # $OUT/ios-timings.json, which main's full runs merge into the next plan's
 # (ci.yml's ios-timings).
@@ -18,19 +17,7 @@ PRODUCTS=${PRODUCTS:-$OUT/products}
 if [ -z "${DRY_RUN:-}" ]; then
   DEVELOPER_DIR=$(scripts/ci/select-xcode.sh) && export DEVELOPER_DIR
 fi
-# The simulator ios_boot.sh named and is booting; xcodebuild is started
-# without waiting for it, as it touched the simulator only after its own
-# setup of about 3.3 minutes (run 46467894153's CoreSimulator log), by
-# which time the boot (70 to 110 s) is done.
-boot=""
 name=$(scripts/ci/ios_boot.sh name)
-if [ -s "$OUT/ios-sim" ]; then
-  sim=$(cat "$OUT/ios-sim")
-elif [ -z "${DRY_RUN:-}" ]; then
-  sim=$(scripts/ci/ios_boot.sh udid)
-  xcrun simctl bootstatus "$sim" -b > /dev/null 2>&1 &
-  boot=$!
-fi
 
 # The run's own plan (ci.yml's ios-plan, or ios.sh on the Mac) before the
 # one in the products, which may be another run's when they are reused.
@@ -42,7 +29,6 @@ while read -r target; do only+=("-only-testing:$target"); done < <(
 shards = json.load(open(sys.argv[1]))[sys.argv[2]]
 n = int(sys.argv[3])
 print("\n".join(shards[n - 1] if n <= len(shards) else []))' "$plan" "$DEVICE" "$SHARD")
-[ -z "$boot" ] || wait "$boot" || true
 [ ${#only[@]} -gt 0 ] || { echo "ios_test.sh: $DEVICE shard $SHARD has no tests" && exit 0; }
 echo "ios_test.sh: $DEVICE shard $SHARD: ${only[*]}"
 
@@ -60,31 +46,22 @@ if [ -z "${DRY_RUN:-}" ]; then
   esac
 fi
 rm -rf "$OUT/Wingtip.xcresult"
-# The app launched once before the tests and put away, so the first test's
-# launch is a warm one: on a freshly booted simulator the first launch took
-# 40 s and the first accessibility audit ran out of XCTest's own time 25 s
-# in, where the same audit later in the shard passed (run 46542019024's
-# iPad shard 1). A screenshot waits for its first frame; its seconds are
-# printed.
-app=$PRODUCTS/Debug-iphonesimulator/Wingtip.app
-if [ -z "${DRY_RUN:-}" ] && [ -d "$app" ]; then
-  warm=$SECONDS
-  bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
-  { xcrun simctl install "$sim" "$app" && xcrun simctl launch "$sim" "$bundle" -uitest -uitest-recorded -uitest-no-motion > /dev/null &&
-    xcrun simctl io "$sim" screenshot "$OUT/ios-warm.png" > /dev/null 2>&1 && xcrun simctl terminate "$sim" "$bundle"; } ||
-    echo "ios_test.sh: the warm-up launch failed; the tests launch cold"
-  echo "ios_test.sh: warm-up launch $((SECONDS - warm)) s"
-fi
 status=0
 start=$SECONDS
 began=$(date +%s)
-run xcodebuild -quiet test-without-building -xctestrun "$xctestrun" -destination "platform=iOS Simulator,name=$name" \
-  -resultBundlePath "$OUT/Wingtip.xcresult" "${only[@]}" || status=$?
-# A shard that ran no test is red, named (tests_ran.py): a stale catalog
-# once hid 900 of them while the run stayed green.
-[ "$status" != 0 ] || [ ! -d "$OUT/Wingtip.xcresult" ] || tests_ran xcresult "$OUT/Wingtip.xcresult" --expect || status=1
+# The tests' report as JUnit, by xcbeautify (on GitHub's macOS images), for
+# ci.yml's action-junit-report, whose require_tests turns a shard that ran
+# no test red (a stale catalog once hid 900 of them while the run stayed
+# green). Where xcbeautify is missing (a Mac), xcodebuild's own output.
+if command -v xcbeautify > /dev/null; then
+  run xcodebuild test-without-building -xctestrun "$xctestrun" -destination "platform=iOS Simulator,name=$name" \
+    -resultBundlePath "$OUT/Wingtip.xcresult" "${only[@]}" |
+    xcbeautify --quiet --report junit --report-path "$OUT" --junit-report-filename ios-junit.xml || status=$?
+else
+  run xcodebuild -quiet test-without-building -xctestrun "$xctestrun" -destination "platform=iOS Simulator,name=$name" \
+    -resultBundlePath "$OUT/Wingtip.xcresult" "${only[@]}" || status=$?
+fi
 echo "ios_test.sh: tests $((SECONDS - start)) s"
-[ ! -s "$OUT/ios-sim-booted" ] || echo "ios_test.sh: the simulator booted in $(cat "$OUT/ios-sim-booted")"
 [ -n "${DRY_RUN:-}" ] || [ ! -d "$OUT/Wingtip.xcresult" ] ||
   xcrun xcresulttool get log --path "$OUT/Wingtip.xcresult" --type action --compact 2> /dev/null |
   python3 scripts/ci/ios_shards.py setup "$began" || true

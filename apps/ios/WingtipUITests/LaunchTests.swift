@@ -7,7 +7,8 @@ import XCTest
 /// review of the app against Apple's guidance). The flows a pilot sees
 /// are the web app's Playwright specs until this app is the product.
 /// Its own launches (Launch.app, not LaunchReuse): the launch is what it
-/// tests.
+/// tests. The account button opening You is the card rule's walk
+/// (CardRuleTests: You by its button).
 final class LaunchTests: XCTestCase {
     @MainActor
     func testTheAppLaunchesToItsMap() throws {
@@ -30,25 +31,5 @@ final class LaunchTests: XCTestCase {
         shot.name = "first screen"
         shot.lifetime = .keepAlways
         add(shot)
-    }
-
-    /// The avatar beside the one search opens You at once, with no menu in
-    /// between (the owner, 2026-11-10 and 2026-11-13).
-    @MainActor
-    func testTheAccountButtonOpensYou() throws {
-        let app = Launch.app()
-        // The Search page, the account button's (the FPL page has no bar),
-        // fresh: else the pages the last test's scene kept come back
-        // (RootView's SceneStorage), and on the iPad You stood pushed on
-        // the sidebar over the search's bar (main's nightly run
-        // 44927130075).
-        app.launchArguments += ["-layout", "plan", "-screen", "search", "-fresh"]
-        app.launch()
-        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app did not come to the foreground")
-        let account = app.buttons["account-button"]
-        XCTAssertTrue(account.appears(timeout: 20), "no account button")
-        account.tap()
-        XCTAssertTrue(app.navigationBars["You"].appears(timeout: 10), "You did not open")
-        XCTAssertTrue(app.buttons["settings-gear"].exists, "no Settings gear on You")
     }
 }

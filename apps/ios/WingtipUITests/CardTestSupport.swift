@@ -24,15 +24,12 @@ enum CardTests {
         case card(String)
         /// A button on the map or beside the search, by its identifier or label.
         case button(String)
-        /// A row of You, by its words.
-        case youRow(String)
 
         var description: String {
             switch self {
             case .link(let id): "link \(id)"
             case .card(let kept): "card \(kept)"
             case .button(let id): "button \(id)"
-            case .youRow(let words): "You's \(words) row"
             }
         }
     }
@@ -42,6 +39,10 @@ enum CardTests {
         let name: String
         let id: String
         let entries: [Entry]
+        /// Opens at full height, its close at the top right: the emergency
+        /// assistant alone (the owner, 2026-11-13); every other card opens
+        /// half way.
+        var fullHeight = false
     }
 
     /// The table: a new card gets every check by one row here.
@@ -59,6 +60,7 @@ enum CardTests {
         // A plate's card, as a tap on its page on the map opens it; offline,
         // its title from its key and its settings all there.
         Card(name: "Plate", id: "card-plate", entries: [.card("+plate:KOSH:I36")]),
+        Card(name: "Emergency", id: "card-emergency", entries: [.link("emergency")], fullHeight: true),
     ]
 
     /// The app at the plan, its launch shared with the tests before it
@@ -68,28 +70,35 @@ enum CardTests {
         LaunchReuse.app(["-layout", "plan"] + arguments + size + ["-fresh"], motion: motion)
     }
 
-    /// The app opened at the plan, then the way in taken.
+    /// The app opened at the plan, then the way in taken. Taken in
+    /// `running` where it is at the plan's search, as a pilot opens one
+    /// card after another: a link by the app's own scheme
+    /// (wingtipmaps://plan?open=, Links), a button by a tap. A launch cost
+    /// 15 to 30 s on CI's runners (LaunchReuse), and the card rule's walk
+    /// launched once a way in. A card a scene keeps (`-card`) is only ever
+    /// a launch's.
     @MainActor
-    static func open(_ entry: Entry, size: [String]) -> XCUIApplication {
+    static func open(_ entry: Entry, size: [String], in running: XCUIApplication? = nil) -> XCUIApplication {
+        let plan = running.flatMap { app in
+            let search = app.searchFields[searchPrompt]
+            return search.exists && search.isHittable ? app : nil
+        }
         switch entry {
         case .link(let id):
-            return launch(["-screen", id], size: size)
+            guard let plan, let url = URL(string: "wingtipmaps://plan?open=\(id)") else {
+                return launch(["-screen", id], size: size)
+            }
+            plan.open(url)
+            return plan
         case .card(let kept):
             return launch(["-card", kept], size: size)
         case .button(let handle):
             // The Search page, where the account button sits beside the
             // field (the FPL page has no bar of its own).
-            let app = launch(["-screen", "search"], size: size)
+            let app = plan ?? launch(["-screen", "search"], size: size)
             let button = app.buttons[handle]
             XCTAssertTrue(button.appears(timeout: 20), "no \(handle) button")
             button.tap()
-            return app
-        case .youRow(let words):
-            let app = launch(["-screen", "setup"], size: size)
-            XCTAssertTrue(card(app, "card-setup").appears(timeout: 20), "You did not open")
-            let row = app.buttons[words].firstMatch
-            scrollTo(row, in: app)
-            row.tap()
             return app
         }
     }
