@@ -39,17 +39,6 @@ changed() {
 # and the pipeline says no match where there was one (pipe_lint.py).
 touches() { grep -qE "$1" < <(changed); }
 
-# Whether the planner on localhost:$1 says it is warm within $2 seconds,
-# asked once a second (e2e.sh's stack and scripts/dev/ci-stack.sh's).
-planner_warm() {
-  local _
-  for _ in $(seq "$2"); do
-    if curl -sf --max-time 5 "http://localhost:$1/" | grep '"warm":true' > /dev/null; then return 0; fi
-    sleep 1
-  done
-  return 1
-}
-
 # Each command echoed before it runs; in a dry run, only echoed. One that
 # fails says so, named, so a red check never ends with no reason (a tool
 # that exits 1 and prints nothing); RUN_OK lists exit codes that are a pass

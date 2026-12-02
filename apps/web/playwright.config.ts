@@ -76,8 +76,8 @@ const iosDevices = [
   },
 ];
 const iosEveryRun = ["iphone-16-pro", "iphone-landscape", "ipad-pro-13", "ipad-pro-13-landscape"];
-// On CI only in a full run (the night, or one asked for in full: E2E_FULL,
-// set by scripts/ci/e2e_plan.sh and e2e.sh), never a pull request's, reached or not: the audit
+// On CI only in a full run (the night, or one asked for in full: e2e.yml's
+// `full` sets IOS_AUDIT), never a pull request's: the audit
 // measures every screen, and main's own findings (#601) are worked through
 // at night rather than holding every pull request red.
 const iosOn = !ci || !!process.env.E2E_FULL || !!process.env.IOS_AUDIT;
@@ -128,19 +128,18 @@ export default defineConfig({
   workers: ci ? (NO_STACK ? 4 : 2) : "75%",
   // A whole run that is not done in 28 minutes is a stack that is not
   // answering, and the report of what did and did not pass is worth more
-  // than a limit cutting it off unsaid: two minutes under ci.yml's
-  // `timeout 1800`, so Playwright ends first and still writes its summary,
-  // JSON and flaky list (at 30 the wrapper killed six to eight shards a
-  // night first, and nothing was written).
+  // than a limit cutting it off unsaid: under e2e.yml's job limit, so
+  // Playwright ends first and still writes its summary and blob report.
   globalTimeout: ci ? 28 * 60_000 : undefined,
   fullyParallel: true,
   // With no stack, the asks a spec's own code makes (route.fetch,
   // page.request) answered from the recordings too (e2e/noStackServer.ts).
   globalSetup: NO_STACK ? "./e2e/noStackServer.ts" : undefined,
-  // In CI, the github reporter too: each failure and each flaky test an
-  // annotation on the commit's checks. (The e2e job names its reporters
-  // on the command line, with a JSON one for the flake hunt.)
-  reporter: ci ? [["list"], ["github"]] : "list",
+  // In CI, Playwright's sharding recipe: each shard's blob report, which
+  // e2e.yml's report job merges into one HTML report (each failure's trace
+  // in it) and a JUnit file; and the github reporter, each failure and
+  // each flaky test an annotation on the commit's checks.
+  reporter: ci ? [["blob"], ["github"], ["list"]] : "list",
   use: {
     // A click on a control that never becomes enabled fails in 30 s with
     // its own words, not at the test's two minutes (the desktop emergency

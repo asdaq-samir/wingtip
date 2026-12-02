@@ -22,8 +22,7 @@ every caller and a test-only change in a crate runs the engine alone.
 
 Inside a job the tools' own selection runs only what the change reaches,
 held against `BASE`, the merge's first parent (`HEAD^1`, so a two-deep
-checkout is enough): Vitest `--changed`, the browser specs
-`apps/web/scripts/reached-specs.mjs` finds, pytest-testmon, nextest's
+checkout is enough): Vitest `--changed`, pytest-testmon, nextest's
 `rdeps()`, `test_reach.py` for Maven and Gradle. An empty `BASE` runs
 everything. `DRY_RUN=1 CHANGED=<file of paths>` prints what a script would
 run for a diff.
@@ -68,14 +67,14 @@ One job per area; the script's header says what it runs.
 | `changes` | `areas.py` | which areas run |
 | `guards` | `guards.sh` | the repository's rules ("Guards") |
 | `web` | `web.sh` | types, tsc, ESLint, Prettier, knip, layers, Vitest, the build |
-| `e2e-plan`, `e2e`, `e2e-recorded` | `e2e_plan.sh`, `e2e.sh`, `e2e_recorded.sh` | the browser suite: one plan, balanced by measured seconds (`e2e_shards.py`), split between the stack's shards and the no-stack runners ("No-stack specs") |
+| `e2e` (`e2e.yml`) | `mise-tasks/e2e` | the browser suite on the stack, Playwright's own sharding; see "e2e" |
 | `engine` | `engine.sh` | layers, rustfmt, clippy, machete, the WebAssembly and its size, nextest over the changed crates and their dependents |
 | `python (<service>)` | `python.sh` | ruff, import-linter, pytest with testmon |
 | `gateway` | `gateway.sh` | Spotless, the JUnit classes reached, one shared Postgres |
 | `ios-logic` | `ios_logic.sh` | WingtipKit's `swift test` on Linux, on every run reaching the iPhone |
 | `ios-plan`, `ios`, `ios-test` | `ios.sh`, `ios_test.sh` | the night only; see "iOS" |
 | `android*` | `android.sh`, `android_device_tests.sh` | the night only; see "Android" |
-| `images`, `caches`, `e2e-images` | | main's push only |
+| `images`, `caches` | | main's push only |
 | `passed` | `ci_gates.py` keeps its list whole | the gate |
 | `branch-prune` | `branch_prune.sh` | main's full run: merged `claude/` branches deleted |
 
@@ -134,9 +133,8 @@ on the engine's sources, and WingtipKit's `.build`, keyed on its
 `Package.resolved` and the runner's Swift, the newest for its sources
 first (`.github/actions/ios-logic`); `ios_logic.sh` stamps the package's
 files by content (`content-mtimes.py`) so a restored `.build` recompiles
-only what changed. The browser suite's page is built once a run: main's
-cached page for its key (`.github/e2e-keys.sh`), else `e2e-plan` builds it
-beside the plan and hands it to every runner as the artifact `page`.
+only what changed. The browser suite's page is built once a run, into the
+gateway's image ("e2e").
 
 ### Versions
 
@@ -264,21 +262,20 @@ matches nothing. Add `-f repeat=3` for a browser spec.
 
 | Failed | Command |
 |---|---|
-| a browser test | `scripts/dev/repro.sh <run> <file>:<line> [--project <p>]`, no stack, from the run's HAR |
+| a browser test | its trace in the run's `playwright-report` (`npx playwright show-report <folder>`), then `mise run e2e:test <file>:<line>` on CI's stack |
 | an iOS test | `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1\|iPad-2]`; `--list` names what failed |
 | an Android instrumented test | `scripts/dev/repro-android.sh <run> <Class#method>`; `--list` likewise |
 | a unit test | its tool's narrow command: Vitest `npx vitest run <file> -t "<name>" --sequence.seed=<seed>`, pytest `<path>::<test> -p randomly --randomly-seed=<seed>`, cargo `test -p <crate> <name> -- --exact`, Maven `TESTS=<Class> scripts/dev/check.sh java`, Gradle `--tests <class>`, `swift test --filter` |
-| the browser suite's data | `scripts/dev/ci-data.sh <run>` (`--live` / `--back` swaps it under the live stack) |
 | a job no test names | the area's script with the pull request's base: `BASE=origin/main scripts/dev/check.sh <area>` |
-| a browser spec against CI's stack | `scripts/dev/ci-stack.sh up\|run <spec>\|down`, briefly |
+| a browser spec against CI's stack | `mise run e2e:build`, `e2e:warm`, `e2e:up`, `e2e:test <spec>`, `e2e:down`, briefly |
 
 The scripts' headers say what each needs (the same Xcode as CI's, one
 emulator at most). `repro-ios.sh` and `repro-android.sh` refuse a Mac that
 differs from the job's in the thing that would change the result.
 
-**What a red job keeps.** A red browser shard keeps, per failed test, its
-Playwright trace, a HAR of its context and every service's log
-(`playwright-<n>`), and CI's page for the key (`page-<key>-<n>`); a red
+**What a red job keeps.** The browser suite keeps one merged HTML report
+(`playwright-report`), each failed test's trace in it, and a red shard the
+stack's logs (`stack-<n>`); a red
 iOS shard its result bundle; the Android run its APKs and reports. Only red
 jobs keep artifacts for weeks (retention is set where each is uploaded in
 ci.yml); a green job's keep their own days. A test that passes on the Mac
@@ -301,7 +298,7 @@ how it runs. Three things used to leak and are now fixed:
   agree whatever the Mac's zone.
 - **CI's cores for the map's WebGL.** WebGL is software (SwiftShader) in CI's
   image and in the Mac's containers alike; what differs is the cores.
-  `branch-specs.sh --cpu-gl` and `repro.sh --cpu-gl` give the browsers two CPUs
+  `branch-specs.sh --cpu-gl` gives the browsers two CPUs
   and two workers, by themselves for a spec named map, 3d or terrain.
 
 ### iOS
@@ -333,6 +330,36 @@ first run boots cold), and `android-release` (R8's build and
 parallel jobs, not their sum. The APKs carry the engine for x86_64 (CI) and
 arm64-v8a (the Mac) so `repro-android.sh` runs them locally.
 
+## e2e
+
+The browser suite (`.github/workflows/e2e.yml`) is Playwright's own CI
+recipe ([playwright.dev/docs/ci](https://playwright.dev/docs/ci),
+[test-sharding](https://playwright.dev/docs/test-sharding)) against the whole
+stack, each step a mise task (`mise-tasks/e2e`) the Mac runs too:
+
+1. **images**: `docker/bake-action` bakes `.github/ci-images.hcl` (the
+   gateway, with the page built into it once; the planner; the weather
+   service) from the commit, reading GitHub's cache (`type=gha`) and main's
+   `:buildcache`, and pushes each to GHCR as `<name>:e2e-<sha>`. The
+   packages are public: the shards pull them with no login.
+2. **warm**: the planner's `data/raw` in one `actions/cache` step, keyed by
+   the ISO week and the hash of the ground lists and fixtures. On a miss,
+   last week's is restored and `mise run e2e:warm` fetches what is missing
+   and warms the planner once, with a way out; the post step saves it.
+3. **test**: 16 shards, each `mise run e2e:up` (`docker compose up --wait`:
+   every service healthy, the planner once it says it is warm) and `mise run
+   e2e:test --shard=<i>/16`. `fullyParallel` splits by test, two workers a
+   shard (the stack shares the runner's four cores). Each shard uploads its
+   blob report; a red one the stack's logs.
+4. **report**: `npx playwright merge-reports` makes one HTML report
+   (`playwright-report`, each failure's trace in it) and the JUnit file
+   `mikepenz/action-junit-report` annotates.
+
+`full` adds every iPhone and iPad size of the iOS audit (`IOS_AUDIT`);
+`tests` runs Playwright's own arguments (`e2e/undo.spec.ts:53
+--repeat-each=5`) on one shard. Every spec runs on the stack, those on
+recordings too ("No-stack specs").
+
 ## No live internet
 
 Every CI failure must reproduce on the Mac (the owner, 2026-11-30), so
@@ -341,39 +368,28 @@ nothing a browser test reads may come from outside the stack:
 - **The page.** On CI (and in `branch-specs.sh`), `e2e/outside.ts` answers
   every request to a host but the stack's own: map tile hosts get a blank
   pixel (the suite asserts structure, never pixels) and any other host is
-  refused, failing the test with it named. A replay (`E2E_REPLAY`) answers
-  from the HAR.
+  refused, failing the test with it named.
 - **The stack.** The weather service replays its recording
-  (`WEATHER_REPLAY_ONLY`), the planner reads the warmed `data/raw`
-  (`planner:<key>`, `ci-data.sh`) with refreshes off
-  (`infra/docker-compose.ci.yml`), live feeds' keys are unset and ingest is
-  not in the stack.
-- **Closed.** Docker's own isolation, not a watcher: the stack's network
-  is internal (`infra/docker-compose.ci.yml`), so no service reaches a host
-  outside it. The planner alone is also on `outside`, an ordinary bridge,
-  for its warm-up (which may fetch a cold week's FAA files) and the job's
-  asks of it on 8084; `e2e.sh` disconnects it from there once it is warm,
-  before the first spec. The browsers run in the gateway's network
-  (`--network container:`), so the page is `http://localhost:8080` and the
-  inbox `mailpit:8025`; with GLib's base network monitor
+  (`WEATHER_REPLAY_ONLY`), the planner reads the warmed `data/raw` with
+  refreshes off (`infra/docker-compose.ci.yml`), live feeds' keys are unset
+  and ingest is not in the stack.
+- **Closed.** Docker's own isolation: the stack's network is internal
+  (`infra/docker-compose.ci.yml`), so no service reaches a host outside it,
+  from its start; only `e2e:warm` opens it (`E2E_INTERNAL=false`). The
+  browsers run in Playwright's image in the gateway's network
+  (`network_mode: service:gateway`), so the page is `http://localhost:8080`
+  and the inbox `mailpit:8025`, with GLib's base network monitor
   (`GIO_USE_NETWORK_MONITOR=base`), as WebKit takes a network with no
-  default route for no network at all (`navigator.onLine` false). A spec that needs an outside answer fails where the
-  planner says what it could not fetch; its answer goes into the warmed
-  data, a recording or a fixture, never a way back out. The ground under
-  the suite's routes is the USGS 3DEP tiles and terrain tiles of 18
-  one-degree cells (`e2e/fixtures/dem-tiles.txt`, `terrain-tiles.txt`;
-  about 1 GB), which `e2e-images` fetches (`e2e_data.sh --fetch`) and
-  saves with the warmed data, its key carrying the lists' hash, before any
-  shard starts; a shard only restores them, and fails naming the gap where
-  one is missing, never fetching; the heights
-  recorded in `elevation_cache.csv` (some outside those cells) are joined
-  to the warmed data's; and the places near the suite's fields are
-  Overture's answers as the planner kept them
-  (`e2e/fixtures/overture_places`). `ci-stack.sh` closes its copy the
-  same way.
-
-The planner's warmed data is pushed weekly by `e2e-images` as the image
-`planner:<key>` (`e2e_raw_image.sh`), which is what `ci-data.sh` fetches.
+  default route for no network at all (`navigator.onLine` false). A spec
+  that needs an outside answer fails where the planner says what it could
+  not fetch; its answer goes into the warmed data, a recording or a
+  fixture, never a way back out. The ground under the suite's routes is the
+  USGS 3DEP tiles and terrain tiles of 18 one-degree cells
+  (`e2e/fixtures/dem-tiles.txt`, `terrain-tiles.txt`; about 1 GB), which
+  `e2e:warm` alone fetches; the heights recorded in `elevation_cache.csv`
+  (some outside those cells) are joined to the warmed data's; and the
+  places near the suite's fields are Overture's answers as the planner kept
+  them (`e2e/fixtures/overture_places`).
 
 ## Recorded planner answers
 
@@ -418,18 +434,7 @@ with no way out, and the page is told it is online (Chromium and WebKit with no
 way out say they are not).
 
 **Which specs.** `apps/web/scripts/recorded-specs.mjs` works it out from the
-specs themselves, never a list kept by hand: a spec whose top-level
-`test.beforeEach` asks the planner fixture is on recordings, unless it signs a
-pilot in by the emailed link; its tests not tagged `@e2e` run with no stack.
-Its `@e2e` journeys and every other spec stay on the stack: `e2e.sh` passes the
-shards a `--grep-invert` (`--stack-grep`), so each test runs in exactly one
-place.
-
-**On CI**, `e2e-plan`'s no-stack side takes the tests the change reaches and
-gives a runner to each `RECORDED_MIN_TESTS` of them, at most
-`RECORDED_RUNNERS`, `RECORDED_WORKERS` browsers each, balanced by each
-test's seconds (`e2e_shards.py`; main's full run keeps the timings in a
-cache; with none, a split by count). Two workers or four give the same throughput on
-a four-core runner (SwiftShader draws the map on the same cores), so wall time
-is the runner count and the balance. It is in "CI passed", so a red no-stack
-run fails the pull request.
+specs themselves: a spec whose top-level `test.beforeEach` asks the planner
+fixture is on recordings, unless it signs a pilot in by the emailed link.
+`branch-specs.sh` runs those tests not tagged `@e2e` with no stack on the Mac.
+CI runs every test on the stack, in one suite ("e2e").

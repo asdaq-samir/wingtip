@@ -32,7 +32,7 @@ The owner, 2026-11-09, standing:
   where one differs. A tool with a home of its own is not repeated in
   `.tool-versions`: Gradle (its wrapper), Prettier and dependency-cruiser
   (`apps/web/package.json`), Playwright's image (`@playwright/test` there,
-  through `scripts/ci/playwright_image.sh`), maturin
+  through `infra/docker-compose.ci.yml`), maturin
   (`engine/bindings/py/pyproject.toml`), and the release binaries checked
   against their sums (mise in `scripts/build/tool.sh`, sccache in
   `scripts/build/shared-cache.sh`, detekt in `scripts/ci/phone_lint.sh`,

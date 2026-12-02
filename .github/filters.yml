@@ -35,12 +35,9 @@ e2e:
   - services/Dockerfile.base
   - docker-compose.yml
   - infra/docker-compose.ci.yml
-  - scripts/ci/e2e.sh
-  - scripts/ci/e2e_data.sh
-  - scripts/ci/e2e_plan.sh
-  - scripts/ci/e2e_recorded.sh
-  - scripts/ci/playwright_image.sh
-  - apps/web/scripts/recorded-specs.mjs
+  - .github/workflows/e2e.yml
+  - .github/ci-images.hcl
+  - mise-tasks/e2e/**
   - .tool-versions:nodejs
   - .tool-versions:debian
 engine:

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#MISE description="The browser suite's stack up on its internal network, held until every service is healthy and the planner warm (data/raw from mise run e2e:warm)"
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+export COMPOSE_FILE=docker-compose.yml:infra/docker-compose.ci.yml COMPOSE_PROJECT_NAME=wingtip-e2e
+# The services run as their own user and write beside data/raw.
+mkdir -p data/raw
+chmod -R a+rwX data
+set -x
+docker compose up --wait --wait-timeout "${E2E_WAIT_TIMEOUT:-300}" --no-build db mailpit gateway planner weather

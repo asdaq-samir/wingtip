@@ -1,32 +1,19 @@
-# The stack the browser suite runs against in CI (the e2e job in
-# .github/workflows/ci.yml), on top of docker-compose.yml: the three
-# images that job pulled (or, for a pull request, built), under the
-# names it gave them; the page built from the commit (apps/web/dist: by
-# e2e-images once per key, or on a pull request by the job itself), in
-# place of the one in the gateway's image. The images are built once per key (.github/e2e-keys.sh): the gateway's
-# for its jar, the planner's for its packages -- its code is the
-# checkout, mounted by docker-compose.yml -- so the page and the
-# planner's code are always this commit's, whichever commit built the
-# image. Everything else is the local stack's own defaults -- Mailpit
-# for the sign-in link, developer@example.com a developer, no charts on disk -- and the FAA and
-# airport data the planner fetches for itself into data/raw, which the
-# job keeps between runs, with the corridor's elevations seeded from
-# apps/web/e2e/fixtures (the USGS lookup refuses a GitHub runner).
+# The stack the browser suite runs against (.github/workflows/e2e.yml and
+# mise-tasks/e2e, on CI and the Mac alike), on top of docker-compose.yml:
+# the three images built from this commit (`mise run e2e:build`, or CI's
+# images job, which pushes them to GHCR as e2e-<sha>), each pulled by
+# name, the page the gateway's image was built with, and the planner's
+# code mounted from the checkout (docker-compose.yml). Everything else is
+# the local stack's own defaults -- Mailpit for the sign-in link,
+# developer@example.com a developer, no charts on disk -- and the planner's
+# data in data/raw, which e2e.yml's warm-up job fetches and warms once a
+# week into actions/cache (mise run e2e:warm) and every shard restores.
 #
-# The stack starts at once rather than in turn. docker-compose.yml has
-# the gateway wait for a healthy planner, which waits for a healthy
-# model service, each noticed at the next of its five-second checks:
-# the three one after the other were most of the half-minute before
-# the first test. Neither wait is needed to start. The gateway's
-# readiness is its own and the database's (application.yml), and
-# nothing in its startup calls the planner; the planner's warm-up loads
-# airspace, obstacles, weather and charts, and asks the model service
-# only when a route is scored. So here each starts as soon as its own
-# image is in (the planner once its data is too), and the job waits for
-# all three to be healthy, and the planner warm, before the suite asks
-# anything. While each service starts, its check runs every second
-# (start_interval): healthy when it is ready, not up to five seconds
-# later.
+# The stack starts at once rather than in turn: the gateway's readiness is
+# its own and the database's (application.yml), and nothing in its
+# startup calls the planner. `docker compose up --wait` holds until every
+# service is healthy, the planner once it is warm (its check below), so no
+# test asks anything of a planner still loading airspace and charts.
 services:
   # The gateway starts once the database is healthy: noticed within a
   # second of it, not at the next of its five-second checks. And the
@@ -48,7 +35,7 @@ services:
       start_period: 30s
       start_interval: 1s
   gateway:
-    image: wingtip-gateway:ci
+    image: ${E2E_REGISTRY:-wingtip}/gateway:${E2E_TAG:-ci}
     depends_on: !override
       db:
         condition: service_healthy
@@ -56,12 +43,6 @@ services:
         condition: service_started
     healthcheck:
       start_interval: 1s
-    # Where the image serves the page from (APP_STATIC_LOCATION); and the
-    # JVM's class-data archive in data/raw, which the e2e job's cache keeps,
-    # so a start reads the last run's rather than loading every class cold.
-    volumes:
-      - ./apps/web/dist:/app/static/app:ro
-      - ./data/raw/gateway-cds:/cds
   # The weather the planner reads (wingtip.weather_store): a recorded day
   # (apps/web/e2e/fixtures/weather, app.replay) of METARs, TAFs, winds
   # aloft, advisories, PIREPs, GLMP and TFRs, written at the start with its
@@ -71,7 +52,7 @@ services:
   # radar's and the satellite's times, the model layer) it fetches live.
   # A new recording: `python -m app.replay record <a live store> <that folder>`.
   weather:
-    image: wingtip-weather:ci
+    image: ${E2E_REGISTRY:-wingtip}/weather:${E2E_TAG:-ci}
     environment:
       WEATHER_REPLAY: /workspace/apps/web/e2e/fixtures/weather
       # The NWS icing grids (app.icing, about 110 MB an hour) are not in the
@@ -87,12 +68,14 @@ services:
     healthcheck:
       start_interval: 1s
   planner:
-    image: wingtip-planner:ci
+    image: ${E2E_REGISTRY:-wingtip}/planner:${E2E_TAG:-ci}
     depends_on: !reset {}
-    # The one way out, for the warm-up alone (networks, below).
-    networks: [outside]
+    # Healthy once warm (its / says "warm": true), so `up --wait` is the
+    # wait for the warm-up: within a second of it, bounded by the caller's
+    # --wait-timeout (a cold week's warm-up fetches the FAA's files).
     healthcheck:
-      start_period: 60s
+      test: ["CMD", "python3", "-c", "import json, sys, urllib.request; sys.exit(0 if json.load(urllib.request.urlopen('http://localhost:8000/')).get('warm') else 1)"]
+      start_period: 15m
       start_interval: 1s
     environment:
       # The hourly check that fetches and renders the FAA's whole chart
@@ -136,15 +119,36 @@ services:
       # for a machine of one's own.
       CHARTS_PREPARE_AT_ONCE: "1"
 
+  # The browsers, in Playwright's own image at apps/web/package.json's
+  # version (PLAYWRIGHT_VERSION, mise-tasks/e2e/test), in the gateway's
+  # network: the page is http://localhost:8080 and the inbox mailpit:8025.
+  # Run, never started by `up` (its profile): `mise run e2e:test`. Its
+  # node_modules are the checkout's, installed outside, as this network
+  # reaches no registry. GLib's base network monitor: on a network with no
+  # default route WebKit's own one reports navigator.onLine false, and the
+  # page by design raises no problem while offline (queryClientCore), so
+  # audit.spec's "a service out" never showed its Try Again on WebKit.
+  playwright:
+    image: mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION:-unset}-noble
+    profiles: [test]
+    network_mode: service:gateway
+    ipc: host
+    init: true
+    working_dir: /w
+    volumes:
+      - ./apps/web:/w
+    environment:
+      CI: "1"
+      MAILPIT_URL: http://mailpit:8025
+      GIO_USE_NETWORK_MONITOR: base
+      IOS_AUDIT: ${IOS_AUDIT:-}
+      E2E_FULL: ${E2E_FULL:-}
+
 # No live internet in the suite (docs/CI.md, "No live internet"): Docker's
 # own isolation. The stack's network is internal, so no service reaches a
-# host outside it, and none publishes a port on it. The planner alone is
-# also on `outside`, an ordinary bridge, for its warm-up (a cold week's FAA
-# files) and for the job's own asks of it on 8084; scripts/ci/e2e.sh
-# disconnects it from there once it is warm, before the first spec. The
-# browsers run in the gateway's network (`--network container:`), so the
-# page is http://localhost:8080 as before and the inbox is mailpit:8025.
+# host outside it, and none publishes a port. The warm-up alone
+# (mise run e2e:warm) sets E2E_INTERNAL=false, to fetch a cold week's FAA
+# files.
 networks:
   default:
-    internal: true
-  outside: {}
+    internal: ${E2E_INTERNAL:-true}

@@ -112,12 +112,12 @@ integration branch"):
   owner, 2026-11-14): a spec is written with the code. **The specs a
   branch adds or edits pass before its push** (the calm wave, 2026-11-29):
   `scripts/dev/branch-specs.sh` runs only those, three minutes at most, on
-  the branch's own page over the owner's live stack (a ci-stack only when
-  it is down), the one browser run the guard lets through while coding.
+  the branch's own page over the owner's live stack (CI's stack, `mise run
+  e2e:up`, only when it is down), the one browser run the guard lets through while coding.
   The browser suite runs at night and on a full dispatch of ci.yml, not
   on a pull request (the owner, 2026-11-29); a red spec is rerun with
-  `scripts/dev/repro.sh` (CI's page and recorded answers) or a `specs`
-  dispatch, and fixed, never skipped or loosened.
+  its trace in the run's `playwright-report` and `mise run e2e:test
+  <spec>` on CI's stack, or a `tests` dispatch of e2e.yml, and fixed, never skipped or loosened.
 - Work that builds on an unmerged branch merges that branch in; nothing
   waits for a merge.
 - **The order, a hard rule** (the owner, 2026-11-14: "make all the code
@@ -225,13 +225,14 @@ worktree's builds share the engine store, sccache, Xcode's and Gradle's
 caches (docs/LOCAL-DEV.md, "Shared build caches").
 
 **One stack on the Mac, the owner's live stack** (2026-11-29): no session
-starts its own; a ci-stack only to reproduce a CI failure, then down.
+starts its own; CI's stack (`mise run e2e:up`) only to reproduce a CI failure,
+then `mise run e2e:down`.
 
 | Area | Script | What it runs on a pull request (the night and a full dispatch: everything, the browser suite and the phones too) |
 |---|---|---|
 | `guards` | `guards.sh` | file sizes, Semgrep, the rules boundary, the brand and shared-parts guards, jscpd, the ratchet, the toolchain, shellcheck, actionlint, zizmor; oasdiff, cfn-lint, the site when changed |
 | `web` | `web.sh` | types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build and its first-load budget, the generated files touched |
-| `e2e` | `e2e.sh` | nothing; at night and on a dispatch, the stack and the browser specs the change reaches (`reached-specs.mjs`) |
+| `e2e` | `mise-tasks/e2e` (`e2e.yml`) | the whole browser suite on the stack, Playwright's `--shard` over 16 runners (docs/CI.md, "e2e") |
 | `engine` | `engine.sh` | the layers, rustfmt, clippy `-D warnings`, cargo-machete, the wasm when a crate changed, nextest over `rdeps()` of the changed crates |
 | `planner`, `wingtip`, `ingest`, `weather`, `jobs`, `xplane`, `sim` | `python.sh <service>` | ruff, import-linter, pytest with testmon |
 | `gateway` | `gateway.sh` | Spotless and `mvn -ff test`, one shared Postgres |

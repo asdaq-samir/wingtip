@@ -278,7 +278,7 @@ certificate accepted (`ignoreHTTPSErrors`):
 ```bash
 docker run --rm --network wingtip-prod_default -v "$PWD/apps/web:/w" -w /w \
   -e BASE_URL=https://cdn:9443 -e MAILPIT_URL=http://mailpit:8025 \
-  "$(scripts/ci/playwright_image.sh)" \
+  "mcr.microsoft.com/playwright:v$(jq -r '.devDependencies["@playwright/test"]' apps/web/package.json)-noble" \
   npx playwright test --config playwright.rehearsal.config.ts --workers=2
 ```
 
