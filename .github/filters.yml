@@ -121,8 +121,9 @@ android:
   - .editorconfig
   - scripts/build/api-models-apps.*
   - scripts/build/engine-contract-apps.*
-  - scripts/ci/android.sh
   - .tool-versions
+  - mise-tasks/android/**
+  - .github/workflows/android.yml
 site:
   - apps/site/**
 infra:

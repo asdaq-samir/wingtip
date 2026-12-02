@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="ktlint, detekt and the unit tests; arguments go to Gradle (--tests '*.FooTest')"
+set -euo pipefail
+scripts/dev/format.sh --check kotlin
+cd apps/android
+exec ./gradlew detekt detektDebugUnitTest detektDebugAndroidTest testDebugUnitTest "$@"

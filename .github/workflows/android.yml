@@ -1,0 +1,213 @@
+name: android
+
+# The Android app's area (apps/android; docs/CI.md, "Android"), stock: the
+# engine's libraries built once by cargo-ndk and passed on as an artifact,
+# Gradle through setup-gradle's own cache, the device tests on
+# reactivecircus/android-emulator-runner. Each step is a mise task
+# (mise-tasks/android), which the Mac runs as `mise run android:<task>`.
+# Without `full`: the checks (ktlint, detekt, the unit tests) and Android
+# lint. With it (the night, and this branch's own push): the emulator's
+# tests and R8's release build too. Actions are pinned to a commit, their
+# tag in the comment.
+
+on:
+  workflow_call:
+    inputs:
+      full: { description: The emulator's tests and the release build too, type: boolean, default: false }
+      tests: { description: "These unit tests alone, Gradle --tests filters, a space between (*.FooTest *.BarTest.method)", type: string, default: "" }
+      device-tests: { description: "These instrumented tests alone on the phone, AndroidJUnitRunner's class filter (pkg.FooTest,pkg.BarTest#method)", type: string, default: "" }
+  workflow_dispatch:
+    inputs:
+      full: { description: The emulator's tests and the release build too, type: boolean, default: false }
+      tests: { description: "These unit tests alone, Gradle --tests filters, a space between (*.FooTest *.BarTest.method)", type: string, default: "" }
+      device-tests: { description: "These instrumented tests alone on the phone, AndroidJUnitRunner's class filter (pkg.FooTest,pkg.BarTest#method)", type: string, default: "" }
+  push:
+    branches: ['claude/stock-ci-android']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # The site the app talks to (app/build.gradle.kts).
+  WINGTIP_HOST: wingtipmaps.app
+  # The emulator's Android.
+  ANDROID_API: "35"
+  # mise runs the tasks only; each job's tools come from their setup actions.
+  MISE_TASK_RUN_AUTO_INSTALL: "false"
+
+jobs:
+  # The engine's .so for the three ABIs and its Kotlin, built once.
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c  # v2.9.3
+        with: { workspaces: engine, shared-key: android, save-if: "${{ github.ref == 'refs/heads/main' }}" }
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a  # v2.90.12
+        with: { tool: cargo-ndk }
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false }
+      - run: mise run android:engine
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: android-engine, path: apps/android/app/engine, include-hidden-files: true, retention-days: 1 }
+
+  # ktlint, detekt and the unit tests.
+  check:
+    needs: engine
+    if: inputs.device-tests == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: read, checks: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
+        with: { distribution: temurin, java-version-file: .tool-versions }
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6  # v6.4.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: android-engine, path: apps/android/app/engine }
+      - env: { TESTS: "${{ inputs.tests }}" }
+        run: |
+          args=()
+          for t in $TESTS; do args+=(--tests "$t"); done
+          mise run android:check -- "${args[@]}"
+      - if: "!cancelled()"
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
+        with: { check_name: "android unit tests", report_paths: "apps/android/app/build/test-results/testDebugUnitTest/*.xml", require_tests: "true" }
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: android-reports-checks, path: "apps/android/app/build/reports\napps/android/app/build/test-results", if-no-files-found: ignore, retention-days: 30 }
+
+  lint:
+    needs: engine
+    if: inputs.tests == '' && inputs.device-tests == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
+        with: { distribution: temurin, java-version-file: .tool-versions }
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6  # v6.4.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: android-engine, path: apps/android/app/engine }
+      - run: mise run android:lint
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: android-reports-lint, path: "apps/android/app/build/reports", if-no-files-found: ignore, retention-days: 30 }
+
+  # The instrumented tests: the APKs assembled once, before the first
+  # emulator boots, then Gradle's connectedDebugAndroidTest on a phone
+  # (every test) and a tablet (the @LargeScreen ones), one after the other
+  # on this one runner. Three runners each assembling the same APKs took
+  # 29 runner-min for 6 min of emulator (run 46937888840).
+  device:
+    needs: engine
+    if: (inputs.full || github.event_name == 'push' || inputs.device-tests != '') && inputs.tests == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions: { contents: read, checks: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
+        with: { distribution: temurin, java-version-file: .tool-versions }
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6  # v6.4.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: android-engine, path: apps/android/app/engine }
+      - run: mise run android:apks
+      # Kept for scripts/dev/repro-android.sh, which installs them on the Mac's emulator.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: android-apks, path: "apps/android/app/build/outputs/apk/debug/*.apk\napps/android/app/build/outputs/apk/androidTest/debug/*.apk", compression-level: 0, retention-days: 30 }
+      # The emulator action's README: KVM opened for the runner's user.
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      # The emulator's packets kept (-tcpdump) for the network step below.
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
+        env: { CLASSES: "${{ inputs.device-tests }}" }
+        with:
+          api-level: ${{ env.ANDROID_API }}
+          arch: x86_64
+          avd-name: phone
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -tcpdump ${{ runner.temp }}/phone.pcap
+          # A cold boot, about 30 s, not the action's 600 (docs/CI.md, "Hangs").
+          emulator-boot-timeout: 300
+          script: mise run android:device -- ${CLASSES:+-Pandroid.testInstrumentationRunnerArguments.class=$CLASSES}
+      - if: "!cancelled()"
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
+        with: { check_name: "android-device tests (phone)", report_paths: "apps/android/app/build/outputs/androidTest-results/connected/**/TEST-*.xml", require_tests: "true" }
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: android-reports-phone, path: apps/android/app/build/outputs/androidTest-results, if-no-files-found: ignore, retention-days: 30 }
+      - if: inputs.device-tests == ''
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
+        with:
+          api-level: ${{ env.ANDROID_API }}
+          arch: x86_64
+          avd-name: tablet
+          profile: pixel_tablet
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -tcpdump ${{ runner.temp }}/tablet.pcap
+          emulator-boot-timeout: 300
+          script: mise run android:device -- -Pandroid.testInstrumentationRunnerArguments.annotation=app.wingtipmaps.android.LargeScreen
+      - if: "!cancelled() && inputs.device-tests == ''"
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
+        with: { check_name: "android-device tests (tablet)", report_paths: "apps/android/app/build/outputs/androidTest-results/connected/**/TEST-*.xml", require_tests: "true" }
+      # What the tests reached on the network, from the emulators' packets:
+      # the DNS names asked and the TCP connections opened. The tests are
+      # meant to reach no server of ours (WINGTIP_HOST).
+      - if: always()
+        run: for f in "$RUNNER_TEMP"/*.pcap; do tcpdump -nr "$f" 'udp dst port 53 or tcp[tcpflags] == tcp-syn'; done | tee -a "$GITHUB_STEP_SUMMARY"
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: android-reports-tablet, path: apps/android/app/build/outputs/androidTest-results, if-no-files-found: ignore, retention-days: 30 }
+
+  # R8's release build (benchmarkRelease), started and its engine called
+  # (ReleaseEngineTest). The store's build and its 16 KB check are
+  # release.yml's (mise run android:release).
+  release:
+    needs: engine
+    if: (inputs.full || github.event_name == 'push') && inputs.tests == '' && inputs.device-tests == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
+        with: { distribution: temurin, java-version-file: .tool-versions }
+      - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6  # v6.4.0
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: android-engine, path: apps/android/app/engine }
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
+        with:
+          api-level: ${{ env.ANDROID_API }}
+          arch: x86_64
+          cores: 4
+          emulator-boot-timeout: 300
+          script: mise run android:benchmark
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: android-reports-release, path: "apps/android/app/build/reports\napps/android/baselineprofile/build/outputs/androidTest-results", if-no-files-found: ignore, retention-days: 30 }

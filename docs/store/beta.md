@@ -13,7 +13,7 @@ order, and what to watch. The launch itself stays
 | | iPhone (TestFlight) | Android (Play internal testing) |
 |---|---|---|
 | When | Every push to `main` that changes the app, or Run workflow on Release (`release.yml`, `testflight`) | Every push to `main` that changes the app (`release.yml`, `play`) |
-| Build | Archived, signed and uploaded (`scripts/ci/ios_testflight.sh`), build number the run's | Signed release bundle (`scripts/ci/android_build.sh`), version code the run's number (`ANDROID_VERSION_CODE`, new: Play refuses a code it has had) |
+| Build | Archived, signed and uploaded (`scripts/ci/ios_testflight.sh`), build number the run's | Signed release bundle (`mise run android:release`), version code the run's number (`ANDROID_VERSION_CODE`, new: Play refuses a code it has had) |
 | To the testers | fastlane's `pilot upload`, preinstalled on GitHub's macOS image: uploads, waits for Apple's processing (20 minutes at most), sets What to Test, adds the build to the group **Pilots**, and asks for Beta App Review | [r0adkll/upload-google-play](https://github.com/r0adkll/upload-google-play): uploads the bundle and R8's mapping and puts it on the **internal** track with the notes |
 | Notes | [beta/what-to-test.txt](beta/what-to-test.txt) (4,000 characters at most) | [beta/whatsnew/whatsnew-en-US](beta/whatsnew/whatsnew-en-US) (500 at most) |
 | Needs | The App Store Connect key (docs/NATIVE.md, "What only the owner can do, for TestFlight") | The upload key (docs/NATIVE-ANDROID.md, "Releasing to Google Play") and the `PLAY_SERVICE_ACCOUNT` secret (below) |

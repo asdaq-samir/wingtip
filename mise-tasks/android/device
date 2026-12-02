@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="The instrumented tests on the running emulator; arguments go to Gradle (-Pandroid.testInstrumentationRunnerArguments.<key>=...)"
+set -euo pipefail
+cd apps/android
+exec ./gradlew :app:connectedDebugAndroidTest "$@"
