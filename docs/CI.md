@@ -132,9 +132,9 @@ A build a pull request needs is kept by main, so the pull request reuses it:
 main's push (`caches`) builds the iPhone's logic's engine for Linux, keyed
 on the engine's sources, and WingtipKit's `.build`, keyed on its
 `Package.resolved` and the runner's Swift, the newest for its sources
-first (`.github/actions/ios-logic`); the Swift driver skips a source whose
-content is unchanged, whatever its checkout time, so a restored `.build`
-recompiles only what changed. The browser suite's page is built once a run: main's
+first (`.github/actions/ios-logic`); `ios_logic.sh` stamps the package's
+files by content (`content-mtimes.py`) so a restored `.build` recompiles
+only what changed. The browser suite's page is built once a run: main's
 cached page for its key (`.github/e2e-keys.sh`), else `e2e-plan` builds it
 beside the plan and hands it to every runner as the artifact `page`.
 

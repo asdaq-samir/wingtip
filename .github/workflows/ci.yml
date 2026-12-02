@@ -493,7 +493,7 @@ jobs:
       - id: reuse
         env:
           GH_TOKEN: ${{ github.token }}
-          FILES: ${{ hashFiles('apps/ios/**', 'engine/**', 'apps/web/src/lib/fixtures/**', 'apps/web/src/lib/acs.json', 'services/planner/tests_wingtip/fixtures/native/phone/**', 'scripts/ci/ios.sh', 'scripts/ci/lib.sh', 'scripts/ci/select-xcode.sh', 'scripts/ci/phone_lint.sh', 'scripts/build/tool.sh', 'scripts/build/ios-strings.sh', 'scripts/build/licences.sh') }}
+          FILES: ${{ hashFiles('apps/ios/**', 'engine/**', 'apps/web/src/lib/fixtures/**', 'apps/web/src/lib/acs.json', 'services/planner/tests_wingtip/fixtures/native/phone/**', 'scripts/ci/ios.sh', 'scripts/ci/lib.sh', 'scripts/ci/select-xcode.sh', 'scripts/ci/content-mtimes.py', 'scripts/ci/phone_lint.sh', 'scripts/build/tool.sh', 'scripts/build/ios-strings.sh', 'scripts/build/licences.sh') }}
           SETTINGS: ${{ vars.IOS_BUNDLE_ID || 'app.wingtipmaps.ios' }} ${{ env.WINGTIP_URL }}
         run: |
           # The Xcode and XcodeGen the products are built with, by version.

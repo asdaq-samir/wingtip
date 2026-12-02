@@ -1014,8 +1014,8 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   or the workflow: WingtipKit's `swift test` on Linux
   (`scripts/ci/ios_logic.sh`, "WingtipKit" above), the app's build and
   simulator waiting for the night;
-  DerivedData is restored from main's last build, and Xcode's compilation
-  cache and the Swift driver compile only what changed;
+  DerivedData is restored from main's last build, its inputs stamped by
+  content (`scripts/ci/content-mtimes.py`) so only what changed compiles;
 - every night (`ci.yml`, `full`): the app and its tests built once by
   the `ios` job (`scripts/ci/ios.sh`), for any simulator: arm64, every
   device's resources kept (`ENABLE_ONLY_ACTIVE_RESOURCES=NO`), DWARF in
