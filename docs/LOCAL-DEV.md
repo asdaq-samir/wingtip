@@ -310,7 +310,6 @@ All in `scripts/dev/`, each with its usage at its top.
 | `one-at-a-time.sh "<label>" <command>` | Runs a heavy command (a suite, an image build, a browser run) in one of the turns the swap watcher allows (below), waiting while memory is short; `--alone` takes the whole machine for a measurement |
 | `swap-watch.sh`, `install-swap-watch.sh` | Full throttle without swapping: a LaunchAgent that holds the heavy-turn limit as high as the Mac takes (below) |
 | `branch-specs.sh [--list] [--dev] [--repeat N] [--project P] [--cpu-gl\|--no-cpu-gl] [spec ...]` | The browser specs a branch adds or edits (or the ones named, `e2e/undo.spec.ts:83`), run on CI's conditions (those on recordings with no stack at all, the rest over the live stack): this checkout's production build, served by `vite preview` on a free port, Chromium's CPU throttled, CI's zone and language, CI's two CPUs for a map or 3D spec's WebGL; before its push, the pass recorded as its commit and tree for the pre-push hook (decision 0048). [Browser specs like CI's](#browser-specs-like-cis) |
-| `ci-stack.sh up\|page\|run [--cpus N] <args>\|port\|logs\|down` | A local copy of CI's e2e stack from this worktree: a compose project of the worktree's own (`wingtip-ci-<worktree>`) on free ports Docker picks (`up` and `port` print them), `infra/docker-compose.ci.yml` (`CHARTS_AUTO_REFRESH=0`, no cycle pack), CI's own planner data (this week's `e2e-raw-v2` key, fetched once by `ci-data.sh --newest` and cloned fresh into the worktree's `data/raw` each `up`; never the live stack's, whose every chart sheet slowed the planner 25 s an answer; refused in the main checkout), the cut Chicago overlay tiles, the images and page built from the checkout; `run` passes Playwright's arguments, on the phone project with `CI=1` and no retries, the browsers in the gateway's network so the page is `http://localhost:8080` as on CI (a secure origin: geolocation and adding a document work) and with `--ipc=host` (Chromium's tabs crashed on Docker's 64 MB `/dev/shm`), `--cpus N` holding them to N CPUs; `down` removes it all, images, page and data too |
 | `validate-wave.sh <wave>` | A wave's validation, on GitHub (decision 0054): pushes this checkout's commit, the wave's tip, to `claude/validate-<wave>`, whose run (`validate-wave.yml`) is every area, the whole browser suite over 16 shards and both phones; prints the run's link ([CI.md](CI.md#validating-a-wave)) |
 | `go-live.sh [--dev\|--up] [branch]` | A branch on the owner's stack for the phone (above); `--dev` reloads on each change, `--up` is the production build |
 | `live-dev.sh`, `live-engine.sh`, `reload.py` | Dev mode's parts (above): the stack over `docker-compose.dev.yml`, the engine built into `.live/engine`, the Python services' reloader |
@@ -328,10 +327,10 @@ All in `scripts/dev/`, each with its usage at its top.
 A spec red on CI and green on the Mac had been run on a different page at a
 different speed: Vite's dev server, on a Mac several times faster than a
 runner. `branch-specs.sh` now makes the Mac's run CI's by default, and
-`ci-stack.sh` (a whole copy of CI's stack) is left for what the stack
+CI's stack (`mise run e2e:up`, a whole copy) is left for what the stack
 itself changes.
 
-- **A build, not the dev server.** `vite build` (as `scripts/ci/e2e.sh`
+- **A build, not the dev server.** `vite build` (as the gateway's image
   runs it) once for a tree, kept in the Docker volume `wingtip-web-dist`
   under a key of the tree, the lockfile, the image and any uncommitted
   diff (the newest three are kept), served by `vite preview` on a free
@@ -351,7 +350,7 @@ itself changes.
   (the last two with other sessions' browser runs on the Mac, so they
   overshoot more than the rate alone). 1.5 is the rate whose total is
   CI's; a spec that still passes on the Mac and fails on CI is then the
-  stack's or the runner's memory, not the page's speed: `ci-stack.sh`.
+  stack's or the runner's memory, not the page's speed: `mise run e2e:up`.
 - **No stack for the specs on recordings.** A spec whose top-level
   `beforeEach` asks the planner fixture (`apps/web/scripts/recorded-specs.mjs`
   names them) runs its tests not tagged `@e2e` with `E2E_NO_STACK=1`
@@ -393,7 +392,7 @@ itself changes.
   the pre-push hook and run under the three-minute cap; a run of named
   specs or with `--repeat` records nothing and has no cap.
 - Still the owner's one stack: the script starts none. With the live stack
-  down it falls back to a `ci-stack` (CI's own, so with no throttle).
+  down it falls back to CI's stack (`mise run e2e:up`, so with no throttle).
 
 ### Full throttle without swapping
 

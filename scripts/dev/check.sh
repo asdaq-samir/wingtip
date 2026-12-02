@@ -11,7 +11,7 @@
 #                                        uncommitted files reach (.github/filters.yml)
 #   scripts/dev/check.sh --areas         reads paths on stdin, prints their areas
 #   scripts/dev/check.sh --full <area>   every test of the area
-# The browser specs (e2e) need the whole stack: scripts/dev/ci-stack.sh.
+# The browser specs (e2e) need the whole stack: mise run e2e:up, then e2e:test.
 set -euo pipefail
 here=$(cd "$(dirname "$0")/../.." && pwd)
 PATH=$PATH:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin:$HOME/.local/bin:$HOME/.cargo/bin

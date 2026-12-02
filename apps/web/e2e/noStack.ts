@@ -13,7 +13,7 @@ import { unlessLetGo } from "./outside";
  * the planner fixture's (a page's routes are asked before its context's):
  *
  *  - the page's files from a build (E2E_PAGE, else apps/web/dist: CI's page
- *    or a local `vite build`), as the gateway serves them (repro_page.mjs);
+ *    or a local `vite build`), as the gateway serves them;
  *  - the gateway from recorded answers, held per test (fixtures/gateway.ts);
  *  - the map's tiles and layers from fixtures (fixtures/mapLayers.ts);
  *  - the routes, from the planner fixture (planner.routes()), before this.

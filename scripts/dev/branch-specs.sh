@@ -12,7 +12,7 @@
 # test), to run again a spec that failed on CI.
 #
 # The page is CI's, so a failure only CI shows shows here: this checkout's
-# own production build (`vite build`, as scripts/ci/e2e.sh does) served by
+# own production build (`vite build`, as the gateway's image does) served by
 # `vite preview` on a free port, its /api passed to the live stack's gateway
 # on :8080 (vite.config.ts's proxy), so the specs drive this branch's code
 # over the owner's one stack and its warm planner. The build is made once
@@ -41,9 +41,9 @@
 # answered from files, no sign-in, the live stack never asked; only what
 # is left (its @e2e journeys, the other specs) goes to the live stack.
 # The one stack on the Mac is the owner's (CLAUDE.md, Checks): only when it
-# is down does this fall back to a ci-stack (scripts/dev/ci-stack.sh up,
-# run, down), taken down again after; that one is CI's already, so it
-# takes the specs and --repeat and no throttle. Playwright's --global-timeout
+# is down does this fall back to CI's (mise run e2e:build, e2e:warm, e2e:up,
+# e2e:test, e2e:down), taken down again after; that one is CI's already, so
+# it takes the specs and --repeat and no throttle. Playwright's --global-timeout
 # ends a run of the branch's own specs at three minutes, its summary
 # written; a run of named specs or with --repeat has no cap.
 set -euo pipefail
@@ -103,7 +103,8 @@ if [ -n "$gl" ]; then
   echo "branch-specs: --cpu-gl, the browsers on ${E2E_GL_CPUS:-2} CPUs and two workers, as on CI's runner"
 fi
 
-image=$("$here/scripts/ci/playwright_image.sh")
+# Playwright's image at apps/web/package.json's version, as CI's (infra/docker-compose.ci.yml).
+image=mcr.microsoft.com/playwright:v$(jq -r '.devDependencies["@playwright/test"]' "$here/apps/web/package.json")-noble
 # Which run with no stack, and the grep that leaves their tests out of the
 # stack's run; a spec on recordings stays for the stack only for its @e2e ones.
 recorded() { docker run --rm -v "$here/apps/web:/w" -w /w "$image" node scripts/recorded-specs.mjs "$@"; }
@@ -118,15 +119,14 @@ stack=$(xargs <<<"$stack")
 [ -z "$nostack" ] || echo "branch-specs: with no stack: $nostack"
 [ -z "$stack" ] || echo "branch-specs: on the live stack: $stack"
 if [ -n "$stack" ] && ! curl -sf -o /dev/null http://localhost:8080/app/; then
-  # The owner's stack is down: a ci-stack of this worktree's own, then down.
-  echo "branch-specs: the live stack is down; a ci-stack for this run alone"
-  trap '"$here/scripts/dev/ci-stack.sh" down' EXIT
-  "$here/scripts/dev/ci-stack.sh" up
+  # The owner's stack is down: CI's stack of this worktree's own (mise-tasks/e2e),
+  # every spec on it as on CI, then down.
+  echo "branch-specs: the live stack is down; CI's stack for this run alone"
+  trap 'mise run e2e:down' EXIT
+  "$turn" "e2e stack" sh -c 'mise run e2e:build && mise run e2e:warm && mise run e2e:up'
   # shellcheck disable=SC2086 # $cap is one option or none; one argument per spec file
-  "$here/scripts/dev/ci-stack.sh" run --retries=0 --repeat-each="$repeat" --grep-invert "$stack_grep" --pass-with-no-tests $cap $stack
-  # shellcheck disable=SC2086 # one argument per spec file
-  [ -z "$nostack" ] || "$here/scripts/dev/ci-stack.sh" run --retries=0 --repeat-each="$repeat" --grep-invert @e2e $cap $nostack
-  echo "branch-specs: passed on a ci-stack"
+  "$turn" "branch specs" mise run e2e:test --retries=0 --repeat-each="$repeat" --project="$project" $cap $stack $nostack
+  echo "branch-specs: passed on CI's stack"
   exit 0
 fi
 

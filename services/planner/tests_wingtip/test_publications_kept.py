@@ -107,3 +107,10 @@ def test_the_kept_diagram_is_drawn_under_its_own_cycle(faa_down, tmp_path, monke
     path = publication_drawing.airport_diagram_png("KDLH", "2609", ON)
     assert path == tmp_path / "diagrams" / "2609" / "00125AD.png"
     assert pdfs == ["https://aeronav.faa.gov/d-tpp/2609/00125AD.PDF"]
+
+
+def test_the_runways_diagram_is_none_while_the_faa_cannot_be_reached(faa_down, tmp_path):
+    # A card's thumbnail with no signal: its own sketch, not a failed request.
+    (tmp_path / "dtpp-charts-2610.json").write_text(DLH)
+    assert publication_drawing.airport_diagram_runways_png("KDLH", "2610", [(46.84, -92.19)], ON) is None
+    assert faa_down == ["https://aeronav.faa.gov/d-tpp/2610/00125AD.PDF"]

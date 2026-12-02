@@ -33,7 +33,7 @@ The owner, 2026-11-09, standing:
   `.tool-versions`: Gradle (its wrapper), detekt (its Gradle plugin, in
   `apps/android/gradle/libs.versions.toml`), Prettier and dependency-cruiser
   (`apps/web/package.json`), Playwright's image (`@playwright/test` there,
-  through `scripts/ci/playwright_image.sh`), maturin
+  through `infra/docker-compose.ci.yml`), maturin
   (`engine/bindings/py/pyproject.toml`), and the release binaries checked
   against their sums (mise in `scripts/build/tool.sh`, sccache in
   `scripts/build/shared-cache.sh`, cargo-about and LicensePlist in `scripts/build/licences.sh`), which a

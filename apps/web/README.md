@@ -80,7 +80,7 @@ docker run --rm -v "$PWD/apps/web":/w -w /w node:$(scripts/build/toolchain.sh ge
 # real-browser layout tests, against the running stack
 docker run --rm --add-host=host.docker.internal:host-gateway -v "$PWD/apps/web":/w -w /w \
   -e BASE_URL=http://host.docker.internal:8080 -e MAILPIT_URL=http://host.docker.internal:8025 \
-  "$(scripts/ci/playwright_image.sh)" sh -c "npm ci && npx playwright test"
+  "mcr.microsoft.com/playwright:v$(jq -r '.devDependencies["@playwright/test"]' apps/web/package.json)-noble" sh -c "npm ci && npx playwright test"
 ```
 
 The suite signs in first, as the stack's own developer
@@ -126,7 +126,7 @@ docker compose logs -f web-build     # each rebuild, as it happens
 # with -g @smoke, about a minute)
 docker run --rm --add-host=host.docker.internal:host-gateway -v "$PWD/apps/web":/w -w /w \
   -e BASE_URL=http://host.docker.internal:8080 -e MAILPIT_URL=http://host.docker.internal:8025 \
-  "$(scripts/ci/playwright_image.sh)" npx playwright test e2e/checkpoints.spec.ts -g "nav log"
+  "mcr.microsoft.com/playwright:v$(jq -r '.devDependencies["@playwright/test"]' apps/web/package.json)-noble" npx playwright test e2e/checkpoints.spec.ts -g "nav log"
 
 # the checks, with their caches: seconds after the first run
 docker run --rm -v "$PWD/apps/web":/w -w /w node:$(scripts/build/toolchain.sh get nodejs)-slim \

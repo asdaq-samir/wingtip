@@ -4,6 +4,8 @@ dist/
 .dist-next/
 test-results/
 playwright-report/
+# A CI shard's Playwright blob report (playwright.config.ts).
+blob-report/
 # The e2e suite's signed-in session (e2e/auth.setup.ts).
 e2e/.auth/
 # A machine's own Playwright config for running specs against its stack,
@@ -15,7 +17,5 @@ tsconfig.tsbuildinfo
 # ../../services/gateway/openapi.json.
 src/lib/api/schema.d.ts
 src/lib/api/gateway-schema.d.ts
-# scripts/dev/branch-specs.sh's and scripts/dev/ci-stack.sh's builds of this
-# checkout's page.
+# scripts/dev/branch-specs.sh's builds of this checkout's page.
 dist-branch/
-dist-ci/
