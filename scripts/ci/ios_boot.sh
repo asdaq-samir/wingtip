@@ -73,7 +73,11 @@ fi
 if [ "${1:-}" = quiet ]; then
   sim=$2
   echo "busiest after the boot:" && busiest now
-  DEVELOPER_DIR=$(scripts/ci/select-xcode.sh) && export DEVELOPER_DIR
+  # The job's Xcode is already chosen (ci.yml runs select-xcode.sh first,
+  # into $GITHUB_ENV): asking again here, in the background, died on
+  # "echo: write error: Broken pipe" under set -e, so no line below ever
+  # ran on a runner (run 46784139210's quieting log).
+  [ -n "${DEVELOPER_DIR:-}" ] || { DEVELOPER_DIR=$(scripts/ci/select-xcode.sh 2> /dev/null) && export DEVELOPER_DIR; }
   xcrun simctl spawn "$sim" launchctl disable system/com.apple.icloudmailagent 2>&1 | sed 's/^/  /' || true
   xcrun simctl spawn "$sim" launchctl bootout system/com.apple.icloudmailagent 2>&1 | sed 's/^/  /' || true
   # #653: the apps it launches log nowhere (diagnosticd took 300 to 400
