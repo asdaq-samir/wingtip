@@ -135,6 +135,16 @@ setup-java's. Main's full run ends with `cache-prune` (`cache_prune.sh`) and
 `branch_prune.sh`, which deletes merged `claude/` branches (the owner,
 2026-11-30).
 
+A build a pull request needs is kept by main, so the pull request reuses it:
+main's push (`caches`) builds the iPhone's logic's engine for Linux, keyed
+on the engine's sources, and WingtipKit's `.build`, keyed on its
+`Package.resolved` and the runner's Swift, the newest for its sources
+first (`.github/actions/ios-logic`); `ios_logic.sh` stamps the package's
+files by content (`content-mtimes.py`) so a restored `.build` recompiles
+only what changed. The browser suite's page is built once a run: main's
+cached page for its key (`.github/e2e-keys.sh`), else `e2e-plan` builds it
+beside the plan and hands it to every runner as the artifact `page`.
+
 ### Versions
 
 One version of each toolchain, in `.tool-versions` or the file that owns it;
