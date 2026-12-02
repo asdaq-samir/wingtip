@@ -554,20 +554,21 @@ runner:
   on five runners at once (ci.yml; docs/CI.md, "Android"). `android`
   runs the checks (layout, detekt, unit tests), `android-lint` Android lint; `android-apks`
   builds the debug and androidTest APKs once and keeps them as
-  `android-apks`; the `android-device` shards install those with adb and
-  run `am instrument` with no Gradle (`scripts/ci/android_device_tests.sh`,
-  `android_instrument.py`), the phone's tests over two shards by the
-  runner's own `numShards`/`shardIndex` split and the Pixel Tablet's
-  `@LargeScreen` set (WidePanesTest, TabletLayoutTest); `android-release`
-  builds R8's benchmarkRelease and runs `ReleaseEngineTest` (below). Every
-  emulator boots from a quickboot snapshot cached by API level, image and
-  profile (`.github/actions/android-avd`, saved only by main's full runs),
-  with the window, transition and animator scales at 0, so Compose's
+  `android-apks` for `repro-android.sh`; the `android-device` shards run
+  Gradle's `connectedDebugAndroidTest` the stock way (the emulator action
+  as its README has it, AndroidJUnitRunner's arguments as Gradle
+  properties), the phone's tests over two shards by the runner's own
+  `numShards`/`shardIndex` split and the Pixel Tablet's `@LargeScreen`
+  set (WidePanesTest, TabletLayoutTest); `android-release` builds R8's
+  benchmarkRelease and runs `ReleaseEngineTest` (below). Every emulator
+  boots cold (about 30 s), with the window, transition and animator scales
+  at 0 (the action's default), so Compose's
   animations end at once and the tests wait on state (`waitUntil`), never
   the clock: `scripts/ci/phones/detekt-tests.yml` refuses `Thread.sleep`,
   `SystemClock.sleep` and `delay` in every test source set. Each shard's
-  summary lists what the tests reached on the network, from the
-  emulator's packets (`android_net.py`). The engine's cache, where it has
+  summary lists what the tests reached on the network: the emulator's
+  packets (`-tcpdump`) read by tcpdump, the DNS names asked and the TCP
+  connections opened. The engine's cache, where it has
   not been kept yet, builds the engine for the emulator's x86_64 and the
   Mac's arm64-v8a (`WINGTIP_ENGINE_ABIS`), so the run's `android-apks`
   install on the Mac's emulator:

@@ -7,7 +7,7 @@ given, so a red test in any area is rerun on CI alone, in minutes
   ios:<Class>                  an iOS test class: the app's UI or unit tests
                                (ios.sh plan), or WingtipKit's (ios_logic.sh)
   android:<Class[.method]>     a unit test (android.sh) or an instrumented one
-                               (android_device_tests.sh), by where it lives
+                               (ci.yml's android-device), by where it lives
   py:<service>:<node id>       pytest's node id in that service (python.sh)
   engine:<crate>[::<test>]     a crate's tests, or those matching <test> (engine.sh)
   java:<Class[#method]>        a gateway test (gateway.sh)
