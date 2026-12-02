@@ -72,6 +72,17 @@ final class MapButtonsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(map.frame.height, 44, "the map button's tap is under 44 points at \(context)")
     }
 
+    /// SpringBoard's alerts, read first: a system alert (the location
+    /// question on a fresh simulator) stands over the app, out of its tree.
+    @MainActor
+    private static func springBoardAlerts() -> String {
+        let alerts = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts
+        guard alerts.count > 0 else { return "SpringBoard: no alert" }
+        return alerts.allElementsBoundByIndex.map { alert in
+            "SpringBoard alert '\(alert.label)' \(alert.frame), buttons: " + alert.buttons.allElementsBoundByIndex.map(\.label).joined(separator: ", ")
+        }.joined(separator: "\n")
+    }
+
     /// What the screen and the accessibility tree held when the button was
     /// out of reach, kept with the result. Run 46928446528 (iPhone 2, at
     /// half, accessibility XXL) found the button drawn where it belongs,
@@ -87,7 +98,7 @@ final class MapButtonsTests: XCTestCase {
         // computes it, and the element its accessibility hit test gives at
         // the button's centre (XCTestHitTest), named in the app's tree.
         let centre = CGPoint(x: map.frame.midX, y: map.frame.midY)
-        let reasons = XCTestHitTest.hitPoint(of: map) + "\n" + XCTestHitTest.element(at: centre, in: app)
+        let reasons = Self.springBoardAlerts() + "\n" + XCTestHitTest.hitPoint(of: map) + "\n" + XCTestHitTest.element(at: centre, in: app)
         let tree = XCTAttachment(string: "The map button: \(map.frame)\n\(reasons)\n\n" + app.debugDescription)
         tree.name = "Accessibility tree, the map button out of reach at \(context)"
         tree.lifetime = .keepAlways
