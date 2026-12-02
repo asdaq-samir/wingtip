@@ -19,7 +19,7 @@ import design_tokens_label as label
 PYTHON = Path("services/jobs/charts/map_zoom.py")
 # The web's MAP_ZOOM and MAP_LABEL are a file of their own, which lib/tokens
 # re-exports, so lib/tokens stays within the 400-line budget
-# (scripts/ci/file_sizes.py; generated/ folders are left out of it).
+# (mise-tasks/guards/sizes; generated/ folders are left out of it).
 WEB = Path("apps/web/src/lib/generated/mapTokens.ts")
 # The Dimmer's figures for the engine's map_dim_words (design_tokens_chartlook.rust).
 RUST = Path("engine/crates/core/src/map_dim_figures.rs")

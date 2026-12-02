@@ -298,7 +298,7 @@ fails.
 | No raw style value: the web's CSS | Stylelint (`apps/web/stylelint.config.mjs`: `color-no-hex`, `color-named`, `function-disallowed-list`, `declaration-strict-value`) | `stylelint` |
 | No raw style value: SwiftUI | SwiftLint's `brand_*` custom rules (`apps/ios/.swiftlint.yml`, its baseline), in the iOS area | |
 | No new copy-paste over 100 tokens | jscpd (`.jscpd.json`), `--baseline-from-ref BASE --fail-on-new-clones=0` | `jscpd` |
-| No new file over 300 lines, no grown one over 400 | `file_sizes.py` | `sizes` |
+| No new file over 300 lines, no grown one over 400 | the task's own shell (`git`, `awk`) | `sizes` |
 | No count above main's | The counts that are code patterns: Semgrep (`scripts/ci/semgrep/counts.yml`); the rest (a file's lines, the suppressions other tools keep, the tests' sleeps, which `.semgrepignore` leaves out): `simplicity_ratchet.py` | `semgrep`, `ratchet` |
 | No duplicated test or journey | `test_dupes.py` | `test-dupes` |
 | Every job in "CI passed"'s needs; no early reader under pipefail; the rule scripts' own tests | `ci_gates.py`, `pipe_lint.py`, `unittest discover` over `scripts/ci/test_*.py` | `ci-scripts` |

@@ -9,7 +9,7 @@ For a file under apps/, services/, engine/ or tools/ it runs, at once and
 on that file only, the checks that take a second or two: Semgrep's rules
 (scripts/ci/semgrep: one home per constant or helper, no aviation rule
 outside the engine, the shared parts), the file-size budget
-(scripts/ci/file_sizes.py), and for a .tsx the stock-component bans
+(mise-tasks/guards/sizes), and for a .tsx the stock-component bans
 (ESLint, where Node is installed). Semgrep honours a `nosemgrep` comment
 here, as a finding there before is one; CI's guards do not, for a new one.
 Each runs from the edited file's own checkout, so a worktree's agent is
@@ -75,8 +75,9 @@ def main() -> int:
         configs = [a for y in sorted((ci / "semgrep").glob("*.yml")) if y.name != "counts.yml" for a in ("--config", str(y))]
         semgrep = [str(root / "scripts/build/tool.sh"), "semgrep", "scan", *configs, "--error"]
         checks.append(("Semgrep's rules", [*semgrep, "--metrics=off", "--disable-version-check", "--oss-only", "--quiet", rel]))
-    if (ci / "file_sizes.py").exists():
-        checks.append(("file size", [py, str(ci / "file_sizes.py"), rel]))
+    sizes = root / "mise-tasks/guards/sizes"
+    if sizes.exists():
+        checks.append(("file size", ["bash", str(sizes), rel]))
     # A test written: the whole tree's tests against the baseline, under a second.
     if (ci / "test_dupes.py").exists() and re.search(r"(\.spec\.ts|\.test\.tsx?|/test_\w+\.py|Tests?\.(swift|kt|java))$", rel):
         checks.append(("no duplicated test or journey", [py, str(ci / "test_dupes.py")]))
