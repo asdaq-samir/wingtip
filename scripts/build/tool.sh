@@ -59,6 +59,12 @@ case "${1:-}" in
 esac
 name=${1:?usage: tool.sh [--have] <tool> [args...]}
 shift
+# mise itself (the guards' tasks, `tool.sh mise run guards`): the PATH's, else
+# the release binary above, so the Mac needs no package manager for it.
+if [ "$name" = mise ]; then
+  mise=$(mise_path) || { echo "tool.sh: no mise for this OS" >&2; exit 3; }
+  exec "$mise" "$@"
+fi
 version=$("$here/scripts/build/toolchain.sh" get "$name")
 
 # A copy at the pinned version, wherever the PATH has it.
