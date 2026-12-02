@@ -12,7 +12,12 @@
   "testTargets": [
     {
       "selectedTests": [
-        "AccessibilityAuditTests"
+        "AccessibilityAuditTests/testThePlanAndTheSearchPassTheAudit()",
+        "AccessibilityAuditTests/testTheRebuiltPagesPassTheAudit()",
+        "CardRuleTests/testTheAskPlateAndEmergencyCardsOpenAndCloseTheSameWayFromEveryWayIn()",
+        "CardScrollTests",
+        "CardSmokeTests",
+        "MapButtonsTests"
       ],
       "target": {
         "containerPath": "container:Wingtip.xcodeproj",

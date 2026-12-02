@@ -12,12 +12,12 @@
   "testTargets": [
     {
       "selectedTests": [
-        "AccessibilityAuditTests/testThePlanAndTheSearchPassTheAudit()",
         "CardRuleTests/testAPageOpenedInACardGoesBackToTheCard()",
-        "CardRuleTests/testTheAirplaneYouAndDownloadsCardsOpenAndCloseTheSameWayFromEveryWayIn()",
+        "CardRuleTests/testTheAskPlateAndEmergencyCardsOpenAndCloseTheSameWayFromEveryWayIn()",
         "CardRuleTests/testTheBriefNavLogAndProfileCardsOpenAndCloseTheSameWayFromEveryWayIn()",
         "CardRuleTests/testTheMapAirportAndNearestCardsOpenAndCloseTheSameWayFromEveryWayIn()",
-        "MapButtonsTests/testTheMapsButtonsRideTheSheetsTop()"
+        "CardSmokeTests",
+        "SheetPageToggleTests/testTheToggleTurnsThePagesAndSaysWhereItGoes()"
       ],
       "target": {
         "containerPath": "container:Wingtip.xcodeproj",

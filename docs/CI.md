@@ -416,10 +416,12 @@ still lets the tests run. `test` is a matrix over Xcode test plans
 (`apps/ios/TestPlans`), one a runner, five for the account's five macOS
 runners: `xcodebuild test-without-building -testProductsPath … -testPlan`,
 the simulator booted by xcodebuild by name, the report JUnit by xcbeautify
-for `mikepenz/action-junit-report`. The plans are balanced by hand from
-main's class times (run 46928446528, about 9.3 minutes of tests each):
-`iPhone-1` the audits, `iPhone-2` the unit tests, the card rule's largest
-text and its page-back test and the card scroll, `iPhone-3` every other UI
+for `mikepenz/action-junit-report`. The plans are balanced from measured
+test times (the result bundles of runs 46965137204 and 46972840973, run
+46928446528's where those had none), about 10 minutes of tests each after
+some 6 minutes of the simulator's first boot: `iPhone-1` and `iPhone-2`
+each list two of the audits, a share of the card rule's tests and a few
+whole classes by name, and `iPhone-3` is the unit tests and every other UI
 test (it skips what the other two select, so a new class or test lands
 there); `iPad-1` and `iPad-2` the tests whose screen differs on the iPad
 (the sidebar, the inspector, the menu bar's keys, the documents reader, the
