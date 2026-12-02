@@ -58,6 +58,9 @@ export async function closeTheOutside(context: BrowserContext): Promise<Refused>
   return refused;
 }
 
+/** What Playwright says of a request it no longer holds for a route to answer. */
+const LET_GO = ["Route is already handled", "Test ended"];
+
 /**
  * A context route's answer, given up when Playwright has already let its
  * request go on. A request the page's routes could match is the page's to
@@ -66,14 +69,18 @@ export async function closeTheOutside(context: BrowserContext): Promise<Refused>
  * each test) while a context route is still answering one of them,
  * Playwright continues the request itself, and the context route's
  * fulfill then fails a test that had passed ("Route is already handled!",
- * places.spec in run 46763129554). Nothing is left to answer then; any
- * other failure is still the test's.
+ * places.spec in run 46763129554). And a route still answering when its
+ * test ends, a route.fetch to the stack in flight as the body's last step
+ * passed, finds the test over ("route.fetch: Test ended.", test.ts's chart
+ * route after navaid-card.spec in run 46800402057), which Playwright
+ * reports as an error outside any test and fails the shard. Nothing is left
+ * to answer then either; any other failure is still the test's.
  */
 export async function unlessLetGo(answer: () => Promise<void>): Promise<void> {
   try {
     await answer();
   } catch (error) {
-    if (!(error instanceof Error && error.message.includes("Route is already handled"))) throw error;
+    if (!(error instanceof Error && LET_GO.some((said) => error.message.includes(said)))) throw error;
   }
 }
 
