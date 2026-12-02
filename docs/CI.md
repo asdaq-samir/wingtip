@@ -37,7 +37,7 @@ ran; an area not reached is skipped and counts for nothing.
 |---|---|
 | Pull request | `guards` and each area its paths reach, each only on what changed. Browser specs it reaches run on recordings with no stack (`e2e-recorded`); the stack's suite and the phones' builds wait for the night. The goal is a merge gate of minutes, since the stack's suite gated merges for weeks (the owner, 2026-11-29). |
 | Push to main | Tests nothing again. It builds the deploy images when their inputs changed, the browser suite's images by key, and the caches pull requests read ("Caches"). |
-| The night | Dispatched from the Mac mini at 03:00 Central (`scripts/dev/night-run.sh`, `install-night-run.sh`; GitHub's own schedule ran hours late) with `full`: every test of every area, the stack's browser suite, the iPhone and iPad and the Android emulator among them. A red night is GitHub's red mark on main and its failure email (decision 0071). |
+| The night | GitHub's own schedule at 08:47 UTC (ci.yml's `schedule`), with `full`: every test of every area, the stack's browser suite, the iPhone and iPad and the Android emulator among them. A red night is GitHub's red mark on main and its failure email (decision 0071). |
 | A dispatch | `gh workflow run ci.yml --ref <branch>` with `full`, `areas: "ios,android"` (those areas alone, each in full, so one proof takes no runner from the others), or `tests:` ("Reproducing a failure"). The inputs are described in ci.yml's `on:` block. |
 
 Other workflows: `release.yml` (the phones to TestFlight with fastlane's
