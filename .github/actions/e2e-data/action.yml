@@ -15,4 +15,12 @@ runs:
   steps:
     - id: raw
       uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-      with: { path: data/raw, key: "e2e-raw-v2-${{ inputs.week }}", restore-keys: e2e-raw-v2- }
+      # The ground lists are in the key, so a change to them re-warms the
+      # data once (e2e-images saves the new key, fetching only what is
+      # missing) rather than every shard downloading the new tiles.
+      with:
+        path: data/raw
+        key: "e2e-raw-v2-${{ inputs.week }}-${{ hashFiles('apps/web/e2e/fixtures/dem-tiles.txt', 'apps/web/e2e/fixtures/terrain-tiles.txt') }}"
+        restore-keys: |
+          e2e-raw-v2-${{ inputs.week }}-
+          e2e-raw-v2-
