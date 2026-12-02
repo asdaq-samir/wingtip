@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="The gateway: Spotless's layout and the JUnit suite (Testcontainers' Postgres, the OpenAPI document's check); extra arguments go to Maven, e.g. -Dtest=PilotServiceTest"
+set -euo pipefail
+# Its own folder, so the file runs the same by `mise run` and by path (check.sh).
+cd "$(dirname "$0")/../../services/gateway"
+./mvnw -B spotless:check test "$@"

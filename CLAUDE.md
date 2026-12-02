@@ -233,8 +233,8 @@ starts its own; a ci-stack only to reproduce a CI failure, then down.
 | `web` | `web.sh` | types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build and its first-load budget, the generated files touched |
 | `e2e` | `e2e.sh` | nothing; at night and on a dispatch, the stack and the browser specs the change reaches (`reached-specs.mjs`) |
 | `engine` | `engine.sh` | the layers, rustfmt, clippy `-D warnings`, cargo-machete, the wasm when a crate changed, nextest over `rdeps()` of the changed crates |
-| `planner`, `wingtip`, `ingest`, `weather`, `jobs`, `xplane`, `sim` | `python.sh <service>` | ruff, import-linter, pytest with testmon |
-| `gateway` | `gateway.sh` | Spotless and `mvn -ff test`, one shared Postgres |
+| `planner`, `wingtip`, `ingest`, `weather`, `jobs`, `xplane`, `sim` | `python.yml`, `mise run services:<package>` | ruff, import-linter, every pytest test, the engine's wheel built by maturin-action |
+| `gateway` | `gateway.yml`, `mise run gateway:test` | Spotless and `./mvnw -B test`, one shared Postgres |
 | `ios` | `ios.sh` | the Swift package's logic tests on Linux (`ios_logic.sh`); at night and on a dispatch, the build, the unit tests and the UI test classes reached, in parallel shards |
 | `android` | `android.sh` | nothing; at night and on a dispatch, detekt, the unit tests, lint, the debug build and the emulator tests |
 

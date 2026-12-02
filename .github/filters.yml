@@ -42,9 +42,11 @@ engine:
   - engine/**
   - apps/web/src/lib/fixtures/**
   - scripts/ci/engine.sh
+  - .tool-versions
 gateway:
   - services/gateway/**
-  - scripts/ci/gateway.sh
+  - mise-tasks/gateway/**
+  - .github/workflows/gateway.yml
   - .tool-versions
 planner:
   - services/planner/**
@@ -52,7 +54,8 @@ planner:
   - apps/web/src/lib/engine/wingtip-engine.wasm
   - apps/web/src/lib/fixtures/**
   - services/Dockerfile.base
-  - scripts/ci/python.sh
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
   - .tool-versions
 wingtip:
   - services/planner/wingtip/**
@@ -62,28 +65,37 @@ wingtip:
   - apps/web/src/lib/engine/wingtip-engine.wasm
   - apps/web/src/lib/fixtures/**
   - services/*/Dockerfile
-  - scripts/ci/python.sh
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
   - .tool-versions
 ingest:
   - services/ingest/**
   - services/planner/wingtip/**
-  - scripts/ci/python.sh
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
+  - .tool-versions
 weather:
   - services/weather/**
   - services/planner/wingtip/**
-  - scripts/ci/python.sh
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
   - .tool-versions
 jobs:
   - services/jobs/**
   - services/planner/wingtip/**
-  - scripts/ci/python.sh
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
+  - .tool-versions
 xplane:
   - tools/xplane-driver/**
-  - scripts/ci/python.sh
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
   - .tool-versions
 sim:
   - tools/sim-flight/**
-  - scripts/ci/sim_suite.sh
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
+  - .tool-versions
 ios:
   - apps/ios/**
   - apps/web/src/lib/engine/wingtip-engine.wasm

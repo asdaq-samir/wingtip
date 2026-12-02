@@ -71,14 +71,43 @@ One job per area; the script's header says what it runs.
 | `web` | `web.sh` | types, tsc, ESLint, Prettier, knip, layers, Vitest, the build |
 | `e2e-plan`, `e2e`, `e2e-recorded` | `e2e_plan.sh`, `e2e.sh`, `e2e_recorded.sh` | the browser suite: one plan, balanced by measured seconds (`e2e_shards.py`), split between the stack's shards and the no-stack runners ("No-stack specs") |
 | `engine` | `engine.sh` | layers, rustfmt, clippy, machete, the WebAssembly and its size, nextest over the changed crates and their dependents |
-| `python (<service>)` | `python.sh` | ruff, import-linter, pytest with testmon |
-| `gateway` | `gateway.sh` | Spotless, the JUnit classes reached, one shared Postgres |
+| `python.yml`: `wheel`, `test (<package>)` | `mise-tasks/services/<package>` | the engine's wheel once, then each package's ruff, import-linter and every pytest test ("Python and the gateway") |
+| `gateway.yml`: `test` | `mise-tasks/gateway/test` | Spotless and every JUnit class, one shared Postgres ("Python and the gateway") |
 | `ios-logic` | `ios_logic.sh` | WingtipKit's `swift test` on Linux, on every run reaching the iPhone |
 | `ios-plan`, `ios`, `ios-test` | `ios.sh`, `ios_test.sh` | the night only; see "iOS" |
 | `android*` | `android.sh`; the emulator's tests in ci.yml | the night only; see "Android" |
 | `images`, `caches`, `e2e-images` | | main's push only |
 | `passed` | `ci_gates.py` keeps its list whole | the gate |
 | `branch-prune` | `branch_prune.sh` | main's full run: merged `claude/` branches deleted |
+
+### Python and the gateway
+
+Two reusable workflows, stock actions and the tools' own commands, each
+called by ci.yml (`workflow_call`) or by hand (`workflow_dispatch`), with
+`tests` to re-run a failure: pytest's `-k` expression, or Surefire's
+`-Dtest`. Both run every test every time (`full` changes nothing); the
+suites take a minute or two.
+
+- **`python.yml`**: `wheel` builds the engine's wheel (`wingtip_native`,
+  abi3, the `ci` profile) once with `PyO3/maturin-action`, which reads
+  maturin's version from `engine/bindings/py/pyproject.toml` and Rust's from
+  `engine/rust-toolchain.toml`, its own sccache on; the wheel goes to the
+  matrix as the artifact `engine-wheel`. Each package then gets uv and
+  Python from `.tool-versions` by `astral-sh/setup-uv` (a venv on the PATH,
+  setup-uv's cache), `uv pip install`s its requirements file and the wheel,
+  and runs `mise run services:<package>`: ruff, import-linter where the
+  package has contracts, pytest over every core (`-n auto`), its JUnit
+  report read by `mikepenz/action-junit-report`. The wingtip and planner
+  tests' downloads in `data/raw` are kept a week by `actions/cache`.
+- **`gateway.yml`**: `actions/setup-java` (Temurin at `.tool-versions`,
+  `cache: maven`, which keeps `~/.m2/repository` and the wrapper's Maven),
+  then `mise run gateway:test`: `./mvnw -B spotless:check test`. Maven's
+  resolver gives up on a stalled download in a minute, three tries
+  (`services/gateway/.mvn/maven.config`), not at its 30-minute default.
+
+The Mac runs the same files: `scripts/dev/check.sh <package>` or `gateway`
+runs the task in its Docker image, and `mise run services:<package>` runs
+it where the tools are installed.
 
 ## Rules
 

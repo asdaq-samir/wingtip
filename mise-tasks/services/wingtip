@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="wingtip (services/planner/wingtip): ruff and pytest; extra arguments go to pytest"
+set -euo pipefail
+# Its own folder, so the file runs the same by `mise run` and by path (check.sh).
+cd "$(dirname "$0")/../../services/planner"
+ruff check wingtip tests_wingtip
+pytest tests_wingtip -q -n auto --dist loadfile "$@"
