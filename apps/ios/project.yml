@@ -468,9 +468,20 @@ schemes:
         WingtipUITests: [test]
     run:
       config: Debug
+    # The test plans (apps/ios/TestPlans): Wingtip, every test, the
+    # default; CI's shards, each a plan run on its own runner from one
+    # build (.github/workflows/ios.yml; docs/CI.md, "iOS").
     test:
       config: Debug
       targets: [WingtipTests, WingtipUITests]
+      testPlans:
+        - path: TestPlans/Wingtip.xctestplan
+          defaultPlan: true
+        - path: TestPlans/iPhone-1.xctestplan
+        - path: TestPlans/iPhone-2.xctestplan
+        - path: TestPlans/iPhone-3.xctestplan
+        - path: TestPlans/iPad-1.xctestplan
+        - path: TestPlans/iPad-2.xctestplan
     archive:
       config: Release
   # The app and its unit tests alone, for a pull request (ci.yml's

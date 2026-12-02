@@ -235,7 +235,7 @@ starts its own; a ci-stack only to reproduce a CI failure, then down.
 | `engine` | `engine.sh` | the layers, rustfmt, clippy `-D warnings`, cargo-machete, the wasm when a crate changed, nextest over `rdeps()` of the changed crates |
 | `planner`, `wingtip`, `ingest`, `weather`, `jobs`, `xplane`, `sim` | `python.sh <service>` | ruff, import-linter, pytest with testmon |
 | `gateway` | `gateway.sh` | Spotless and `mvn -ff test`, one shared Postgres |
-| `ios` | `ios.sh` | the Swift package's logic tests on Linux (`ios_logic.sh`); at night and on a dispatch, the build, the unit tests and the UI test classes reached, in parallel shards |
+| `ios` | `mise run ios:<task>` (`.github/workflows/ios.yml`) | the Swift package's logic tests on Linux (`ios:logic`); at night and on a dispatch, the build once and every test, a test plan a runner |
 | `android` | `android.sh` | nothing; at night and on a dispatch, detekt, the unit tests, lint, the debug build and the emulator tests |
 
 - **Python outside check.sh** wants `pip install -r requirements-dev.txt`

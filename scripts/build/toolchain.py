@@ -69,6 +69,8 @@ PLACES = [
     # Maven's release candidates are tagged in full (maven:4.0.0-rc-7-...).
     (IMAGE_FILES, r"\bmaven:(\d+(?:\.\d+)*(?:-rc-\d+)?)-", "maven", "prefix", None),
     (IMAGE_FILES, r"\beclipse-temurin[:-](\d+)\b", "java", "exact", None),
+    # The Swift image WingtipKit's tests run in (ios.yml's logic job).
+    (IMAGE_FILES, r"\bswift:(\d+(?:\.\d+)*)-", "swift", "exact", None),
     # One Debian under every image that names its release.
     (IMAGE_FILES, r"\b(?:python|rust|node|postgres):[\w.]+?-(?:slim-)?(bookworm|bullseye|trixie|forky)\b", "debian", "exact", None),
     # maturin's home is the engine wheel's pyproject.toml; the base image's

@@ -1,0 +1,192 @@
+name: iOS
+
+# The iPhone and iPad app (apps/ios; docs/CI.md, "iOS"). WingtipKit's logic
+# on Linux on every run that reaches the area; the app built once and its
+# tests run from that build, a test plan a runner, on a full run (the night)
+# or for named tests (a red test rerun) alone: a pull request waits on no
+# simulator (the owner, 2026-11-28). The steps are the tools' own: mise's
+# tasks (mise-tasks/ios), which the Mac runs too, xcodebuild's
+# build-for-testing and test-without-building over Xcode test plans
+# (apps/ios/TestPlans), and swift test in the Swift image. Actions are
+# pinned to a commit, their tag in the comment.
+
+on:
+  workflow_call:
+    inputs:
+      full: { description: The app's build and every test plan, type: boolean, default: false }
+      tests: { description: "These tests alone, -only-testing ids (WingtipUITests/CardRuleTests WingtipTests/FormatTests), or WingtipKit's (swift test --filter)", type: string, default: "" }
+      device: { description: "The simulator named tests run on: iPhone or iPad", type: string, default: iPhone }
+  workflow_dispatch:
+    inputs:
+      full: { description: The app's build and every test plan, type: boolean, default: true }
+      tests: { description: "These tests alone, -only-testing ids (WingtipUITests/CardRuleTests WingtipTests/FormatTests), or WingtipKit's (swift test --filter)", type: string, default: "" }
+      device: { description: The simulator named tests run on, type: choice, options: [iPhone, iPad], default: iPhone }
+  push:
+    branches: ['claude/stock-ci-ios']
+
+concurrency:
+  group: ios-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Only the tools mise-action installs (.tool-versions also names tools
+  # mise has no registry for).
+  MISE_TASK_RUN_AUTO_INSTALL: "false"
+  WINGTIP_HOST: wingtipmaps.app
+  WINGTIP_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'app.wingtipmaps.ios' }}
+
+jobs:
+  # Built once, for the iPhone and the iPad alike: the tests as a test
+  # products bundle, an artifact the plans' runners download. The checks
+  # that need no simulator follow the upload, so a red one still lets the
+  # tests run.
+  build:
+    if: inputs.full || inputs.tests != '' || contains(github.workflow_ref, '/ios.yml@')
+    runs-on: xcode-27
+    timeout-minutes: 45
+    outputs:
+      built: ${{ steps.built.outputs.built }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      # The newest stable Xcode on the image (its default is older), no pin.
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90  # v1.7.0
+        with: { xcode-version: latest-stable }
+      - id: xcode
+        run: echo "build=$(xcodebuild -version | sed -n 's/^Build version //p')" | tee -a "$GITHUB_OUTPUT"
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install_args: swiftformat swiftlint xcodegen }
+      # The engine's simulator slice and the Swift over it, by the engine's
+      # sources; on a miss, rust-cache's target for build-xcframework.sh.
+      - id: engine
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine"
+          key: engine-ios-sim-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
+      - if: steps.engine.outputs.cache-hit != 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
+        with: { workspaces: engine, shared-key: ios-sim, save-if: "${{ github.ref == 'refs/heads/main' }}" }
+      # Xcode's compilation cache, content-addressed, so a fresh checkout's
+      # compile jobs hit it whatever the files' times. Saved by main.
+      - id: cas
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ${{ runner.temp }}/cas
+          key: ios-cas-${{ steps.xcode.outputs.build }}-${{ github.sha }}
+          restore-keys: ios-cas-${{ steps.xcode.outputs.build }}-
+      - id: build
+        run: mise run ios:build
+        env: { DERIVED: "${{ runner.temp }}/derived", PRODUCTS: "${{ runner.temp }}/Wingtip.xctestproducts", CAS: "${{ runner.temp }}/cas" }
+      # One file, its links and modes kept (an artifact keeps neither), as
+      # it is (archive: false): for the plans' runners, and kept a week for
+      # scripts/dev/repro-ios.sh.
+      - run: tar -czf "$RUNNER_TEMP/ios-products.tgz" -C "$RUNNER_TEMP" Wingtip.xctestproducts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { path: "${{ runner.temp }}/ios-products.tgz", archive: false, retention-days: 7 }
+      - id: built
+        run: echo "built=true" >> "$GITHUB_OUTPUT"
+      - if: "!cancelled()"
+        run: mise run ios:lint
+      - if: "!cancelled() && steps.build.outcome == 'success'"
+        run: mise run ios:catalog
+        env: { DERIVED: "${{ runner.temp }}/derived" }
+      - if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/stock-ci-ios') && steps.build.outcome == 'success' && steps.cas.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: "${{ runner.temp }}/cas", key: "${{ steps.cas.outputs.cache-primary-key }}" }
+
+  # A test plan on its own runner, from the build's products. Five plans,
+  # the five macOS runners the account has at once, balanced by hand from
+  # main's class times (apps/ios/TestPlans; docs/CI.md, "iOS"). Named
+  # tests: the Wingtip plan (every test), narrowed, on the device asked.
+  test:
+    needs: build
+    if: ${{ !cancelled() && needs.build.outputs.built == 'true' }}
+    name: test (${{ matrix.plan }})
+    runs-on: xcode-27
+    timeout-minutes: 30
+    permissions: { contents: read, checks: write }
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(inputs.tests != '' && format('[{{"plan":"Wingtip","device":"{0}"}}]', inputs.device) || '[{"plan":"iPhone-1","device":"iPhone"},{"plan":"iPhone-2","device":"iPhone"},{"plan":"iPhone-3","device":"iPhone"},{"plan":"iPad-1","device":"iPad"},{"plan":"iPad-2","device":"iPad"}]') }}
+    steps:
+      # The whole tree: unit tests read the app's sources (StorePrivacyTests
+      # its privacy manifests).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90  # v1.7.0
+        with: { xcode-version: latest-stable }
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false, cache: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: ios-products.tgz, path: "${{ runner.temp }}" }
+      - run: tar -xzf "$RUNNER_TEMP/ios-products.tgz" -C "$RUNNER_TEMP"
+      # The device each kind runs on, by name. The iPad is the mini: XCTest's
+      # accessibility audit ran out of its time on CI's runner on the
+      # 13-inch (run 46684514796); on the mini it does not. The report as
+      # JUnit by xcbeautify (on GitHub's macOS images).
+      - run: mise run ios:test | xcbeautify --quiet --report junit --report-path "$RUNNER_TEMP" --junit-report-filename ios-junit.xml
+        env:
+          PLAN: ${{ matrix.plan }}
+          SIMULATOR: ${{ matrix.device == 'iPad' && 'iPad mini (A20 Pro)' || 'iPhone 18 Pro' }}
+          TESTS: ${{ inputs.tests }}
+          PRODUCTS: ${{ runner.temp }}/Wingtip.xctestproducts
+          RESULT: ${{ runner.temp }}/Wingtip.xcresult
+      # A plan that ran no test is red (require_tests): a stale catalog once
+      # hid 900 of them while the run stayed green.
+      - if: "!cancelled()"
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
+        with: { check_name: "ios tests ${{ matrix.plan }}", report_paths: "${{ runner.temp }}/ios-junit.xml", require_tests: "true" }
+      # A red plan's result bundle, for scripts/dev/repro-ios.sh beside ios-products.tgz.
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: "ios-${{ matrix.plan }}", path: "${{ runner.temp }}/Wingtip.xcresult", if-no-files-found: ignore, retention-days: 14 }
+
+  # WingtipKit's view models and their logic (docs/NATIVE.md, "WingtipKit"):
+  # swift test in the Swift image, over the engine built for Linux. The
+  # files' times are their last commit's (git-restore-mtime), so the
+  # package's .build from main's cache recompiles only what changed.
+  logic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # .tool-versions' swift (toolchain.sh --check holds it to it).
+    env: { SWIFT_IMAGE: "swift:6.4.2-noble" }
+    permissions: { contents: read, checks: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0, filter: "blob:none" }
+      - uses: chetan/git-restore-mtime-action@d186aca54f8760da4dec55313195e51ed3ebb0b3  # v2.3
+        with: { args: apps/ios/WingtipKit }
+      # The engine for Linux and the Swift over it, by the engine's sources;
+      # built on a miss alone, so a hit keeps the Swift's time.
+      - id: engine
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: "apps/ios/WingtipKit/Engine/linux\napps/ios/WingtipKit/Sources/WingtipEngine"
+          key: engine-linux-x86_64-v2-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
+      - if: steps.engine.outputs.cache-hit != 'true'
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
+        with: { workspaces: engine, shared-key: linux-ffi, save-if: "${{ github.ref == 'refs/heads/main' }}" }
+      - if: steps.engine.outputs.cache-hit != 'true'
+        run: engine/bindings/ffi/build-linux.sh
+      - id: build
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: apps/ios/WingtipKit/.build
+          key: swiftpm-${{ env.SWIFT_IMAGE }}-${{ hashFiles('apps/ios/WingtipKit/Package.resolved') }}-${{ github.sha }}
+          restore-keys: swiftpm-${{ env.SWIFT_IMAGE }}-${{ hashFiles('apps/ios/WingtipKit/Package.resolved') }}-
+      # As ios:logic on the Mac, its .build the workspace's for the cache.
+      - run: |
+          mkdir -p apps/ios/WingtipKit/.xunit
+          docker run --rm -v "$PWD/apps/ios/WingtipKit:/w" -w /w -e TESTS "$SWIFT_IMAGE" sh -c \
+            'swift test --parallel --xunit-output .xunit/tests.xml ${TESTS:+--filter "$(echo "$TESTS" | tr " " "|")"}'
+        env: { TESTS: "${{ inputs.tests }}" }
+      - if: "!cancelled()"
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
+        with: { check_name: "ios logic tests", report_paths: "apps/ios/WingtipKit/.xunit/*.xml", require_tests: "${{ inputs.tests == '' }}" }
+      - if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/stock-ci-ios') && steps.build.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: apps/ios/WingtipKit/.build, key: "${{ steps.build.outputs.cache-primary-key }}" }

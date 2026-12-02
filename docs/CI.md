@@ -73,8 +73,7 @@ One job per area; the script's header says what it runs.
 | `engine` | `engine.sh` | layers, rustfmt, clippy, machete, the WebAssembly and its size, nextest over the changed crates and their dependents |
 | `python (<service>)` | `python.sh` | ruff, import-linter, pytest with testmon |
 | `gateway` | `gateway.sh` | Spotless, the JUnit classes reached, one shared Postgres |
-| `ios-logic` | `ios_logic.sh` | WingtipKit's `swift test` on Linux, on every run reaching the iPhone |
-| `ios-plan`, `ios`, `ios-test` | `ios.sh`, `ios_test.sh` | the night only; see "iOS" |
+| `ios` (`.github/workflows/ios.yml`) | `mise run ios:<task>` (`mise-tasks/ios`) | `logic`, WingtipKit's `swift test` on Linux, on every run reaching the iPhone; `build` and `test`, the night only; see "iOS" |
 | `android*` | `android.sh`; the emulator's tests in ci.yml | the night only; see "Android" |
 | `images`, `caches`, `e2e-images` | | main's push only |
 | `passed` | `ci_gates.py` keeps its list whole | the gate |
@@ -132,10 +131,10 @@ first). Main's full run ends with `branch_prune.sh`, which deletes merged
 A build a pull request needs is kept by main, so the pull request reuses it:
 main's push (`caches`) builds the iPhone's logic's engine for Linux, keyed
 on the engine's sources, and WingtipKit's `.build`, keyed on its
-`Package.resolved` and the runner's Swift, the newest for its sources
-first (`.github/actions/ios-logic`); `ios_logic.sh` stamps the package's
-files by content (`content-mtimes.py`) so a restored `.build` recompiles
-only what changed. The browser suite's page is built once a run: main's
+`Package.resolved` and the Swift image, the newest for its sources
+first (ios.yml's `logic`); the checkout's files keep their last commit's
+times (`chetan/git-restore-mtime-action`) so a restored `.build`
+recompiles only what changed. The browser suite's page is built once a run: main's
 cached page for its key (`.github/e2e-keys.sh`), else `e2e-plan` builds it
 beside the plan and hands it to every runner as the artifact `page`.
 
@@ -232,7 +231,7 @@ The size, copy-paste and ratchet checks keep no baseline: each counts
 `BASE`'s tree live and fails on any count above it, so nothing is lowered by
 hand. The agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs the
 same rules on each file as it is written. ESLint, dependency-cruiser and knip
-are the web's; SwiftLint (`apps/ios/.swiftlint.yml`, run by `ios.sh`) and
+are the web's; SwiftLint (`apps/ios/.swiftlint.yml`, run by `mise run ios:lint`) and
 detekt (its Gradle plugin, run by `android.sh`) the phones'.
 
 ### API compatibility
@@ -267,7 +266,7 @@ matches nothing. Add `-f repeat=3` for a browser spec.
 | Failed | Command |
 |---|---|
 | a browser test | `scripts/dev/repro.sh <run> <file>:<line> [--project <p>]`, no stack, from the run's HAR |
-| an iOS test | `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1\|iPad-2]`; `--list` names what failed |
+| an iOS test | `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1\|iPad-2]` (the plan); `--list` names what failed |
 | an Android instrumented test | `scripts/dev/repro-android.sh <run> <Class#method>`; `--list` likewise |
 | a unit test | its tool's narrow command: Vitest `npx vitest run <file> -t "<name>" --sequence.seed=<seed>`, pytest `<path>::<test> -p randomly --randomly-seed=<seed>`, cargo `test -p <crate> <name> -- --exact`, Maven `TESTS=<Class> scripts/dev/check.sh java`, Gradle `--tests <class>`, `swift test --filter` |
 | the browser suite's data | `scripts/dev/ci-data.sh <run>` (`--live` / `--back` swaps it under the live stack) |
@@ -308,20 +307,31 @@ how it runs. Three things used to leak and are now fixed:
 
 ### iOS
 
-The `ios` job builds once for every shard (`ios.sh`): the tests as built are
-tarred as `ios-products.tgz` (the `.xctestrun` and the simulator's products,
-uploaded unzipped) with the shards' plan. `ios-plan` hashes the inputs (apps/ios,
-the engine, the tests' fixtures, `.tool-versions`, the iOS CI scripts) and
-looks for a green build of that key (main's cache, else a run's artifact);
-found, `ios` is skipped and the shards fetch it. Shards do not start beside the
-build: with five macOS runners, a build and five waiting shards could hold
-every slot and leave the build none. The key includes the runner image's Xcode
-build, and a shard on another Xcode refuses the products, named. The iPhone
-runs every test; the iPad only those marked `// @ipad: <why>`
-(`ios_shards.py ipad`). Main's full run merges each test's seconds into a
-cache (`ios-timings`) that the next plan restores; with none, a split by count.
-PRs check the view models with `ios-logic` instead (WingtipKit on Linux,
-docs/NATIVE.md).
+`.github/workflows/ios.yml`, its steps mise's tasks (`mise-tasks/ios`), which
+the Mac runs too (`scripts/dev/check.sh ios`). Xcode is the image's newest
+stable (`maxim-lobanov/setup-xcode`, `latest-stable`; no pin). `build` runs
+`xcodebuild build-for-testing` once for any simulator (`ios:build`) with
+Xcode's compilation cache (`COMPILATION_CACHE_ENABLE_CACHING`, its store in
+`actions/cache`, saved by main), and uploads the test products bundle
+(`-testProductsPath`) as `ios-products.tgz`; SwiftFormat, SwiftLint, the
+string catalog and the licences are checked after the upload, so a red one
+still lets the tests run. `test` is a matrix over Xcode test plans
+(`apps/ios/TestPlans`), one a runner, five for the account's five macOS
+runners: `xcodebuild test-without-building -testProductsPath … -testPlan`,
+the simulator booted by xcodebuild by name, the report JUnit by xcbeautify
+for `mikepenz/action-junit-report`. The plans are balanced by hand from
+main's class times (run 46928446528, about 9.3 minutes of tests each):
+`iPhone-1` the audits, `iPhone-2` the unit tests, the card rule's largest
+text and its page-back test and the card scroll, `iPhone-3` every other UI
+test (it skips what the other two select, so a new class or test lands
+there); `iPad-1` and `iPad-2` the tests whose screen differs on the iPad
+(the sidebar, the inspector, the menu bar's keys, the documents reader, the
+card rule's ways back, the sidebar's audit), each listed by name: a new
+iPad test is added to the shorter. `Wingtip` is every test, the scheme's
+default, which a dispatch's `tests` narrows (`-only-testing`) on its
+`device`. `logic` runs WingtipKit's `swift test` in the Swift image
+(docs/NATIVE.md) on every run; the app's build and simulators wait for the
+night.
 
 ### Android
 

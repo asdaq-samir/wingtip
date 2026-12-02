@@ -40,7 +40,6 @@ run python3 scripts/ci/brand_guard.py
 run python3 scripts/ci/jscpd_check.py --base "$base"
 run python3 scripts/ci/simplicity_ratchet.py --base "$base"
 run python3 scripts/ci/test_test_dupes.py
-run python3 scripts/ci/test_ios_shards.py
 run python3 scripts/ci/test_dupes.py --base "$base"
 run python3 scripts/ci/pipe_lint.py
 run python3 scripts/ci/ci_gates.py

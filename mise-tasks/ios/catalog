@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="The string catalog and the licences checked against a build (ios:build's DERIVED)"
+set -euo pipefail
+DERIVED=${DERIVED:-$PWD/apps/ios/.build/derived}
+status=0
+scripts/build/ios-strings.sh --check --derived-data "$DERIVED" || status=1
+scripts/build/licences.sh ios --check "$DERIVED/SourcePackages" || status=1
+exit "$status"

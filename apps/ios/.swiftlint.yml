@@ -1,6 +1,6 @@
 # SwiftLint (MIT, .tool-versions' version, installed by mise) over the
 # iPhone app and its tests, as it comes: `swiftlint lint --strict` in
-# apps/ios (scripts/ci/ios.sh), which finds this file by its stock name.
+# apps/ios (mise-tasks/ios/lint), which finds this file by its stock name.
 # Only the rules below: the code's layout is SwiftFormat's
 # (scripts/dev/format.sh), and the cross-language bans (unit constants,
 # Mercator, hand HTTP to the planner, great-circle maths) are Semgrep's,

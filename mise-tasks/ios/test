@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+#MISE description="One test plan (PLAN, apps/ios/TestPlans) on one simulator (SIMULATOR, by name) from ios:build's PRODUCTS; TESTS narrows it"
+# xcodebuild boots the simulator by name, on the newest iOS the Xcode has.
+# TESTS: -only-testing ids, space-separated ("WingtipUITests/CardRuleTests").
+# PARALLEL: workers, each a clone of the simulator (none: one at a time).
+set -euo pipefail
+PRODUCTS=${PRODUCTS:-$PWD/apps/ios/.build/derived/Wingtip.xctestproducts}
+RESULT=${RESULT:-$PWD/apps/ios/.build/Wingtip.xcresult}
+args=()
+for t in ${TESTS:-}; do args+=("-only-testing:$t"); done
+[ -z "${PARALLEL:-}" ] || args+=(-parallel-testing-enabled YES -parallel-testing-worker-count "$PARALLEL")
+rm -rf "$RESULT"
+xcodebuild test-without-building -testProductsPath "$PRODUCTS" -testPlan "${PLAN:-Wingtip}" \
+  -destination "platform=iOS Simulator,name=${SIMULATOR:-iPhone 18 Pro}" -resultBundlePath "$RESULT" ${args[@]+"${args[@]}"}

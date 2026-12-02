@@ -1,0 +1,29 @@
+{
+  "configurations": [
+    {
+      "id": "3E08604A-2737-5260-84F5-C188318A90F9",
+      "name": "Configuration 1",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "codeCoverage": false
+  },
+  "testTargets": [
+    {
+      "selectedTests": [
+        "CardRuleTests/testTheAskPlateAndEmergencyCardsOpenAndCloseTheSameWayFromEveryWayIn()",
+        "CardSmokeTests",
+        "DocumentsIPadTests",
+        "IPadLayoutTests",
+        "SheetPageToggleTests/testTheToggleTurnsThePagesAndSaysWhereItGoes()"
+      ],
+      "target": {
+        "containerPath": "container:Wingtip.xcodeproj",
+        "identifier": "D91E26CDC2382CA6FAB495E2",
+        "name": "WingtipUITests"
+      }
+    }
+  ],
+  "version": 1
+}

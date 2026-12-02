@@ -120,8 +120,8 @@ ios:
   - services/planner/tests_wingtip/fixtures/native/**
   - scripts/build/api-models-apps.*
   - scripts/build/engine-contract-apps.*
-  - scripts/ci/ios.sh
-  - scripts/ci/ios_logic.sh
+  - mise-tasks/ios/**
+  - .github/workflows/ios.yml
   - .tool-versions:rust
   - .tool-versions:swift
   - .tool-versions:swift-openapi-generator
