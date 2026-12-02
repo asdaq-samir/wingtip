@@ -83,7 +83,12 @@ final class MapButtonsTests: XCTestCase {
     /// a point, so the tree and the screenshot are what there is.
     @MainActor
     private func attachWhatCovers(_ map: XCUIElement, in app: XCUIApplication, at context: String) {
-        let tree = XCTAttachment(string: "The map button: \(map.frame)\n\n" + app.debugDescription)
+        // XCTest's own reasons: the button's hit point as its snapshot
+        // computes it, and the element its accessibility hit test gives at
+        // the button's centre (XCTestHitTest), named in the app's tree.
+        let centre = CGPoint(x: map.frame.midX, y: map.frame.midY)
+        let reasons = XCTestHitTest.hitPoint(of: map) + "\n" + XCTestHitTest.element(at: centre, in: app)
+        let tree = XCTAttachment(string: "The map button: \(map.frame)\n\(reasons)\n\n" + app.debugDescription)
         tree.name = "Accessibility tree, the map button out of reach at \(context)"
         tree.lifetime = .keepAlways
         add(tree)
