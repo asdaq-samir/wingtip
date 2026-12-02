@@ -71,7 +71,9 @@ def main() -> int:
     ci = root / "scripts/ci"
     checks = []
     if (ci / "semgrep").is_dir():
-        semgrep = [str(root / "scripts/build/tool.sh"), "semgrep", "scan", "--config", str(ci / "semgrep"), "--error"]
+        # counts.yml, the ratchet's patterns, holds findings the base has, which only the base tells from new ones.
+        configs = [a for y in sorted((ci / "semgrep").glob("*.yml")) if y.name != "counts.yml" for a in ("--config", str(y))]
+        semgrep = [str(root / "scripts/build/tool.sh"), "semgrep", "scan", *configs, "--error"]
         checks.append(("Semgrep's rules", [*semgrep, "--metrics=off", "--disable-version-check", "--oss-only", "--quiet", rel]))
     if (ci / "file_sizes.py").exists():
         checks.append(("file size", [py, str(ci / "file_sizes.py"), rel]))
