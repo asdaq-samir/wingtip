@@ -1,4 +1,4 @@
-# zizmor's settings (scripts/ci/guards.sh runs it over the workflows
+# zizmor's settings (mise run guards:workflows runs it over the workflows
 # at .tool-versions' version). Each exception says why; a finding fixed in the
 # workflow is not listed here.
 rules:

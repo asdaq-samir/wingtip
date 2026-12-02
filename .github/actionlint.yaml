@@ -1,4 +1,4 @@
-# actionlint (scripts/ci/guards.sh runs it at .tool-versions's version).
+# actionlint (mise run guards:workflows, at .tool-versions's version).
 # xcode-27 is GitHub's hosted image with the newest Xcode (docs/CI.md), a
 # label the release's own list does not have yet; every Linux job runs on
 # ubuntu-latest, which it knows.

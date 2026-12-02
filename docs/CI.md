@@ -67,7 +67,7 @@ One job per area; the script's header says what it runs.
 | Job | Script | Note |
 |---|---|---|
 | `changes` | `areas.py` | which areas run |
-| `guards` | `guards.sh` | the repository's rules ("Guards") |
+| `guards` | `guards.yml` (mise tasks `guards:*`) | the repository's rules ("Guards") |
 | `web` | `web.sh` | types, tsc, ESLint, Prettier, knip, layers, Vitest, the build |
 | `e2e-plan`, `e2e`, `e2e-recorded` | `e2e_plan.sh`, `e2e.sh`, `e2e_recorded.sh` | the browser suite: one plan, balanced by measured seconds (`e2e_shards.py`), split between the stack's shards and the no-stack runners ("No-stack specs") |
 | `engine` | `engine.sh` | layers, rustfmt, clippy, machete, the WebAssembly and its size, nextest over the changed crates and their dependents |
@@ -202,38 +202,40 @@ Playwright's own report: it does not fail the run.
 
 ## Guards
 
-`scripts/ci/guards.sh`, one job: each rule has caught a real defect, held
-against `BASE`. Its header lists them and decision 0034 says why.
-The shape:
+`.github/workflows/guards.yml`, four jobs side by side, each step a mise
+task in `mise-tasks/guards` that is a stock tool's command; the Mac runs
+the same tasks (`mise run guards`, the pre-push hook; `mise run
+guards:<task>` for one). Each rule is held against the merge base with
+main (`BASE` overrides it): a finding main has is not reported, a new one
+fails.
 
-- **Stock tools first.** Semgrep (`scripts/ci/semgrep/*.yml`) holds the
-  one-home rules (unit factors, Mercator, hex-to-RGB, hand HTTP to the
-  planner, HTML markers, great-circle maths), no aviation figure outside the
-  engine, and the shared card parts. It keeps no baseline file: the scan
-  uses `--baseline-commit BASE --disable-nosem`, so a finding `BASE` has is
-  not reported and a new one fails even under a `nosemgrep` comment; the
-  ratchet's `semgrep_suppressions` counts those comments. `.semgrepignore`
-  says what it reads.
-- **Our own scripts only where no stock tool says the same:** file sizes
-  (`file_sizes.py`: none new over 300 lines, none grown over 400), the brand
-  guard (no raw style value outside `design/tokens.json`), jscpd's "no new
-  clone", the simplicity ratchet, and duplicated tests and journeys
-  (`test_dupes.py`, `dupe_journeys.py`).
-- **CI's own correctness:** `ci_gates.py` (every job is in "CI passed"'s needs
-  unless `NOT_GATED` says why), `test_ci_scripts.py`
-  (CI's scripts exit non-zero on their failure paths with the failure named),
-  `pipe_lint.py` (no `head` or `grep -q` after a producer under pipefail; use
-  `sed -n 1p`, `> /dev/null` or `< <(...)`), `toolchain.sh --check`,
-  shellcheck, actionlint, zizmor.
-- **When it changed:** oasdiff on an OpenAPI document, cfn-lint and
-  `health.sh` for `infra/`, the site's build and check.
+| Rule (CLAUDE.md) | Tool | Task |
+|---|---|---|
+| One home per constant or helper, no aviation figure outside the engine, the shared parts | Semgrep (`scripts/ci/semgrep/*.yml`), `--baseline-commit --disable-nosem`, in its own image | `semgrep` |
+| No raw style value: the web's Tailwind classes and TypeScript, Android's Compose | Semgrep (`brand.yml`, tested by `semgrep --test` on `brand.tsx`, `brand.kt`) | `semgrep` |
+| No raw style value: the web's CSS | Stylelint (`apps/web/stylelint.config.mjs`: `color-no-hex`, `color-named`, `function-disallowed-list`, `declaration-strict-value`) | `stylelint` |
+| No raw style value: SwiftUI | SwiftLint's `brand_*` custom rules (`apps/ios/.swiftlint.yml`, its baseline), in the iOS area | |
+| No new copy-paste over 100 tokens | jscpd (`.jscpd.json`), `--baseline-from-ref BASE --fail-on-new-clones=0` | `jscpd` |
+| No new file over 300 lines, no grown one over 400 | `file_sizes.py` | `sizes` |
+| No count above main's | `simplicity_ratchet.py` | `ratchet` |
+| No duplicated test or journey | `test_dupes.py` | `test-dupes` |
+| Every job in "CI passed"'s needs; no early reader under pipefail; CI's scripts fail loud | `ci_gates.py`, `pipe_lint.py`, `unittest discover` over `scripts/ci/test_*.py` | `ci-scripts` |
+| One version of each toolchain | `toolchain.sh --check` | `toolchain` |
+| The shell and the workflows | ShellCheck, actionlint, zizmor | `shell`, `workflows` |
+| Python's format, the legal pages, the site | `ruff format --check`, `legal_pages.py --check`, the site's build and check | `python-format`, `legal`, `site` |
+| The infrastructure | cfn-lint, `health_sh_test.sh` (GNU date: CI's runner) | `infra` |
+| No API break a released phone would meet | oasdiff's own action, each document against main's | (CI only) |
 
-The size, copy-paste and ratchet checks keep no baseline: each counts
-`BASE`'s tree live and fails on any count above it, so nothing is lowered by
-hand. The agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs the
-same rules on each file as it is written. ESLint, dependency-cruiser and knip
-are the web's; SwiftLint (`apps/ios/.swiftlint.yml`, run by `ios.sh`) and
-detekt (its Gradle plugin, run by `android.sh`) the phones'.
+Our own scripts stay only where no stock tool says the same: the file
+sizes (ESLint's `max-lines`, SwiftLint's `file_length` and detekt's
+`LargeClass` hold one limit for every file; none tells a new file from an
+old one), the ratchet's counts, the duplicated tests and journeys, the
+gates (actionlint does not read one job's needs against the others), and
+the pipefail lint (ShellCheck has no rule for it). The size, ratchet and
+duplicate checks keep no baseline file: each reads main's tree live. The
+agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs Semgrep and
+the file sizes on each file as it is written. ESLint, dependency-cruiser
+and knip are the web's; SwiftLint and detekt the phones'.
 
 ### API compatibility
 

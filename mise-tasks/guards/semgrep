@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="One home per constant or helper, no aviation figure outside the engine, no raw style value (scripts/ci/semgrep), new findings against BASE"
+# Semgrep's own baseline: a finding BASE (the merge base with main) has is
+# not reported, a new one fails even under a `nosemgrep` comment. Then the
+# rules' own tests (scripts/ci/semgrep/*.tsx, *.kt).
+set -euo pipefail
+semgrep scan --config scripts/ci/semgrep --baseline-commit "${BASE:-$(git merge-base origin/main HEAD)}" \
+  --disable-nosem --error --metrics=off --disable-version-check --oss-only
+semgrep --test scripts/ci/semgrep --metrics=off --disable-version-check

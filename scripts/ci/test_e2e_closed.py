@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""e2e_closed.py's cases (guards.sh): the kernel's log read without a
+"""e2e_closed.py's cases (mise run guards:ci-scripts): the kernel's log read without a
 traceback, and an outside address named by what the stack asked it for.
 The standard library only: `python3 scripts/ci/test_e2e_closed.py`, or pytest."""
 

@@ -6,7 +6,7 @@
 # hides. The factors are exact by definition (NIST Handbook 44, Appendix C:
 # the international foot is 0.3048 m, the nautical mile 1,852 m).
 #
-# Run by scripts/ci/guards.sh against the base (Semgrep's own
+# Run by `mise run guards:semgrep` against the base (Semgrep's own
 # --baseline-commit) and by the edit-time hook; the copies there when the
 # rule came in carry `nosemgrep` and why, a count the ratchet only lowers.
 rules:

@@ -229,7 +229,7 @@ starts its own; a ci-stack only to reproduce a CI failure, then down.
 
 | Area | Script | What it runs on a pull request (the night and a full dispatch: everything, the browser suite and the phones too) |
 |---|---|---|
-| `guards` | `guards.sh` | file sizes, Semgrep, the rules boundary, the brand and shared-parts guards, jscpd, the ratchet, the toolchain, shellcheck, actionlint, zizmor; oasdiff, cfn-lint, the site when changed |
+| `guards` | `guards.yml`, `mise run guards` | file sizes, Semgrep (one home, the rules boundary, the brand, the shared parts), Stylelint, jscpd, the ratchet, duplicated tests, the toolchain, shellcheck, actionlint, zizmor, oasdiff, cfn-lint, the site |
 | `web` | `web.sh` | types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build and its first-load budget, the generated files touched |
 | `e2e` | `e2e.sh` | nothing; at night and on a dispatch, the stack and the browser specs the change reaches (`reached-specs.mjs`) |
 | `engine` | `engine.sh` | the layers, rustfmt, clippy `-D warnings`, cargo-machete, the wasm when a crate changed, nextest over `rdeps()` of the changed crates |

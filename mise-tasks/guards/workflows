@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="actionlint (with ShellCheck on run: blocks) and zizmor over .github/workflows"
+set -euo pipefail
+actionlint -shellcheck "$(command -v shellcheck)"
+zizmor --offline --no-progress .github/workflows

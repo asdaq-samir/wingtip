@@ -74,6 +74,8 @@ PLACES = [
     # maturin's home is the engine wheel's pyproject.toml; the base image's
     # stage that live-engine.sh builds without a context repeats it.
     (["services/Dockerfile.base"], r"pip install maturin==(\S+)", "maturin", "exact", None),
+    # Semgrep's image in the guards workflow, beside .tool-versions' for the Mac.
+    ([".github/workflows/guards.yml"], r"semgrep/semgrep:([\d.]+)", "semgrep", "exact", None),
 ]
 
 IMAGE = re.compile(r"\b((?:python|rust|node|maven|eclipse-temurin):[0-9][\w.-]*)(@sha256:[0-9a-f]{64})?")

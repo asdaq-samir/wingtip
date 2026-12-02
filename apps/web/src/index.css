@@ -99,6 +99,7 @@
     inset-inline: 0;
     top: 0;
     height: env(safe-area-inset-top);
+    /* stylelint-disable-next-line function-disallowed-list -- the installed app's scrim under the iPhone's status bar: a gradient of black over the chart, not a look of the app's */
     background: linear-gradient(rgb(0 0 0 / 0.45), rgb(0 0 0 / 0.15));
     pointer-events: none;
     /* Over the map's own layers (MapLibre's controls) and every

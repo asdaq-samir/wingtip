@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="No duplicated test or journey; the baseline not raised against BASE"
+set -euo pipefail
+python3 scripts/ci/test_dupes.py --base "${BASE:-$(git merge-base origin/main HEAD)}"

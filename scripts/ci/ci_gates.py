@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Every job of ci.yml is in "CI passed"'s needs unless it is named here with
-why (guards.sh; docs/CI.md, "Guards"). The list is kept by hand: a test job
+why (mise run guards:ci-scripts; docs/CI.md, "Guards"). The list is kept by hand: a test job
 left out of `passed` fails nothing when it is red.
 
   ci_gates.py [ci.yml]   exit 1 naming each job a gate leaves out

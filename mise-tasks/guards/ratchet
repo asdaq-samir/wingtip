@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="The simplicity ratchet: no count above BASE's"
+set -euo pipefail
+python3 scripts/ci/simplicity_ratchet.py --base "${BASE:-$(git merge-base origin/main HEAD)}"

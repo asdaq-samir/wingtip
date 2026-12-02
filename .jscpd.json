@@ -39,8 +39,7 @@
     "**/obj/**"
   ],
   "absolute": false,
-  "silent": true,
   "reporters": [
-    "json"
+    "console"
   ]
 }

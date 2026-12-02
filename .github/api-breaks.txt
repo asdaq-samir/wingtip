@@ -1,5 +1,5 @@
 # Breaking changes to the planner's or the gateway's API (and, until 2026-11-12, the assistant's) made on purpose,
-# which guards.sh's oasdiff check lets through (oasdiff --err-ignore).
+# which the guards workflow's oasdiff check lets through (oasdiff-action's err-ignore).
 # One line each, dated, with the method and path and oasdiff's own words
 # for the change, as its failure printed them, and why no released app
 # is hurt. Kept after the merge, as the record of what was broken when.
