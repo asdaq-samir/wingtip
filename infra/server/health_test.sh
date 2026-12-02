@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# infra/server/health.sh on stand-ins (ci.yml's infra job; the ops audit,
+# health.sh on stand-ins (mise run guards:infra, in guards; the ops audit,
 # 2026-11-21): docker, df, openssl and aws replaced by scripts that answer
 # as a server with one unhealthy container, one service stopped, the disks
 # at 42% and 91%, a certificate 20 days from its end and a backup 30 hours
@@ -7,7 +7,7 @@
 # figure sent to CloudWatch as the alarms read it. Linux (GNU date), as the
 # server is.
 #
-#   scripts/ci/health_sh_test.sh
+#   infra/server/health_test.sh
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 here=$PWD

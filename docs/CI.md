@@ -301,11 +301,11 @@ fails.
 | No new file over 300 lines, no grown one over 400 | `file_sizes.py` | `sizes` |
 | No count above main's | `simplicity_ratchet.py` | `ratchet` |
 | No duplicated test or journey | `test_dupes.py` | `test-dupes` |
-| Every job in "CI passed"'s needs; no early reader under pipefail; CI's scripts fail loud | `ci_gates.py`, `pipe_lint.py`, `unittest discover` over `scripts/ci/test_*.py` | `ci-scripts` |
+| Every job in "CI passed"'s needs; no early reader under pipefail; the rule scripts' own tests | `ci_gates.py`, `pipe_lint.py`, `unittest discover` over `scripts/ci/test_*.py` | `ci-scripts` |
 | One version of each toolchain | `toolchain.sh --check` | `toolchain` |
 | The shell and the workflows | ShellCheck, actionlint, zizmor | `shell`, `workflows` |
 | Python's format, the legal pages, the site | `ruff format --check`, `legal_pages.py --check`, the site's build and check | `python-format`, `legal`, `site` |
-| The infrastructure | cfn-lint, `health_sh_test.sh` (GNU date: CI's runner) | `infra` |
+| The infrastructure | cfn-lint, `infra/server/health_test.sh` (GNU date: CI's runner) | `infra` |
 | No API break a released phone would meet | oasdiff's own action, each document against main's | (CI only) |
 
 Our own scripts stay only where no stock tool says the same: the file

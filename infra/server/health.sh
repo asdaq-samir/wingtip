@@ -27,7 +27,7 @@
 #   DRY_RUN=1 infra/server/health.sh   print the metrics, restart and send nothing
 #
 # WINGTIP_CONF and WINGTIP_ROOT (/etc/wingtip.conf, /srv/wingtip) are for
-# its test (scripts/ci/health_sh_test.sh), which runs it on stand-ins.
+# its test (health_test.sh, beside it), which runs it on stand-ins.
 set -euo pipefail
 root=${WINGTIP_ROOT:-/srv/wingtip}
 # shellcheck source=/dev/null

@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# The night's restore drill (ci.yml's backup-restore job; the audit of 6 Nov,
-# C13: no backup was ever restored). A throwaway Postgres, at the stack's
-# version, given a role, a table and rows; scripts/dev/backup-db.sh dumps it
+# backup-db.sh's own test (the audit of 6 Nov, C13: no backup was ever
+# restored). A throwaway Postgres, at the stack's
+# version, given a role, a table and rows; backup-db.sh dumps it
 # as it dumps the owner's each night; the dump restored whole into a second,
 # empty Postgres, as its header says to; and the rows counted there. A dump
 # that cannot be restored fails here, not on the day it is needed.
 #
-#   scripts/ci/backup_restore.sh     Docker only; leaves nothing behind
+#   scripts/dev/backup-db-test.sh     Docker only; leaves nothing behind
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 image=$(sed -n 's/^ *image: \(postgres:[^ ]*\).*/\1/p' docker-compose.yml | sed -n 1p)
