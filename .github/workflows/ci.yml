@@ -228,7 +228,7 @@ jobs:
     if: needs.e2e-plan.outputs.shards != '[]' && needs.e2e-plan.outputs.shards != ''
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    permissions: { contents: read, packages: read, checks: write }
+    permissions: { contents: read, checks: write }
     # What it ran on, for the night issue: each shard's are the same.
     outputs:
       browsers: ${{ steps.run.outputs.browsers }}
@@ -253,9 +253,10 @@ jobs:
       - if: steps.page.outputs.cache-hit != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: page, path: apps/web/dist }
+      # No registry login: the images are public and the shard only pulls
+      # them, and the login was itself a network call that failed ("Get
+      # https://ghcr.io/v2/: EOF", runs 46928446528 and 46931415256).
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
-        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - id: run
         run: scripts/ci/e2e.sh
         env:
