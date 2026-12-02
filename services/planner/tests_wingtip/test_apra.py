@@ -106,6 +106,17 @@ def test_the_cifp_with_apra_down_is_left_to_the_caller(monkeypatch):
     assert apra.cifp_url(date(2026, 10, 29)) is None
 
 
+def test_apra_switched_off_is_never_asked(monkeypatch):
+    """FAA_APRA=0 (CI's stack, which reaches no outside host): the cycle
+    arithmetic and the CIFP's own link alone, with APRA not asked once."""
+    asked = _answers(monkeypatch, {("nfdc/nasr/info", "current"): "nasr_info_current.json"})
+    monkeypatch.setattr(apra, "ASKED", False)
+    _clock(monkeypatch, "2026-11-12T12:00")
+    assert apra.nasr_cycle() == date(2026, 10, 29)
+    assert apra.cifp_url(date(2026, 10, 29)) is None and apra.sectional_cycle() is None
+    assert asked == []
+
+
 def test_the_sectional_cycle_is_apras_current(monkeypatch):
     _answers(monkeypatch, {("vfr/sectional/info", "current"): "sectional_info_current.json"})
     assert apra.sectional_cycle() == date(2026, 10, 29)

@@ -103,6 +103,10 @@ services:
       # Nor a new edition of the FAA's NASR and obstacle files: the suite
       # reads the edition the image's cache holds.
       FAA_DATA_AUTO_REFRESH: "0"
+      # Nor the FAA's APRA (wingtip.apra), only a cross-check of the
+      # editions: a NASR file missing from the warmed data, fetched under
+      # an airport card, asked it (external-api.faa.gov, run 46800402057).
+      FAA_APRA: "0"
       # Nor the FAA's aircraft registry (73 MB a run): the suite stubs a
       # tracked airplane's card.
       REGISTRY_REFRESH: "0"

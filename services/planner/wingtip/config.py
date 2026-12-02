@@ -194,6 +194,10 @@ class Settings(BaseSettings):
     #: Whether the planner fetches a new edition of the FAA's NASR files and
     #: obstacle file on its own (0 on a test stack): on in production, whatever the charts do.
     faa_data_auto_refresh: bool = True
+    #: Whether the FAA's APRA (wingtip.apra) is asked to cross-check the
+    #: editions and name the CIFP's link (0 on a test stack, which then
+    #: goes by the cycle arithmetic and the CIFP's own link alone).
+    faa_apra: bool = True
     #: Whether the documents library's FAA publications and CFR parts are
     #: fetched here once a day (wingtip.library; 0 on a test stack).
     faa_library_refresh: bool = True
@@ -272,6 +276,7 @@ class Settings(BaseSettings):
         "landmarks_build",
         "charts_auto_refresh",
         "faa_data_auto_refresh",
+        "faa_apra",
         "faa_library_refresh",
         "chart_reads_in_process",
         "charts_cycle_auto",

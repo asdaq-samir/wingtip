@@ -27,11 +27,16 @@ from datetime import date, datetime
 import requests
 
 from . import data_cycles, outside
-from .config import FAA_HEADERS
+from .config import FAA_HEADERS, get_settings
 
 log = logging.getLogger(__name__)
 
 APRA_URL = "https://external-api.faa.gov/apra"
+#: Whether APRA is asked at all (FAA_APRA). Off on CI's stack: it is only
+#: a cross-check and a CIFP link, and the browser suite reaches no outside
+#: host (docs/CI.md, "No live internet"); a NASR file missing from the
+#: warmed data asked it under an airport card (run 46800402057).
+ASKED = get_settings().faa_apra
 #: Where the NASR subscription's own files are, by edition.
 NFDC_URL = "https://nfdc.faa.gov/webContent/28DaySub"
 #: The month as nfdc's file names write it, whatever the locale's %b.
@@ -65,7 +70,9 @@ def edition_date(entry: dict) -> date:
 
 def _asked(product: str, **params: str) -> date | None:
     """The current edition's date of a product, or None where APRA cannot
-    say (down, or answering in a shape this does not know)."""
+    say (down, answering in a shape this does not know, or not asked)."""
+    if not ASKED:
+        return None
     try:
         return edition_date(editions(product, **params)[0])
     except (requests.RequestException, ApraError, ValueError, KeyError, IndexError, TypeError):
@@ -101,7 +108,9 @@ def class_airspace_url(cycle: date) -> str:
 def cifp_url(start: date) -> str | None:
     """The CIFP zip of the AIRAC cycle that starts on `start`, where APRA
     has it as the current or the next edition; None where it has neither
-    or does not answer, for the caller's own link."""
+    or does not answer, or is not asked, for the caller's own link."""
+    if not ASKED:
+        return None
     for edition in ("current", "next"):
         try:
             found = [e for e in editions("cifp/chart", edition) if edition_date(e) == start]
