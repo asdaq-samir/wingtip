@@ -46,7 +46,7 @@ jobs:
       # images, not others) changed the environment hash and missed it.
       # Main saves, branches read.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
-        with: { workspaces: engine, shared-key: engine-lint, key: "${{ steps.rust.outputs.channel }}", add-rust-environment-hash-key: false, save-if: "${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/stock-ci-web' }}" }
+        with: { workspaces: engine, shared-key: engine-lint, key: "${{ steps.rust.outputs.channel }}", add-rust-environment-hash-key: false, save-if: "${{ github.ref == 'refs/heads/main' }}" }
       - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a  # v2.90.12
         with: { tool: cargo-machete }
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
@@ -65,7 +65,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc  # master
         with: { toolchain: "${{ steps.rust.outputs.channel }}" }
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
-        with: { workspaces: engine, shared-key: engine-test, key: "${{ steps.rust.outputs.channel }}", add-rust-environment-hash-key: false, save-if: "${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/stock-ci-web' }}" }
+        with: { workspaces: engine, shared-key: engine-test, key: "${{ steps.rust.outputs.channel }}", add-rust-environment-hash-key: false, save-if: "${{ github.ref == 'refs/heads/main' }}" }
       - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a  # v2.90.12
         with: { tool: cargo-nextest }
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
