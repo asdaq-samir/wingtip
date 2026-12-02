@@ -49,11 +49,18 @@ rm -rf "$OUT/Wingtip.xcresult"
 status=0
 start=$SECONDS
 began=$(date +%s)
-run xcodebuild -quiet test-without-building -xctestrun "$xctestrun" -destination "platform=iOS Simulator,name=$name" \
-  -resultBundlePath "$OUT/Wingtip.xcresult" "${only[@]}" || status=$?
-# A shard that ran no test is red, named (tests_ran.py): a stale catalog
-# once hid 900 of them while the run stayed green.
-[ "$status" != 0 ] || [ ! -d "$OUT/Wingtip.xcresult" ] || tests_ran xcresult "$OUT/Wingtip.xcresult" --expect || status=1
+# The tests' report as JUnit, by xcbeautify (on GitHub's macOS images), for
+# ci.yml's action-junit-report, whose require_tests turns a shard that ran
+# no test red (a stale catalog once hid 900 of them while the run stayed
+# green). Where xcbeautify is missing (a Mac), xcodebuild's own output.
+if command -v xcbeautify > /dev/null; then
+  run xcodebuild test-without-building -xctestrun "$xctestrun" -destination "platform=iOS Simulator,name=$name" \
+    -resultBundlePath "$OUT/Wingtip.xcresult" "${only[@]}" |
+    xcbeautify --quiet --report junit --report-path "$OUT" --junit-report-filename ios-junit.xml || status=$?
+else
+  run xcodebuild -quiet test-without-building -xctestrun "$xctestrun" -destination "platform=iOS Simulator,name=$name" \
+    -resultBundlePath "$OUT/Wingtip.xcresult" "${only[@]}" || status=$?
+fi
 echo "ios_test.sh: tests $((SECONDS - start)) s"
 [ -n "${DRY_RUN:-}" ] || [ ! -d "$OUT/Wingtip.xcresult" ] ||
   xcrun xcresulttool get log --path "$OUT/Wingtip.xcresult" --type action --compact 2> /dev/null |
