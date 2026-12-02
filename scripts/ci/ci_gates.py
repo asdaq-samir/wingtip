@@ -17,10 +17,7 @@ from pathlib import Path
 
 WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml"
 # The jobs no gate waits for, each with why.
-NOT_GATED = {
-    "passed": "the gate itself",
-    "branch-prune": "housekeeping after the gate",
-}
+NOT_GATED = {"passed": "the gate itself", "branch-prune": "housekeeping after the gate"}
 
 
 def jobs(text: str) -> dict[str, list[str]]:
