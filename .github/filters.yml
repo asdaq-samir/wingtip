@@ -18,7 +18,8 @@ web:
   - services/planner/openapi.json
   - services/gateway/openapi.json
   - scripts/build/**
-  - scripts/ci/web.sh
+  - .github/workflows/web.yml
+  - mise-tasks/web/**
   - .tool-versions:nodejs
   - .tool-versions:swift
   - .tool-versions:swift-openapi-generator
@@ -46,7 +47,8 @@ e2e:
 engine:
   - engine/**
   - apps/web/src/lib/fixtures/**
-  - scripts/ci/engine.sh
+  - .github/workflows/engine.yml
+  - mise-tasks/engine/**
   - .tool-versions:rust
   - .tool-versions:rust-edition
   - .tool-versions:debian

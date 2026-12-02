@@ -1,0 +1,85 @@
+name: web
+
+# The web app's area (apps/web; docs/CI.md, "web"): stock steps, the
+# checks themselves in mise file tasks (mise-tasks/web) the Mac runs too.
+# Every unit test on every run: the whole of Vitest is about 1.5 minutes.
+
+on:
+  workflow_call:
+    inputs:
+      full: { description: Every check (each run is full already), type: boolean, default: false }
+      tests: { description: "These Vitest files or name filters alone, nothing else", type: string, default: "" }
+  workflow_dispatch:
+    inputs:
+      full: { description: Every check (each run is full already), type: boolean, default: false }
+      tests: { description: "These Vitest files or name filters alone, nothing else", type: string, default: "" }
+  push:
+    branches: ['claude/stock-ci-web']
+
+permissions:
+  contents: read
+
+env:
+  # The tools come from the setup steps; mise only runs the tasks.
+  MISE_TASK_RUN_AUTO_INSTALL: "false"
+
+concurrency:
+  group: web-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  check:
+    if: inputs.tests == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with: { node-version-file: apps/web/.nvmrc, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false, cache: false }
+      - run: npm ci --no-audit --no-fund
+        working-directory: apps/web
+      - run: mise run web:check
+      # The page as built, for the browser suite to serve rather than build again.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: web-dist, path: apps/web/dist, include-hidden-files: true, retention-days: 1 }
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read, checks: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with: { node-version-file: apps/web/.nvmrc, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false, cache: false }
+      - run: npm ci --no-audit --no-fund
+        working-directory: apps/web
+      # The filters as words, each a file or a name Vitest matches.
+      - run: |
+          # shellcheck disable=SC2086 # the filters are words
+          mise run web:test $TESTS
+        env: { TESTS: "${{ inputs.tests }}" }
+      - if: "!cancelled()"
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
+        with: { check_name: "web tests", report_paths: apps/web/test-results/vitest-junit.xml, require_tests: "true" }
+
+  # The files the apps commit, generated from design/, the OpenAPI documents
+  # and the engine's contract: each regenerated, then git diff.
+  generated:
+    if: inputs.tests == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false, cache: false }
+      # The Swift OpenAPI generator api-models-apps.sh builds once per version.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: ~/.cache/wingtip/swift-openapi-generator, key: "swift-openapi-generator-${{ hashFiles('.tool-versions') }}" }
+      - run: mise run web:generated

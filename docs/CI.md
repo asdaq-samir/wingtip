@@ -68,9 +68,9 @@ One job per area; the script's header says what it runs.
 |---|---|---|
 | `changes` | `areas.py` | which areas run |
 | `guards` | `guards.sh` | the repository's rules ("Guards") |
-| `web` | `web.sh` | types, tsc, ESLint, Prettier, knip, layers, Vitest, the build |
+| `web` (`web.yml`) | `mise-tasks/web/*` | see "web" below |
 | `e2e-plan`, `e2e`, `e2e-recorded` | `e2e_plan.sh`, `e2e.sh`, `e2e_recorded.sh` | the browser suite: one plan, balanced by measured seconds (`e2e_shards.py`), split between the stack's shards and the no-stack runners ("No-stack specs") |
-| `engine` | `engine.sh` | layers, rustfmt, clippy, machete, the WebAssembly and its size, nextest over the changed crates and their dependents |
+| `engine` (`engine.yml`) | `mise-tasks/engine/*` | see "engine" below |
 | `python (<service>)` | `python.sh` | ruff, import-linter, pytest with testmon |
 | `gateway` | `gateway.sh` | Spotless, the JUnit classes reached, one shared Postgres |
 | `ios-logic` | `ios_logic.sh` | WingtipKit's `swift test` on Linux, on every run reaching the iPhone |
@@ -113,6 +113,46 @@ Decision 0034's lean rules, kept:
   linter's own baseline and counted by the ratchet, so they only go.
 - **Actions pinned** to a commit, its tag in a comment; permissions read-only
   unless a job says otherwise; actionlint and zizmor hold both.
+
+### web
+
+`.github/workflows/web.yml`, a reusable workflow of stock steps
+(`actions/setup-node` with its npm cache, `npm ci`, `jdx/mise-action`
+without installing tools), whose commands are mise file tasks the Mac runs
+too (`mise run web:<task>`, or the file itself in check.sh's image):
+
+- `check` (`mise-tasks/web/check`): `npm run types` and
+  `scripts/build/web_rules.py` regenerated, then `git diff --exit-code`;
+  tsc (the app and every browser spec), ESLint, Prettier, knip, the
+  layers, the build and its first-load budget. The page is uploaded as
+  the artifact `web-dist`.
+- `test` (`mise-tasks/web/test`): every Vitest test, in threads, on every
+  run (no selection: the whole suite is about a minute and a half), its
+  JUnit report through action-junit-report. `tests` runs those files or
+  names alone.
+- `generated` (`mise-tasks/web/generated`): every file the apps commit
+  from design/, the OpenAPI documents and the engine's contract (the
+  phones' API models and engine calls, `scripts/areas.yml`'s design
+  generators, the app icons), regenerated, then `git diff --exit-code`.
+
+### engine
+
+`.github/workflows/engine.yml`: `dtolnay/rust-toolchain` at
+`rust-toolchain.toml`'s channel, `Swatinem/rust-cache` (one shared key a
+job, main saving), cargo-machete and cargo-nextest from
+`taiki-e/install-action`, then mise file tasks:
+
+- `lint` (`mise-tasks/engine/lint`): `engine_layers.py` (the README's crate
+  table; cargo-deny's `[bans]` cannot hold the table itself, a crate's
+  uses exactly rather than at most, nor route's options per user, so the
+  script stays), `cargo fmt --check`, clippy with warnings denied,
+  `cargo machete`.
+- `test` (`mise-tasks/engine/test`): every crate's tests with
+  `cargo nextest run --cargo-profile ci`, the contract test among them;
+  `tests` passes nextest's own selection (`-p wingtip-weather metar`).
+- `generated` (`mise-tasks/engine/generated`): the WebAssembly rebuilt in
+  Docker and the licence notices, then `git diff --exit-code`, and
+  `wasm_size.py`'s budget.
 
 ### Caches
 

@@ -230,9 +230,9 @@ starts its own; a ci-stack only to reproduce a CI failure, then down.
 | Area | Script | What it runs on a pull request (the night and a full dispatch: everything, the browser suite and the phones too) |
 |---|---|---|
 | `guards` | `guards.sh` | file sizes, Semgrep, the rules boundary, the brand and shared-parts guards, jscpd, the ratchet, the toolchain, shellcheck, actionlint, zizmor; oasdiff, cfn-lint, the site when changed |
-| `web` | `web.sh` | types, tsc, ESLint, Prettier, knip, the layers, Vitest `--changed`, the build and its first-load budget, the generated files touched |
+| `web` | `web.yml`, `mise-tasks/web/*` | `check`: the generated types, tsc, ESLint, Prettier, knip, the layers, the build and its first-load budget; `test`: every Vitest test; `generated`: every committed generated file, rebuilt then `git diff` |
 | `e2e` | `e2e.sh` | nothing; at night and on a dispatch, the stack and the browser specs the change reaches (`reached-specs.mjs`) |
-| `engine` | `engine.sh` | the layers, rustfmt, clippy `-D warnings`, cargo-machete, the wasm when a crate changed, nextest over `rdeps()` of the changed crates |
+| `engine` | `engine.yml`, `mise-tasks/engine/*` | `lint`: the layers, rustfmt, clippy `-D warnings`, cargo-machete; `test`: nextest over every crate; `generated`: the wasm and its budget, the licences, rebuilt then `git diff` |
 | `planner`, `wingtip`, `ingest`, `weather`, `jobs`, `xplane`, `sim` | `python.sh <service>` | ruff, import-linter, pytest with testmon |
 | `gateway` | `gateway.sh` | Spotless and `mvn -ff test`, one shared Postgres |
 | `ios` | `ios.sh` | the Swift package's logic tests on Linux (`ios_logic.sh`); at night and on a dispatch, the build, the unit tests and the UI test classes reached, in parallel shards |

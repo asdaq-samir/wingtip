@@ -3,7 +3,7 @@ generator ends in (design_tokens, map_style, card_actions, wording,
 screens): each output written where its text differs, or with --check
 each that differs named and the run failed, the command to run said.
 The generators themselves are scripts/areas.yml's `generators` table,
-which CI's paths, regen-all.sh and web_generated.sh read.
+which CI's paths, regen-all.sh and mise-tasks/web/generated read.
 
 Standard library only.
 """

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+#MISE description="The engine's lints: rustfmt, its layering, clippy with warnings denied, no unused dependency"
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+set -x
+python3 scripts/ci/engine_layers.py
+cd engine
+cargo fmt --all --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo machete

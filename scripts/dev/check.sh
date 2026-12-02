@@ -37,7 +37,7 @@ run_area() {
     web)
       tag=$(web_image)
       docker run --rm -v "$here:/repo" --tmpfs /repo/apps/web/node_modules:exec -w /repo -e BASE "$tag" \
-        sh -c 'cp -a /node_modules/. apps/web/node_modules/ && scripts/ci/web.sh' ;;
+        sh -c 'cp -a /node_modules/. apps/web/node_modules/ && mise-tasks/web/check && mise-tasks/web/test' ;;
     planner | wingtip | ingest | weather | jobs | xplane)
       read -r dir req < <("$here/scripts/ci/python.sh" --where "$1")
       [ -n "$req" ] || { dir=services/planner req=requirements-dev-wingtip.txt; }
@@ -48,9 +48,11 @@ run_area() {
       local args=() arg
       while IFS= read -r arg; do [ -n "$arg" ] && args+=("$arg"); done < <(sccache_docker_args)
       docker run --rm -v "$here:/repo" -w /repo -e BASE -e CARGO_TARGET_DIR=/target \
-        -v wingtip-cargo-registry:/usr/local/cargo/registry -v wingtip-cargo-git:/usr/local/cargo/git \
+        -v wingtip-cargo-registry:/usr/local/cargo/registry -v wingtip-cargo-git:/usr/local/cargo/git -v wingtip-cargo-tools:/tools \
         -v "wingtip-cargo-target-$(echo "$here" | shasum | cut -c1-8)":/target ${args[@]+"${args[@]}"} \
-        "$RUST_IMAGE" sh -c 'apt-get -qq update > /dev/null && apt-get -qq install -y git curl > /dev/null; rustup component add clippy rustfmt 2> /dev/null; scripts/ci/engine.sh' ;;
+        "$RUST_IMAGE" sh -c 'apt-get -qq update > /dev/null && apt-get -qq install -y git curl python3 > /dev/null; rustup component add clippy rustfmt 2> /dev/null
+          export PATH=$PATH:/tools/bin; command -v cargo-nextest > /dev/null || cargo install -q --locked --root /tools cargo-nextest cargo-machete
+          mise-tasks/engine/lint && mise-tasks/engine/test' ;;
     gateway)
       docker run --rm -v "$here:/repo" -v /repo/services/gateway/target -v fp-m2:/root/.m2 -w /repo -e BASE -e TESTS \
         -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
