@@ -17,16 +17,14 @@
 # no registry), the suite's overlay tiles cut round Chicago
 # (scripts/build/e2e-overlay-tiles.sh) in data/raw/packs/tiles, the
 # corridor's elevations seeded, the page built from this checkout and
-# mounted over the gateway's, the first nav log read before the tests, and
+# mounted over the gateway's, the planner's data CI's own week's
+# (scripts/dev/ci-data.sh --newest), the first nav log read before the tests, and
 # Playwright on the phone project with CI=1 and no retries, so a flaky test
 # fails here rather than passing on its retry. The images (gateway, planner,
 # weather) are built from this checkout under the project's name; the
-# planner's and weather's code is the checkout's, mounted. This checkout's
-# data/raw is seeded once by APFS clones (no copy on disk) of
-# CI_STACK_SEED_DATA's FAA files and charts (the main checkout's), so the
-# planner warms in minutes rather than downloading a gigabyte; never the
-# FAA registry (data/raw/faa_registry), which CI has none of, so a spec
-# that leans on a real registration fails here as it does there.
+# planner's and weather's code is the checkout's, mounted. The images are
+# built here rather than pulled by their keys as a shard does: CI's are
+# amd64 alone, emulated on the Mac's arm64.
 #
 # `run` gives the browsers the page where CI's do, http://localhost:8080:
 # their container shares the gateway's network (`--network container:`),
@@ -59,7 +57,6 @@ project=${CI_STACK_PROJECT:-wingtip-ci-${tree#wingtip-}}
 gateway_port=${CI_STACK_GATEWAY_PORT:-}
 mailpit_port=${CI_STACK_MAILPIT_PORT:-}
 planner_port=${CI_STACK_PLANNER_PORT:-}
-seed=${CI_STACK_SEED_DATA:-$HOME/Developer/wingtip/data/raw}
 page=$here/apps/web/dist-ci
 override=$(git -C "$here" rev-parse --absolute-git-dir)/ci-stack.$project.yml
 images="gateway planner weather"
@@ -129,32 +126,25 @@ build_page() {
     npx vite build --outDir dist-ci --emptyOutDir --logLevel warn
 }
 
-# The planner's data, as CI's job lays it out ("The planner's data, ready"),
-# seeded from $seed by clones the first time.
+# The planner's data, CI's own: the warmed data/raw a shard starting now
+# restores (the e2e-data action's cache, pushed as planner:<key> and
+# fetched once by scripts/dev/ci-data.sh --newest), cloned fresh into this
+# worktree each `up` as a shard restores it, then e2e_data.sh as e2e.sh
+# runs it. Not the live stack's data/raw: its every chart sheet (5.9 GB to
+# CI's corridor's 395 MB) had the planner draw a zoomed-out tile from all
+# of them, its answers 25 s behind, and navaid-card and airport-diagram
+# fail here alone (2026-12-01). Never in the main checkout, whose data/raw
+# is the live stack's.
+main_checkout() { [ "$(git -C "$here" rev-parse --absolute-git-dir)" = "$(cd "$here" && cd "$(git rev-parse --git-common-dir)" && pwd -P)" ]; }
 seed_data() {
-  local raw=$here/data/raw entry
-  mkdir -p "$raw"
-  if [ ! -e "$raw/.wave-seeded" ] && [ -d "$seed" ]; then
-    say "seeding data/raw from $seed (APFS clones)"
-    for entry in "$seed"/*; do
-      case "$(basename "$entry")" in
-        # The rendered tiles (33 GB of small files), the live feeds and the
-        # cycle packs: the suite's planner renders its own, reads none and
-        # builds none (CYCLE_PACK=0).
-        chart_tiles.nosync | live | packs | *.lock) continue ;;
-        # CI's planner has no registry (infra/docker-compose.ci.yml).
-        faa_registry) continue ;;
-      esac
-      [ -e "$raw/$(basename "$entry")" ] || cp -cR "$entry" "$raw/" 2>/dev/null || cp -R "$entry" "$raw/"
-    done
-    : > "$raw/.wave-seeded"
+  local raw=$here/data/raw snap
+  if main_checkout; then
+    say "the main checkout's data/raw is the live stack's: run ci-stack.sh in a worktree" >&2
+    return 1
   fi
-  # A registry seeded before it was left out is moved aside, never off the
-  # seed itself (the main checkout's, where this is run there).
-  if [ -e "$raw/faa_registry" ] && [ "$(cd "$raw" && pwd -P)" != "$(cd "$seed" 2>/dev/null && pwd -P)" ]; then
-    say "moving data/raw/faa_registry aside to data/raw/.faa_registry.ci-stack (CI has no registry)"
-    rm -rf "$raw/.faa_registry.ci-stack" && mv "$raw/faa_registry" "$raw/.faa_registry.ci-stack"
-  fi
+  snap=$("$here/scripts/dev/ci-data.sh" --newest)
+  rm -rf "$raw" && mkdir -p "$(dirname "$raw")"
+  cp -cR "$snap" "$raw" 2>/dev/null || cp -R "$snap" "$raw"
   "$here/scripts/ci/e2e_data.sh" "$raw"
 }
 
@@ -225,7 +215,8 @@ down() {
   # And the base the planner's image is built on (compose builds it as `base`).
   for i in $images base; do docker image rm "$project-$i" >/dev/null 2>&1 || true; done
   rm -rf "$page" "$override" "$here/apps/web/e2e/.auth"
-  say "down: $project's containers, volumes, network, images and page removed"
+  main_checkout || rm -rf "$here/data/raw"
+  say "down: $project's containers, volumes, network, images, page and data removed"
 }
 
 cmd=${1:-}
@@ -237,5 +228,5 @@ case $cmd in
   port) ports && echo "gateway $gateway_port mailpit $mailpit_port planner $planner_port" ;;
   logs) stack logs --no-color --timestamps planner gateway weather ;;
   down) down ;;
-  *) sed -n '2,54p' "$0" | sed 's/^# \{0,1\}//'; [ "$cmd" = -h ] || [ "$cmd" = --help ] ;;
+  *) sed -n '2,49p' "$0" | sed 's/^# \{0,1\}//'; [ "$cmd" = -h ] || [ "$cmd" = --help ] ;;
 esac
