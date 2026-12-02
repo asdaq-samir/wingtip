@@ -176,11 +176,10 @@ final class CardRuleTests: XCTestCase {
     }
 
     // @ipad: the system's Back found among the iPad's several bars
-    /// A page opened inside a card stays in that card: You signed out says
-    /// Sign In once (the owner, 2026-11-13: Sign In the head's large line,
-    /// no "You" in the bar, the rows that need an account there but
-    /// disabled, with no words of their own); Settings pushed from You's
-    /// gear at the left, its last row reached and pushed, one Back
+    /// A page opened inside a card stays in that card: You signed out with
+    /// Sign In as its head's large line (what else it says and which rows
+    /// open signed out are WingtipKit's YouCardTests); Settings pushed from
+    /// You's gear at the left, its last row reached and pushed, one Back
     /// returning to Settings at the same place and one more to You; and
     /// You opened afresh by the account button starts at its top.
     @MainActor
@@ -189,7 +188,6 @@ final class CardRuleTests: XCTestCase {
             let app = CardTests.launch(["-screen", "setup"], size: size.arguments)
             XCTAssertTrue(CardTests.card(app, "card-setup").appears(timeout: 20), "You did not open at \(size.name)")
             XCTAssertTrue(app.buttons["you-sign-in"].appears(timeout: 10), "no Sign In in You's head at \(size.name)")
-            if size.arguments.isEmpty { signedOutSaysSignInOnce(app) }
             let gear = app.buttons["settings-gear"]
             XCTAssertTrue(gear.exists, "no gear on You at \(size.name)")
             XCTAssertLessThan(gear.frame.midX, app.frame.midX, "You's gear is not at the left at \(size.name)")
@@ -212,21 +210,6 @@ final class CardRuleTests: XCTestCase {
             account.tap()
             let signIn = app.buttons["you-sign-in"]
             XCTAssertTrue(signIn.appears(timeout: 10) && signIn.isHittable, "You opened again did not start at its top at \(size.name)")
-        }
-    }
-
-    /// Signed out, You's Sign In is said once, and the rows that need an
-    /// account are there but disabled.
-    @MainActor
-    private func signedOutSaysSignInOnce(_ app: XCUIApplication) {
-        XCTAssertFalse(app.navigationBars.staticTexts["You"].exists, "the bar still says You")
-        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'sign in'")).count, 0,
-                       "a line besides the head's button says to sign in")
-        for row in ["pilot-details-row", "logbook-row"] {
-            let element = app.buttons[row].firstMatch
-            CardTests.scrollTo(element, in: app)
-            XCTAssertTrue(element.exists, "no \(row) signed out")
-            XCTAssertFalse(element.isEnabled, "\(row) is enabled signed out")
         }
     }
 }

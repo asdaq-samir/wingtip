@@ -23,6 +23,8 @@ struct YouView: View {
     @Environment(Navigator.self) private var nav
     @State private var signingIn = false
     @State private var naming = false
+    /// What the card says and which rows open (WingtipKit's YouCard).
+    private var you: YouCard { YouCard(pilot: session.pilot) }
 
     var body: some View {
         List {
@@ -32,49 +34,11 @@ struct YouView: View {
                 ProblemLine(session.problem)
             }
             Section {
-                NavigationLink(value: SheetPage.pilotDetails) {
-                    YouRowLabel(title: "Pilot Details", systemImage: "person.text.rectangle", colour: WingtipColor.Badge.tower,
-                                value: session.pilot?.homeBase)
+                ForEach(you.rows, id: \.self) { row in
+                    youRow(row)
+                        .disabled(!you.enabled(row))
+                        .accessibilityIdentifier(row.testID)
                 }
-                .disabled(!session.signedIn)
-                .accessibilityIdentifier("pilot-details-row")
-                NavigationLink(value: SheetPage.screen(.airplanes)) {
-                    YouRowLabel(title: "Airplanes", systemImage: WingtipIcon.airplane, colour: WingtipColor.Badge.approach,
-                                value: plan.airplaneName)
-                }
-                .accessibilityIdentifier("airplanes-row")
-                NavigationLink(value: SheetPage.screen(.flights)) {
-                    YouRowLabel(title: "Flights", systemImage: "tray.full", colour: WingtipColor.Badge.weather)
-                }
-                NavigationLink(value: SheetPage.screen(.logbook)) {
-                    YouRowLabel(title: Screen.logbook.title, systemImage: "book", colour: WingtipColor.Badge.fuel)
-                }
-                .disabled(!session.signedIn)
-                .accessibilityIdentifier("logbook-row")
-                // The weather the pilot will not take off or land in, kept
-                // on this phone: the Brief's Go / No-Go holds it to them.
-                NavigationLink(value: SheetPage.screen(.minimums)) {
-                    YouRowLabel(title: "Minimums", systemImage: "cloud.sun", colour: WingtipColor.Badge.ground)
-                }
-                // The documents library: the FAA's, kept current, and the
-                // pilot's own PDFs on this device (DocumentsPage).
-                NavigationLink(value: SheetPage.screen(.documents)) {
-                    YouRowLabel(title: Screen.documents.title, systemImage: "books.vertical", colour: WingtipColor.Badge.chart)
-                }
-                .accessibilityIdentifier("documents-row")
-                NavigationLink(value: SheetPage.trainingHome) {
-                    YouRowLabel(title: "Training", systemImage: "graduationcap", colour: WingtipColor.Badge.lodging)
-                }
-                .accessibilityIdentifier("training-row")
-                EmergencyRow()
-                // The AI apps connected through the connector, each ended
-                // from here (the deep security review of 2026-11-21, N2):
-                // the account's, greyed signed out as the others are.
-                NavigationLink(value: SheetPage.connectedApps) {
-                    YouRowLabel(title: "Connected Apps", systemImage: "powerplug", colour: WingtipColor.Badge.approach)
-                }
-                .disabled(!session.signedIn)
-                .accessibilityIdentifier("connected-apps-row")
             }
         }
         .listStyle(.insetGrouped)
@@ -83,7 +47,7 @@ struct YouView: View {
         // Signed out the title goes too, so the card says Sign In alone;
         // kept as the title, it still names the pages' way back.
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar(removing: session.signedIn ? nil : .title)
+        .toolbar(removing: you.showsTitle ? nil : .title)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 SettingsGear { nav.push(.settings(atMap: false)) }
@@ -93,6 +57,54 @@ struct YouView: View {
         // comes back to You.
         .navigationDestination(isPresented: $naming) { PilotDetailsView() }
         .sheet(isPresented: $signingIn) { SignInView().presentationDetents([.medium, .large]) }
+    }
+
+    /// A row of the list: where it goes, its badge and its value.
+    @ViewBuilder private func youRow(_ row: YouRow) -> some View {
+        switch row {
+        case .pilotDetails:
+            NavigationLink(value: SheetPage.pilotDetails) {
+                YouRowLabel(title: row.title, systemImage: "person.text.rectangle", colour: WingtipColor.Badge.tower,
+                            value: session.pilot?.homeBase)
+            }
+        case .airplanes:
+            NavigationLink(value: SheetPage.screen(.airplanes)) {
+                YouRowLabel(title: row.title, systemImage: WingtipIcon.airplane, colour: WingtipColor.Badge.approach,
+                            value: plan.airplaneName)
+            }
+        case .flights:
+            NavigationLink(value: SheetPage.screen(.flights)) {
+                YouRowLabel(title: row.title, systemImage: "tray.full", colour: WingtipColor.Badge.weather)
+            }
+        case .logbook:
+            NavigationLink(value: SheetPage.screen(.logbook)) {
+                YouRowLabel(title: row.title, systemImage: "book", colour: WingtipColor.Badge.fuel)
+            }
+        case .minimums:
+            // The weather the pilot will not take off or land in, kept
+            // on this phone: the Brief's Go / No-Go holds it to them.
+            NavigationLink(value: SheetPage.screen(.minimums)) {
+                YouRowLabel(title: row.title, systemImage: "cloud.sun", colour: WingtipColor.Badge.ground)
+            }
+        case .documents:
+            // The documents library: the FAA's, kept current, and the
+            // pilot's own PDFs on this device (DocumentsPage).
+            NavigationLink(value: SheetPage.screen(.documents)) {
+                YouRowLabel(title: row.title, systemImage: "books.vertical", colour: WingtipColor.Badge.chart)
+            }
+        case .training:
+            NavigationLink(value: SheetPage.trainingHome) {
+                YouRowLabel(title: row.title, systemImage: "graduationcap", colour: WingtipColor.Badge.lodging)
+            }
+        case .emergency:
+            EmergencyRow()
+        case .connectedApps:
+            // The AI apps connected through the connector, each ended
+            // from here (the deep security review of 2026-11-21, N2).
+            NavigationLink(value: SheetPage.connectedApps) {
+                YouRowLabel(title: row.title, systemImage: "powerplug", colour: WingtipColor.Badge.approach)
+            }
+        }
     }
 }
 
@@ -105,13 +117,9 @@ private struct YouHead: View {
     @ScaledMetric(relativeTo: .largeTitle) private var side = 72.0
 
     /// The name as given, never the address an email sign-in names the
-    /// pilot by.
+    /// pilot by (YouCard).
     private var name: String? {
-        guard let pilot = session.pilot else { return nil }
-        for candidate in [pilot.fullName, pilot.displayName] {
-            if let text = candidate?.trimmingCharacters(in: .whitespaces), !text.isEmpty, !text.contains("@") { return text }
-        }
-        return nil
+        if case .name(let name) = YouCard(pilot: session.pilot).head { name } else { nil }
     }
 
     var body: some View {
