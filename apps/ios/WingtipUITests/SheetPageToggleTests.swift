@@ -7,7 +7,7 @@ import XCTest
 /// the route box empty whose close goes back to Search, Fly Here from a
 /// field's card lands on FPL (twice to the same field too), a card opened
 /// over Search closes back to Search, leaving Search puts the keyboard
-/// away, the toggle over a card closes it, an up or down drag still sizes
+/// away (from the toggle's own test), the toggle over a card closes it, an up or down drag still sizes
 /// the sheet on either page, and the
 /// first launch's welcome goes on to Search, and the route's ✕ asks
 /// "Clear Route?" before it clears. On the recorded answers (RecordedServers).
@@ -64,31 +64,14 @@ final class SheetPageToggleTests: XCTestCase {
         } else {
             XCTAssertLessThan(toggle.frame.midX, app.frame.width / 2, "the toggle is not at the left")
         }
+        leavingSearchPutsTheKeyboardAway(app, search: search)
     }
 
-    /// The toggle stays in sight over a card at half, and a tap closes the
-    /// card and turns the sheet (the owner, 2026-11-13).
+    /// Back on Search, its field focused, the toggle to FPL puts the
+    /// keyboard away. In the toggle's test, whose app ends on Search: a
+    /// launch of its own cost 15 to 30 s on CI's runners.
     @MainActor
-    func testTheToggleStaysOverACardAndClosesIt() throws {
-        let app = CardTests.launch(["-card", "+map"], size: [])
-        let card = CardTests.card(app, "card-map")
-        XCTAssertTrue(card.appears(timeout: 20), "the Map card did not open")
-        let toggle = toggle(app)
-        XCTAssertTrue(toggle.appears(timeout: 10), "no page toggle over the card")
-        CardTests.settled(toggle)
-        XCTAssertTrue(toggle.isHittable, "the toggle is out of reach over the card")
-        XCTAssertEqual(toggle.label, "Show flight plan")
-        toggle.tap()
-        XCTAssertTrue(card.disappears(timeout: 10), "the toggle did not close the card")
-        XCTAssertTrue(app.textFields["To"].appears(timeout: 10), "the toggle did not turn the sheet to FPL")
-        XCTAssertEqual(toggle.label, "Show search")
-    }
-
-    @MainActor
-    func testLeavingSearchPutsTheKeyboardAway() throws {
-        let app = launch()
-        let search = app.searchFields[CardTests.searchPrompt]
-        XCTAssertTrue(search.appears(timeout: 20))
+    private func leavingSearchPutsTheKeyboardAway(_ app: XCUIApplication, search: XCUIElement) {
         // At the pill the toggle rides the sheet; the search's own field up
         // takes the sheet all the way, where the map's buttons give way, so
         // the toggle is reached once the keyboard is down again.
@@ -116,6 +99,24 @@ final class SheetPageToggleTests: XCTestCase {
         toggle(app).tap()
         XCTAssertEqual(toggle(app).label, "Show search")
         XCTAssertTrue(app.keyboards.firstMatch.disappears(timeout: 5), "the keyboard stayed up on FPL")
+    }
+
+    /// The toggle stays in sight over a card at half, and a tap closes the
+    /// card and turns the sheet (the owner, 2026-11-13).
+    @MainActor
+    func testTheToggleStaysOverACardAndClosesIt() throws {
+        let app = CardTests.launch(["-card", "+map"], size: [])
+        let card = CardTests.card(app, "card-map")
+        XCTAssertTrue(card.appears(timeout: 20), "the Map card did not open")
+        let toggle = toggle(app)
+        XCTAssertTrue(toggle.appears(timeout: 10), "no page toggle over the card")
+        CardTests.settled(toggle)
+        XCTAssertTrue(toggle.isHittable, "the toggle is out of reach over the card")
+        XCTAssertEqual(toggle.label, "Show flight plan")
+        toggle.tap()
+        XCTAssertTrue(card.disappears(timeout: 10), "the toggle did not close the card")
+        XCTAssertTrue(app.textFields["To"].appears(timeout: 10), "the toggle did not turn the sheet to FPL")
+        XCTAssertEqual(toggle.label, "Show search")
     }
 
     @MainActor

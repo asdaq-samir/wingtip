@@ -603,7 +603,7 @@ jobs:
         with: { path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs", key: "${{ steps.derived.outputs.cache-primary-key }}" }
 
   # A shard of the iOS tests on its own runner: its device's simulator
-  # booted (ios_boot.sh), the products restored from
+  # named by ios_boot.sh, the products restored from
   # main's cache, a kept run's artifact or this run's build, and
   # test-without-building (ios_test.sh). Not started before the build: with
   # five macOS runners at once, the build and five shards waiting on it
@@ -630,16 +630,14 @@ jobs:
         with: { persist-credentials: false }
       # The newest stable Xcode for every later step (the image's default is older).
       - run: scripts/ci/select-xcode.sh
-      # The simulator first, booted, then the products: a boot
-      # beside their download starved it, 2 to 6 minutes a shard where it
-      # took 5 to 15 s alone (run 46494668460 against 46477445518).
-      - timeout-minutes: 5
-        env: { PLAN: "${{ needs.ios-plan.outputs.plan }}" }
+      # The plan, and xcodebuild kept from asking developerservices2.apple.com,
+      # which a simulator's tests never need and which held its setup
+      # minutes on a runner (run 46467894153). xcodebuild boots the
+      # simulator itself, by name (ios_test.sh).
+      - env: { PLAN: "${{ needs.ios-plan.outputs.plan }}" }
         run: |
           printf '%s' "$PLAN" > "$RUNNER_TEMP/ios-shards.json"
-          scripts/ci/ios_boot.sh
-          until [ -s "$RUNNER_TEMP/ios-sim-booted" ]; do sleep 1; done
-          echo "simulator booted in $(cat "$RUNNER_TEMP/ios-sim-booted")"
+          echo "127.0.0.1 developerservices2.apple.com" | sudo -n tee -a /etc/hosts > /dev/null || true
       - run: echo "FETCH_START=$(date +%s)" >> "$GITHUB_ENV"
       - if: env.FROM == 'cache'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
