@@ -125,8 +125,8 @@ Decision 0034's lean rules, kept:
 - **Nothing merges red.** Nothing is cancelled when a leg is red; a newer
   push to the same pull request replaces its run.
 - **Fail fast** in every script (`set -e`). No retry hides a
-  failure except Playwright's one retry on CI, and no timeout is raised to
-  get green.
+  failure (Playwright's one retry on CI only names a flaky test; it still
+  fails the run), and no timeout is raised to get green.
 - **Never build what did not change.** Caches are keyed by the lockfile, the
   `.tool-versions` lines the job uses (not the whole file) and the sources.
   A step more than one job shares is one composite action under
@@ -280,7 +280,9 @@ leftover state fails in the test that left it; both print their seed, and
 guards live in `services/planner/pytest_guards.py` and
 `apps/web/src/test/guards.ts`. Browser tests get one retry on CI only
 (`playwright.config.ts`); one that passes on retry is marked "flaky" in
-Playwright's own report: it does not fail the run.
+Playwright's own report, with both tries' traces, and fails the run all the
+same (`failOnFlakyTests`): a pass that needed a second go is fixed, not
+counted green.
 
 ## Guards
 
