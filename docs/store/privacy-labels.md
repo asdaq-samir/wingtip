@@ -32,7 +32,7 @@ parked, off on production (`MCP_ENABLED=false`, no client registration).
 The policy, terms and support page are `docs/legal/privacy.md`,
 `terms.md` and `support.md`, written to `apps/web/public/*.html` by
 `scripts/build/legal_pages.py` (CI checks they are current,
-`scripts/ci/guards.sh`) and served at `/privacy`, `/terms` and
+`mise run guards:legal`) and served at `/privacy`, `/terms` and
 `/support` (`WebMvcConfig`). Deleting an account without the app is at
 `/delete-account` (`DeleteAccountController`), linked from the support
 page and the policy. Check these answers against the policy whenever

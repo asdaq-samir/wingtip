@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="ingest: ruff, import-linter (wingtip from services/planner) and pytest; extra arguments go to pytest"
+set -euo pipefail
+# Its own folder, so the file runs the same by `mise run` and by path (check.sh).
+cd "$(dirname "$0")/../../services/ingest"
+ruff check ingest tests
+PYTHONPATH=../planner lint-imports
+pytest tests -q -n auto --dist loadfile "$@"

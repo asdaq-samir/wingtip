@@ -1,7 +1,7 @@
 {
   // Every browser spec and their helpers, with the shared start and the
   // planner's recorded answers, type-checked against the planner's document
-  // (scripts/ci/web.sh): a recording that no longer fits it, or a name a spec
+  // (mise-tasks/web/check): a recording that no longer fits it, or a name a spec
   // uses and never declared, fails here, not on the night's run.
   "extends": "./tsconfig.json",
   "compilerOptions": {

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="No raw colour in the web's CSS (apps/web/stylelint.config.mjs)"
+#MISE dir="apps/web"
+set -euo pipefail
+# The web's packages are CI's (npm ci); the Mac keeps none on the host.
+[ -d node_modules/stylelint-declaration-strict-value ] || { echo "guards:stylelint: no node_modules here; CI runs it"; exit 0; }
+npx stylelint "src/**/*.css"

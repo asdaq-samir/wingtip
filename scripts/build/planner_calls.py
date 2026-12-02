@@ -12,7 +12,7 @@ owner's rule of 2026-11-09: what can be generated is never hand-written).
 
 The standard library alone, so it runs anywhere a Python does;
 scripts/build/planner-calls.sh is the same, and the planner's suite runs
---check (scripts/ci/python.sh).
+--check (mise-tasks/services/planner).
 """
 
 from __future__ import annotations

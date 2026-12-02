@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="Every engine test (cargo nextest), or nextest's own selection: mise run engine:test -p wingtip-weather metar"
+# nextest writes target/nextest/default/junit.xml (engine/.config/nextest.toml) for CI's report.
+set -euo pipefail
+cd "$(dirname "$0")/../../engine"
+set -x
+if [ $# -eq 0 ]; then set -- --workspace; fi
+cargo nextest run --cargo-profile ci --no-tests=fail "$@"

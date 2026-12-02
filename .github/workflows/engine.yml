@@ -1,0 +1,89 @@
+name: engine
+
+# The engine (engine/; docs/CI.md, "engine"): every crate's tests on every run.
+
+on:
+  workflow_call:
+    inputs:
+      full: { description: Every check (each run is full already), type: boolean, default: false }
+      tests: { description: "cargo test's own selection alone, nothing else: \"-p wingtip-weather metar\"", type: string, default: "" }
+  workflow_dispatch:
+    inputs:
+      full: { description: Every check (each run is full already), type: boolean, default: false }
+      tests: { description: "cargo test's own selection alone, nothing else: \"-p wingtip-weather metar\"", type: string, default: "" }
+
+permissions:
+  contents: read
+
+env:
+  MISE_TASK_RUN_AUTO_INSTALL: "false"
+  CARGO_TERM_COLOR: always
+
+concurrency:
+  group: engine-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+jobs:
+  lint:
+    if: inputs.tests == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      # rust-toolchain.toml's channel, with the components its minimal profile leaves out.
+      - id: rust
+        run: echo "channel=$(sed -n 's/^channel = "\(.*\)"/\1/p' engine/rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc  # master
+        with: { toolchain: "${{ steps.rust.outputs.channel }}", components: "clippy, rustfmt" }
+      # One key whichever workflow runs the job, by the toolchain's channel and
+      # the lockfiles alone: the runner image's other Rusts (1.100.1 on some
+      # images, not others) changed the environment hash and missed it.
+      # Main saves, branches read.
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
+        with: { workspaces: engine, shared-key: engine-lint, key: "${{ steps.rust.outputs.channel }}", add-rust-environment-hash-key: false, save-if: "${{ github.ref == 'refs/heads/main' }}" }
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a  # v2.90.12
+        with: { tool: cargo-machete }
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false, cache: false }
+      - run: mise run engine:lint
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read, checks: write }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - id: rust
+        run: echo "channel=$(sed -n 's/^channel = "\(.*\)"/\1/p' engine/rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc  # master
+        with: { toolchain: "${{ steps.rust.outputs.channel }}" }
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
+        with: { workspaces: engine, shared-key: engine-test, key: "${{ steps.rust.outputs.channel }}", add-rust-environment-hash-key: false, save-if: "${{ github.ref == 'refs/heads/main' }}" }
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a  # v2.90.12
+        with: { tool: cargo-nextest }
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false, cache: false }
+      - run: |
+          # shellcheck disable=SC2086 # the filters are words
+          mise run engine:test $TESTS
+      - if: "!cancelled()"
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
+        with: { check_name: "engine tests", report_paths: engine/target/nextest/default/junit.xml, require_tests: "true" }
+        env: { TESTS: "${{ inputs.tests }}" }
+
+  generated:
+    if: inputs.tests == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - id: rust
+        run: echo "channel=$(sed -n 's/^channel = "\(.*\)"/\1/p' engine/rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc  # master
+        with: { toolchain: "${{ steps.rust.outputs.channel }}" }
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false, cache: false }
+      - run: mise run engine:generated

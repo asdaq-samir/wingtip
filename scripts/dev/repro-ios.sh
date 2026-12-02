@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
 # One iOS test that failed on CI, run again on the Mac in about a minute,
-# without building: the red shard's artifact (ios-<device>-<shard>: its
-# result bundle) and the run's ios-products.tgz (the
-# .xctestrun and the simulator's products that ios.sh built once for every
-# shard) downloaded through ci-artifact.sh, and
-# `xcodebuild test-without-building -xctestrun … -only-testing:` on the
-# device's simulator by name (ios_boot.sh), in a turn of one-at-a-time.sh.
+# without building: the red test plan's artifact (ios-<plan>: its result
+# bundle) and the run's ios-products.tgz (the test products bundle
+# ios.yml's build job made once for every plan) downloaded through
+# ci-artifact.sh, and `xcodebuild test-without-building -testProductsPath …
+# -only-testing:` on the device's simulator by name (ios_boot.sh), in a
+# turn of one-at-a-time.sh.
 # The Mac's Xcode must be CI's (each the machine's default,
 # select-xcode.sh): the job log's is checked against it, and with it the
 # iOS, the Xcode's own, which xcodebuild picks for a name on both. A
@@ -15,7 +15,7 @@
 #   scripts/dev/repro-ios.sh <run-id> --list [--device iPhone-1|iPad-2|…]   what failed, and what was kept
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-usage='usage: repro-ios.sh <run-id> <Class/method|Target/Class/method>|--list [--device <device>-<shard>]'
+usage='usage: repro-ios.sh <run-id> <Class/method|Target/Class/method>|--list [--device <plan>]'
 run=${1:?$usage}
 which=${2:?$usage}
 shard=iPhone-1
@@ -39,26 +39,23 @@ for f in d.get("testFailures", []):
   fi
   if [ -f "$dir/ios-products.tgz" ]; then
     echo "kept: ios-products.tgz, $(du -h "$dir/ios-products.tgz" | cut -f1)"
-    tar -tzf "$dir/ios-products.tgz" | grep -E '\.xctestrun$|\.(app|xctest)/$' | sed 's/^/  /'
+    tar -tzf "$dir/ios-products.tgz" | grep -E '\.(app|xctest|xctestplan)/?$' | sed 's/^/  /'
   else
-    echo "kept: the result bundle alone (no failed test, or a run before ios.sh kept its products)"
+    echo "kept: the result bundle alone (no failed test, or its products expired)"
   fi
   exit 0
 fi
 
 [ -f "$dir/ios-products.tgz" ] || {
-  echo "repro-ios: run $run kept no built tests (ios-products.tgz): its tests passed, or it ran before ios.sh kept them" >&2
+  echo "repro-ios: run $run kept no built tests (ios-products.tgz): they expired, or its build failed" >&2
   exit 1
 }
 DEVELOPER_DIR=$(scripts/ci/select-xcode.sh 2> /dev/null) && export DEVELOPER_DIR
 mine=$(xcodebuild -version | sed -n 's/^Build version //p')
-# The build job's log, or where a green build was reused and it was
-# skipped (its log a 404), the red shard's own.
+# ios.yml's build job's log ("build", or "ios / build" called from ci.yml).
 job=$(scripts/dev/gh-api.sh "actions/runs/$run/jobs?per_page=100" |
   python3 -c 'import json, sys
-jobs = [j for j in json.load(sys.stdin)["jobs"] if j["conclusion"] != "skipped"]
-shard = "ios (%s)" % sys.argv[1].replace("-", " ")
-print(next((str(j["id"]) for name in ("ios", shard) for j in jobs if j["name"] == name), ""))' "$shard")
+print(next((str(j["id"]) for j in json.load(sys.stdin)["jobs"] if j["name"] in ("build", "ios / build")), ""))')
 ci=""
 [ -z "$job" ] || ci=$(scripts/dev/gh-api.sh "actions/jobs/$job/logs" -L | sed -n 's/.*Z Build version //p' | head -1)
 if [ -n "$ci" ] && [ "$ci" != "$mine" ]; then
@@ -69,7 +66,7 @@ echo "repro-ios: Xcode $mine${ci:+, matching CI}"
 
 products=$dir/products
 [ -d "$products" ] || { mkdir -p "$products.tmp" && tar -xzf "$dir/ios-products.tgz" -C "$products.tmp" && mv "$products.tmp" "$products"; }
-xctestrun=$(find "$products" -maxdepth 1 -name '*.xctestrun' | head -1)
+xctestproducts=$products/Wingtip.xctestproducts
 
 # Class/method: the test target is the folder of apps/ios whose Swift
 # declares the class (as this checkout has it).
@@ -88,5 +85,5 @@ if ! grep -q "$sim) (Booted)" <<< "$(xcrun simctl list devices)"; then
 fi
 out=$dir/repro-$(date +%H%M%S).xcresult
 echo "repro-ios: $target on $name"
-scripts/dev/one-at-a-time.sh "repro-ios $run" xcodebuild test-without-building -xctestrun "$xctestrun" \
+scripts/dev/one-at-a-time.sh "repro-ios $run" xcodebuild test-without-building -testProductsPath "$xctestproducts" \
   -destination "platform=iOS Simulator,name=$name" -only-testing:"$target" -resultBundlePath "$out"

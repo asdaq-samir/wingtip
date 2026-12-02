@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+#MISE description="Every generated file the apps commit, regenerated: the phones' API models and engine calls, the design generators, the app icons; fails where one differs"
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+set -x
+scripts/build/api-models-apps.sh
+scripts/build/engine-contract-apps.sh
+paths=(
+  apps/ios/WingtipKit/API apps/ios/WingtipKit/Sources/WingtipKit/API/Generated apps/ios/WingtipKit/Sources/WingtipKit/Engine/Generated
+  apps/android/app/src/main/kotlin/app/wingtipmaps/android/api/generated apps/android/app/src/main/kotlin/app/wingtipmaps/android/engine/generated
+)
+# The design generators, scripts/areas.yml's `generators`, each with its outputs.
+set -f
+while IFS=$'\t' read -r _ _ script _ outputs; do
+  $script
+  # shellcheck disable=SC2206 # each output a path or a glob, one a word
+  paths+=($outputs)
+done < <(python3 scripts/areas.py generators)
+set +f
+scripts/build/app-icons.sh
+paths+=(docs/brand docs/store apps/ios/Wingtip/Assets.xcassets apps/ios/WingtipWatch/Assets.xcassets apps/android/app/src/main/res apps/web/public apps/site/assets)
+set +x
+git status --short -- "${paths[@]}"
+git diff --exit-code -- "${paths[@]}"
+[ -z "$(git status --porcelain -- "${paths[@]}")" ] || { echo "generated: new files above are not committed" >&2; exit 1; }

@@ -12,6 +12,7 @@ import threading
 from apscheduler.schedulers.base import BaseScheduler
 from wingtip import (
     airport_comms,
+    airport_tables,
     airspace,
     altitude,
     chart_prepare,
@@ -223,6 +224,15 @@ def warm_reference_data(on: BaseScheduler) -> None:
         # 18 ms (4.8 and 0.5 s of a cold briefing's 5.4 s profiled in the
         # planner's container, 2026-11-27).
         ("runways", lambda: airport_comms.get_runways("KORD")),
+        # And OurAirports' runways and frequencies (wingtip.airport_tables),
+        # which a card reads beside NASR's: on disk before the first card.
+        ("OurAirports' tables", airport_tables.preload),
+        # And NASR's Class airspace hours, a card's AIRSPACE line
+        # (wingtip.field_details), and its airways' segments and MEAs, an
+        # IFR route's (wingtip.airways): each fetched at the first ask, so
+        # a planner with no signal by then went without them.
+        ("airspace hours", lambda: faa_data.ensure_nasr_file("CLS_ARSP.csv", altitude.DEFAULT_FAA_CACHE_DIR)),
+        ("airways", lambda: faa_data.ensure_nasr_file("AWY_SEG_ALT.csv", altitude.DEFAULT_FAA_CACHE_DIR)),
         ("runway ends", lambda: pattern.right_traffic_ends("KORD")),
         # And its charted, open fields, a route's checkpoint candidates.
         (

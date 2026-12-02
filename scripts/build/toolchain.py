@@ -69,11 +69,15 @@ PLACES = [
     # Maven's release candidates are tagged in full (maven:4.0.0-rc-7-...).
     (IMAGE_FILES, r"\bmaven:(\d+(?:\.\d+)*(?:-rc-\d+)?)-", "maven", "prefix", None),
     (IMAGE_FILES, r"\beclipse-temurin[:-](\d+)\b", "java", "exact", None),
+    # The Swift image WingtipKit's tests run in (ios.yml's logic job).
+    (IMAGE_FILES, r"\bswift:(\d+(?:\.\d+)*)-", "swift", "exact", None),
     # One Debian under every image that names its release.
     (IMAGE_FILES, r"\b(?:python|rust|node|postgres):[\w.]+?-(?:slim-)?(bookworm|bullseye|trixie|forky)\b", "debian", "exact", None),
     # maturin's home is the engine wheel's pyproject.toml; the base image's
     # stage that live-engine.sh builds without a context repeats it.
     (["services/Dockerfile.base"], r"pip install maturin==(\S+)", "maturin", "exact", None),
+    # Semgrep's image in the guards workflow, beside .tool-versions' for the Mac.
+    ([".github/workflows/guards.yml"], r"semgrep/semgrep:([\d.]+)", "semgrep", "exact", None),
 ]
 
 IMAGE = re.compile(r"\b((?:python|rust|node|maven|eclipse-temurin):[0-9][\w.-]*)(@sha256:[0-9a-f]{64})?")

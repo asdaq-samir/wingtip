@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="The browser suite's three images built from this checkout and loaded as wingtip/<name>:ci (CI's images job bakes the same file)"
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+set -x
+docker buildx bake -f .github/ci-images.hcl --load "$@"

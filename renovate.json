@@ -49,7 +49,7 @@
         "/^\\.tool-versions$/"
       ],
       "matchStrings": [
-        "^(?<depName>zizmor|swiftformat|swiftlint|palantir-java-format|uv|oasdiff|xcodegen) (?<currentValue>\\S+)\\s*$"
+        "^(?<depName>zizmor|swiftformat|swiftlint|palantir-java-format|uv|xcodegen) (?<currentValue>\\S+)\\s*$"
       ],
       "datasourceTemplate": "github-releases"
     },
@@ -172,6 +172,14 @@
         "ruff"
       ],
       "groupName": "ruff"
+    },
+    {
+      "description": "Semgrep's two copies in one pull request: .tool-versions' (the Mac's mise) and its image in the guards workflow.",
+      "matchDepNames": [
+        "semgrep",
+        "semgrep/semgrep"
+      ],
+      "groupName": "Semgrep"
     },
     {
       "matchDepNames": [

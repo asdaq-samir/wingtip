@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="SwiftFormat's and SwiftLint's checks of apps/ios, at .tool-versions' versions"
+set -euo pipefail
+swiftformat apps/ios --lint --quiet
+cd apps/ios && swiftlint lint --strict --quiet

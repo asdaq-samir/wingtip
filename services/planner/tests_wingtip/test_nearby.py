@@ -184,3 +184,25 @@ def test_the_places_stand_when_the_outline_read_beside_them_fails(monkeypatch):
 def test_a_category_is_written_in_the_engines_sentence_case():
     assert nearby._words("american_restaurant") == "American restaurant"
     assert nearby._words("car_rental_service") == "Car rental" and nearby._words(None) == ""
+
+
+def test_a_listing_that_could_not_be_had_is_not_asked_again_for_every_field(tmp_path, monkeypatch):
+    # With no signal, every field of a route's stops asked the bucket again.
+    import requests
+
+    asked = []
+
+    def offline(url, **_):
+        asked.append(url)
+        raise requests.ConnectionError("no signal")
+
+    monkeypatch.setattr(nearby, "_releases", {})
+    monkeypatch.setattr(nearby, "CACHE_DIR", tmp_path)
+    monkeypatch.setattr(nearby.outside, "get", offline)
+    for _ in range(3):
+        with pytest.raises(nearby.NearbyUnavailable):
+            nearby.latest_release()
+    assert len(asked) == 1
+    (tmp_path / "2026-10-21.0").mkdir()
+    assert nearby.latest_release() == "2026-10-21.0"
+    assert len(asked) == 1

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="The planner's app: ruff, import-linter, the MCP calls' check and pytest; extra arguments go to pytest"
+set -euo pipefail
+# Its own folder, so the file runs the same by `mise run` and by path (check.sh).
+cd "$(dirname "$0")/../../services/planner"
+ruff check app tests
+lint-imports
+python ../../scripts/build/planner_calls.py --check
+pytest tests -q -n auto --dist loadfile "$@"

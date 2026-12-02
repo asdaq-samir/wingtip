@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+#MISE description="The app and its tests built once for any iOS simulator, as a test products bundle (PRODUCTS)"
+# The engine's simulator slice when none is built, the project, then
+# build-for-testing into DERIVED, its tests bundled at PRODUCTS for
+# test-without-building on any runner or Mac (ios:test). The settings are
+# Xcode's own: arm64 alone (the runners' and the Mac's), every device's
+# resources, debug information in the objects, no coverage or index, Xcode's
+# compilation cache (its store at CAS, kept by CI's cache), and optimised
+# Swift in the Debug build the tests run (the UI tests' waits were mostly
+# SwiftUI building screens, slower unoptimised; 2026-11-30).
+set -euo pipefail
+DERIVED=${DERIVED:-$PWD/apps/ios/.build/derived}
+PRODUCTS=${PRODUCTS:-$DERIVED/Wingtip.xctestproducts}
+CAS=${CAS:-$DERIVED/CompilationCache.noindex}
+[ -d apps/ios/WingtipKit/Engine/apple ] || WINGTIP_ENGINE_SLICES=simulator engine/bindings/ffi/build-xcframework.sh
+xcodegen generate --spec apps/ios/project.yml --project apps/ios --quiet
+rm -rf "$PRODUCTS"
+xcodebuild build-for-testing -quiet -project apps/ios/Wingtip.xcodeproj -scheme Wingtip -configuration Debug \
+  -destination "generic/platform=iOS Simulator" -derivedDataPath "$DERIVED" -testProductsPath "$PRODUCTS" \
+  ARCHS=arm64 ONLY_ACTIVE_ARCH=YES ENABLE_ONLY_ACTIVE_RESOURCES=NO DEBUG_INFORMATION_FORMAT=dwarf \
+  CLANG_ENABLE_CODE_COVERAGE=NO -enableCodeCoverage NO COMPILER_INDEX_STORE_ENABLE=NO \
+  COMPILATION_CACHE_ENABLE_CACHING=YES COMPILATION_CACHE_CAS_PATH="$CAS" \
+  SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_TESTABILITY=YES SWIFT_EMIT_LOC_STRINGS=YES \
+  CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= \
+  WINGTIP_HOST="${WINGTIP_HOST:-wingtipmaps.app}" WINGTIP_BUNDLE_ID="${WINGTIP_BUNDLE_ID:-app.wingtipmaps.ios}"

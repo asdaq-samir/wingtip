@@ -137,17 +137,19 @@ def latest_release(timeout_s: float = 10.0) -> str:
         seen = _releases.get("latest")
         if seen and now - seen[0] < 24 * 3600:
             return seen[1]
+        # Not asked again for ten minutes after it failed: with no signal, each field of a route's stops asked it, three tries each.
+        failed = now - _releases.get("failed", (0.0, ""))[0] < 600
     try:
+        if failed:
+            raise NearbyUnavailable("Overture's release listing could not be had in the last ten minutes")
         response = outside.get(RELEASES_URL, timeout=timeout_s)
         response.raise_for_status()
-        names = _release_names(response.content)
-        if not names:
+        release = max(_release_names(response.content), default="")
+        if not release:
             raise NearbyUnavailable("Overture's release listing named no release")
-        release = max(names)
     except (requests.RequestException, NearbyUnavailable) as err:
-        if seen:
-            return seen[1]
-        kept = sorted(p.name for p in CACHE_DIR.glob("*") if p.is_dir()) if CACHE_DIR.exists() else []
+        _releases["failed"] = _releases["failed"] if failed else (now, "")
+        kept = [seen[1]] if seen else sorted(p.name for p in CACHE_DIR.glob("*") if p.is_dir()) if CACHE_DIR.exists() else []
         if kept:
             return kept[-1]
         raise NearbyUnavailable(f"Overture's releases could not be listed: {err}") from err

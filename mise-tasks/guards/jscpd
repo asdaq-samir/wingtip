@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="No new copy-paste over 100 tokens (.jscpd.json) against BASE's tree"
+set -euo pipefail
+npx -y "jscpd@$(scripts/build/toolchain.sh get jscpd)" --config .jscpd.json \
+  --baseline-from-ref "${BASE:-$(git merge-base origin/main HEAD)}" --fail-on-new-clones=0 apps services engine tools

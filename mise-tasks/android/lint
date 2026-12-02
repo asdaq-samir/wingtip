@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="Android lint"
+set -euo pipefail
+cd apps/android
+exec ./gradlew lintDebug "$@"

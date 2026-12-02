@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="The debug APK and its androidTest APK"
+set -euo pipefail
+cd apps/android
+exec ./gradlew assembleDebug assembleDebugAndroidTest "$@"

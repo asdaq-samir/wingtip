@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="The website builds and its pages check"
+set -euo pipefail
+python3 apps/site/build.py
+python3 apps/site/check.py

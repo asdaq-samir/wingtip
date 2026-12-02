@@ -1,0 +1,30 @@
+{
+  "configurations": [
+    {
+      "id": "A1F5C73D-4D55-519C-A447-359AF71062C9",
+      "name": "Configuration 1",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "codeCoverage": false
+  },
+  "testTargets": [
+    {
+      "selectedTests": [
+        "AccessibilityAuditTests/testThePlanAndTheSearchPassTheAudit()",
+        "CardRuleTests/testAPageOpenedInACardGoesBackToTheCard()",
+        "CardRuleTests/testTheAirplaneYouAndDownloadsCardsOpenAndCloseTheSameWayFromEveryWayIn()",
+        "CardRuleTests/testTheBriefNavLogAndProfileCardsOpenAndCloseTheSameWayFromEveryWayIn()",
+        "CardRuleTests/testTheMapAirportAndNearestCardsOpenAndCloseTheSameWayFromEveryWayIn()",
+        "MapButtonsTests/testTheMapsButtonsRideTheSheetsTop()"
+      ],
+      "target": {
+        "containerPath": "container:Wingtip.xcodeproj",
+        "identifier": "D91E26CDC2382CA6FAB495E2",
+        "name": "WingtipUITests"
+      }
+    }
+  ],
+  "version": 1
+}

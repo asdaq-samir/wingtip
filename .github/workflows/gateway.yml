@@ -1,0 +1,41 @@
+name: Gateway
+
+# The gateway (services/gateway; docs/CI.md, "Python and the gateway"):
+# Spotless and every test, Testcontainers on the runner's Docker.
+
+on:
+  workflow_call:
+    inputs:
+      full: { description: "Every test (this area always runs every test)", type: boolean, default: true }
+      tests: { description: "Surefire's -Dtest (Class[#method], comma-separated), to re-run a failure", type: string, default: "" }
+  workflow_dispatch:
+    inputs:
+      full: { description: "Every test (this area always runs every test)", type: boolean, default: true }
+      tests: { description: "Surefire's -Dtest (Class[#method], comma-separated), to re-run a failure", type: string, default: "" }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gateway-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read, checks: write }
+    env:
+      MISE_TASK_RUN_AUTO_INSTALL: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
+        with: { distribution: temurin, java-version-file: .tool-versions, cache: maven, cache-dependency-path: services/gateway/pom.xml }
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false, cache: false }
+      - run: mise run gateway:test ${TESTS:+"-Dtest=$TESTS" -Dsurefire.failIfNoSpecifiedTests=false}
+        env: { TESTS: "${{ inputs.tests }}" }
+      - if: "!cancelled()"
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
+        with: { check_name: "gateway tests", report_paths: "services/gateway/target/surefire-reports/TEST-*.xml", require_tests: true }

@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="The test flight's Mac side (tools/sim-flight): ruff and pytest; extra arguments go to pytest"
+set -euo pipefail
+# Its own folder, so the file runs the same by `mise run` and by path (check.sh).
+cd "$(dirname "$0")/../../tools/sim-flight"
+ruff check .
+pytest tests -q "$@"

@@ -1,0 +1,37 @@
+{
+  "configurations": [
+    {
+      "id": "39A97EEF-2516-5270-9F88-3261B7B38065",
+      "name": "Configuration 1",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "codeCoverage": false
+  },
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:Wingtip.xcodeproj",
+        "identifier": "F27C250B7EED0860516C6887",
+        "name": "WingtipTests"
+      }
+    },
+    {
+      "selectedTests": [
+        "CardRuleTests/testAPageOpenedInACardGoesBackToTheCard()",
+        "CardRuleTests/testTheAirplaneYouAndDownloadsCardsOpenAndCloseTheSameWayAtAccessibilityXXL()",
+        "CardRuleTests/testTheAskPlateAndEmergencyCardsOpenAndCloseTheSameWayAtAccessibilityXXL()",
+        "CardRuleTests/testTheBriefNavLogAndProfileCardsOpenAndCloseTheSameWayAtAccessibilityXXL()",
+        "CardRuleTests/testTheMapAirportAndNearestCardsOpenAndCloseTheSameWayAtAccessibilityXXL()",
+        "CardScrollTests"
+      ],
+      "target": {
+        "containerPath": "container:Wingtip.xcodeproj",
+        "identifier": "D91E26CDC2382CA6FAB495E2",
+        "name": "WingtipUITests"
+      }
+    }
+  ],
+  "version": 1
+}

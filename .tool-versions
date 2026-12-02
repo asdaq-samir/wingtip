@@ -37,9 +37,8 @@ actionlint 1.7.12
 zizmor 1.32.0
 # Python's installer, in CI's Python jobs and guards.
 uv 0.13.10
-# guards.sh's, when their files change: the API break check (the
-# tufin/oasdiff image) and the CloudFormation linter (by uvx).
-oasdiff 1.39.0
+# The CloudFormation linter (mise run guards:infra). The API break check is
+# oasdiff's own action, pinned in .github/workflows/guards.yml.
 cfn-lint 1.60.0
 
 # The open-source notices' tools (scripts/build/licences.sh), release
@@ -50,8 +49,9 @@ cargo-about 0.9.3
 license-plist 3.28.3
 
 # The simplicity guards (CLAUDE.md, "Simplicity rules"). Semgrep's free
-# command line (LGPL-2.1, metrics off, no login), run by uvx at this version;
-# jscpd (MIT) by npx; SwiftLint (MIT) by scripts/ci/ios.sh (apps/ios/.swiftlint.yml).
+# command line (LGPL-2.1, metrics off, no login), by mise on the Mac and in
+# its own image (semgrep/semgrep, this tag) in CI's guards workflow; jscpd
+# (MIT) by npx; SwiftLint (MIT) by mise-tasks/ios/lint (apps/ios/.swiftlint.yml).
 semgrep 1.185.0
 jscpd 5.4.3
 swiftlint 0.65.1

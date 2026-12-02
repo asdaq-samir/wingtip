@@ -79,10 +79,9 @@ works them out on demand, the same for everyone.
 
 Backups: the owner's Mac dumps it every night ([LOCAL-DEV.md](LOCAL-DEV.md#the-nightly-database-backup));
 the server copies it to S3 ([README-AWS.md](README-AWS.md#backups-and-restore)).
-CI restores such a dump each night (`scripts/ci/backup_restore.sh`, the
-"Backup restores" job): a throwaway Postgres dumped by
-`scripts/dev/backup-db.sh` and restored whole into an empty one, its rows
-and grants counted, so a dump that cannot be restored is found then.
+`scripts/dev/backup-db-test.sh` proves such a dump restores: a throwaway
+Postgres dumped by `scripts/dev/backup-db.sh` and restored whole into an
+empty one, its rows and grants counted.
 
 ## The data folder
 

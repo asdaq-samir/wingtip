@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+#MISE description="The browser suite's planner data in data/raw: the ground under its routes fetched, its fixtures joined, and the planner warmed once with a way out (CI's warm-up job, whose cache every shard restores)"
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+export COMPOSE_FILE=docker-compose.yml:infra/docker-compose.ci.yml COMPOSE_PROJECT_NAME=wingtip-e2e
+raw=data/raw
+fixtures=apps/web/e2e/fixtures
+mkdir -p "$raw/packs/tiles"
+# The ground under the suite's routes, fetched here only: the USGS 3DEP
+# tiles its points are read from and the terrain tiles an IFR floor reads
+# (dem-tiles.txt, terrain-tiles.txt), those data/raw lacks, eight at a time.
+{
+  grep -v '^#' "$fixtures/dem-tiles.txt" | while read -r n; do
+    echo "https://prd-tnm.s3.amazonaws.com/StagedProducts/Elevation/1/TIFF/current/$n/USGS_1_$n.tif $raw/dem/USGS_1_$n.tif"
+  done
+  grep -v '^#' "$fixtures/terrain-tiles.txt" | while read -r t; do
+    echo "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/$t.png $raw/terrain-tiles/$t.png"
+  done
+} | while read -r url file; do
+  [ -s "$file" ] || printf 'url = "%s"\noutput = "%s"\n' "$url" "$file"
+done > "$raw/.ground"
+[ ! -s "$raw/.ground" ] || curl --parallel --parallel-max 8 --create-dirs --fail --silent --show-error --location --retry 3 --remove-on-error --config "$raw/.ground"
+rm "$raw/.ground"
+# The suite's recorded heights joined to the cache's, each line once; the
+# places near its fields as the planner kept them from Overture's release;
+# its overlay tiles in place of any pack's.
+touch "$raw/elevation_cache.csv"
+awk '!seen[$0]++' "$raw/elevation_cache.csv" <(grep -v '^#' "$fixtures/elevation_cache.csv") > "$raw/elevation_cache.csv.new"
+mv "$raw/elevation_cache.csv.new" "$raw/elevation_cache.csv"
+cp -R "$fixtures/overture_places" "$raw/"
+rm -f "$raw"/packs/tiles/*.pmtiles
+cp "$fixtures"/overlay-tiles/* "$raw/packs/tiles/"
+chmod -R a+rwX data
+set -x
+# The warm-up with a way out (a cold week's FAA files), then everything the
+# services wrote opened to the runner, which saves it.
+E2E_INTERNAL=false docker compose up --wait --wait-timeout 900 --no-build db weather planner
+# And the suite's own route scored once, which reads each hop's chart.
+docker compose exec planner python3 -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/checkpoints?dep=C81&dest=KDLH', timeout=600)"
+docker compose down
+docker compose run --rm --no-deps --user root --entrypoint chmod planner -R a+rwX /workspace/data
