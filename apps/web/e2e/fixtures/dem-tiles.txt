@@ -1,0 +1,24 @@
+# The USGS 3DEP 1 arc-second tiles (1 degree each, named by their north-west
+# corner, as wingtip.elevation_sources.dem_name) under every ground point the
+# browser suite's routes ask: CI runs 46931415256 and 46934946000 found the
+# points in these 17 (some 50 MB each). scripts/ci/e2e_data.sh fetches any
+# missing from data/raw/dem before the stack is closed (docs/CI.md, "No live
+# internet"), so any point in them is read from disk, not only the recorded
+# ones; the weekly warmed data keeps them.
+n42w088
+n43w088
+n43w089
+n43w090
+n44w089
+n44w090
+n45w089
+n45w090
+n45w091
+n45w094
+n46w090
+n46w091
+n46w092
+n46w093
+n46w094
+n47w092
+n47w093

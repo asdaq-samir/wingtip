@@ -193,8 +193,9 @@ def airport_diagram_runways_png(ident: str, cycle: str, ends: list, on: date | N
     """The airport diagram of this cycle cropped to its runways (`ends`,
     each (lat, lon), where they are known) as a picture on disk, drawn the
     first time and kept for the cycle, as the whole diagram is
-    (`airport_diagram_png`); None where it has none, or its runways cannot
-    be found on it."""
+    (`airport_diagram_png`); None where it has none, its runways cannot
+    be found on it, or the FAA cannot be reached (the card draws its own
+    sketch then, as for a field with none)."""
     # The cycle in force, or the kept one the card shows while the FAA
     # cannot give it (publications.serves); its own diagram, not another's.
     url = publications.airport_diagram_url(ident, on) if publications.serves("dtpp", cycle, on) else None
@@ -206,7 +207,10 @@ def airport_diagram_runways_png(ident: str, cycle: str, ends: list, on: date | N
         return path
     if none.exists():
         return None
-    data = publications._pdf_of("dtpp", cycle, Path(url).name)
+    try:
+        data = publications._pdf_of("dtpp", cycle, Path(url).name)
+    except publications.FaaUnreachable:
+        return None
     if data is None:
         return None
     with one_at_a_time(path):

@@ -357,12 +357,16 @@ nothing a browser test reads may come from outside the stack:
   (`--network container:`), so the page is `http://localhost:8080` and the
   inbox `mailpit:8025`. A spec that needs an outside answer fails where the
   planner says what it could not fetch; its answer goes into the warmed
-  data, a recording or a fixture, never a way back out: the route's ground
-  heights are recorded in `e2e/fixtures/elevation_cache.csv`, which
-  `e2e_data.sh` joins to the warmed data, and the terrain tiles an IFR
-  floor reads are listed in `terrain-tiles.txt`, which it fetches where
-  the warmed data lacks them, before the stack starts. `ci-stack.sh` closes its copy
-  the same way.
+  data, a recording or a fixture, never a way back out. The ground under
+  the suite's routes is the USGS 3DEP tiles and terrain tiles of 17
+  one-degree cells (`e2e/fixtures/dem-tiles.txt`, `terrain-tiles.txt`;
+  about 1 GB), which `e2e_data.sh` fetches where the warmed data lacks
+  them, before the stack starts, and the weekly cache keeps; the heights
+  recorded in `elevation_cache.csv` (some outside those cells) are joined
+  to the warmed data's; and the places near the suite's fields are
+  Overture's answers as the planner kept them
+  (`e2e/fixtures/overture_places`). `ci-stack.sh` closes its copy the
+  same way.
 
 The planner's warmed data is pushed weekly by `e2e-images` as the image
 `planner:<key>` (`e2e_raw_image.sh`), which is what `ci-data.sh` fetches.
