@@ -231,7 +231,8 @@ The size, copy-paste and ratchet checks keep no baseline: each counts
 `BASE`'s tree live and fails on any count above it, so nothing is lowered by
 hand. The agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs the
 same rules on each file as it is written. ESLint, dependency-cruiser and knip
-are the web's; SwiftLint and detekt the phones' (`phone_lint.sh`).
+are the web's; SwiftLint (`apps/ios/.swiftlint.yml`, run by `ios.sh`) and
+detekt (its Gradle plugin, run by `android.sh`) the phones'.
 
 ### API compatibility
 

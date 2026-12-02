@@ -10,7 +10,7 @@
 # repeated here: Gradle's wrapper, Prettier's and dependency-cruiser's
 # apps/web/package.json, maturin's engine/bindings/py/pyproject.toml, and
 # the release binaries fetched against their sums (mise in tool.sh, sccache
-# in shared-cache.sh, detekt in scripts/ci/phone_lint.sh).
+# in shared-cache.sh, detekt in apps/android's version catalog).
 java temurin-25
 python 3.15.2
 rust 1.100.0
@@ -51,7 +51,7 @@ license-plist 3.28.3
 
 # The simplicity guards (CLAUDE.md, "Simplicity rules"). Semgrep's free
 # command line (LGPL-2.1, metrics off, no login), run by uvx at this version;
-# jscpd (MIT) by npx; SwiftLint (MIT) by scripts/ci/phone_lint.sh.
+# jscpd (MIT) by npx; SwiftLint (MIT) by scripts/ci/ios.sh (apps/ios/.swiftlint.yml).
 semgrep 1.185.0
 jscpd 5.4.3
 swiftlint 0.65.1

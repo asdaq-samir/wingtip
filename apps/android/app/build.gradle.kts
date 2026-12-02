@@ -7,8 +7,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // here: the host and the package name come in from outside, as the
 // shell's build takes them.
 plugins {
-    // AGP 9 compiles the Kotlin itself (built-in Kotlin): no Kotlin
-    // Android plugin.
+    // AGP 9 compiles the Kotlin itself (built-in Kotlin): no Kotlin Android plugin.
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
@@ -22,6 +21,7 @@ plugins {
     // AboutLibraries: every library's licence collected as the app is
     // built, for About's Open-Source Licences (about/LicencesScreen).
     alias(libs.plugins.aboutlibraries)
+    alias(libs.plugins.detekt)
 }
 
 // / The site's host: the gateway's address and the app's App Links domain,

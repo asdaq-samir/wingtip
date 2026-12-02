@@ -564,7 +564,7 @@ runner:
   profile (`.github/actions/android-avd`, saved only by main's full runs),
   with the window, transition and animator scales at 0, so Compose's
   animations end at once and the tests wait on state (`waitUntil`), never
-  the clock: `scripts/ci/phones/detekt-tests.yml` refuses `Thread.sleep`,
+  the clock: detekt (`config/detekt/detekt.yml`) refuses `Thread.sleep`,
   `SystemClock.sleep` and `delay` in every test source set. Each shard's
   summary lists what the tests reached on the network, from the
   emulator's packets (`android_net.py`). The engine's cache, where it has
