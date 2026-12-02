@@ -685,9 +685,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "ios-timings-${{ matrix.device }}-${{ matrix.shard }}", path: "${{ runner.temp }}/ios-timings.json", if-no-files-found: ignore, retention-days: 1 }
       # A red shard's result bundle, for scripts/dev/repro-ios.sh beside ios-products.tgz.
-      # TODO(#653): main's green iPad shards keep theirs too, for one night,
-      # to time each test against the memory log's dips; then back to failure().
-      - if: failure() || (github.ref == 'refs/heads/main' && startsWith(matrix.device, 'iPad'))
+      - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "ios-${{ matrix.device }}-${{ matrix.shard }}", path: "${{ runner.temp }}/Wingtip.xcresult", if-no-files-found: ignore, retention-days: 14 }
 
