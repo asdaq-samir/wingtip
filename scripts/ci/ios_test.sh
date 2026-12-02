@@ -49,6 +49,17 @@ rm -rf "$OUT/Wingtip.xcresult"
 status=0
 start=$SECONDS
 began=$(date +%s)
+# #653: the runner's free memory every 30 s over the tests (macOS's own
+# memory_pressure and swap figures), to see whether it runs out as a shard
+# goes on, which is when the stalls come.
+mem=""
+if [ -z "${DRY_RUN:-}" ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
+  while :; do
+    echo "$((SECONDS - start))s:$(memory_pressure -Q 2> /dev/null | awk '/percentage/ {print $NF}')/$(sysctl -n vm.swapusage | awk '{print $6}')"
+    sleep 30
+  done > "$OUT/ios-memory.log" &
+  mem=$!
+fi
 # The tests' report as JUnit, by xcbeautify (on GitHub's macOS images), for
 # ci.yml's action-junit-report, whose require_tests turns a shard that ran
 # no test red (a stale catalog once hid 900 of them while the run stayed
@@ -62,6 +73,7 @@ else
     -resultBundlePath "$OUT/Wingtip.xcresult" "${only[@]}" || status=$?
 fi
 echo "ios_test.sh: tests $((SECONDS - start)) s"
+[ -z "$mem" ] || { kill "$mem" 2> /dev/null || true; echo "ios_test.sh: free memory/swap used over the tests: $(tr '\n' ' ' < "$OUT/ios-memory.log")"; }
 [ -n "${DRY_RUN:-}" ] || [ ! -d "$OUT/Wingtip.xcresult" ] ||
   xcrun xcresulttool get log --path "$OUT/Wingtip.xcresult" --type action --compact 2> /dev/null |
   python3 scripts/ci/ios_shards.py setup "$began" || true
