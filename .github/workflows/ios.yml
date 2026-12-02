@@ -109,6 +109,12 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: ios-products.tgz, path: "${{ runner.temp }}" }
       - run: tar -xzf "$RUNNER_TEMP/ios-products.tgz" -C "$RUNNER_TEMP"
+      # The simulator booted and the app's first launch done before the
+      # tests, so the first test's launch is not the simulator's first
+      # (ios_boot.sh warm: XCTest's 60 s launch ran out, runs 46987551529
+      # and 46965137204).
+      - run: scripts/ci/ios_boot.sh warm "$RUNNER_TEMP/Wingtip.xctestproducts/Binaries/0/Debug-iphonesimulator/Wingtip.app"
+        env: { DEVICE: "${{ matrix.device }}" }
       # The device each kind runs on, by name. The iPad is the mini: XCTest's
       # accessibility audit ran out of its time on CI's runner on the
       # 13-inch (run 46684514796); on the mini it does not. The report as
