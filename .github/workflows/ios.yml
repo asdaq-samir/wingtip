@@ -93,7 +93,7 @@ jobs:
       - if: "!cancelled() && steps.build.outcome == 'success'"
         run: mise run ios:catalog
         env: { DERIVED: "${{ runner.temp }}/derived" }
-      - if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/stock-ci-ios') && steps.build.outcome == 'success' && steps.cas.outputs.cache-hit != 'true'
+      - if: github.ref == 'refs/heads/main' && steps.build.outcome == 'success' && steps.cas.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "${{ runner.temp }}/cas", key: "${{ steps.cas.outputs.cache-primary-key }}" }
 
@@ -128,7 +128,9 @@ jobs:
       # accessibility audit ran out of its time on CI's runner on the
       # 13-inch (run 46684514796); on the mini it does not. The report as
       # JUnit by xcbeautify (on GitHub's macOS images).
+      # shell: bash is GitHub's bash with pipefail, so a red xcodebuild is a red step.
       - run: mise run ios:test | xcbeautify --quiet --report junit --report-path "$RUNNER_TEMP" --junit-report-filename ios-junit.xml
+        shell: bash
         env:
           PLAN: ${{ matrix.plan }}
           SIMULATOR: ${{ matrix.device == 'iPad' && 'iPad mini (A20 Pro)' || 'iPhone 18 Pro' }}
@@ -187,6 +189,6 @@ jobs:
       - if: "!cancelled()"
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
         with: { check_name: "ios logic tests", report_paths: "apps/ios/WingtipKit/.xunit/*.xml", require_tests: "${{ inputs.tests == '' }}" }
-      - if: (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/claude/stock-ci-ios') && steps.build.outputs.cache-hit != 'true'
+      - if: github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: apps/ios/WingtipKit/.build, key: "${{ steps.build.outputs.cache-primary-key }}" }
