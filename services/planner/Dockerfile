@@ -55,6 +55,11 @@ RUN python -B -c "import app.main, wingtip_native, rasterio.vrt, rasterio.warp, 
 # after a few screenfuls of zoomed-out tiles that a single-threaded
 # render of the same tiles does in 300 MB.
 ENV GDAL_CACHEMAX=128 MALLOC_ARENA_MAX=2
+# A crash in native code (GDAL, the engine, numpy) prints every thread's
+# Python stack before the process dies, where the log had only glibc's
+# "double free or corruption" (the night of 2026-12-02, run 46846607378: the
+# planner down 30 s mid-suite, not reproduced since).
+ENV PYTHONFAULTHANDLER=1
 EXPOSE 8000
 
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

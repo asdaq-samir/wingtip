@@ -61,8 +61,11 @@ export const SCREENS: Screen[] = [
       await page.goto(`/app/plan?${ROUTE}&view=full`);
       await expect(sheetFoot(page).getByTestId("route-brief")).toBeVisible({ timeout: slow(30000) });
       await controlsInSight(page);
-      // The plan in, its figures whole: not judged fading in.
-      await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(30000) });
+      // The plan in, its figures whole: not judged fading in, nor on the
+      // dashes or the "≈" guess the strip holds before the plan's totals,
+      // whose narrower buttons crowd each other's tap areas (the night of
+      // 2026-12-02, iPad landscape: Dist and ETE at 28 x 16 over "—").
+      await expect(page.getByTestId("navlog-ete")).toHaveText(/^[^—≈]*\d[^—≈]*$/, { timeout: slow(120000) });
       await expect(page.getByTestId("share-route")).toBeEnabled();
     },
   },

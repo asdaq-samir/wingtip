@@ -2,8 +2,9 @@
 # One shard of the iOS tests (docs/CI.md, "iOS"): shard SHARD of DEVICE's
 # (iPhone or iPad) plan, ios-shards.json, run from the tests as ios.sh built
 # them (PRODUCTS: the .xctestrun and the simulator's products) with
-# test-without-building on DEVICE's simulator by name (ios_boot.sh names
-# it), which xcodebuild boots itself. xcodebuild's own setup's seconds
+# test-without-building on DEVICE's simulator (ios_boot.sh names it),
+# booted first by simctl, which returns once the device is fully up.
+# xcodebuild's own setup's seconds
 # before its tests are printed. Its result bundle is $OUT/Wingtip.xcresult; a red
 # shard names each failed test and why. Each test's seconds are written to
 # $OUT/ios-timings.json, which main's full runs merge into the next plan's
@@ -18,6 +19,17 @@ if [ -z "${DRY_RUN:-}" ]; then
   DEVELOPER_DIR=$(scripts/ci/select-xcode.sh) && export DEVELOPER_DIR
 fi
 name=$(scripts/ci/ios_boot.sh name)
+dest="platform=iOS Simulator,name=$name"
+# Booted and settled before the first test: with xcodebuild booting it
+# itself, the first UI test met a device still starting and failed on
+# three of five runners the night of 2026-12-02 (run 46846607378: the app's
+# launch timed out, the audit's time ran out, the app lost its process),
+# every later test passing. bootstatus -b is Apple's own wait for it.
+if [ -z "${DRY_RUN:-}" ]; then
+  udid=$(scripts/ci/ios_boot.sh udid)
+  run xcrun simctl bootstatus "$udid" -b > /dev/null
+  dest="platform=iOS Simulator,id=$udid"
+fi
 
 # The run's own plan (ci.yml's ios-plan, or ios.sh on the Mac) before the
 # one in the products, which may be another run's when they are reused.
@@ -65,11 +77,11 @@ fi
 # no test red (a stale catalog once hid 900 of them while the run stayed
 # green). Where xcbeautify is missing (a Mac), xcodebuild's own output.
 if command -v xcbeautify > /dev/null; then
-  run xcodebuild test-without-building -xctestrun "$xctestrun" -destination "platform=iOS Simulator,name=$name" \
+  run xcodebuild test-without-building -xctestrun "$xctestrun" -destination "$dest" \
     -resultBundlePath "$OUT/Wingtip.xcresult" "${only[@]}" |
     xcbeautify --quiet --report junit --report-path "$OUT" --junit-report-filename ios-junit.xml || status=$?
 else
-  run xcodebuild -quiet test-without-building -xctestrun "$xctestrun" -destination "platform=iOS Simulator,name=$name" \
+  run xcodebuild -quiet test-without-building -xctestrun "$xctestrun" -destination "$dest" \
     -resultBundlePath "$OUT/Wingtip.xcresult" "${only[@]}" || status=$?
 fi
 echo "ios_test.sh: tests $((SECONDS - start)) s"
