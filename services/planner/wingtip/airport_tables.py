@@ -73,6 +73,15 @@ def _load_table(url: str, cache_path: Path) -> pd.DataFrame:
     return _read_table(str(path), path.stat().st_mtime)
 
 
+def preload() -> None:
+    """OurAirports' runways and frequencies read in, downloaded first where
+    they are not on disk: every airport card reads the frequencies, and a
+    planner that fetched them only at the first card had none to show
+    when it had no signal by then (CI's closed stack, docs/CI.md)."""
+    _load_table(RUNWAYS_URL, RUNWAYS_CACHE_PATH)
+    _load_table(FREQUENCIES_URL, FREQUENCIES_CACHE_PATH)
+
+
 def load_airports(cache_path: Path = DEFAULT_CACHE_PATH) -> pd.DataFrame:
     """Load the full OurAirports table (downloads + caches on first call).
 

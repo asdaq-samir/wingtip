@@ -54,7 +54,6 @@ jobs:
         with:
           path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine"
           key: ${{ steps.engine.outputs.cache-primary-key }}
-      # XcodeGen at .tool-versions' version, as CI's iOS jobs run it.
       - run: |
           scripts/build/tool.sh xcodegen generate --spec apps/ios/project.yml --project apps/ios
           scripts/ci/ios_testflight.sh
@@ -77,9 +76,14 @@ jobs:
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6  # v6.4.0
         with: { cache-provider: basic }
       - run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
-      - run: engine/bindings/ffi/build-android.sh && scripts/ci/android_build.sh
+      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a  # v2.90.12
+        with: { tool: cargo-ndk }
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false }
+      # The engine's libraries, then the release APK and bundle and their 16 KB check.
+      - run: mise run android:engine && mise run android:release
         env:
-          RELEASE: "true"
+          MISE_TASK_RUN_AUTO_INSTALL: "false"
           WINGTIP_HOST: wingtipmaps.app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:

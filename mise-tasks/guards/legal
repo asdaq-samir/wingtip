@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="The legal pages match their sources"
+set -euo pipefail
+scripts/build/legal_pages.py --check

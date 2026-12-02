@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # The engine for the iPhone's logic on Linux (apps/ios/WingtipKit, `swift
-# test` on a pull request, scripts/ci/ios_logic.sh): wingtip-ffi built as a
+# test` on a pull request, mise-tasks/ios/logic): wingtip-ffi built as a
 # static library for this Linux's architecture (or WINGTIP_LINUX_TARGET's),
 # its C header and a module map that links it (the package's
 # WingtipEngineFFI system library), and the same Swift uniffi-bindgen

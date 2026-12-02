@@ -1,0 +1,29 @@
+{
+  "configurations": [
+    {
+      "id": "75C03E4E-48F0-51DE-9D39-36AB9CED75BF",
+      "name": "Configuration 1",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "codeCoverage": false
+  },
+  "testTargets": [
+    {
+      "target": {
+        "containerPath": "container:Wingtip.xcodeproj",
+        "identifier": "F27C250B7EED0860516C6887",
+        "name": "WingtipTests"
+      }
+    },
+    {
+      "target": {
+        "containerPath": "container:Wingtip.xcodeproj",
+        "identifier": "D91E26CDC2382CA6FAB495E2",
+        "name": "WingtipUITests"
+      }
+    }
+  ],
+  "version": 1
+}

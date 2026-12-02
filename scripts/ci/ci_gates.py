@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Every job of ci.yml is in "CI passed"'s needs unless it is named here with
-why (guards.sh; docs/CI.md, "Guards"). The list is kept by hand: a test job
+why (mise run guards:ci-scripts; docs/CI.md, "Guards"). The list is kept by hand: a test job
 left out of `passed` fails nothing when it is red.
 
   ci_gates.py [ci.yml]   exit 1 naming each job a gate leaves out
@@ -17,15 +17,7 @@ from pathlib import Path
 
 WORKFLOW = Path(__file__).resolve().parents[2] / ".github/workflows/ci.yml"
 # The jobs no gate waits for, each with why.
-NOT_GATED = {
-    "passed": "the gate itself",
-    "branch-prune": "housekeeping after the gate",
-    "images": "main's push only: builds images, tests nothing",
-    "caches": "main's push only: fills caches, tests nothing",
-    "e2e-images": "main's push and the night: builds the suite's images, tests nothing",
-    "e2e-timings": "main's full run: merges the shards' seconds, tests nothing",
-    "ios-timings": "main's full run: merges the iOS shards' seconds, tests nothing",
-}
+NOT_GATED = {"passed": "the gate itself", "branch-prune": "housekeeping after the gate"}
 
 
 def jobs(text: str) -> dict[str, list[str]]:

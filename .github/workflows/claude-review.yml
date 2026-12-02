@@ -1,13 +1,9 @@
 name: Claude review
 
-# A review by Claude, only when someone puts the "review" label on a pull
-# request (take it off and on for another): inline comments and one summary.
-# It never gates a merge. A label, not workflow_dispatch, keeps the pull
-# request's own event, which the action needs for inline comments. Reviewing
-# every push was most of the traffic before GitHub suspended the owner's
-# account (October 2026). On a claude/ branch the address job then puts right
-# what it found, at most twice a branch.
-# Needs the Claude GitHub App and ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN.
+# Only on the "review" label (off and on for another), never on a push: a
+# review of every push was most of the traffic before GitHub suspended the
+# owner's account (October 2026). A label keeps the pull request's own
+# event, which inline comments need. It never gates a merge.
 
 on:
   pull_request:
@@ -16,9 +12,7 @@ on:
 permissions:
   contents: read
 
-# A review asked for again replaces one still running. The label is in the
-# group, so putting some other label on the pull request (a run whose job
-# is skipped) cannot cancel a review under way.
+# The label is in the group, so another label cannot cancel a review.
 concurrency:
   group: claude-review-${{ github.event.pull_request.number }}-${{ github.event.label.name }}
   cancel-in-progress: true
@@ -35,21 +29,16 @@ jobs:
     env:
       HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
-      - name: No key, no review
-        if: env.HAS_KEY != 'true'
-        run: echo "::notice::No ANTHROPIC_API_KEY or CLAUDE_CODE_OAUTH_TOKEN secret, so no review."
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         if: env.HAS_KEY == 'true'
         with:
           fetch-depth: 1
-      - uses: anthropics/claude-code-action@9eb012b6d0900c2b9eede65ee1758cec4d2973e9  # v1.0.270
-        id: claude
+      - uses: anthropics/claude-code-action@9f8ede8e419ef9c96137a6e6da7e943d25a08412  # v1.0.292
         if: env.HAS_KEY == 'true'
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # The action refuses a bot not named here: Claude's app opens and
-          # pushes Claude's pull requests, github-actions a workflow's fix.
+          # Claude's app opens Claude's pull requests, github-actions pushes a fix.
           allowed_bots: claude,github-actions
           use_sticky_comment: true
           prompt: |
@@ -79,31 +68,9 @@ jobs:
             style or taste alone, and nothing a linter or CI already checks.
           claude_args: |
             --allowedTools "Skill,WebFetch,mcp__github_inline_comment__create_inline_comment,Bash(gh pr comment:*),Bash(gh pr diff:*),Bash(gh pr view:*)"
-      # The action hides Claude's own output, so a run that stops at once
-      # -- a key out of credit or revoked, 0.3 s and nothing spent, as every
-      # review from 7 October 03:00 did -- said only "is_error: true". Its
-      # last message says why; that line alone, not the conversation.
-      - name: Why the review stopped
-        if: failure() && steps.claude.outcome == 'failure'
-        env:
-          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
-        run: |
-          python3 - <<'EOF'
-          import json, os
-          path = os.environ.get("EXECUTION_FILE") or os.path.join(os.environ["RUNNER_TEMP"], "claude-execution-output.json")
-          try:
-              messages = json.load(open(path))
-          except (OSError, ValueError):
-              messages = []
-          result = next((m for m in reversed(messages) if isinstance(m, dict) and m.get("type") == "result"), {})
-          why = str(result.get("result") or "no message").replace("\n", " ")[:300]
-          print(f"::error title=Claude review stopped::{why} (cost ${result.get('total_cost_usd', 0)}, {result.get('num_turns', 0)} turns)")
-          EOF
 
-  # On Claude's own pull requests, what an asked-for review found is put
-  # right on the branch, at most twice ("Address review" in the commit),
-  # after such a review only. The owner's branches are never pushed to.
-  # This job runs the branch's code, so it holds no MERGE_TOKEN (approve does).
+  # Claude's own branches only, at most twice ("Address review:" commits).
+  # It runs the branch's code, so it holds no MERGE_TOKEN (approve does).
   address:
     needs: review
     if: ${{ startsWith(github.head_ref, 'claude/') && github.event.pull_request.head.repo.full_name == github.repository }}
@@ -119,7 +86,6 @@ jobs:
     env:
       HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' || secrets.CLAUDE_CODE_OAUTH_TOKEN != '' }}
     steps:
-      # No token left in .git/config: the action sets its own for Claude's push.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         if: env.HAS_KEY == 'true'
         with:
@@ -154,11 +120,10 @@ jobs:
         if: steps.tries.outputs.go == 'true'
         working-directory: apps/web
         run: npm ci --ignore-scripts
-      # Only the review's own comments, and the owner's, reach Claude: on a
-      # public pull request anyone can comment, and a comment is text
-      # Claude would read with write access to the branch. Inline
-      # comments, the summary and any review body, by the Claude app or
-      # the repository's owner, into one file the prompt points at.
+      # Only the review's comments and the owner's reach Claude, who has write
+      # access here: anyone can comment on a public pull request. The action's
+      # include_comments_by_actor cannot do it: tag mode keeps only comments
+      # made before the label, and the review's come after it.
       - name: The review's comments, and the owner's
         if: steps.tries.outputs.go == 'true'
         env:
@@ -179,12 +144,11 @@ jobs:
             gh api --paginate "repos/$GH_REPO/pulls/$PR/reviews" | jq -s --arg owner "$OWNER" "add // [] | [.[] | select(.body != \"\")] | $filter | {reviews: .}"
           } | jq -s add > "$OUT"
           jq -r '"\(.inline | length) inline, \(.conversation | length) conversation, \(.reviews | length) review comments kept"' "$OUT"
-      - uses: anthropics/claude-code-action@9eb012b6d0900c2b9eede65ee1758cec4d2973e9  # v1.0.270
+      - uses: anthropics/claude-code-action@9f8ede8e419ef9c96137a6e6da7e943d25a08412  # v1.0.292
         if: steps.tries.outputs.go == 'true'
         with:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
-          # As in review: the bots that open and push these pull requests.
           allowed_bots: claude,github-actions
           prompt: |
             REPO: ${{ github.repository }}
@@ -208,13 +172,10 @@ jobs:
           claude_args: |
             --allowedTools "Skill,Edit,MultiEdit,Write,Read,Glob,Grep,LS,Bash(git:*),Bash(gh:*),Bash(npm:*),Bash(npx:*),Bash(node:*),Bash(python:*),Bash(python3:*),Bash(pip:*),Bash(mvn:*),Bash(cd:*),Bash(ls:*),Bash(cat:*),Bash(head:*),Bash(tail:*),Bash(grep:*),Bash(find:*),Bash(wc:*),Bash(diff:*),Bash(pytest:*),Bash(ruff:*),Bash(uv:*),Bash(java:*)"
 
-  # A fix pushed from a workflow has its checks held for approval
-  # (action_required; #107 and #116 sat there on 2026-10-08): they are
-  # approved here, with the owner's token where there is one, on a GitHub
-  # machine that never ran the branch's code, with main's scripts alone
-  # checked out (security review 2026-11-23, H1). The fix's own push turns auto-merge off, so the
-  # owner looks at what a review (which may fetch pages) wrote before it
-  # merges (M6); `gh pr merge <n> --auto --merge` turns it on again.
+  # The action cannot approve runs or turn auto-merge off (its
+  # capabilities doc), so review_fix_approve.sh does, on a machine that never
+  # ran the branch's code, with main's scripts alone (security review
+  # 2026-11-23, H1 and M6).
   approve:
     needs: address
     if: always() && needs.address.outputs.go == 'true'

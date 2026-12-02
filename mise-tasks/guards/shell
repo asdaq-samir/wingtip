@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="ShellCheck over the repository's shell scripts and the shell mise tasks"
+set -euo pipefail
+# shellcheck disable=SC2046  # one path a word
+shellcheck -x $(git ls-files 'scripts/*.sh' 'infra/*.sh') $(git grep -lE '^#!.*\b(ba)?sh\b' -- mise-tasks)

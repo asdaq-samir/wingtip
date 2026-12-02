@@ -1,10 +1,8 @@
 name: Auto-merge agents
 
-# Every claude/ pull request merges into main by itself once "CI passed"
-# (main's ruleset; ci.yml's tier 1, docs/CI.md "The tiers"), so nothing
-# merges red. Auto-merge goes on as it opens, not after a review: no review
-# gates a merge (the owner, 2026-11-06). Dependabot opens none (2026-11-09).
-# A review's own fix turns it off again (claude-review.yml's approve job).
+# Auto-merge on as a claude/ pull request opens, not after a review: no
+# review gates a merge (the owner, 2026-11-06). A review's own fix turns it
+# off again (claude-review.yml's approve job).
 
 on:
   pull_request:

@@ -87,8 +87,8 @@ if [ -f "$work/postgres.dump" ]; then
     fail "pg_restore stopped on an error"
 else
   # pg_dumpall's roles come first; the image's own wingtip role is already
-  # there, so its CREATE ROLE fails and the rest goes on (as the night's CI
-  # drill, scripts/ci/backup_restore.sh, restores it).
+  # there, so its CREATE ROLE fails and the rest goes on (as backup-db's
+  # test, scripts/dev/backup-db-test.sh, restores it).
   say "restoring $(basename "$backup") (pg_dumpall)"
   gunzip -c "$work/cluster.sql.gz" | docker exec -i "$db" psql -U wingtip -d postgres -q -v ON_ERROR_STOP=0 > "$work/restore.log" 2>&1 || true
   grep -v 'already exists' "$work/restore.log" | grep -m5 'ERROR' && fail "the dump restored with errors (above)"

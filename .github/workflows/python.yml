@@ -1,0 +1,90 @@
+name: Python
+
+# The Python packages (docs/CI.md, "Python and the gateway"): the engine's
+# wheel once, then each package's ruff, import-linter and every pytest test.
+
+on:
+  workflow_call:
+    inputs:
+      full: { description: "Every test (this area always runs every test)", type: boolean, default: true }
+      tests: { description: "pytest's -k expression, to re-run a failure", type: string, default: "" }
+  workflow_dispatch:
+    inputs:
+      full: { description: "Every test (this area always runs every test)", type: boolean, default: true }
+      tests: { description: "pytest's -k expression, to re-run a failure", type: string, default: "" }
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wheel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      # abi3, so one wheel serves any Python 3.11+. The `ci` profile is
+      # release without LTO, built on the runner itself (no manylinux
+      # container: the wheel never leaves CI); sccache is the action's own.
+      - uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b  # v1.51.0
+        with:
+          args: --profile ci --compatibility linux -m engine/bindings/py/Cargo.toml -o dist
+          sccache: "true"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: engine-wheel, path: dist/*.whl, retention-days: 1, if-no-files-found: error }
+
+  test:
+    needs: wheel
+    name: test (${{ matrix.package }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read, checks: write }
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { package: wingtip, requirements: services/planner/requirements-dev-wingtip.txt }
+          - { package: planner, requirements: services/planner/requirements-dev.txt }
+          - { package: ingest, requirements: services/ingest/requirements-dev.txt }
+          - { package: weather, requirements: services/weather/requirements-dev.txt }
+          - { package: jobs, requirements: services/jobs/requirements-dev-jobs.txt }
+          - { package: xplane, requirements: tools/xplane-driver/requirements-dev.txt }
+          - { package: sim, requirements: tools/sim-flight/requirements-dev.txt }
+    env:
+      MISE_TASK_RUN_AUTO_INSTALL: "false"
+      # The JUnit report action-junit-report reads.
+      PYTEST_ADDOPTS: --junitxml=${{ github.workspace }}/pytest.xml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      # Saved off pull requests (main, the night), read by them.
+      - uses: astral-sh/setup-uv@2a39bcff78b189a5800d31cfcf0205c7a3e8381e  # v10.4.1
+        with:
+          version-file: .tool-versions
+          activate-environment: true
+          enable-cache: true
+          cache-python: true
+          cache-dependency-glob: "**/requirements*.txt"
+          save-cache: ${{ github.event_name != 'pull_request' }}
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false, cache: false }
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with: { name: engine-wheel, path: dist }
+      - run: uv pip install -r "$REQUIREMENTS" dist/*.whl
+        env: { REQUIREMENTS: "${{ matrix.requirements }}" }
+      - if: matrix.package == 'jobs'
+        run: sudo apt-get install -y -qq --no-install-recommends tippecanoe > /dev/null
+      - id: week
+        run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - if: matrix.package == 'wingtip' || matrix.package == 'planner'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with: { path: data/raw, key: "raw-${{ matrix.package }}-${{ steps.week.outputs.week }}" }
+      - run: mise run "services:$PACKAGE" ${TESTS:+-k "$TESTS"}
+        env: { PACKAGE: "${{ matrix.package }}", TESTS: "${{ inputs.tests }}" }
+      - if: "!cancelled()"
+        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
+        with: { check_name: "python tests (${{ matrix.package }})", report_paths: pytest.xml, require_tests: true }

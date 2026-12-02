@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="Python formatted as ruff formats it (.ruff.toml)"
+set -euo pipefail
+ruff format --check .

@@ -19,7 +19,8 @@ phases and gates are the iOS plan's. Its package is `app.wingtipmaps.android.nat
   Kotlin and lint warning fails the build, as a Gradle deprecation does
   (`org.gradle.warning.mode=fail`).
 - `app/engine/` (not committed): the engine, built by
-  `engine/bindings/ffi/build-android.sh` (the twin of
+  `engine/bindings/ffi/build-android.sh` (`mise run android:engine`;
+  cargo-ndk, `cargo install cargo-ndk` on a Mac; the twin of
   `build-xcframework.sh`) as a shared library for each ABI
   (`jniLibs/<abi>/libwingtip_ffi.so`), and the Kotlin UniFFI's
   uniffi-bindgen writes from it (`generated/`, package
@@ -532,49 +533,41 @@ its confirmation sheet ("Sign in as a•••@icloud.com?"):
 ## Building
 
 The owner's Mac has no Java, Gradle, Android SDK or cargo, so everything
-happens in `.github/workflows/ci.yml` on GitHub's Linux
-runner:
+happens in `.github/workflows/android.yml` on GitHub's Linux runner,
+each step a mise task (`mise-tasks/android/`, `mise run android:<task>`
+on the Mac too; docs/CI.md, "Android"):
 
-- a pull request that touches `apps/android/`, the engine, the shared
-  fixtures or the workflow (inside CI's run): the engine for the three
-  ABIs (`engine/bindings/ffi/build-android.sh`, cached by the engine's
-  files), then `testDebugUnitTest lintDebug`, with Gradle's caches
-  restored (`gradle/actions/setup-gradle`, `--build-cache`);
-- a push to `main` or to a `claude/native-*` branch: the same and
-  `assembleDebug`, the APK kept with the run (`wingtip-native-debug-apk`:
-  it installs on any Android phone with "Install unknown apps" allowed);
-  on `main`'s pushes and the night, `assembleRelease` and `bundleRelease`
-  too, the App Bundle and R8's mapping file kept 90 days
-  (`wingtip-native-release`; the mapping to read a release build's crash
-  reports by), signed with the upload key where the repository has it,
-  and every 64-bit native library checked for 16 KB pages
-  (`scripts/ci/android_build.sh`; below);
-- every night, in a wave's validation and by hand: the instrumented
-  tests on API 35 x86_64 emulators (reactivecircus/android-emulator-runner),
-  on five runners at once (ci.yml; docs/CI.md, "Android"). `android`
-  runs the checks (layout, detekt, unit tests), `android-lint` Android lint; `android-apks`
-  builds the debug and androidTest APKs once and keeps them as
-  `android-apks` for `repro-android.sh`; the `android-device` shards run
-  Gradle's `connectedDebugAndroidTest` the stock way (the emulator action
-  as its README has it, AndroidJUnitRunner's arguments as Gradle
-  properties), the phone's tests over two shards by the runner's own
-  `numShards`/`shardIndex` split and the Pixel Tablet's `@LargeScreen`
-  set (WidePanesTest, TabletLayoutTest); `android-release` builds R8's
-  benchmarkRelease and runs `ReleaseEngineTest` (below). Every emulator
-  boots cold (about 30 s), with the window, transition and animator scales
-  at 0 (the action's default), so Compose's
-  animations end at once and the tests wait on state (`waitUntil`), never
-  the clock: detekt (`config/detekt/detekt.yml`) refuses `Thread.sleep`,
-  `SystemClock.sleep` and `delay` in every test source set. Each shard's
-  summary lists what the tests reached on the network: the emulator's
-  packets (`-tcpdump`) read by tcpdump, the DNS names asked and the TCP
-  connections opened. The engine's cache, where it has
-  not been kept yet, builds the engine for the emulator's x86_64 and the
-  Mac's arm64-v8a (`WINGTIP_ENGINE_ABIS`), so the run's `android-apks`
-  install on the Mac's emulator:
+- the engine for the three ABIs, once a run (`android:engine`:
+  `engine/bindings/ffi/build-android.sh` on cargo-ndk), passed to the
+  other jobs as an artifact;
+- `android:check` (ktlint, detekt, `testDebugUnitTest`) and
+  `android:lint` (`lintDebug`) side by side, Gradle's caches restored
+  by `gradle/actions/setup-gradle`;
+- every night, in a wave's validation and by hand (`full`): the
+  instrumented tests on API 35 x86_64 emulators
+  (reactivecircus/android-emulator-runner). `device` assembles the debug
+  and androidTest APKs once (`android:apks`, kept as `android-apks` for
+  `repro-android.sh`) and runs Gradle's `connectedDebugAndroidTest`
+  (`android:device`) on a phone, every test, then on a Pixel Tablet, the
+  `@LargeScreen` set (WidePanesTest, TabletLayoutTest); `release` builds
+  R8's benchmarkRelease and runs `ReleaseEngineTest` (`android:benchmark`,
+  below). Every emulator boots cold (about 30 s), with the window,
+  transition and animator scales at 0 (the action's default), so
+  Compose's animations end at once and the tests wait on state
+  (`waitUntil`), never the clock: detekt (`config/detekt/detekt.yml`)
+  refuses `Thread.sleep`, `SystemClock.sleep` and `delay` in every test
+  source set. The job's summary lists what the tests reached on the
+  network: the emulator's packets (`-tcpdump`) read by tcpdump, the DNS
+  names asked and the TCP connections opened. The APKs carry the engine
+  for every ABI, so they install on the Mac's arm64 emulator:
   `scripts/dev/repro-android.sh <run> <Class#method>` runs that one test
   there in about a minute, without building (docs/CI.md, "Reproducing a
-  red job").
+  red job");
+- release.yml's play job: `assembleRelease` and `bundleRelease`
+  (`android:release`), the App Bundle and R8's mapping file kept 90 days
+  (the mapping to read a release build's crash reports by), signed with
+  the upload key where the repository has it, and every 64-bit native
+  library checked for 16 KB pages (below).
 - No upload to Google Play from CI: the bundle is uploaded by hand
   (Releasing to Google Play, below).
 
@@ -664,7 +657,7 @@ App Bundle sends a phone one ABI's.
   release these updates"
   (developer.android.com/guide/practices/page-sizes). NDK r30 links at
   16 KB by default and AGP 9.5 stores the libraries uncompressed and 16
-  KB aligned; `scripts/ci/android_build.sh` proves it on every release
+  KB aligned; `mise run android:release` proves it on every release
   APK with the page's own checks: `zipalign -c -P 16 -v 4` and the
   NDK's `llvm-objdump -p` on each `arm64-v8a` and `x86_64` library
   (every LOAD `align 2**14` or more). The bundle holds the same
@@ -693,7 +686,7 @@ The owner's steps, once:
    personal developer account then runs a closed test with at least 12
    testers for 14 days before production.
 5. **Each release:** the release build's version code is the workflow's
-   run number (`ANDROID_VERSION_CODE`, set by `scripts/ci/android_build.sh`),
+   run number (`ANDROID_VERSION_CODE`, set by `mise-tasks/android/release`),
    so each upload is above the last. With the `PLAY_SERVICE_ACCOUNT`
    secret, main's push puts the bundle on the internal testing track
    by itself (release.yml's r0adkll/upload-google-play step,

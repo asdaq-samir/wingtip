@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Before a push, in seconds: the guards (formats, sizes, shellcheck, the
-# simplicity rules) and the generated files, held against the main the push
+# simplicity rules), held against the main the push
 # builds on, on the Mac itself. The unit tests are the pull request's, about
 # three minutes. It once ran every area's checks in Docker, which in a
 # worktree could not reach git ("not a git repository") and took long
@@ -18,9 +18,10 @@ while read -r _ sha _ _; do
   base=$(git merge-base origin/main "$sha" 2> /dev/null) || base=""
 done
 [ -n "$base" ] || exit 0
-echo "pre-push: guards and generated files against ${base:0:9}"
+echo "pre-push: guards against ${base:0:9}"
 cd "$repo" || exit 1
-BASE=$base scripts/ci/guards.sh && scripts/ci/web_generated.sh "$base" || {
+# The guards are mise tasks (mise-tasks/guards), as CI's guards workflow runs them.
+BASE=$base scripts/build/tool.sh mise run guards || {
   echo "pre-push: refused; CI would refuse it too. Fix it, then push again."
   exit 1
 }

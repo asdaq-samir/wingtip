@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """No early-exit reader after a producer in a pipeline under pipefail, in
-scripts/ci and scripts/build, which CI runs (guards.sh; docs/CI.md, "Guards").
+scripts/ci and scripts/build, which CI runs (mise run guards:ci-scripts; docs/CI.md, "Guards").
 ShellCheck has no rule for it.
 
 `producer | head -1` and `producer | grep -q x` end as soon as they have their

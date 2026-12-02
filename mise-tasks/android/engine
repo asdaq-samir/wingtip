@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="The engine's Android libraries and their Kotlin (cargo-ndk, uniffi-bindgen)"
+set -euo pipefail
+exec engine/bindings/ffi/build-android.sh

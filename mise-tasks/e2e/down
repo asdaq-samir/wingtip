@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="The browser suite's stack stopped and its volumes removed"
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+export COMPOSE_FILE=docker-compose.yml:infra/docker-compose.ci.yml COMPOSE_PROJECT_NAME=wingtip-e2e
+set -x
+docker compose --profile test down -v

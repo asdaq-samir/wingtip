@@ -1,0 +1,3 @@
+# CI and the Mac (mise-tasks/services/xplane): the linter and the test runner, nothing else.
+pytest==9.2.0
+ruff==0.17.5

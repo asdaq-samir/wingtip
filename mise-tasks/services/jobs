@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+#MISE description="jobs (the chart tiles): ruff, import-linter (wingtip from services/planner) and pytest; extra arguments go to pytest"
+set -euo pipefail
+# Its own folder, so the file runs the same by `mise run` and by path (check.sh).
+cd "$(dirname "$0")/../../services/jobs"
+ruff check charts
+PYTHONPATH=../planner lint-imports
+pytest charts/tests -q -n auto --dist loadfile "$@"

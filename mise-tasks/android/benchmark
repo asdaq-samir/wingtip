@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+#MISE description="R8's benchmarkRelease build, started on the running emulator and its engine called (ReleaseEngineTest)"
+set -euo pipefail
+cd apps/android
+exec ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest \
+  -Pandroid.testInstrumentationRunnerArguments.class=app.wingtipmaps.android.baselineprofile.ReleaseEngineTest "$@"

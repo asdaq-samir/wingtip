@@ -2,8 +2,8 @@
 # The simulator each kind of iOS test runs on, by name (`name`), and its
 # udid on the selected Xcode's iOS (`udid`, for the Mac's repro-ios.sh and
 # simulators.sh). xcodebuild boots it itself, by name; nothing here boots.
-# shellcheck source=scripts/ci/lib.sh
-. "$(dirname "$0")/lib.sh"
+set -euo pipefail
+cd "$(dirname "$0")/../.."
 DEVICE=${DEVICE:-iPhone}
 
 # The device each kind's tests run on, by name; xcodebuild gives it the

@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="The CloudFormation templates lint, and the server's health.sh (GNU date: Linux only)"
+set -euo pipefail
+cfn-lint infra/cloudformation/*.yaml
+bash infra/server/health_test.sh

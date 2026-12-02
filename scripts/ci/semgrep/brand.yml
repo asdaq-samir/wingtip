@@ -1,0 +1,89 @@
+# No raw style value in the web's and Android's code: every colour, type
+# size, padding, gap and corner comes from the design tokens (CLAUDE.md,
+# "The app on the phone"; the owner, 2026-11-09: "make the styling
+# consistent with the branding"). design/tokens.json is the one source;
+# scripts/build/design-tokens.sh writes each app's copy. The web's CSS
+# declarations are Stylelint's (apps/web/stylelint.config.mjs) and the
+# iPhone's SwiftUI is SwiftLint's (apps/ios/.swiftlint.yml, brand_*): each
+# platform's own linter where it can say it. These are what neither ESLint
+# nor detekt can: ESLint's one pattern rule, no-restricted-syntax, is set per
+# file group in apps/web/eslint.config.js, so a block of its own would replace
+# the others; detekt has no rule on a call's literal argument.
+#
+# A value needed as it is (another company's mark, an SVG mask's geometry,
+# a hue ramp computed from data) stands because guards scan with
+# --baseline-commit: what main has is not reported, a new one fails. Zero is
+# never a hit, nor is a corner under 4 points (a small glyph's geometry).
+# Tests, fixtures, previews' files and generated files are .semgrepignore's.
+rules:
+  - id: brand-colour-web
+    message: >-
+      A colour typed into the code. Use the design token (a Tailwind colour
+      class from tokens.css, or lib/tokens.ts); add one to design/tokens.json
+      for a colour used again and again.
+    severity: ERROR
+    languages: [regex]
+    paths:
+      include: ["/apps/web/src/**/*.ts", "/apps/web/src/**/*.tsx"]
+      exclude: ["/apps/web/src/lib/tokens.ts"]
+    patterns:
+      - pattern-either:
+          - pattern-regex: (?<![A-Za-z0-9&/-])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])
+          # After a word or an underscore too: Tailwind writes a space as one (shadow-[0_1px_rgba(...)]).
+          - pattern-regex: (?<![A-Za-z0-9])(?:rgba?|hsla?|oklch|oklab|hwb)\((?!\s*(?:from\b|var\())
+      # Not in a comment (a `//` after a colon is a URL's).
+      - pattern-not-regex: (?s)/\*.*?\*/
+      - pattern-not-regex: (?<!:)//.*
+  - id: brand-tailwind-web
+    message: >-
+      A style value written by hand in a Tailwind class: a shadow (use the
+      depth tokens' shadow-card, -float, -overlay or -hairline), a text size
+      the type roles or Tailwind's scale has (lib/text's TEXT roles), a
+      padding, margin or gap in whole pixels (Tailwind's 4-point scale has a
+      step: p-[7px] is p-1.75), or a corner (the radius tokens' rounded-*).
+    severity: ERROR
+    languages: [regex]
+    paths:
+      include: ["/apps/web/src/**/*.ts", "/apps/web/src/**/*.tsx", "/apps/web/src/**/*.css"]
+      exclude: ["/apps/web/src/lib/tokens.ts", "/apps/web/src/styles/tokens.css"]
+    patterns:
+      - pattern-either:
+          - pattern-regex: (?<![\w-])(?:[\w-]+:)*shadow-\[
+          # The type roles' and Tailwind's text sizes, 11 to 36 px, in px or rem.
+          - pattern-regex: (?<![\w-])(?:[\w-]+:)*text-\[(?:(?:11|12|13|14|15|16|17|18|20|22|24|26|28|30|36)(?:\.0+)?px|0*(?:\.6875|\.75|\.8125|\.875|\.9375|1(?:\.0+)?|1\.0625|1\.125|1\.25|1\.375|1\.5|1\.625|1\.75|1\.875|2\.25)0*rem)\]
+          # A corner of 4 px (0.25 rem) or more.
+          - pattern-regex: (?<![\w-])(?:[\w-]+:)*rounded(?:-[a-z]+)?-\[(?:0*(?:[4-9]|[1-9]\d+)(?:\.\d+)?px|0*(?:\.2[5-9]\d*|\.[3-9]\d*|[1-9]\d*(?:\.\d+)?)rem)\]
+          # A spacing of a whole, non-zero number of pixels (a rem in sixteenths).
+          - pattern-regex: (?<![\w-])(?:[\w-]+:)*(?:p[xytrblse]?|m[xytrblse]?|gap(?:-[xy])?|space-[xy])-\[-?(?:0*[1-9]\d*(?:\.0+)?px|(?:0*[1-9]\d*(?:\.(?:0+|(?:0625|125|1875|25|3125|375|4375|5|5625|625|6875|75|8125|875|9375)0*))?|0*\.(?:0625|125|1875|25|3125|375|4375|5|5625|625|6875|75|8125|875|9375)0*)rem)\]
+      - pattern-not-regex: (?s)/\*.*?\*/
+      - pattern-not-regex: (?<!:)//.*
+  - id: brand-named-text-web
+    message: >-
+      Tailwind's named text size (text-xs to text-3xl): lib/text's TEXT roles
+      say the size outside components/ui, shadcn's stock parts.
+    severity: ERROR
+    languages: [regex]
+    paths:
+      include: ["/apps/web/src/**/*.ts", "/apps/web/src/**/*.tsx", "/apps/web/src/**/*.css"]
+      exclude: ["/apps/web/src/components/ui/**", "/apps/web/src/lib/tokens.ts", "/apps/web/src/styles/tokens.css"]
+    patterns:
+      - pattern-regex: (?<![\w-])(?:[\w-]+:)*text-(?:xs|sm|base|lg|xl|2xl|3xl)(?![\w-])
+      - pattern-not-regex: (?s)/\*.*?\*/
+      - pattern-not-regex: (?<!:)//.*
+  - id: brand-android
+    message: >-
+      A style value typed into a Compose screen: a Color(0x...), a type size
+      in sp, or a padding, spacing or corner in dp. Use the design tokens
+      (design/generated/Tokens.kt, from design/tokens.json).
+    severity: ERROR
+    languages: [regex]
+    paths:
+      include: ["/apps/android/app/src/main/**/*.kt"]
+    patterns:
+      - pattern-either:
+          - pattern-regex: \bColor\(\s*0x[0-9A-Fa-f]+
+          - pattern-regex: (?<![\w.])(?:0*[1-9]\d*(?:\.\d+)?|0*\.\d*[1-9]\d*)f?\.sp\b
+          - pattern-regex: \b(?:padding|absolutePadding|spacedBy|PaddingValues)\((?:[^()]|\([^()]*\))*?(?<![\w.])(?:0*[1-9]\d*(?:\.\d+)?|0*\.\d*[1-9]\d*)f?\.dp\b
+          - pattern-regex: \b(?:RoundedCornerShape|CutCornerShape)\((?:[^()]|\([^()]*\))*?(?<![\w.])(?:0*(?:[4-9]|[1-9]\d+)(?:\.\d+)?)f?\.dp\b
+      - pattern-not-regex: (?s)/\*.*?\*/
+      - pattern-not-regex: (?<!:)//.*

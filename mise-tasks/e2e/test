@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="Playwright on the stack, in its own image at apps/web/package.json's version, the arguments Playwright's: mise run e2e:test e2e/undo.spec.ts:53 --shard=1/4"
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+export COMPOSE_FILE=docker-compose.yml:infra/docker-compose.ci.yml COMPOSE_PROJECT_NAME=wingtip-e2e
+PLAYWRIGHT_VERSION=$(jq -r '.devDependencies["@playwright/test"]' apps/web/package.json)
+export PLAYWRIGHT_VERSION
+set -x
+docker compose run --rm playwright npx playwright test "$@"

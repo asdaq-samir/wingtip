@@ -1,15 +1,14 @@
-# Which area a changed path reaches, read through scripts/areas.py by
-# ci.yml's `changes` job and by scripts/dev/check.sh all-changed (one table
-# and one matcher, decision 0068), in picomatch's globs. The engine reaches
-# the web, the Python and the phones only through what it builds into them:
-# the committed WebAssembly (which changes whenever a rule does), the
-# contract and the bindings. A change to CI itself (`ci`) runs every area.
-# A .tool-versions line is `.tool-versions:<tool>` (areas.py): its bump runs
-# the areas that use it; guards, on every pull request, runs the linters.
+# Which area a changed path reaches, read by ci.yml's `changes` job through
+# dorny/paths-filter (picomatch globs). The engine reaches the web, the
+# Python and the phones only through what it builds into them: the committed
+# WebAssembly (which changes whenever a rule does), the contract and the
+# bindings. A change to CI itself (`ci`) runs every area, and a change to
+# .tool-versions runs every area that reads it.
 ci:
-  - .github/workflows/ci.yml
+  - .github/workflows/*.yml
   - .github/filters.yml
   - .github/actions/**
+  - .github/workflows/ci.yml
 web:
   - apps/web/**
   - .prettierrc.yaml
@@ -18,10 +17,9 @@ web:
   - services/planner/openapi.json
   - services/gateway/openapi.json
   - scripts/build/**
-  - scripts/ci/web.sh
-  - .tool-versions:nodejs
-  - .tool-versions:swift
-  - .tool-versions:swift-openapi-generator
+  - .tool-versions
+  - .github/workflows/web.yml
+  - mise-tasks/web/**
 e2e:
   - apps/web/src/**
   - apps/web/e2e/**
@@ -35,37 +33,31 @@ e2e:
   - services/Dockerfile.base
   - docker-compose.yml
   - infra/docker-compose.ci.yml
-  - scripts/ci/e2e.sh
-  - scripts/ci/e2e_data.sh
-  - scripts/ci/e2e_plan.sh
-  - scripts/ci/e2e_recorded.sh
-  - scripts/ci/playwright_image.sh
+  - .github/workflows/e2e.yml
+  - .github/ci-images.hcl
+  - mise-tasks/e2e/**
   - apps/web/scripts/recorded-specs.mjs
-  - .tool-versions:nodejs
-  - .tool-versions:debian
+  - .tool-versions
 engine:
   - engine/**
   - apps/web/src/lib/fixtures/**
-  - scripts/ci/engine.sh
-  - .tool-versions:rust
-  - .tool-versions:rust-edition
-  - .tool-versions:debian
+  - .tool-versions
+  - .github/workflows/engine.yml
+  - mise-tasks/engine/**
 gateway:
   - services/gateway/**
-  - scripts/ci/gateway.sh
-  - .tool-versions:java
-  - .tool-versions:maven
-  - .tool-versions:palantir-java-format
+  - mise-tasks/gateway/**
+  - .github/workflows/gateway.yml
+  - .tool-versions
 planner:
   - services/planner/**
   - engine/bindings/py/**
   - apps/web/src/lib/engine/wingtip-engine.wasm
   - apps/web/src/lib/fixtures/**
   - services/Dockerfile.base
-  - scripts/ci/python.sh
-  - .tool-versions:python
-  - .tool-versions:ruff
-  - .tool-versions:uv
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
+  - .tool-versions
 wingtip:
   - services/planner/wingtip/**
   - services/planner/tests_wingtip/**
@@ -74,42 +66,37 @@ wingtip:
   - apps/web/src/lib/engine/wingtip-engine.wasm
   - apps/web/src/lib/fixtures/**
   - services/*/Dockerfile
-  - scripts/ci/python.sh
-  - .tool-versions:python
-  - .tool-versions:ruff
-  - .tool-versions:uv
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
+  - .tool-versions
 ingest:
   - services/ingest/**
   - services/planner/wingtip/**
-  - scripts/ci/python.sh
-  - .tool-versions:python
-  - .tool-versions:ruff
-  - .tool-versions:uv
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
+  - .tool-versions
 weather:
   - services/weather/**
   - services/planner/wingtip/**
-  - scripts/ci/python.sh
-  - .tool-versions:python
-  - .tool-versions:ruff
-  - .tool-versions:uv
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
+  - .tool-versions
 jobs:
   - services/jobs/**
   - services/planner/wingtip/**
-  - scripts/ci/python.sh
-  - .tool-versions:python
-  - .tool-versions:ruff
-  - .tool-versions:uv
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
+  - .tool-versions
 xplane:
   - tools/xplane-driver/**
-  - scripts/ci/python.sh
-  - .tool-versions:python
-  - .tool-versions:ruff
-  - .tool-versions:uv
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
+  - .tool-versions
 sim:
   - tools/sim-flight/**
-  - scripts/ci/sim_suite.sh
-  - .tool-versions:python
-  - .tool-versions:ruff
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
+  - .tool-versions
 ios:
   - apps/ios/**
   - apps/web/src/lib/engine/wingtip-engine.wasm
@@ -120,15 +107,9 @@ ios:
   - services/planner/tests_wingtip/fixtures/native/**
   - scripts/build/api-models-apps.*
   - scripts/build/engine-contract-apps.*
-  - scripts/ci/ios.sh
-  - scripts/ci/ios_logic.sh
-  - .tool-versions:rust
-  - .tool-versions:swift
-  - .tool-versions:swift-openapi-generator
-  - .tool-versions:swiftformat
-  - .tool-versions:swiftlint
-  - .tool-versions:xcodegen
-  - .tool-versions:license-plist
+  - .tool-versions
+  - mise-tasks/ios/**
+  - .github/workflows/ios.yml
 android:
   - apps/android/**
   - apps/web/src/lib/engine/wingtip-engine.wasm
@@ -138,10 +119,9 @@ android:
   - .editorconfig
   - scripts/build/api-models-apps.*
   - scripts/build/engine-contract-apps.*
-  - scripts/ci/android.sh
-  - .tool-versions:rust
-  - .tool-versions:java
-  - .tool-versions:ktlint
+  - .tool-versions
+  - mise-tasks/android/**
+  - .github/workflows/android.yml
 site:
   - apps/site/**
 infra:

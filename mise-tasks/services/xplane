@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="The X-Plane replay driver (tools/xplane-driver): ruff and pytest; extra arguments go to pytest"
+set -euo pipefail
+# Its own folder, so the file runs the same by `mise run` and by path (check.sh).
+cd "$(dirname "$0")/../../tools/xplane-driver"
+ruff check .
+pytest tests -q "$@"

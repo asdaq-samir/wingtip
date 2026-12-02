@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+#MISE description="The web app's static checks and its build: generated types, tsc, ESLint, Prettier, knip, the layers, the engine rules it asks, the first-load budget"
+# The same commands on CI (web.yml) and the Mac (scripts/dev/check.sh web),
+# after `npm ci` in apps/web.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+set -x
+# The generated types and the engine rules the web asks, regenerated: the
+# committed ones must be what they give.
+(cd apps/web && npm run -s types)
+python3 scripts/build/web_rules.py
+git diff --exit-code -- apps/web/src/lib/api apps/web/src/lib/engine engine/facade/web-rules.txt
+cd apps/web
+npx tsc --noEmit
+# Every browser spec and helper (its include is e2e/**/*.ts).
+npx tsc --noEmit -p tsconfig.e2e.json
+npx eslint . --max-warnings 0
+npm run -s format:check
+npx knip --no-progress
+npm run -s layers
+npx vite build --logLevel warn
+node scripts/first-load.mjs dist --budget 1100000
