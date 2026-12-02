@@ -50,8 +50,9 @@ jobs:
         with: { persist-credentials: false }
       - id: f
         uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4.0.3
-        # A check branch's push compares with main, not with its last push.
-        with: { filters: .github/filters.yml, base: "${{ github.ref == 'refs/heads/main' && '' || 'main' }}" }
+        # A check branch's push compares with main, not with its last push;
+        # main's own push, with the commit before it (paths-filter's rule).
+        with: { filters: .github/filters.yml, base: main }
       - id: all
         env: { FULL: "${{ inputs.full || github.event_name == 'schedule' }}", CI_CHANGED: "${{ steps.f.outputs.ci }}" }
         run: echo "all=$([ "$FULL" = true ] || [ "$CI_CHANGED" = true ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
