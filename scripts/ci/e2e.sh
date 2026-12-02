@@ -37,7 +37,8 @@ keys=$(bash .github/e2e-keys.sh)
 PAGE=${PAGE:-$(awk '$1 == "page" { print $2 }' <<< "$keys")}
 
 mkdir -p apps/web/dist
-scripts/ci/e2e_data.sh data/raw
+# The warm-up fetches what the ground lists name; a shard only checks it has it.
+scripts/ci/e2e_data.sh ${WARM_ONLY:+--fetch} data/raw
 
 # Started at once, waited for below: the browsers' image, each service's
 # image by its key (a miss is built), and the page.
@@ -110,12 +111,16 @@ repeat=""
 # From here the stack reaches nothing outside: the planner, warm, is taken
 # off its one way out (infra/docker-compose.ci.yml's networks; docs/CI.md,
 # "No live internet"). The browsers run in the gateway's network, where the
-# page is http://localhost:8080 and the inbox is reached by its name.
+# page is http://localhost:8080 and the inbox is reached by its name. That
+# network has no default route, which WebKit's GLib network monitor reads
+# as offline (navigator.onLine false, so the page raises no problem: "a
+# service out" never showed its Try Again); GLib's base monitor, which
+# takes the network as there, is the one the browsers use.
 run docker network disconnect "$(compose config --format json | jq -r .networks.outside.name)" "$(compose ps -q planner)"
 gateway=$(compose ps -q gateway)
 pw() {
   # shellcheck disable=SC2086  # repeat is one word or none
-  run docker run --rm --network "container:$gateway" -e MAILPIT_URL=http://mailpit:8025 -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=test-results/junit.xml -v "$PWD/apps/web:/w" -w /w "$PW" \
+  run docker run --rm --network "container:$gateway" -e MAILPIT_URL=http://mailpit:8025 -e GIO_USE_NETWORK_MONITOR=base -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=test-results/junit.xml -v "$PWD/apps/web:/w" -w /w "$PW" \
     npx playwright test "$@" "${stack_only[@]}" --reporter="${REPORTER:-list,github,json},junit" $repeat ${RETRIES:+--retries="$RETRIES"}
 }
 # Playwright's JSON report: each test's seconds for main's next plan. Its

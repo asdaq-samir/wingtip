@@ -355,13 +355,17 @@ nothing a browser test reads may come from outside the stack:
   asks of it on 8084; `e2e.sh` disconnects it from there once it is warm,
   before the first spec. The browsers run in the gateway's network
   (`--network container:`), so the page is `http://localhost:8080` and the
-  inbox `mailpit:8025`. A spec that needs an outside answer fails where the
+  inbox `mailpit:8025`; with GLib's base network monitor
+  (`GIO_USE_NETWORK_MONITOR=base`), as WebKit takes a network with no
+  default route for no network at all (`navigator.onLine` false). A spec that needs an outside answer fails where the
   planner says what it could not fetch; its answer goes into the warmed
   data, a recording or a fixture, never a way back out. The ground under
   the suite's routes is the USGS 3DEP tiles and terrain tiles of 18
   one-degree cells (`e2e/fixtures/dem-tiles.txt`, `terrain-tiles.txt`;
-  about 1 GB), which `e2e_data.sh` fetches where the warmed data lacks
-  them, before the stack starts, and the weekly cache keeps; the heights
+  about 1 GB), which `e2e-images` fetches (`e2e_data.sh --fetch`) and
+  saves with the warmed data, its key carrying the lists' hash, before any
+  shard starts; a shard only restores them, and fails naming the gap where
+  one is missing, never fetching; the heights
   recorded in `elevation_cache.csv` (some outside those cells) are joined
   to the warmed data's; and the places near the suite's fields are
   Overture's answers as the planner kept them

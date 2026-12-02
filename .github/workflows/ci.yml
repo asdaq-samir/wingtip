@@ -223,9 +223,12 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: apps/web/dist, key: "${{ steps.page.outputs.cache-primary-key }}" }
 
+  # After e2e-images where it runs (not on a pull request): it warms and
+  # saves the planner's data, ground files and all, that the shards restore
+  # and never fetch (scripts/ci/e2e_data.sh).
   e2e:
-    needs: [changes, e2e-plan]
-    if: needs.e2e-plan.outputs.shards != '[]' && needs.e2e-plan.outputs.shards != ''
+    needs: [changes, e2e-plan, e2e-images]
+    if: ${{ !cancelled() && needs.e2e-plan.result == 'success' && needs.e2e-images.result != 'failure' && needs.e2e-plan.outputs.shards != '[]' && needs.e2e-plan.outputs.shards != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions: { contents: read, packages: read, checks: write }
@@ -941,7 +944,9 @@ jobs:
         uses: ./.github/actions/hub-mirror
       - if: steps.raw.outputs.cache-hit != 'true'
         run: WARM_ONLY=1 scripts/ci/e2e.sh
-      - if: github.ref == 'refs/heads/main' && steps.raw.outputs.cache-hit != 'true'
+      # Saved on any ref that warmed it, a dispatch's too: its shards
+      # restore this, and fetch nothing themselves.
+      - if: steps.raw.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: data/raw, key: "${{ steps.raw.outputs.key }}" }
       # And pushed as an image once per key, as a cache cannot be

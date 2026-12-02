@@ -183,8 +183,10 @@ run() {
   # is its VM's, not the Mac's, so a browsers' container there could not
   # reach the ports the stack published on the Mac's loopback (r4-specs,
   # 2026-11-23). The host's IPC, so Chromium has the shared memory it needs.
+  # GLib's base network monitor, as e2e.sh's: WebKit is otherwise offline
+  # in a network with no default route.
   "$turn" "ci-stack e2e ($(basename "$here"))" docker run --rm --network "container:$gateway" --ipc=host "${cpus[@]+"${cpus[@]}"}" -e CI=1 \
-    -e BASE_URL="http://localhost:8080" -e MAILPIT_URL="http://mailpit:8025" \
+    -e BASE_URL="http://localhost:8080" -e MAILPIT_URL="http://mailpit:8025" -e GIO_USE_NETWORK_MONITOR=base \
     -v "$here/apps/web:/w" -v "$vol:/w/node_modules" -w /w "$image" sh -c '
       [ -f node_modules/.package-lock.json ] || npm ci --no-audit --no-fund --loglevel=error
       npx playwright test --retries=0 --reporter=list "$@"' sh "${project_arg[@]+"${project_arg[@]}"}" "$@"
