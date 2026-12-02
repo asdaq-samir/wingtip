@@ -29,12 +29,9 @@ import tempfile
 from collections import Counter
 from pathlib import Path
 
-import changed
-
-ROOT = changed.ROOT
+ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "scripts/ci/jscpd.json"
 AREAS = ["apps", "services", "engine", "tools"]
-SUFFIXES = (".ts", ".tsx", ".js", ".mjs", ".py", ".swift", ".kt", ".java", ".rs", ".cs")
 
 
 def version() -> str:
@@ -83,6 +80,10 @@ def clones(root: Path = ROOT) -> list[dict]:
         return found
 
 
+def git(*args: str) -> list[str]:
+    return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True).stdout.splitlines()
+
+
 def pair(c: dict) -> str:
     return " | ".join(sorted((c["a"], c["b"])))
 
@@ -98,13 +99,20 @@ def clones_at(ref: str) -> Counter:
 def main(argv: list[str]) -> int:
     found = clones()
     counts = Counter(pair(c) for c in found)
-    files, base = changed.pick(argv, SUFFIXES)
-    base = base or "HEAD"
-    touched = set(files)
+    # The files the change touches: those given, else git's against BASE,
+    # committed or not, and new ones. jscpd.json's ignore list already
+    # keeps tests, fixtures and generated files out of every clone.
+    base = argv[argv.index("--base") + 1] if "--base" in argv else "HEAD"
+    files = [a for a in argv if not a.startswith("--") and a != base]
+    if files:
+        touched = {Path(f).resolve().relative_to(ROOT).as_posix() for f in files}
+    else:
+        touched = set(git("diff", "--name-only", "--diff-filter=AMR", base) + git("ls-files", "--others", "--exclude-standard"))
     mine = {p: n for p, n in counts.items() if any(f in touched for f in p.split(" | "))}
     before: Counter = Counter()
     if mine:
-        moved = changed.renamed(base)
+        rows = (r.split("\t") for r in git("diff", "--name-status", "--diff-filter=R", "--find-renames", "-l5000", base))
+        moved = {r[2]: r[1] for r in rows if len(r) == 3}
         at = clones_at(base)
         # A file moved since the base keeps the clones it had under its old path.
         before = Counter({p: at[" | ".join(sorted(moved.get(f, f) for f in p.split(" | ")))] for p in mine})
