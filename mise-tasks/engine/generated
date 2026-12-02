@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="The engine's committed outputs, rebuilt: the web's WebAssembly (and its size budget) and the licence notices; fails where one differs"
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+set -x
+scripts/build/build-engine-wasm.sh
+scripts/build/licences.sh engine
+git diff --exit-code -- apps/web/src/lib/engine/wingtip-engine.wasm engine/licences apps/android/app/aboutlibraries/licenses/wingtip-engine.json
+python3 scripts/ci/wasm_size.py

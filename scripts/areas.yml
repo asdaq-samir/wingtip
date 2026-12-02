@@ -2,7 +2,7 @@
 # every app's copy of a design/ file (`script`, run with --check to check),
 # what it reads (`sources`) and what it writes (`outputs`), as globs. Read
 # through scripts/areas.py by scripts/build/regen-all.sh and
-# scripts/ci/web_generated.sh, so a new generator is one entry here. Each
+# mise-tasks/web/generated, so a new generator is one entry here. Each
 # ends in scripts/build/emit.py. Which area a path reaches is
 # .github/filters.yml's.
 generators:

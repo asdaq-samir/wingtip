@@ -14,7 +14,7 @@
   areas.py generators   scripts/areas.yml's design generators, one a line,
                         tab-separated: name, title, script, its sources and
                         its outputs (each space-separated), for regen-all.sh
-                        and web_generated.sh
+                        and mise-tasks/web/generated
 
 Standard library only (the Mac's python3 and CI's both run it), so the files
 are read by a small parser for their own layout: two-space indents,

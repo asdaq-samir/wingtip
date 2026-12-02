@@ -8,6 +8,7 @@ ci:
   - .github/workflows/*.yml
   - .github/filters.yml
   - .github/actions/**
+  - .github/workflows/ci.yml
 web:
   - apps/web/**
   - .prettierrc.yaml
@@ -16,8 +17,9 @@ web:
   - services/planner/openapi.json
   - services/gateway/openapi.json
   - scripts/build/**
-  - scripts/ci/web.sh
   - .tool-versions
+  - .github/workflows/web.yml
+  - mise-tasks/web/**
 e2e:
   - apps/web/src/**
   - apps/web/e2e/**
@@ -41,8 +43,9 @@ e2e:
 engine:
   - engine/**
   - apps/web/src/lib/fixtures/**
-  - scripts/ci/engine.sh
   - .tool-versions
+  - .github/workflows/engine.yml
+  - mise-tasks/engine/**
 gateway:
   - services/gateway/**
   - mise-tasks/gateway/**

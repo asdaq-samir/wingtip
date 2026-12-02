@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="Every web unit test (Vitest), or the files given: mise run web:test src/lib/x.test.ts"
+# A JUnit report beside it for CI's annotations (web.yml).
+set -euo pipefail
+cd "$(dirname "$0")/../../apps/web"
+set -x
+npx vitest run --reporter=default --reporter=junit --outputFile.junit=test-results/vitest-junit.xml "$@"

@@ -68,21 +68,6 @@ class RedSaysWhy(unittest.TestCase):
         self.assertNotIn("::error", r.stderr)
 
 
-class TheMac(unittest.TestCase):
-    def test_web_installs_when_only_the_tools_cache_made_node_modules(self):
-        with tempfile.TemporaryDirectory() as d:
-            for f in ("lib.sh", "web.sh"):
-                (Path(d) / "scripts/ci").mkdir(parents=True, exist_ok=True)
-                shutil.copy(CI / f, Path(d) / "scripts/ci" / f)
-            cache = Path(d) / "apps/web/node_modules/.cache"
-            cache.mkdir(parents=True)
-            r = sh("bash scripts/ci/web.sh", {"DRY_RUN": "1", "BASE": ""}, cwd=Path(d))
-            self.assertIn("npm ci", r.stderr)
-            (cache.parent / ".package-lock.json").write_text("{}")
-            r = sh("bash scripts/ci/web.sh", {"DRY_RUN": "1", "BASE": ""}, cwd=Path(d))
-            self.assertNotIn("npm ci", r.stderr)
-
-
 class E2EPlan(unittest.TestCase):
     def test_one_listing_splits_between_the_stack_and_recordings_and_loses_none(self):
         # recorded-specs.mjs --stack-grep's shape: a spec on recordings, but its @e2e tests.
