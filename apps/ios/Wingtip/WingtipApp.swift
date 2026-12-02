@@ -56,6 +56,7 @@ struct WingtipApp: App {
         // The UI tests' still screen (UITestMotion): UIKit's animations off,
         // the sheets' and pushes' among them.
         if UITestMotion.off { UIView.setAnimationsEnabled(false) }
+        HitProbe.start() // TEMPORARY CI diagnostic
     }
 
     var body: some Scene {

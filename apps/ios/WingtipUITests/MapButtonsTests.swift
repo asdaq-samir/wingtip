@@ -45,6 +45,42 @@ final class MapButtonsTests: XCTestCase {
         }
     }
 
+    // TEMPORARY CI diagnostic, to be reverted: after the test above, in
+    // the same fresh simulator, at half and each text size: XCTest's own
+    // hit test at the Map button, the app's own touch and accessibility
+    // hit tests there (HitProbe), and whether a real tap at its centre
+    // opens the Map card.
+    @MainActor
+    func testZProbe() throws {
+        for size in CardTests.sizes {
+            let file = NSTemporaryDirectory() + "hitprobe-\(UUID().uuidString).txt"
+            let centre = CardTests.split ? "0,0" : "368,354"
+            let app = CardTests.launch(["-screen", "search", "-uitest-hitprobe", file, centre], size: size.arguments)
+            let map = app.buttons["map-settings"]
+            XCTAssertTrue(map.appears(timeout: 20), "no map button at \(size.name)")
+            CardTests.settled(map)
+            let point = CGPoint(x: map.frame.midX, y: map.frame.midY)
+            // The app's probe for twenty seconds more, then XCTest's answer.
+            _ = XCTWaiter.wait(for: [expectation(description: "probe")], timeout: 20)
+            var report = "\(size.name): frame \(map.frame), isHittable \(map.isHittable)\n"
+            report += XCTestHitTest.hitPoint(of: map) + "\n" + XCTestHitTest.element(at: point, in: app) + "\n"
+            // The app's probe ticks every two seconds; this test's own steps
+            // above take longer than one tick.
+            report += "\n-- the app's probe --\n" + ((try? String(contentsOfFile: file, encoding: .utf8)) ?? "no probe file at \(file)")
+            let probe = XCTAttachment(string: report)
+            probe.name = "Probe at \(size.name)"
+            probe.lifetime = .keepAlways
+            add(probe)
+            app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: point.x, dy: point.y)).tap()
+            let opened = app.descendants(matching: .any)["card-map"].waitForExistence(timeout: 10)
+            let tapped = XCTAttachment(string: "a tap at \(point) opened the Map card: \(opened)\n\n" + app.debugDescription)
+            tapped.name = "Tap at \(size.name): \(opened)"
+            tapped.lifetime = .keepAlways
+            add(tapped)
+            XCTAssertTrue(opened, "a tap at the Map button did not open the Map card at \(size.name)")
+        }
+    }
+
     /// The iPad's: no sheet to ride (docs/design/ios.md §16), so the
     /// buttons stay at the map's top right beside the sidebar (rules.md §7,
     /// MapButtonsDock), each a full tap and tappable.
