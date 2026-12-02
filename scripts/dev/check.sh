@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# An area's checks on the owner's Mac: the same scripts/ci/<area>.sh CI's job
-# runs (decision 0068), in Docker where the Mac lacks the tool (node, pytest,
+# An area's checks on the owner's Mac: the same mise tasks (mise-tasks/<area>/)
+# its workflow, .github/workflows/<area>.yml, runs (decision 0068), in Docker where the Mac lacks the tool (node, pytest,
 # Maven, Rust), on the host for the phones, each in its own turn of
 # scripts/dev/one-at-a-time.sh. Held against origin/main, so each runs only
 # what the branch changed, as on its pull request; --full runs everything.

@@ -2,57 +2,67 @@
 
 This page holds the why and the how. It names no run, no timing and no
 version: those go stale, and the code is the record. For what a job does
-step by step, read `.github/workflows/ci.yml` and the header of the
-`scripts/ci/<name>` it runs; for versions, [versions.md](versions.md) and
+step by step, read `.github/workflows/ci.yml` and the area's own workflow
+(`.github/workflows/<area>.yml`); for versions, [versions.md](versions.md) and
 `.tool-versions`. The decisions behind it: 0034 (lean CI), 0068 (one CI, one
 job per area), 0069 (fast, reproducible), 0070 (stock reporting, no
 watchdog).
 
 ## How CI works
 
-One workflow, `.github/workflows/ci.yml`, one job per area. Each job runs one
-script, `scripts/ci/<area>.sh`, and the Mac runs the same script
-(`scripts/dev/check.sh <area>`), so a red job is reproduced with the command
-it ran. Every job runs on GitHub's own runners. `.github/filters.yml` is the
-one table of which area a path reaches (`scripts/areas.py` reads it for the
-Mac); a change to CI itself reaches every area. The engine reaches the web,
-the Python and the phones only through what it builds into them (the
-committed WebAssembly, the contract, the bindings), so a rule change runs
-every caller and a test-only change in a crate runs the engine alone.
+`.github/workflows/ci.yml` is the orchestrator and runs no test itself. Its
+`changes` job asks `dorny/paths-filter` which areas a change reaches, over
+`.github/filters.yml`, the one table of paths to areas (`scripts/areas.py`
+reads the same file for the Mac). Each area is then one reusable workflow
+(`guards.yml`, `web.yml`, `engine.yml`, `python.yml`, `gateway.yml`,
+`android.yml`, `ios.yml`, `e2e.yml`), made of stock steps whose commands are
+mise tasks (`mise-tasks/<area>/`). The Mac runs the same tasks
+(`scripts/dev/check.sh <area>`, or `mise run <area>:<task>`), so a red job
+is reproduced with the command it ran. Every job runs on GitHub's own
+runners. A change to CI itself (`ci` in filters.yml) reaches every area. The
+engine reaches the web, the Python and the phones only through what it
+builds into them (the committed WebAssembly, the contract, the bindings), so
+a rule change runs every caller and a test-only change in a crate runs the
+engine alone.
 
-Inside a job the tools' own selection runs only what the change reaches,
-held against `BASE`, the merge's first parent (`HEAD^1`, so a two-deep
-checkout is enough): Vitest `--changed`, pytest-testmon, nextest's
-`rdeps()`, `test_reach.py` for Maven and Gradle. An empty `BASE` runs
-everything. `DRY_RUN=1 CHANGED=<file of paths>` prints what a script would
-run for a diff.
+Inside an area the tools' own selection holds where there is one: `tests`,
+an input of each area's workflow, runs the named tests alone ("Reproducing a
+failure"). Python and the gateway run every test every time.
 
-"CI passed" is the one check main requires. It waits for every area that
-ran; an area not reached is skipped and counts for nothing.
+"CI passed" is the one check main requires: `re-actors/alls-green` over
+every job of ci.yml. An area not reached is skipped and counts for nothing;
+a red or cancelled one fails it. `ci_gates.py` (in `guards`) keeps the job
+list whole.
 
 ## The tiers
 
 | Event | What runs, and why |
 |---|---|
-| Pull request | `guards` and each area its paths reach, each only on what changed. Browser specs it reaches run on recordings with no stack (`e2e-recorded`); the stack's suite and the phones' builds wait for the night. The goal is a merge gate of minutes, since the stack's suite gated merges for weeks (the owner, 2026-11-29). |
-| Push to main | Tests nothing again. It builds the deploy images when their inputs changed, the browser suite's images by key, and the caches pull requests read ("Caches"). |
-| The night | GitHub's own schedule at 08:47 UTC (ci.yml's `schedule`), with `full`: every test of every area, the stack's browser suite, the iPhone and iPad and the Android emulator among them. A red night is GitHub's red mark on main and its failure email (decision 0071). |
-| A dispatch | `gh workflow run ci.yml --ref <branch>` with `full`, `areas: "ios,android"` (those areas alone, each in full, so one proof takes no runner from the others), or `tests:` ("Reproducing a failure"). The inputs are described in ci.yml's `on:` block. |
+| Pull request | `guards` and each area its paths reach. The iPhone's part is WingtipKit's `logic` on Linux; Android runs `check` and `lint`; the browser suite does not run. The goal is a merge gate of minutes, since the stack's suite gated merges for weeks (the owner, 2026-11-29). |
+| Push to a `claude/check-*` branch | The areas the branch changes against main, as a pull request does, plus the Android emulator's tests and R8 build (`github.event_name == 'push'` in android.yml), when the branch reaches them. Used as a branch's early check; it is no pull request. |
+| Push to main | The areas the merge changed (the same filters), the Android emulator's tests and release build among them, and `images`: the deploy images (`.github/images.hcl`) when their inputs changed, pushed to GHCR. |
+| The night | GitHub's own schedule at 08:47 UTC (ci.yml's `schedule`), no Mac involved, with `full`: every area, the browser suite and the iPhone and iPad and the Android emulator among them. A red night is GitHub's red mark on main and its failure email (decision 0071). |
+| A dispatch | `gh workflow run ci.yml --ref <branch>`: `full`, its only input, which defaults to true, runs every area (the night's run). To run one area, or one test, dispatch that area's workflow ("Reproducing a failure"); each has its own `full` and `tests`, android adds `device-tests` and iOS `device`. |
 
-Other workflows: `release.yml` (the phones to TestFlight with fastlane's
-`pilot` and Play's internal track with r0adkll/upload-google-play,
-from main), `auto-merge-agents.yml` (merges a `claude/` pull request
-once "CI passed"), `claude-review.yml` (on its label), `codeql.yml` (weekly).
+The browser suite (`e2e`) runs only when every area does: the night, a full
+dispatch, or a change to CI itself (decision 0068). A pull request that
+changes a spec has it type-checked by the web area (`tsc -p tsconfig.e2e.json`);
+the suite itself waits for the night, or a dispatch of `e2e.yml`.
+
+Other workflows: `release.yml` (from main, once a phone's inputs changed: the iPhone to TestFlight with fastlane's
+`pilot` and the Android bundle to Play's internal track with r0adkll/upload-google-play), `auto-merge-agents.yml` (merges a `claude/` pull request
+once "CI passed"), `claude-review.yml` (on its label), `codeql.yml` (main's push and weekly, Mondays).
 
 ### Validating a wave
 
 A wave's pull request to `main` is its validation (decision 0068, which
 deleted `validate-wave.yml`): "CI passed" waits for every area the wave
-reaches, the browser specs and the phones' unit tests among them. The
-heavy tier (the stack's suite, both phones in full) is the night, or a
-dispatch on the wave's branch for a change to CI itself. Prove a branch
-narrowly with `areas` and `tests`; a full every-area proof is for a change to
-CI. Nothing merges red; the pull request merges by itself once green.
+reaches, the phones' unit tests among them. The heavy tier (the stack's
+suite, both phones in full) is the night, or `gh workflow run ci.yml --ref
+<branch>` on the wave's branch for a change to CI itself. Prove a branch
+narrowly by dispatching the area's workflow with `tests`; a full every-area
+proof is for a change to CI. Nothing merges red; the pull request merges by
+itself once green.
 
 ### The night
 
@@ -61,22 +71,23 @@ last green night (decision 0071).
 
 ## The areas
 
-One job per area; the script's header says what it runs.
+One job per area in ci.yml, each calling the area's reusable workflow; the
+workflow's header says what it runs.
 
-| Job | Script | Note |
+| Job | Workflow and tasks | Note |
 |---|---|---|
-| `changes` | `areas.py` | which areas run |
-| `guards` | `guards.yml` (mise tasks `guards:*`) | the repository's rules ("Guards") |
-| `web` (`web.yml`) | `mise-tasks/web/*` | see "web" below |
-| `e2e` (`e2e.yml`) | `mise-tasks/e2e` | the browser suite, on the stack and with no stack, Playwright's own sharding; see "e2e" |
-| `engine` (`engine.yml`) | `mise-tasks/engine/*` | see "engine" below |
-| `python.yml`: `wheel`, `test (<package>)` | `mise-tasks/services/<package>` | the engine's wheel once, then each package's ruff, import-linter and every pytest test ("Python and the gateway") |
-| `gateway.yml`: `test` | `mise-tasks/gateway/test` | Spotless and every JUnit class, one shared Postgres ("Python and the gateway") |
-| `ios` (`.github/workflows/ios.yml`) | `mise run ios:<task>` (`mise-tasks/ios`) | `logic`, WingtipKit's `swift test` on Linux, on every run reaching the iPhone; `build` and `test`, the night only; see "iOS" |
-| `android` | `.github/workflows/android.yml` (`mise run android:<task>`) | the night only; see "Android" |
-| `images` | | main's push only |
-| `passed` | `ci_gates.py` keeps its list whole | the gate |
-| `branch-prune` | `branch_prune.sh` | main's full run: merged `claude/` branches deleted |
+| `changes` | `dorny/paths-filter` over `.github/filters.yml` | which areas run |
+| `guards` | `guards.yml` (`mise-tasks/guards`) | the repository's rules ("Guards"); every run |
+| `web` | `web.yml` (`mise-tasks/web`) | see "web" below |
+| `e2e` | `e2e.yml` (`mise-tasks/e2e`) | the browser suite, on the stack and with no stack, Playwright's own sharding; full runs only; see "e2e" |
+| `engine` | `engine.yml` (`mise-tasks/engine`) | see "engine" below |
+| `python` | `python.yml`: `wheel`, `test (<package>)` (`mise-tasks/services/<package>`) | the engine's wheel once, then each package's ruff, import-linter and every pytest test ("Python and the gateway") |
+| `gateway` | `gateway.yml`: `test` (`mise-tasks/gateway/test`) | Spotless and every JUnit class, one shared Postgres ("Python and the gateway") |
+| `ios` | `ios.yml` (`mise-tasks/ios`) | `logic`, WingtipKit's `swift test` on Linux, on every run reaching the iPhone; `build` and `test` on a full run; see "iOS" |
+| `android` | `android.yml` (`mise-tasks/android`) | `check` and `lint` on every run reaching it; the emulator and release build on a full run or a push; see "Android" |
+| `images` | `docker buildx bake -f .github/images.hcl` | a push whose inputs changed |
+| `passed` | `re-actors/alls-green` | "CI passed", the gate; `ci_gates.py` keeps its list whole |
+| `branch-prune` | `scripts/ci/branch_prune.sh` | main's full run: merged `claude/` branches deleted |
 
 ### Python and the gateway
 
@@ -113,17 +124,18 @@ Decision 0034's lean rules, kept:
 
 - **Nothing merges red.** Nothing is cancelled when a leg is red; a newer
   push to the same pull request replaces its run.
-- **Fail fast** in every script (`set -e`, Maven `-ff`). No retry hides a
+- **Fail fast** in every script (`set -e`). No retry hides a
   failure except Playwright's one retry on CI, and no timeout is raised to
   get green.
 - **Never build what did not change.** Caches are keyed by the lockfile, the
   `.tool-versions` lines the job uses (not the whole file) and the sources.
-  A cache more than one job reads is one composite action under
-  `.github/actions/`, its key and paths written once.
-- **Local equals CI.** `scripts/dev/check.sh <area>` runs the same script (in
-  Docker where the Mac lacks the tool); `all-changed` runs the guards and
-  every area the branch reaches. The pre-push hook runs only the guards and
-  the generated files, leaving the unit tests to the pull request.
+  A step more than one job shares is one composite action under
+  `.github/actions/` (`hub-mirror`).
+- **Local equals CI.** `scripts/dev/check.sh <area>` runs the same mise tasks
+  (in Docker where the Mac lacks the tool); `all-changed` runs the guards and
+  every area the branch reaches (`scripts/areas.py` over filters.yml). The
+  pre-push hook runs only the guards and the generated files, leaving the
+  unit tests to the pull request.
 - **Each journey walked once** (the owner, 2026-11-28): a browser test is
   unique, targeted and under 60 s, setting up its own state. Mobile runs
   every test; desktop only `@layout`; the iPad's WebKit only the
@@ -185,26 +197,29 @@ job, main saving), cargo-machete and cargo-nextest from
 
 ### Caches
 
-**Main writes, every other ref reads.** A cache saved from a branch is
-readable by that ref alone and, saved in volume, pushes main's out of GitHub's
-10 GB limit. So every cache is `actions/cache/restore`, saved by an
-`actions/cache/save` step guarded by `github.ref == 'refs/heads/main'`
-(main's push, the night); setup-gradle is read-only and sccache
-`READ_ONLY` off main. A key names its contents' inputs, never the commit or
-the run, so a night that changed nothing saves nothing. Tools (Python, Node,
-uv, the linters) come from one composite action, `.github/actions/tools`
-(jdx/mise-action over the `.tool-versions` names a job lists); Java stays
-setup-java's. GitHub evicts the caches itself (10 GB, least recently used
-first). Main's full run ends with `branch_prune.sh`, which deletes merged
-`claude/` branches (the owner, 2026-11-30).
+**Main writes the big ones.** A cache saved from a branch is readable by
+that ref alone and, saved in volume, pushes main's out of GitHub's 10 GB
+limit. So the heavy caches are saved on main only: Swatinem/rust-cache
+(`save-if` main), the iPhone's Xcode compilation cache and WingtipKit's
+`.build` (`actions/cache/save` guarded by `github.ref == 'refs/heads/main'`),
+setup-gradle at its default, which saves from the default branch only. The smaller ones are plain `actions/cache`
+(the planner's `data/raw`, the Python requirements' downloads, the Swift
+OpenAPI generator), and the package managers' (npm, uv, Maven) are their
+setup actions' own. A key names its contents' inputs, never the commit or
+the run (the iPhone's two add the commit only to save a fresh one beside the
+last, restoring by prefix), so a night that changed nothing saves little.
+Tools (Python, Node, uv, the linters) come from `jdx/mise-action` or the
+stock setup actions over `.tool-versions`; Java stays setup-java's. GitHub
+evicts the caches itself (10 GB, least recently used first). Main's full run
+ends with `branch_prune.sh`, which deletes merged `claude/` branches (the
+owner, 2026-11-30).
 
 A build a pull request needs is kept by main, so the pull request reuses it:
-main's push (`caches`) builds the iPhone's logic's engine for Linux, keyed
-on the engine's sources, and WingtipKit's `.build`, keyed on its
-`Package.resolved` and the Swift image, the newest for its sources
-first (ios.yml's `logic`); the checkout's files keep their last commit's
-times (`chetan/git-restore-mtime-action`) so a restored `.build`
-recompiles only what changed.
+the iPhone's logic's engine for Linux is keyed on the engine's sources, and
+WingtipKit's `.build` on its `Package.resolved` and the Swift image, the
+newest for its sources first (ios.yml's `logic`); the checkout's files keep
+their last commit's times (`chetan/git-restore-mtime-action`) so a restored
+`.build` recompiles only what changed.
 
 ### Versions
 
@@ -224,11 +239,12 @@ devices are fixed.
 
 GitHub's free plan runs about 20 jobs at once for the whole account, the five
 macOS jobs inside those 20; Linux is not a separate pool. So: one run per
-branch at a time (`concurrency` in ci.yml, a new push or dispatch cancels the
-older run); the recorded browser shards are 8 on a pull request and 16
-otherwise (`RECORDED_RUNNERS`); one full iOS proof at a time; prove narrowly.
-`scripts/dev/gh-pool.sh` shows what holds the runners, and `--room` exits 1
-when a macOS job is queued or room is short, before a full proof is
+branch at a time (`concurrency` in ci.yml and each area's workflow: a new push
+or dispatch cancels the older run, except on main, whose runs queue); the
+browser suite is 16 stack shards and 16 no-stack shards, so only a full run
+or a deliberate dispatch starts it; one full iOS proof at a time; prove
+narrowly. `scripts/dev/gh-pool.sh` shows what holds the runners, and `--room`
+exits 1 when a macOS job is queued or room is short, before a full proof is
 dispatched. A cancelled macOS job can keep its runner for minutes; a run that
 will not end is force-cancelled and the proof dispatched on a branch of
 another name.
@@ -237,13 +253,12 @@ another name.
 
 A stalled step must fail fast and name itself, never wait out the job
 (decision 0070: no stall sampler, no watchdog; what still hangs ends at the
-job's `timeout-minutes`). Downloads are bounded where they happen: wget
-(`scripts/ci/wgetrc` through `lib.sh`'s `WGETRC`), git, npm and Maven in ci.yml's
-`env`, curl with `--max-time` and `--retry`. Steps that can hang carry a
-limit of about three times their normal time, below the job's (an artifact
-download, the emulator's boot, the stack's start, the planner's warm-up);
-read the number beside each in ci.yml and the actions, and never raise one to
-get green.
+job's `timeout-minutes`, set on every job). Downloads are bounded where they
+happen: Maven's resolver gives up in a minute, three tries
+(`services/gateway/.mvn/maven.config`), the emulator's boot at 300 seconds
+(`emulator-boot-timeout`), the stack's start by `docker compose up --wait`
+(`--wait-timeout` in `e2e:up` and `e2e:warm`). Read
+the number beside each in the workflow, and never raise one to get green.
 
 ### Tests ran
 
@@ -314,47 +329,59 @@ the change additive (a new field or endpoint beside the old).
 
 ## Reproducing a failure
 
-Every failure is one command. A job's log ends with `rerun on the Mac:
-scripts/dev/check.sh <area>` (`lib.sh`'s `failed`), its annotations name the
-failed tests, and the run's page lists each failed job with its artifacts.
-Locally only narrow tests run; whole suites run on GitHub.
+A failure is rerun where it failed, on GitHub, and narrowed to the test.
+Its annotations name the failed tests (`mikepenz/action-junit-report`), and
+the run's page lists each failed job with its artifacts. Locally only narrow
+tests run; whole suites run on GitHub.
 
-**On CI, in minutes, any area:** the dispatch input `tests`, each selector
-prefixed by its area:
+**On CI, in minutes, any area:** GitHub's "Re-run failed jobs" on the run
+repeats exactly what failed. To run a test alone, dispatch the area's own
+workflow with its `tests` input, in the area's own selector:
 
 ```
-gh workflow run ci.yml --ref <branch> -f tests="ios:CardRuleTests py:planner:tests/test_x.py::test_y"
+gh workflow run e2e.yml --ref <branch> -f tests="e2e/undo.spec.ts:53 --repeat-each=5"
+gh workflow run ios.yml --ref <branch> -f tests="WingtipUITests/CardRuleTests" -f device=iPad
+gh workflow run python.yml --ref <branch> -f tests="test_x"
 ```
 
-`scripts/ci/rerun.py` (its header lists the selectors: `e2e:`, `ios:`,
-`android:`, `py:`, `engine:`, `java:`, `web:`) routes them, runs only those
-areas with no lint and the build reused, and fails named on a selector that
-matches nothing. Add `-f repeat=3` for a browser spec.
+The inputs, each described in its workflow's `on:` block: `web.yml` Vitest
+files or names; `engine.yml` cargo nextest's own selection (`-p
+wingtip-weather metar`); `python.yml` pytest's `-k`; `gateway.yml`
+Surefire's `-Dtest`; `android.yml` Gradle `--tests` filters, and
+`device-tests` for the emulator's AndroidJUnitRunner class filter (on the
+phone alone); `ios.yml` `-only-testing` ids or WingtipKit's `swift test
+--filter`, on `device` iPhone or iPad; `e2e.yml` Playwright's own
+arguments on one stack shard. A dispatch with `tests` runs only that, with
+no lint and no build of the rest (a `tests` run of `ios.yml` still builds the
+app once).
 
 **On the Mac, from a run's artifacts** (`scripts/dev/ci-artifact.sh <run>
 --names` lists them; each is fetched once into `$TMPDIR/wingtip-ci-repro/`, which macOS clears):
 
 | Failed | Command |
 |---|---|
-| a browser test | `scripts/dev/repro.sh <run> <file>:<line> [--project <p>]`, no stack, from the run's HAR |
-| an iOS test | `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1\|iPad-2]` (the plan); `--list` names what failed |
-| an Android instrumented test | `scripts/dev/repro-android.sh <run> <Class#method>`; `--list` likewise |
-| a unit test | its tool's narrow command: Vitest `npx vitest run <file> -t "<name>" --sequence.seed=<seed>`, pytest `<path>::<test> -p randomly --randomly-seed=<seed>`, cargo `test -p <crate> <name> -- --exact`, Maven `TESTS=<Class> scripts/dev/check.sh java`, Gradle `--tests <class>`, `swift test --filter` |
-| a job no test names | the area's script with the pull request's base: `BASE=origin/main scripts/dev/check.sh <area>` |
+| a browser test | the run's merged HTML report (`playwright-report`, each failed test's trace in it): `npx playwright show-report <folder>`; to run it again, `mise run e2e:test <spec>:<line>` on a stack up with `e2e:up` (below), or the dispatch above with `--repeat-each` |
+| an iOS test | `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1\|iPad-2]`, from the red plan's result bundle and the run's `ios-products.tgz`, no build; `--list` names what failed |
+| an Android instrumented test | `scripts/dev/repro-android.sh <run> <Class#method>`, from the run's `android-apks` and `android-reports-*`, on the Mac's emulator; `--list` likewise |
+| a unit test | its tool's narrow command: Vitest `npx vitest run <file> -t "<name>" --sequence.seed=<seed>`, pytest `<path>::<test> -p randomly --randomly-seed=<seed>`, cargo `test -p <crate> <name> -- --exact`, Maven `TESTS=<Class> scripts/dev/check.sh gateway`, Gradle `--tests <class>`, `swift test --filter` |
+| a job no test names | the area's tasks with the pull request's base: `BASE=origin/main scripts/dev/check.sh <area>` |
 | a browser spec against CI's stack | `mise run e2e:build`, `e2e:warm`, `e2e:up`, `e2e:test <spec>`, `e2e:down`, briefly |
 
-The scripts' headers say what each needs (the same Xcode as CI's, one
-emulator at most). `repro-ios.sh` and `repro-android.sh` refuse a Mac that
-differs from the job's in the thing that would change the result.
+The two scripts' headers say what each needs (the same Xcode as CI's, one
+emulator at most). `repro-ios.sh` refuses a Mac whose Xcode differs from the
+job's; `repro-android.sh` runs the debug and androidTest APKs the device job
+kept.
 
 **What a red job keeps.** The browser suite keeps one merged HTML report
-(`playwright-report`), each failed test's trace in it, and a red shard the
-stack's logs (`stack-<n>`); a red
-iOS shard its result bundle; the Android run its APKs and reports. Only red
-jobs keep artifacts for weeks (retention is set where each is uploaded in
-ci.yml); a green job's keep their own days. A test that passes on the Mac
-failed on timing or the browser, not on what the planner answered: rerun it
-on CI with `repeat`.
+(`playwright-report`, each failed test's trace in it), and a red shard the
+stack's logs (`stack-<n>`); a red iOS plan its result bundle (`ios-<plan>`)
+and the build's `ios-products.tgz`; the Android jobs their APKs and reports.
+Retention is set where each is uploaded in its workflow: the traces, stack
+logs and result bundles for days or weeks, the APKs and Android reports for
+30 days, the hand-offs between jobs (the page, the wheel, the products' blob
+reports) for a day. A test that passes on the Mac failed on timing or the
+browser, not on what the planner answered: rerun it on CI with
+`--repeat-each`.
 
 ### The same test, alone and on the Mac
 
@@ -414,7 +441,7 @@ Then, side by side, on setup-java and setup-gradle's own cache (Gradle's
 build cache, configuration cache and parallel builds on in
 `gradle.properties`): `check` (ktlint, detekt, `testDebugUnitTest`; the
 `tests` input takes Gradle `--tests` filters), `lint` (`lintDebug`), and
-with `full`: `device`, which assembles the debug and androidTest APKs once
+with `full`, or on a push: `device`, which assembles the debug and androidTest APKs once
 (kept as `android-apks` for `repro-android.sh`) and runs Gradle's
 `connectedDebugAndroidTest` on a phone emulator (every test) and then a
 tablet's (the `@LargeScreen` ones) on reactivecircus/android-emulator-runner
