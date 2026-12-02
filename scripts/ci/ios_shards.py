@@ -45,6 +45,18 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 UI = ROOT / "apps" / "ios" / "WingtipUITests"
 TIMINGS = ROOT / "ios-timings.json"
+# The seed when no cache came back (a branch before main's first full run
+# saves one): main's timings of 2026-12-01, never refreshed by hand, as the
+# cache supersedes them. A split by count put 30 minutes on one shard and
+# 5 on another (run 46767363731).
+SEED = ROOT / "scripts" / "ci" / "ios-timings.json"
+
+
+def known() -> dict:
+    path = TIMINGS if TIMINGS.is_file() else SEED
+    return json.loads(path.read_text()) if path.is_file() else {}
+
+
 SLOW = 180.0
 UNKNOWN = 30.0
 APP = "apps/ios/Wingtip/"
@@ -157,7 +169,7 @@ def items(device: str, timings: dict[str, float], reached: set[str] | None) -> l
 
 
 def device_timings(device: str) -> dict[str, float]:
-    every = json.loads(TIMINGS.read_text()) if TIMINGS.is_file() else {}
+    every = known()
     other = "iPhone" if device == "iPad" else "iPad"
     return every.get(other, {}) | every.get(device, {})
 
@@ -233,7 +245,7 @@ def reach(changed: list[str]) -> list[str]:
 
 
 def merge(paths: list[str]) -> dict[str, dict[str, float]]:
-    every: dict[str, dict[str, float]] = json.loads(TIMINGS.read_text()) if TIMINGS.is_file() else {}
+    every: dict[str, dict[str, float]] = known()
     for path in map(Path, paths):
         device = next((d for d in ("iPhone", "iPad") if d in f"{path.parent.name}/{path.name}"), None)
         if device is None:

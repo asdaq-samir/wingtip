@@ -143,6 +143,8 @@ if __name__ == "__main__":
         print(sum(sum(tests.get(loc, {}).values()) for loc in sys.argv[2].split()))
     elif sys.argv[1] == "plan":
         path = sys.argv[2]
+        # The seed when no cache came back, as ios_shards.py's SEED.
+        path = path if os.path.exists(path) else os.path.join(os.path.dirname(__file__), "e2e_timings.json")
         timings = json.load(open(path)) if os.path.exists(path) else {}
         tests = listed(json.load(sys.stdin), keeper(sys.argv[3:]))
         print(json.dumps(plan(timings, tests) if tests else {}))
