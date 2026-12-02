@@ -38,18 +38,15 @@ val appId: String =
     (System.getenv("ANDROID_NATIVE_APP_ID") ?: providers.gradleProperty("androidNativeAppId").orNull ?: "")
         .trim().ifEmpty { "app.wingtipmaps.android.native" }
 
-// / The upload key the release is signed with for Google Play, which
-// / re-signs what it serves with the app-signing key it holds (Play App
-// / Signing; docs/NATIVE-ANDROID.md, "Releasing to Google Play"): a
-// / keystore file and its password, from the workflow's secrets
-// / (scripts/ci/android_build.sh writes the file) or a developer's shell.
-// / Without both the release builds unsigned, as before.
-// / Gemini Nano through ML Kit GenAI (ai/NanoClient, Ask), parked: out of
-// / the build unless asked for with -Pwingtip.genai=true, since ML Kit sends
-// / Google device identifiers (the feature review, docs/store/feature-review.md).
-// / Without it src/nogenai's NanoClient builds, which has no model.
+// / Gemini Nano through ML Kit GenAI (ai/NanoClient, Ask), parked: out of the build unless asked
+// / for with -Pwingtip.genai=true, since ML Kit sends Google device identifiers (the feature
+// / review, docs/store/feature-review.md). Without it src/nogenai's NanoClient, with no model.
 val genai: Boolean = providers.gradleProperty("wingtip.genai").orNull?.toBoolean() == true
 
+// / The upload key the release is signed with for Google Play, which re-signs what it serves
+// / with the app-signing key it holds (Play App Signing; docs/NATIVE-ANDROID.md, "Releasing to
+// / Google Play"): a keystore file and its password, from the workflow's secrets
+// / (scripts/ci/android_build.sh writes the file) or a developer's shell; without both, unsigned.
 val uploadKeystore: File? = System.getenv("WINGTIP_UPLOAD_KEYSTORE")?.ifEmpty { null }?.let(::file)?.takeIf { it.isFile }
 val uploadPassword: String? = System.getenv("WINGTIP_UPLOAD_PASSWORD")?.ifEmpty { null }
 
@@ -387,6 +384,9 @@ aboutLibraries {
         )
     }
 }
+
+// The tests' detekt resolves their types against KSP's generated classes, so KSP runs first.
+tasks.withType<dev.detekt.gradle.Detekt>().matching { it.name.endsWith("Test") }.configureEach { dependsOn(name.replace("detekt", "ksp") + "Kotlin") }
 
 androidComponents {
     onVariants(selector().withBuildType("debug")) { variant ->
