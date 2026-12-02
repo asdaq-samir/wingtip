@@ -11,70 +11,33 @@
 # read. Not run by the edit-time hook (scripts/dev/simplicity_hook.py), as
 # the ratchet was not: a file with a finding the base has would block
 # every edit to it.
-x-regex:
-  # The engine's unit literals, set or used inline: the foot, the nautical
-  # and statute miles, their rounded ratios (nautical miles in a statute
-  # mile, 0.8689...; statute in a nautical, 1.1507...; knots in a metre a
-  # second, 1.9438...; metres a second in a knot, 0.5144...) and the
-  # kelvin's offset. Each is engine/crates/core/src/units.rs's alone.
-  - &engine-unit '(?<![\w.])(0\.3048|3\.2808\d*|6_?076(\.\d+)?|1_?852(\.0*)?|1\.852|1_?609\.344|5_?280(\.0*)?|1\.9438\d*|0\.5144\d*|0\.8689\d*|1\.1507\d*|273\.15)(?![\w.])'
-  # Comments, raw and plain strings and characters (Rust; the ratchet read
-  # TypeScript, Swift, Kotlin and Java the same way).
-  - &rust-not-code '(?s)//[^\n]*|/\*.*?\*/|r(#*)".*?"\1|b?"(\\.|[^"\\])*"|''(\\.|[^''\\])'''
-  - &rust-tests '(?s)#\[cfg\(test\)\].*'
-  - &py-not-code '#[^\n]*|"""[\s\S]*?"""|''''''[\s\S]*?''''''|"(\\.|[^"\\\n])*"|''(\\.|[^''\\\n])*'''
-  # The Web Mercator world's size and edge, and the earth's radius it is
-  # often confused with, in every form a copy has taken: the sphere of
-  # 6,378,137 m (and in km), the mean radius 6,371,000 m (and 6,371,008.8,
-  # and in km), the equator's 40,075,016.686 m (and in km), half of it
-  # 20,037,508.34 m, the metres a point at zoom 0 for 256 and 512 point
-  # tiles (156,543.03; 78,271.52), the world in nautical miles (21,600 round
-  # to 21,638.8) and the edge, 85.05 to 85.0511287798 (rounds 3 and 4).
-  - &mercator '(?<![\w.])(6_?378_?137(\.0*)?|6_?378\.137|6_?371_?0[01]\d(\.\d*)?|6_?371(\.0*)?|40_?075_?01[67](\.\d*)?|40_?075(\.0\d*)?|20_?037_?50[89](\.\d*)?|20_?037(\.5\d*)?|156_?543(\.\d*)?|78_?271(\.\d*)?|21_?6[0-4]\d(\.\d*)?|85\.05\d*)(?![\w.])'
-  # A search box padded by hand: a pad in miles over 60 (or 59.7) to make
-  # degrees, or widened by a cosine of latitude (round 5's S1); or a
-  # latitude or longitude plus or minus a pad, half, reach, margin or
-  # radius times a fixed number or over a cosine of its own (round 6's T1
-  # to T3).
-  - &search-box '/\s*\(?\s*(?:60|59\.7)(?:\.0*)?(?![\w.])[^\n]*\bcos\b|\bpad\w*\s*=(?!=)[^\n]*(?:/\s*\(?\s*(?:60|59\.7)(?:\.0*)?(?![\w.])|\bcos\b)|(?i:\b\w*(?:lat|lon)\w*\s*[-+]\s*\w*(?:pad|half|reach|margin|radius)\w*\s*(?:\*\s*\d|/[^\n]*\bcos\b))'
-  # The haversine's sin(x / 2) squared, or its asin or atan2 of a square
-  # root (round 6's T4).
-  - &haversine '\bsin\([^\n]*/\s*2(?:\.0*)?\s*\)\s*(?:\*\*\s*2|\.powi\(2\))|/\s*2(?:\.0*)?\s*\)\s*\.sin\(\)\s*\.powi\(2\)|\b(?:asin|atan2)\(\s*(?:np\.|math\.|Math\.)?sqrt\('
-  # A distance margin worked in degrees (round 7's U1 to U4): miles over
-  # 60, a degrees constant set as miles over 60, or a reach, margin, pad,
-  # buffer or radius constant in degrees added to a latitude or longitude.
-  # Degree tilings (a grid's step, a region, a cell) are degrees by design.
-  - &degree-margin '\b[A-Z][A-Z0-9_]*_NM\s*/\s*\(?\s*(?:60|59\.7)(?:\.0*)?(?![\w.])|\b[A-Z][A-Z0-9_]*_(?:DEG|MARGIN)\b\s*(?::\s*f64\s*)?=\s*[\d.]+\s*/\s*\(?\s*60(?:\.0*)?(?![\w.])|[-+]\s*\b[A-Z0-9_]*(?:REACH|MARGIN|PAD|BUFFER|RADIUS)[A-Z0-9_]*_DEG\b|[-+]\s*\b[A-Z][A-Z0-9_]*_MARGIN\b'
-  - &geo-homes ["**/engine/crates/core/src/geo.rs", "**/services/planner/wingtip/geo.py"]
-  - &mercator-homes
-    - "**/apps/web/src/lib/map/tileMath.ts"
-    - "**/apps/ios/Wingtip/Tiles/TileMath.swift"
-    - "**/android/tiles/TileGrid.kt"
-    - "**/services/planner/wingtip/geo.py"
-    - "**/engine/crates/core/src/geo.rs"
-    - "**/engine/crates/route/src/approach/tags.rs"
-  - &c-family
-    - "/apps/**/*.ts"
-    - "/apps/**/*.tsx"
-    - "/apps/**/*.js"
-    - "/apps/**/*.mjs"
-    - "/apps/**/*.swift"
-    - "/apps/**/*.kt"
-    - "/apps/**/*.java"
-    - "/services/**/*.ts"
-    - "/services/**/*.tsx"
-    - "/services/**/*.js"
-    - "/services/**/*.mjs"
-    - "/services/**/*.swift"
-    - "/services/**/*.kt"
-    - "/services/**/*.java"
-    - "/engine/**/*.ts"
-    - "/engine/**/*.tsx"
-    - "/engine/**/*.js"
-    - "/engine/**/*.mjs"
-    - "/engine/**/*.swift"
-    - "/engine/**/*.kt"
-    - "/engine/**/*.java"
+#
+# The regexes, each written once per rule that reads it:
+#   The engine's unit literals, set or used inline: the foot, the nautical
+#   and statute miles, their rounded ratios (nautical miles in a statute
+#   mile, 0.8689...; statute in a nautical, 1.1507...; knots in a metre a
+#   second, 1.9438...; metres a second in a knot, 0.5144...) and the
+#   kelvin's offset. Each is engine/crates/core/src/units.rs's alone.
+#   Comments, raw and plain strings and characters (Rust; the ratchet read
+#   TypeScript, Swift, Kotlin and Java the same way).
+#   The Web Mercator world's size and edge, and the earth's radius it is
+#   often confused with, in every form a copy has taken: the sphere of
+#   6,378,137 m (and in km), the mean radius 6,371,000 m (and 6,371,008.8,
+#   and in km), the equator's 40,075,016.686 m (and in km), half of it
+#   20,037,508.34 m, the metres a point at zoom 0 for 256 and 512 point
+#   tiles (156,543.03; 78,271.52), the world in nautical miles (21,600 round
+#   to 21,638.8) and the edge, 85.05 to 85.0511287798 (rounds 3 and 4).
+#   A search box padded by hand: a pad in miles over 60 (or 59.7) to make
+#   degrees, or widened by a cosine of latitude (round 5's S1); or a
+#   latitude or longitude plus or minus a pad, half, reach, margin or
+#   radius times a fixed number or over a cosine of its own (round 6's T1
+#   to T3).
+#   The haversine's sin(x / 2) squared, or its asin or atan2 of a square
+#   root (round 6's T4).
+#   A distance margin worked in degrees (round 7's U1 to U4): miles over
+#   60, a degrees constant set as miles over 60, or a reach, margin, pad,
+#   buffer or radius constant in degrees added to a latitude or longitude.
+#   Degree tilings (a grid's step, a region, a cell) are degrees by design.
 rules:
   # MVVM: a view asks the engine through its model.
   - id: android-composable-calls-engine
@@ -125,8 +88,8 @@ rules:
       include: ["/engine/**/*.rs"]
       exclude: ["**/engine/crates/core/src/units.rs"]
     patterns:
-      - pattern-regex: *engine-unit
-      - pattern-not-regex: *rust-not-code
+      - pattern-regex: '(?<![\w.])(0\.3048|3\.2808\d*|6_?076(\.\d+)?|1_?852(\.0*)?|1\.852|1_?609\.344|5_?280(\.0*)?|1\.9438\d*|0\.5144\d*|0\.8689\d*|1\.1507\d*|273\.15)(?![\w.])'
+      - pattern-not-regex: '(?s)//[^\n]*|/\*.*?\*/|r(#*)".*?"\1|b?"(\\.|[^"\\])*"|''(\\.|[^''\\])'''
   - id: web-unit-literal
     message: A unit factor written on the web. Take it from lib/geo (M_PER_FT, M_PER_NM, KT_PER_M_S, FT_PER_SM, M_PER_SM). Was the ratchet's web_unit_literals.
     severity: ERROR
@@ -135,8 +98,8 @@ rules:
       include: ["/apps/web/src/**/*.ts", "/apps/web/src/**/*.tsx"]
       exclude: ["**/lib/geo.ts"]
     patterns:
-      - pattern-regex: *engine-unit
-      - pattern-not-regex: *rust-not-code
+      - pattern-regex: '(?<![\w.])(0\.3048|3\.2808\d*|6_?076(\.\d+)?|1_?852(\.0*)?|1\.852|1_?609\.344|5_?280(\.0*)?|1\.9438\d*|0\.5144\d*|0\.8689\d*|1\.1507\d*|273\.15)(?![\w.])'
+      - pattern-not-regex: '(?s)//[^\n]*|/\*.*?\*/|r(#*)".*?"\1|b?"(\\.|[^"\\])*"|''(\\.|[^''\\])'''
   - id: phone-unit-literal
     message: A unit factor written on a phone. Convert with Foundation's Measurement or take it from Units.swift / format/Units.kt. Was the ratchet's phone_unit_literals.
     severity: ERROR
@@ -145,8 +108,8 @@ rules:
       include: ["/apps/ios/**/*.swift", "/apps/android/**/*.kt"]
       exclude: ["**/apps/ios/WingtipKit/Sources/WingtipKit/Format/Units.swift", "**/android/format/Units.kt"]
     patterns:
-      - pattern-regex: *engine-unit
-      - pattern-not-regex: *rust-not-code
+      - pattern-regex: '(?<![\w.])(0\.3048|3\.2808\d*|6_?076(\.\d+)?|1_?852(\.0*)?|1\.852|1_?609\.344|5_?280(\.0*)?|1\.9438\d*|0\.5144\d*|0\.8689\d*|1\.1507\d*|273\.15)(?![\w.])'
+      - pattern-not-regex: '(?s)//[^\n]*|/\*.*?\*/|r(#*)".*?"\1|b?"(\\.|[^"\\])*"|''(\\.|[^''\\])'''
   # Web Mercator on the phones: the iPhone's is Tiles/TileMath.swift's
   # alone, Android's tiles/TileGrid.kt's.
   - id: phone-tile-maths-ios
@@ -168,83 +131,83 @@ rules:
   # The earth's size and Web Mercator's edge, as a number outside each
   # platform's home, in any language (round 4's K2 and K7).
   - id: mercator-literal
-    message: &mercator-why The earth's size or Web Mercator's edge written again. Take it from lib/map/tileMath.ts, Tiles/TileMath.swift, tiles/TileGrid.kt, wingtip/geo.py or the engine's core geo (and tags.rs's TERPS_EARTH_FT). Was the ratchet's mercator_literals.
+    message: The earth's size or Web Mercator's edge written again. Take it from lib/map/tileMath.ts, Tiles/TileMath.swift, tiles/TileGrid.kt, wingtip/geo.py or the engine's core geo (and tags.rs's TERPS_EARTH_FT). Was the ratchet's mercator_literals.
     severity: ERROR
     languages: [generic]
-    paths: { include: *c-family, exclude: *mercator-homes }
+    paths: { include: ["/apps/**/*.ts", "/apps/**/*.tsx", "/apps/**/*.js", "/apps/**/*.mjs", "/apps/**/*.swift", "/apps/**/*.kt", "/apps/**/*.java", "/services/**/*.ts", "/services/**/*.tsx", "/services/**/*.js", "/services/**/*.mjs", "/services/**/*.swift", "/services/**/*.kt", "/services/**/*.java", "/engine/**/*.ts", "/engine/**/*.tsx", "/engine/**/*.js", "/engine/**/*.mjs", "/engine/**/*.swift", "/engine/**/*.kt"], exclude: ["**/apps/web/src/lib/map/tileMath.ts", "**/apps/ios/Wingtip/Tiles/TileMath.swift", "**/android/tiles/TileGrid.kt", "**/services/planner/wingtip/geo.py", "**/engine/crates/core/src/geo.rs", "**/engine/crates/route/src/approach/tags.rs"] }
     patterns:
-      - pattern-regex: *mercator
-      - pattern-not-regex: *rust-not-code
+      - pattern-regex: '(?<![\w.])(6_?378_?137(\.0*)?|6_?378\.137|6_?371_?0[01]\d(\.\d*)?|6_?371(\.0*)?|40_?075_?01[67](\.\d*)?|40_?075(\.0\d*)?|20_?037_?50[89](\.\d*)?|20_?037(\.5\d*)?|156_?543(\.\d*)?|78_?271(\.\d*)?|21_?6[0-4]\d(\.\d*)?|85\.05\d*)(?![\w.])'
+      - pattern-not-regex: '(?s)//[^\n]*|/\*.*?\*/|r(#*)".*?"\1|b?"(\\.|[^"\\])*"|''(\\.|[^''\\])'''
   - id: mercator-literal-rust
-    message: *mercator-why
+    message: The earth's size or Web Mercator's edge written again. Take it from lib/map/tileMath.ts, Tiles/TileMath.swift, tiles/TileGrid.kt, wingtip/geo.py or the engine's core geo (and tags.rs's TERPS_EARTH_FT). Was the ratchet's mercator_literals.
     severity: ERROR
     languages: [generic]
-    paths: { include: ["/apps/**/*.rs", "/services/**/*.rs", "/engine/**/*.rs"], exclude: *mercator-homes }
+    paths: { include: ["/apps/**/*.rs", "/services/**/*.rs", "/engine/**/*.rs"], exclude: ["**/apps/web/src/lib/map/tileMath.ts", "**/apps/ios/Wingtip/Tiles/TileMath.swift", "**/android/tiles/TileGrid.kt", "**/services/planner/wingtip/geo.py", "**/engine/crates/core/src/geo.rs", "**/engine/crates/route/src/approach/tags.rs"] }
     patterns:
-      - pattern-regex: *mercator
-      - pattern-not-regex: *rust-not-code
-      - pattern-not-regex: *rust-tests
+      - pattern-regex: '(?<![\w.])(6_?378_?137(\.0*)?|6_?378\.137|6_?371_?0[01]\d(\.\d*)?|6_?371(\.0*)?|40_?075_?01[67](\.\d*)?|40_?075(\.0\d*)?|20_?037_?50[89](\.\d*)?|20_?037(\.5\d*)?|156_?543(\.\d*)?|78_?271(\.\d*)?|21_?6[0-4]\d(\.\d*)?|85\.05\d*)(?![\w.])'
+      - pattern-not-regex: '(?s)//[^\n]*|/\*.*?\*/|r(#*)".*?"\1|b?"(\\.|[^"\\])*"|''(\\.|[^''\\])'''
+      - pattern-not-regex: '(?s)#\[cfg\(test\)\].*'
   - id: mercator-literal-python
-    message: *mercator-why
+    message: The earth's size or Web Mercator's edge written again. Take it from lib/map/tileMath.ts, Tiles/TileMath.swift, tiles/TileGrid.kt, wingtip/geo.py or the engine's core geo (and tags.rs's TERPS_EARTH_FT). Was the ratchet's mercator_literals.
     severity: ERROR
     languages: [generic]
-    paths: { include: ["/apps/**/*.py", "/services/**/*.py", "/engine/**/*.py"], exclude: *mercator-homes }
+    paths: { include: ["/apps/**/*.py", "/services/**/*.py", "/engine/**/*.py"], exclude: ["**/apps/web/src/lib/map/tileMath.ts", "**/apps/ios/Wingtip/Tiles/TileMath.swift", "**/android/tiles/TileGrid.kt", "**/services/planner/wingtip/geo.py", "**/engine/crates/core/src/geo.rs", "**/engine/crates/route/src/approach/tags.rs"] }
     patterns:
-      - pattern-regex: *mercator
-      - pattern-not-regex: *py-not-code
+      - pattern-regex: '(?<![\w.])(6_?378_?137(\.0*)?|6_?378\.137|6_?371_?0[01]\d(\.\d*)?|6_?371(\.0*)?|40_?075_?01[67](\.\d*)?|40_?075(\.0\d*)?|20_?037_?50[89](\.\d*)?|20_?037(\.5\d*)?|156_?543(\.\d*)?|78_?271(\.\d*)?|21_?6[0-4]\d(\.\d*)?|85\.05\d*)(?![\w.])'
+      - pattern-not-regex: '#[^\n]*|"""[\s\S]*?"""|''''''[\s\S]*?''''''|"(\\.|[^"\\\n])*"|''(\\.|[^''\\\n])*'''
   # A search box padded by hand, a great-circle distance worked by hand and
   # a margin in degrees, in the engine or a Python service (rounds 5 to 7).
   - id: search-box-formula-rust
-    message: &search-box-why A search box padded by hand. Take it from the engine's geo::corridor_bbox or box_around, or wingtip.geo's. Was the ratchet's search_box_formulas.
+    message: A search box padded by hand. Take it from the engine's geo::corridor_bbox or box_around, or wingtip.geo's. Was the ratchet's search_box_formulas.
     severity: ERROR
     languages: [generic]
-    paths: { include: ["/engine/**/*.rs"], exclude: *geo-homes }
+    paths: { include: ["/engine/**/*.rs"], exclude: ["**/engine/crates/core/src/geo.rs", "**/services/planner/wingtip/geo.py"] }
     patterns:
-      - pattern-regex: *search-box
-      - pattern-not-regex: *rust-not-code
-      - pattern-not-regex: *rust-tests
+      - pattern-regex: '/\s*\(?\s*(?:60|59\.7)(?:\.0*)?(?![\w.])[^\n]*\bcos\b|\bpad\w*\s*=(?!=)[^\n]*(?:/\s*\(?\s*(?:60|59\.7)(?:\.0*)?(?![\w.])|\bcos\b)|(?i:\b\w*(?:lat|lon)\w*\s*[-+]\s*\w*(?:pad|half|reach|margin|radius)\w*\s*(?:\*\s*\d|/[^\n]*\bcos\b))'
+      - pattern-not-regex: '(?s)//[^\n]*|/\*.*?\*/|r(#*)".*?"\1|b?"(\\.|[^"\\])*"|''(\\.|[^''\\])'''
+      - pattern-not-regex: '(?s)#\[cfg\(test\)\].*'
   - id: search-box-formula-python
-    message: *search-box-why
+    message: A search box padded by hand. Take it from the engine's geo::corridor_bbox or box_around, or wingtip.geo's. Was the ratchet's search_box_formulas.
     severity: ERROR
     languages: [generic]
-    paths: { include: ["/services/**/*.py"], exclude: *geo-homes }
+    paths: { include: ["/services/**/*.py"], exclude: ["**/engine/crates/core/src/geo.rs", "**/services/planner/wingtip/geo.py"] }
     patterns:
-      - pattern-regex: *search-box
-      - pattern-not-regex: *py-not-code
+      - pattern-regex: '/\s*\(?\s*(?:60|59\.7)(?:\.0*)?(?![\w.])[^\n]*\bcos\b|\bpad\w*\s*=(?!=)[^\n]*(?:/\s*\(?\s*(?:60|59\.7)(?:\.0*)?(?![\w.])|\bcos\b)|(?i:\b\w*(?:lat|lon)\w*\s*[-+]\s*\w*(?:pad|half|reach|margin|radius)\w*\s*(?:\*\s*\d|/[^\n]*\bcos\b))'
+      - pattern-not-regex: '#[^\n]*|"""[\s\S]*?"""|''''''[\s\S]*?''''''|"(\\.|[^"\\\n])*"|''(\\.|[^''\\\n])*'''
   - id: haversine-formula-rust
-    message: &haversine-why A great-circle distance worked by hand. Ask wingtip.geo.distance_nm or nearest, or the engine's geo. Was the ratchet's haversine_formulas.
+    message: A great-circle distance worked by hand. Ask wingtip.geo.distance_nm or nearest, or the engine's geo. Was the ratchet's haversine_formulas.
     severity: ERROR
     languages: [generic]
-    paths: { include: ["/engine/**/*.rs"], exclude: *geo-homes }
+    paths: { include: ["/engine/**/*.rs"], exclude: ["**/engine/crates/core/src/geo.rs", "**/services/planner/wingtip/geo.py"] }
     patterns:
-      - pattern-regex: *haversine
-      - pattern-not-regex: *rust-not-code
-      - pattern-not-regex: *rust-tests
+      - pattern-regex: '\bsin\([^\n]*/\s*2(?:\.0*)?\s*\)\s*(?:\*\*\s*2|\.powi\(2\))|/\s*2(?:\.0*)?\s*\)\s*\.sin\(\)\s*\.powi\(2\)|\b(?:asin|atan2)\(\s*(?:np\.|math\.|Math\.)?sqrt\('
+      - pattern-not-regex: '(?s)//[^\n]*|/\*.*?\*/|r(#*)".*?"\1|b?"(\\.|[^"\\])*"|''(\\.|[^''\\])'''
+      - pattern-not-regex: '(?s)#\[cfg\(test\)\].*'
   - id: haversine-formula-python
-    message: *haversine-why
+    message: A great-circle distance worked by hand. Ask wingtip.geo.distance_nm or nearest, or the engine's geo. Was the ratchet's haversine_formulas.
     severity: ERROR
     languages: [generic]
-    paths: { include: ["/services/**/*.py"], exclude: *geo-homes }
+    paths: { include: ["/services/**/*.py"], exclude: ["**/engine/crates/core/src/geo.rs", "**/services/planner/wingtip/geo.py"] }
     patterns:
-      - pattern-regex: *haversine
-      - pattern-not-regex: *py-not-code
+      - pattern-regex: '\bsin\([^\n]*/\s*2(?:\.0*)?\s*\)\s*(?:\*\*\s*2|\.powi\(2\))|/\s*2(?:\.0*)?\s*\)\s*\.sin\(\)\s*\.powi\(2\)|\b(?:asin|atan2)\(\s*(?:np\.|math\.|Math\.)?sqrt\('
+      - pattern-not-regex: '#[^\n]*|"""[\s\S]*?"""|''''''[\s\S]*?''''''|"(\\.|[^"\\\n])*"|''(\\.|[^''\\\n])*'''
   - id: degree-margin-rust
-    message: &degree-margin-why A margin worked in degrees. Pad with geo::corridor_bbox or box_around and measure in nm on core::flat::Flat. Was the ratchet's degree_margin_formulas.
+    message: A margin worked in degrees. Pad with geo::corridor_bbox or box_around and measure in nm on core::flat::Flat. Was the ratchet's degree_margin_formulas.
     severity: ERROR
     languages: [generic]
     paths: { include: ["/engine/**/*.rs"], exclude: ["**/engine/crates/core/src/geo.rs", "**/services/planner/wingtip/geo.py", "**/engine/crates/core/src/flat.rs"] }
     patterns:
-      - pattern-regex: *degree-margin
-      - pattern-not-regex: *rust-not-code
-      - pattern-not-regex: *rust-tests
+      - pattern-regex: '\b[A-Z][A-Z0-9_]*_NM\s*/\s*\(?\s*(?:60|59\.7)(?:\.0*)?(?![\w.])|\b[A-Z][A-Z0-9_]*_(?:DEG|MARGIN)\b\s*(?::\s*f64\s*)?=\s*[\d.]+\s*/\s*\(?\s*60(?:\.0*)?(?![\w.])|[-+]\s*\b[A-Z0-9_]*(?:REACH|MARGIN|PAD|BUFFER|RADIUS)[A-Z0-9_]*_DEG\b|[-+]\s*\b[A-Z][A-Z0-9_]*_MARGIN\b'
+      - pattern-not-regex: '(?s)//[^\n]*|/\*.*?\*/|r(#*)".*?"\1|b?"(\\.|[^"\\])*"|''(\\.|[^''\\])'''
+      - pattern-not-regex: '(?s)#\[cfg\(test\)\].*'
   - id: degree-margin-python
-    message: *degree-margin-why
+    message: A margin worked in degrees. Pad with geo::corridor_bbox or box_around and measure in nm on core::flat::Flat. Was the ratchet's degree_margin_formulas.
     severity: ERROR
     languages: [generic]
     paths: { include: ["/services/**/*.py"], exclude: ["**/engine/crates/core/src/geo.rs", "**/services/planner/wingtip/geo.py", "**/engine/crates/core/src/flat.rs"] }
     patterns:
-      - pattern-regex: *degree-margin
-      - pattern-not-regex: *py-not-code
+      - pattern-regex: '\b[A-Z][A-Z0-9_]*_NM\s*/\s*\(?\s*(?:60|59\.7)(?:\.0*)?(?![\w.])|\b[A-Z][A-Z0-9_]*_(?:DEG|MARGIN)\b\s*(?::\s*f64\s*)?=\s*[\d.]+\s*/\s*\(?\s*60(?:\.0*)?(?![\w.])|[-+]\s*\b[A-Z0-9_]*(?:REACH|MARGIN|PAD|BUFFER|RADIUS)[A-Z0-9_]*_DEG\b|[-+]\s*\b[A-Z][A-Z0-9_]*_MARGIN\b'
+      - pattern-not-regex: '#[^\n]*|"""[\s\S]*?"""|''''''[\s\S]*?''''''|"(\\.|[^"\\\n])*"|''(\\.|[^''\\\n])*'''
   # A control's 44-point hit area is the `hit-*` utility (apps/web/src/index.css).
   - id: web-hand-hit-area
     message: A hand-written after:-inset-… hit area. Use hit-y-3, hit-x-2 hit-y-3 or hit-3 (apps/web/src/index.css). Was the ratchet's web_hand_hit_areas.
