@@ -52,7 +52,8 @@ engine:
   - .tool-versions:debian
 gateway:
   - services/gateway/**
-  - scripts/ci/gateway.sh
+  - mise-tasks/gateway/**
+  - .github/workflows/gateway.yml
   - .tool-versions:java
   - .tool-versions:maven
   - .tool-versions:palantir-java-format
@@ -62,7 +63,8 @@ planner:
   - apps/web/src/lib/engine/wingtip-engine.wasm
   - apps/web/src/lib/fixtures/**
   - services/Dockerfile.base
-  - scripts/ci/python.sh
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
   - .tool-versions:python
   - .tool-versions:ruff
   - .tool-versions:uv
@@ -74,40 +76,46 @@ wingtip:
   - apps/web/src/lib/engine/wingtip-engine.wasm
   - apps/web/src/lib/fixtures/**
   - services/*/Dockerfile
-  - scripts/ci/python.sh
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
   - .tool-versions:python
   - .tool-versions:ruff
   - .tool-versions:uv
 ingest:
   - services/ingest/**
   - services/planner/wingtip/**
-  - scripts/ci/python.sh
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
   - .tool-versions:python
   - .tool-versions:ruff
   - .tool-versions:uv
 weather:
   - services/weather/**
   - services/planner/wingtip/**
-  - scripts/ci/python.sh
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
   - .tool-versions:python
   - .tool-versions:ruff
   - .tool-versions:uv
 jobs:
   - services/jobs/**
   - services/planner/wingtip/**
-  - scripts/ci/python.sh
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
   - .tool-versions:python
   - .tool-versions:ruff
   - .tool-versions:uv
 xplane:
   - tools/xplane-driver/**
-  - scripts/ci/python.sh
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
   - .tool-versions:python
   - .tool-versions:ruff
   - .tool-versions:uv
 sim:
   - tools/sim-flight/**
-  - scripts/ci/sim_suite.sh
+  - mise-tasks/services/**
+  - .github/workflows/python.yml
   - .tool-versions:python
   - .tool-versions:ruff
 ios:

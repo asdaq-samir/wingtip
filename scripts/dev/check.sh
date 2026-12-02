@@ -38,12 +38,19 @@ run_area() {
       tag=$(web_image)
       docker run --rm -v "$here:/repo" --tmpfs /repo/apps/web/node_modules:exec -w /repo -e BASE "$tag" \
         sh -c 'cp -a /node_modules/. apps/web/node_modules/ && scripts/ci/web.sh' ;;
-    planner | wingtip | ingest | weather | jobs | xplane)
-      read -r dir req < <("$here/scripts/ci/python.sh" --where "$1")
-      [ -n "$req" ] || { dir=services/planner req=requirements-dev-wingtip.txt; }
+    # The Python packages: CI's mise task (mise-tasks/services/<package>),
+    # every test, in an image with the package's requirements (python.yml's matrix).
+    planner | wingtip | ingest | weather | jobs | xplane | sim)
+      case "$1" in
+        wingtip) dir=services/planner req=requirements-dev-wingtip.txt ;;
+        planner) dir=services/planner req=requirements-dev.txt ;;
+        jobs) dir=services/jobs req=requirements-dev-jobs.txt ;;
+        ingest | weather) dir=services/$1 req=requirements-dev.txt ;;
+        xplane) dir=tools/xplane-driver req=requirements-dev.txt ;;
+        sim) dir=tools/sim-flight req=requirements-dev.txt ;;
+      esac
       tag=$(py_image "$dir" "$req")
-      docker run --rm -v "$here:/repo" -w /repo -e BASE -e PYTEST_ADDOPTS="-p no:cacheprovider" "$tag" scripts/ci/python.sh "$1" ;;
-    sim) "$here/scripts/ci/sim_suite.sh" ;;
+      docker run --rm -v "$here:/repo" -w /repo -e PYTEST_ADDOPTS="-p no:cacheprovider" "$tag" "mise-tasks/services/$1" ;;
     engine)
       local args=() arg
       while IFS= read -r arg; do [ -n "$arg" ] && args+=("$arg"); done < <(sccache_docker_args)
@@ -54,7 +61,7 @@ run_area() {
     gateway)
       docker run --rm -v "$here:/repo" -v /repo/services/gateway/target -v fp-m2:/root/.m2 -w /repo -e BASE -e TESTS \
         -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
-        "$JAVA_IMAGE" scripts/ci/gateway.sh ;;
+        "$JAVA_IMAGE" mise-tasks/gateway/test ${TESTS:+"-Dtest=$TESTS" -Dsurefire.failIfNoSpecifiedTests=false} ;;
     ios | android | guards) "$here/scripts/ci/$1.sh" ;;
     # The iPhone's logic on Linux, `swift test` in the swift image (WingtipKit).
     ios-logic) "$here/scripts/ci/ios_logic.sh" ;;
