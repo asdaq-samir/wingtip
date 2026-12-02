@@ -9,4 +9,5 @@ plugins {
     alias(libs.plugins.android.test) apply false
     alias(libs.plugins.androidx.baselineprofile) apply false
     alias(libs.plugins.aboutlibraries) apply false
+    alias(libs.plugins.detekt) apply false
 }

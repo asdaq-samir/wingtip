@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# The Android app's area (apps/android): the Kotlin's layout, detekt on what
-# changed, the engine's libraries (kept by CI's cache), then Gradle with its
+# The Android app's area (apps/android): the Kotlin's layout, detekt (its
+# Gradle plugin, app/build.gradle.kts: the app's code, and no sleep in a
+# test), the engine's libraries (kept by CI's cache), then Gradle with its
 # build and configuration caches. On a pull request, what the change
 # reaches: ktlint when Kotlin changed; the unit test classes the change
 # reaches (test_reach.py; none, the tests only compiled); Android lint when a resource,
@@ -53,14 +54,15 @@ if [ -n "${TESTS:-}" ]; then
   exit 0
 fi
 { [ -n "$BASE" ] && ! touches '\.kts?$'; } || run scripts/dev/format.sh --check kotlin
-run scripts/ci/phone_lint.sh android ${BASE:+--base "$BASE"}
 
-tasks=(testDebugUnitTest)
+# detekt first, in the same Gradle run: Gradle's cache skips it when no Kotlin changed.
+lint=(detekt detektDebugUnitTest detektDebugAndroidTest)
+tasks=("${lint[@]}" testDebugUnitTest)
 if [ -n "$BASE" ]; then
   mine=$(changed | grep '^apps/android/' || true)
   reach=$(changed | python3 scripts/ci/test_reach.py android)
   if [ -z "$reach" ]; then
-    tasks=(compileDebugUnitTestKotlin)
+    tasks=("${lint[@]}" compileDebugUnitTestKotlin)
   elif [ "$reach" != ALL ]; then
     for t in $reach; do tasks+=(--tests "*.$t"); done
   fi

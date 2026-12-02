@@ -260,8 +260,14 @@ METRICS = {
         "a new `noqa: TID251`: wait for the state (threading.Event.wait, a condition polled to a deadline, a fake clock), never time.sleep",
     ),
     "ios_test_sleeps": (
-        lambda: len(json.loads(text("scripts/ci/phones/swiftlint-tests-baseline.json") or "[]")),
-        "scripts/ci/phones/swiftlint-tests-baseline.json grew: wait for the element (waitForExistence, an expectation), never sleep",
+        # SwiftLint's no_test_sleep (apps/ios/.swiftlint.yml), counted the same way in both trees.
+        lambda: sum(
+            len(re.findall(r"\b(?:sleep|usleep|Thread\.sleep)\s*\(", text(p)))
+            for p in tracked(
+                tuple(f"apps/ios/{d}/" for d in ("WingtipTests", "WingtipUITests", "WingtipWatchTests", "WingtipKit/Tests")), ".swift"
+            )
+        ),
+        "a new sleep in an iOS test: wait for the element (waitForExistence, an expectation), never sleep",
     ),
     # A control's 44-point hit area is the `hit-*` utility (apps/web/src/index.css);
     # what remains is a fragment kept by hand, because it sits where the
@@ -278,7 +284,7 @@ def measure() -> dict[str, int]:
 
 
 # What the metrics read, archived from the base commit.
-READ = ("apps", "services", "engine", "tools", "scripts/ci/phones")
+READ = ("apps", "services", "engine", "tools")
 
 
 def measure_at(ref: str) -> dict[str, int]:
