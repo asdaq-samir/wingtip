@@ -67,7 +67,7 @@ One job per area; the script's header says what it runs.
 | `changes` | `areas.py` | which areas run |
 | `guards` | `guards.sh` | the repository's rules ("Guards") |
 | `web` | `web.sh` | types, tsc, ESLint, Prettier, knip, layers, Vitest, the build |
-| `e2e` (`e2e.yml`) | `mise-tasks/e2e` | the browser suite on the stack, Playwright's own sharding; see "e2e" |
+| `e2e` (`e2e.yml`) | `mise-tasks/e2e` | the browser suite, on the stack and with no stack, Playwright's own sharding; see "e2e" |
 | `engine` | `engine.sh` | layers, rustfmt, clippy, machete, the WebAssembly and its size, nextest over the changed crates and their dependents |
 | `python (<service>)` | `python.sh` | ruff, import-linter, pytest with testmon |
 | `gateway` | `gateway.sh` | Spotless, the JUnit classes reached, one shared Postgres |
@@ -351,14 +351,17 @@ stack, each step a mise task (`mise-tasks/e2e`) the Mac runs too:
    e2e:test --shard=<i>/16`. `fullyParallel` splits by test, two workers a
    shard (the stack shares the runner's four cores). Each shard uploads its
    blob report; a red one the stack's logs.
-4. **report**: `npx playwright merge-reports` makes one HTML report
+4. **recorded**: the specs on recordings with no stack ("No-stack
+   specs"), 8 shards of `mise run e2e:recorded --shard=<i>/8`, four
+   browsers each, the page copied out of the gateway's image; the stack's
+   shards leave those tests out (`recorded-specs.mjs --stack-grep`).
+5. **report**: `npx playwright merge-reports` makes one HTML report
    (`playwright-report`, each failure's trace in it) and the JUnit file
    `mikepenz/action-junit-report` annotates.
 
 `full` adds every iPhone and iPad size of the iOS audit (`IOS_AUDIT`);
 `tests` runs Playwright's own arguments (`e2e/undo.spec.ts:53
---repeat-each=5`) on one shard. Every spec runs on the stack, those on
-recordings too ("No-stack specs").
+--repeat-each=5`) on one stack shard, a test on recordings too.
 
 ## No live internet
 
@@ -436,5 +439,6 @@ way out say they are not).
 **Which specs.** `apps/web/scripts/recorded-specs.mjs` works it out from the
 specs themselves: a spec whose top-level `test.beforeEach` asks the planner
 fixture is on recordings, unless it signs a pilot in by the emailed link.
-`branch-specs.sh` runs those tests not tagged `@e2e` with no stack on the Mac.
-CI runs every test on the stack, in one suite ("e2e").
+Those tests not tagged `@e2e` run with no stack, on the Mac
+(`branch-specs.sh`) and on CI (e2e.yml's `recorded`); the stack's shards
+leave them out with `--stack-grep`, so each test runs in one place.

@@ -38,6 +38,7 @@ e2e:
   - .github/workflows/e2e.yml
   - .github/ci-images.hcl
   - mise-tasks/e2e/**
+  - apps/web/scripts/recorded-specs.mjs
   - .tool-versions:nodejs
   - .tool-versions:debian
 engine:

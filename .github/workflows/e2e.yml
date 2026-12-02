@@ -107,9 +107,15 @@ jobs:
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
         with: { install: false, cache: false }
       - run: mise run e2e:up
+      # The tests on recordings are the recorded job's (no stack), but a
+      # named one, which runs here.
       - run: |
           # shellcheck disable=SC2086 # the arguments are words
-          mise run e2e:test --shard="$SHARD/$SHARDS" $TESTS
+          if [ -n "$TESTS" ]; then
+            mise run e2e:test $TESTS
+          else
+            mise run e2e:test --shard="$SHARD/$SHARDS" --grep-invert "$(cd apps/web && node scripts/recorded-specs.mjs --stack-grep)" --pass-with-no-tests
+          fi
         env:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
@@ -126,11 +132,38 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "stack-${{ matrix.shard }}", path: stack.log, retention-days: 14 }
 
+  # The specs on recordings, their tests not tagged @e2e, with no stack
+  # (docs/CI.md, "No-stack specs"): only the page, out of the gateway's
+  # image, and four browsers a runner.
+  recorded:
+    needs: images
+    if: inputs.tests == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with: { node-version-file: apps/web/.nvmrc, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: apps/web
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false, cache: false }
+      - run: mise run e2e:recorded --shard="$SHARD/$SHARDS"
+        env: { SHARD: "${{ matrix.shard }}", SHARDS: "${{ strategy.job-total }}" }
+      - if: "!cancelled()"
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with: { name: "blob-report-recorded-${{ matrix.shard }}", path: apps/web/blob-report, retention-days: 1 }
+
   # The shards' blob reports merged: one HTML report, each failure's trace
   # in it (`npx playwright show-report` on the download), and a JUnit file
   # for the failed tests' annotations and summary.
   report:
-    needs: test
+    needs: [test, recorded]
     if: "!cancelled() && needs.test.result != 'skipped'"
     runs-on: ubuntu-latest
     timeout-minutes: 10
