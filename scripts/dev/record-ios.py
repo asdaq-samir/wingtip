@@ -17,8 +17,10 @@ those that change run to run (a position, the map's box, a time). Each
 entry names the generated model its body is (the planner's `API…`, the
 gateway's `GW…`, from the services' OpenAPI documents), which
 RecordedAnswersTests decodes it with. `--again` asks every recorded call
-again, for a server whose answers changed shape. Chart tiles and other
-sites are not recorded: the app is answered 404 for them, as with no signal.
+again, for a server whose answers changed shape. Chart tiles are not
+recorded one by one: one real sectional tile (a `prefix` entry, kept as
+it is) answers every tile address, so the chart covers Apple's map the
+same on every run. Other sites are answered 404, as with no signal.
 """
 
 from __future__ import annotations
@@ -132,7 +134,8 @@ def main(argv: list[str]) -> None:
     index_file = OUT / "index.json"
     index = json.loads(index_file.read_text()) if index_file.exists() else []
     if argv == ["--again"]:
-        misses = [{"method": e["method"], "path": e["path"], **e.get("asked", {})} for e in index]
+        # A prefix entry (the chart's one tile) is no call of its own to ask again.
+        misses = [{"method": e["method"], "path": e["path"], **e.get("asked", {})} for e in index if not e.get("prefix")]
     elif argv:
         seen: dict[str, dict] = {}
         for log in argv:

@@ -29,6 +29,15 @@ struct RecordedAnswersTests {
         #expect(book.answer(method: "POST", url: Self.url("/api/planner/course?dep=KATW&dest=KOSH")) == nil)
     }
 
+    @Test func everyChartTileFindsTheOneTile() {
+        let book = RecordedAnswers.Book(dir: Self.folder, answers: [
+            .init(method: "GET", path: "/api/planner/chart-tile/", status: 200, body: "tile.jpg", prefix: true),
+        ])
+        #expect(book.answer(method: "GET", url: Self.url("/api/planner/chart-tile/sec/9/128/189@2x.png?c=10-29-2026&r=10"))?.body == "tile.jpg")
+        #expect(book.answer(method: "GET", url: Self.url("/api/planner/chart-tile/tac/11/520/760@3x.png"))?.body == "tile.jpg")
+        #expect(book.answer(method: "GET", url: Self.url("/api/planner/chart")) == nil)
+    }
+
     @Test func chartTilesAndOtherSitesAreQuiet() {
         #expect(RecordedAnswers.quiet("/api/planner/chart-tile/sec/9/128/189@2x.png"))
         #expect(RecordedAnswers.quiet("/wiki/Oshkosh.jpg"))
