@@ -83,6 +83,7 @@ if [ "${1:-}" = quiet ]; then
   xcrun simctl spawn "$sim" launchctl disable user/foreground/com.apple.apsd 2>&1 | sed 's/^/  /' || true
   pkill -9 -f '\.simruntime/.*/(BackgroundShortcutRunner|ManagementTestSubscriber|icloudmailagent|apsd)( |$)' || true
   sleep 5
+  echo "apsd after quieting: $(pgrep -f '\.simruntime/.*/apsd( |$)' | wc -l | tr -d ' ') running"
   echo "busiest 5 s after quieting:" && busiest now
   exit 0
 fi
