@@ -60,10 +60,6 @@ host=$(python3 -c "from urllib.parse import urlparse; print(urlparse('${WINGTIP_
 run scripts/ci/phone_lint.sh ios ${BASE:+--base "$BASE"}
 [ -d apps/ios/WingtipKit/Engine/apple ] || run env WINGTIP_ENGINE_SLICES=simulator engine/bindings/ffi/build-xcframework.sh
 run scripts/build/tool.sh xcodegen generate --spec apps/ios/project.yml --project apps/ios --quiet
-# Inputs stamped by content, so a fresh checkout's mtimes do not rebuild DerivedData.
-run python3 scripts/ci/content-mtimes.py apps/ios apps/web/src/lib/fixtures apps/web/src/lib/acs.json \
-  services/planner/tests_wingtip/fixtures/native/phone
-
 # For any simulator, the iPhone's and the iPad's alike: arm64 alone (the
 # runners' and the Mac's), and every device's resources kept rather than
 # the one destination's. A debug build's debug information in the objects
