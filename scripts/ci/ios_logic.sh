@@ -15,6 +15,9 @@ run engine/bindings/ffi/build-linux.sh
 kit=apps/ios/WingtipKit
 # swift test's xunit reports (XCTest's, and Swift Testing's beside it) count
 # what ran (tests_ran.py), in the package's .xunit, which git ignores.
+# In CI, the package's inputs stamped by content, so a .build restored from
+# main's cache recompiles what changed, not the whole fresh checkout.
+[ -z "${CI:-}" ] || run python3 scripts/ci/content-mtimes.py "$kit"/Package.* "$kit/Sources" "$kit/Tests" "$kit/API" "$kit/Recorded" "$kit/Engine/linux"
 rm -rf "$kit/.xunit"
 mkdir -p "$kit/.xunit"
 filter=()

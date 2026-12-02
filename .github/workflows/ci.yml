@@ -804,39 +804,21 @@ jobs:
 
   # The iPhone's logic on every run that reaches the app (PR #597's ask,
   # docs/NATIVE.md, "WingtipKit"): the view models' tests with `swift test`
-  # on Linux, in the swift image, against the engine built for Linux and
-  # cached by its hash; the package's .build saved by the night. The app's
-  # build and simulator stay the night's (ios, above).
+  # on Linux, against the engine built for Linux, both it and the package's
+  # .build restored from main's caches (.github/actions/ios-logic; main's
+  # push keeps them, caches below). The app's build and simulator stay the
+  # night's (ios, above).
   ios-logic:
     needs: changes
     # A rerun's `tests` names it apart (ios-logic), as WingtipKit's classes.
     if: contains(fromJSON(needs.changes.outputs.areas), needs.changes.outputs.tests == '{}' && 'ios' || 'ios-logic')
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env: { SWIFT_BUILD: "${{ github.workspace }}/../swiftpm-build" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
-      - id: engine
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: apps/ios/WingtipKit/Engine/linux
-          key: engine-linux-x86_64-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
-      # Keyed by the package's sources, not the commit: one entry per change to them.
-      - id: build
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: ${{ env.SWIFT_BUILD }}
-          key: swiftpm-v1-${{ hashFiles('.tool-versions', 'apps/ios/WingtipKit/Package.resolved') }}-${{ hashFiles('apps/ios/WingtipKit/**', '!apps/ios/WingtipKit/Engine/**') }}
-          restore-keys: swiftpm-v1-${{ hashFiles('.tool-versions', 'apps/ios/WingtipKit/Package.resolved') }}-
-      - run: scripts/ci/ios_logic.sh
-        env: { TESTS: "${{ fromJSON(needs.changes.outputs.tests)['ios-logic'] }}" }
-      - if: always() && github.ref == 'refs/heads/main' && steps.engine.outputs.cache-hit != 'true' && hashFiles('apps/ios/WingtipKit/Engine/linux/**') != ''
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: apps/ios/WingtipKit/Engine/linux, key: "${{ steps.engine.outputs.cache-primary-key }}" }
-      - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "${{ env.SWIFT_BUILD }}", key: "${{ steps.build.outputs.cache-primary-key }}" }
+      - uses: ./.github/actions/ios-logic
+        with: { tests: "${{ fromJSON(needs.changes.outputs.tests)['ios-logic'] }}" }
 
   # The night only (the owner, 2026-11-28): a pull request waits on no
   # phone build or simulator; a red night is fixed first. Five runners at
@@ -1000,7 +982,7 @@ jobs:
 
   # Main's push: the caches keyed by exact hash that a pull request reads
   # (a pull request's own caches are its own), built on a miss: the web's
-  # packages and the engine's wheel.
+  # packages, the engine's wheel and the iPhone's logic's builds.
   caches:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -1013,6 +995,9 @@ jobs:
       - uses: ./.github/actions/web-packages
         with: { save: "true" }
       - uses: ./.github/actions/engine-wheel
+      # The iPhone's logic's engine and .build, built and kept on a miss.
+      - uses: ./.github/actions/ios-logic
+        with: { warm: "true" }
 
   # Main's push and the night: each browser-suite image whose key
   # (.github/e2e-keys.sh) no commit has pushed, for the shards to pull.
