@@ -14,8 +14,6 @@ on:
   workflow_dispatch:
     inputs:
       full: { description: "Every check (guards always run in full)", type: boolean, default: true }
-  push:
-    branches: ['claude/stock-ci-guards']
 
 permissions: { contents: read }
 

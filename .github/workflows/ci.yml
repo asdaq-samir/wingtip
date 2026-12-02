@@ -1,920 +1,125 @@
+# CI: which areas a change reaches (dorny/paths-filter over
+# .github/filters.yml), each area's own workflow for those (GitHub's
+# reusable workflows, .github/workflows/<area>.yml), and one check, "CI
+# passed", over all of them (re-actors/alls-green), which branch protection
+# and auto-merge wait for. Every area runs on a dispatch with `full` (the
+# night's run) and when CI itself changes. To re-run one failure, dispatch
+# that area's workflow with its test filter, or use GitHub's "Re-run failed
+# jobs" (docs/CI.md).
 name: CI
-
-# One job per area (decision 0068, docs/CI.md). A pull request runs the areas
-# its paths reach (.github/filters.yml), each only what the change touches,
-# through the scripts/ci/<area>.sh the Mac runs too; "CI passed" waits for
-# every area that ran. Main's push tests nothing again: it builds the deploy
-# images whose inputs changed and the browser suite's images by key. The
-# night, or "full" by hand, is this same workflow with FULL: every test.
-# GitHub's own runners only. Actions are pinned to a commit, their tag in
-# the comment.
 
 on:
   pull_request:
+  # main after a merge; claude/check-* a branch's early check (CLAUDE.md,
+  # Branches), the areas it changes against main.
   push:
-    branches: [main]
-  # The night is a full run the Mac mini asks for at 09:00 UTC
-  # (scripts/dev/night-run.sh, its LaunchAgent): GitHub's own schedule
-  # started it hours late (17:52 for 09:17 on 2026-11-29), a day lost a fix.
+    branches: [main, "claude/check-*"]
   workflow_dispatch:
     inputs:
-      full: { description: Every test of every area, type: boolean, default: true }
-      # A CI failure reproduced where it happened, in minutes, in any area:
-      # these tests alone, each named with its area ("e2e:undo.spec.ts:53
-      # ios:CardRuleTests py:planner:tests/test_x.py::test_y"), only those
-      # areas' jobs run, each its build reused or cached (scripts/ci/rerun.py
-      # routes them; docs/CI.md, "Reproducing a failure").
-      tests: { description: "These tests alone: e2e:<spec[:line]> ios:<Class> android:<Class[.method]> py:<service>:<node id> engine:<crate>[::<test>] java:<Class[#method]> web:<file>", type: string, default: "" }
-      repeat: { description: Times each browser spec runs, type: number, default: 1 }
-      # A dispatch that proves one area spends no runner, above all no macOS
-      # slot (five at once), on the others: "ios,android", "e2e".
-      areas: { description: "Only these areas, comma-separated (empty: as the run would)", type: string, default: "" }
+      full: { description: Every area, type: boolean, default: true }
+  # The night: every area, at an odd minute (GitHub delays runs set on the
+  # hour). On a day GitHub is slow it may start late; nothing waits on it.
+  schedule:
+    - cron: "47 8 * * *"
 
-# A new run on a branch replaces the older one there: a pull request's
-# push, and a dispatch to prove a branch (2026-11-30: superseded proofs
-# held their runners while the new one sat "pending" behind them). Main's
-# runs and the night's dispatch on main queue, so none is lost.
+# A newer push to a pull request, a check branch or a branch's dispatch
+# replaces the older run; main's runs queue, so none is lost.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && github.ref != 'refs/heads/main') }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
 
-env:
-  # A full run: the night, or one asked for in full. A job's `if` cannot read
-  # env, so the jobs read it as `changes`'s output `full`.
-  FULL: ${{ inputs.full == true && !inputs.tests }}
-  # The no-stack specs' runners (e2e-recorded): one for each MIN_TESTS tests,
-  # at most RUNNERS, WORKERS browsers each (docs/CI.md, "No-stack specs").
-  RECORDED_MIN_TESTS: "15"
-  # The recorded browser shards' runners: 16 at night and on a dispatch, 8 on
-  # a pull request, so one pull request reaching every spec leaves room in
-  # the account's ~20 jobs at once (the five macOS among them) for the
-  # others (2026-11-30: one script change's 16 shards held an iOS proof's).
-  RECORDED_RUNNERS: ${{ github.event_name == 'pull_request' && '8' || '16' }}
-  RECORDED_WORKERS: "2"
-  # The night's Android emulator.
-  ANDROID_API: "35"
-  WINGTIP_URL: ${{ vars.WINGTIP_URL || 'https://wingtipmaps.app/app/plan' }}
-  # The Android builds' engine, for the emulator's x86_64 and the Mac's arm64
-  # emulator, so a red run's APKs install there (scripts/dev/repro-android.sh),
-  # and the site the app talks to.
-  WINGTIP_ENGINE_ABIS: x86_64 arm64-v8a
-  WINGTIP_HOST: wingtipmaps.app
-  # Downloads that stall fail in a minute or two, named, not at the job's
-  # limit (docs/CI.md, "Hangs"; lib.sh bounds wget and git): npm 60 s a
-  # request, three tries, where its own is 5 min; Maven's resolver 30 s to
-  # connect, 60 s a request, three tries, where its own request waits 30 min.
-  NPM_CONFIG_FETCH_TIMEOUT: "60000"
-  NPM_CONFIG_FETCH_RETRIES: "3"
-  MAVEN_OPTS: -Daether.transport.http.connectTimeout=30000 -Daether.transport.http.requestTimeout=60000 -Daether.transport.http.retryHandler.count=3
-
 jobs:
-  # The areas to run, and what each is held against: on a pull request its
-  # merge's first parent (HEAD^1, the main it lands on), so a two-deep
-  # checkout is enough; otherwise nothing: a full run, the night's, runs
-  # everything.
   changes:
     runs-on: ubuntu-latest
-    permissions: { contents: read, actions: read }
+    permissions: { contents: read, pull-requests: read }
     outputs:
-      areas: ${{ steps.areas.outputs.areas }}
-      python: ${{ steps.areas.outputs.python }}
-      # A dispatch's `tests` (rerun.py): each area's selectors, {} when none,
-      # and the emulator jobs' matrix for the instrumented ones.
-      tests: ${{ steps.areas.outputs.tests }}
-      android_device: ${{ steps.areas.outputs.android_device }}
-      base: ${{ github.event_name == 'pull_request' && 'HEAD^1' || '' }}
-      full: ${{ env.FULL }}
-      # The ISO week the FAA data is cached by, one for the whole run.
-      week: ${{ steps.areas.outputs.week }}
+      all: ${{ steps.all.outputs.all }}
+      web: ${{ steps.f.outputs.web }}
+      e2e: ${{ steps.f.outputs.e2e }}
+      engine: ${{ steps.f.outputs.engine }}
+      gateway: ${{ steps.f.outputs.gateway }}
+      python: ${{ steps.f.outputs.planner == 'true' || steps.f.outputs.wingtip == 'true' || steps.f.outputs.ingest == 'true' || steps.f.outputs.weather == 'true' || steps.f.outputs.jobs == 'true' || steps.f.outputs.xplane == 'true' || steps.f.outputs.sim == 'true' }}
+      ios: ${{ steps.f.outputs.ios }}
+      android: ${{ steps.f.outputs.android }}
+      images: ${{ steps.f.outputs.images }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 2 }
-      # The areas, by .github/filters.yml through areas.py, the one matcher
-      # the Mac's check.sh uses too. The commit's own change: a pull
-      # request's merge against the main it lands on, main's push's merged
-      # pull request. By hand, `areas`: those alone, an unknown name failing
-      # the run; `tests`: the areas they name, an unknown one failing.
-      - id: areas
-        env: { EVENT: "${{ github.event_name }}", TESTS: "${{ inputs.tests }}", PICK: "${{ inputs.areas }}" }
-        run: |
-          list() { jq -Rnc '[inputs]'; }
-          hits=$(git diff --name-only HEAD^1 HEAD | python3 scripts/areas.py hits | list)
-          rerun=$(python3 scripts/ci/rerun.py)
-          grep -v '^areas=' <<< "$rerun" | tee -a "$GITHUB_OUTPUT"
-          if [ -n "$TESTS" ]; then
-            areas=$(sed -n 's/^areas=//p' <<< "$rerun")
-          elif [ -n "$PICK" ]; then
-            # And the browser suite on recordings, run beside e2e, not a filter of its own.
-            known=$(python3 scripts/areas.py names; echo e2e-recorded)
-            areas=$(jq -cn --arg p "$PICK" '$p | split(",") | map(gsub("\\s"; "")) | map(select(. != "")) | unique')
-            for a in $(jq -r '.[]' <<< "$areas"); do
-              grep -qx "$a" <<< "$known" || { echo "::error title=areas::unknown area \"$a\"; known: $(paste -sd, - <<< "$known")"; exit 1; }
-            done
-          elif [ "$FULL" = true ] || { [ "$EVENT" = pull_request ] && jq -e 'index("ci")' <<< "$hits" > /dev/null; }; then
-            areas=$(python3 scripts/areas.py names | list)
-          elif [ "$EVENT" = pull_request ]; then
-            areas=$hits
-          else
-            areas=$(jq -c 'map(select(. == "images"))' <<< "$hits")
-          fi
-          echo "areas=$areas" | tee -a "$GITHUB_OUTPUT"
-          echo "python=$(jq -c --argjson py "$(scripts/ci/python.sh --list | list)" 'map(select(IN($py[])))' <<< "$areas")" >> "$GITHUB_OUTPUT"
-          echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+        with: { persist-credentials: false }
+      - id: f
+        uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d  # v4.0.3
+        # A check branch's push compares with main, not with its last push.
+        with: { filters: .github/filters.yml, base: "${{ github.ref == 'refs/heads/main' && '' || 'main' }}" }
+      - id: all
+        env: { FULL: "${{ inputs.full || github.event_name == 'schedule' }}", CI_CHANGED: "${{ steps.f.outputs.ci }}" }
+        run: echo "all=$([ "$FULL" = true ] || [ "$CI_CHANGED" = true ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
   guards:
-    needs: changes
-    if: github.event_name != 'push' && needs.changes.outputs.tests == '{}'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: ./.github/actions/tools
-        with: { tools: python nodejs uv ruff shellcheck actionlint zizmor }
-      - if: github.event_name == 'pull_request'
-        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294  # v5.0.0
-        with: { fail-on-severity: high }
-      - run: scripts/ci/guards.sh
-        env: { BASE: "${{ needs.changes.outputs.base || 'HEAD^1' }}" }
+    uses: ./.github/workflows/guards.yml
+    permissions: { contents: read }
 
   web:
     needs: changes
-    if: contains(fromJSON(needs.changes.outputs.areas), 'web')
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    if: needs.changes.outputs.all == 'true' || needs.changes.outputs.web == 'true'
+    uses: ./.github/workflows/web.yml
     permissions: { contents: read, checks: write }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: ./.github/actions/tools
-        with: { tools: nodejs }
-      - uses: ./.github/actions/web-packages
-      # tsc's build info and ESLint's and Prettier's caches: main's last run's.
-      - id: tools
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: apps/web/node_modules/.cache, key: "web-tools-v1-${{ github.run_id }}", restore-keys: web-tools-v1- }
-      - run: scripts/ci/web.sh
-        env: { BASE: "${{ needs.changes.outputs.base }}", TESTS: "${{ fromJSON(needs.changes.outputs.tests).web }}" }
-      # The failed tests as annotations and a summary; no test reported on a full run is red.
-      - if: "!cancelled()"
-        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "web tests", report_paths: "${{ runner.temp }}/vitest-junit.xml", require_tests: "${{ needs.changes.outputs.base == '' }}" }
-      - if: always() && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: apps/web/node_modules/.cache, key: "${{ steps.tools.outputs.cache-primary-key }}" }
-
-  # The browser suite's one plan (scripts/ci/e2e_plan.sh): the specs the
-  # change reaches, worked out and listed once, split between the stack's
-  # shards (e2e) and the no-stack runners (e2e-recorded), each side balanced
-  # by its tests' seconds, and the page's key; none reached, no shard. The
-  # stack only at night, in a full run or with `tests`: it needs the whole
-  # stack, about 20 minutes, and gates no pull request (the owner,
-  # 2026-11-29); its failures are the night's one issue. The no-stack side
-  # whenever e2e is reached (docs/CI.md, "No-stack specs"); `areas:
-  # e2e-recorded` runs it alone.
-  e2e-plan:
-    needs: changes
-    if: contains(fromJSON(needs.changes.outputs.areas), 'e2e') || contains(fromJSON(needs.changes.outputs.areas), 'e2e-recorded')
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    outputs:
-      shards: ${{ steps.plan.outputs.shards }}
-      assign: ${{ steps.plan.outputs.assign }}
-      recorded: ${{ steps.plan.outputs.recorded }}
-      recorded_assign: ${{ steps.plan.outputs.recorded_assign }}
-      page: ${{ steps.plan.outputs.page }}
-      keys: ${{ steps.plan.outputs.keys }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: ./.github/actions/tools
-        with: { tools: nodejs }
-      - uses: ./.github/actions/web-packages
-      # Each test's seconds from main's last full run (e2e-timings, below).
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: e2e-timings.json, key: "e2e-timings-${{ github.run_id }}", restore-keys: e2e-timings- }
-      # The page, built once per key (.github/e2e-keys.sh): main's cached
-      # one, which the runners restore, else built here beside the plan and
-      # handed to them as the artifact `page`.
-      - id: key
-        run: bash .github/e2e-keys.sh | awk '$1 == "page" { print "page=" $2 }' >> "$GITHUB_OUTPUT"
-      - id: page
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: apps/web/dist, key: "e2e-page-v1-${{ steps.key.outputs.page }}", lookup-only: true }
-      - id: plan
-        # pipefail: a plan that fails fails the job, not tee's success.
-        run: set -o pipefail; scripts/ci/e2e_plan.sh | tee -a "$GITHUB_OUTPUT"
-        env:
-          PAGE_BUILD: ${{ steps.page.outputs.cache-hit != 'true' && '1' || '' }}
-          BASE: ${{ needs.changes.outputs.base }}
-          STACK: ${{ (needs.changes.outputs.full == 'true' || needs.changes.outputs.tests != '{}') && contains(fromJSON(needs.changes.outputs.areas), 'e2e') && '1' || '' }}
-          SPECS: ${{ fromJSON(needs.changes.outputs.tests).e2e }}
-          REPEAT: ${{ inputs.repeat }}
-          IOS_AUDIT: ${{ env.FULL == 'true' && '1' || '' }}
-          MIN_TESTS: ${{ env.RECORDED_MIN_TESTS }}
-          RUNNERS: ${{ env.RECORDED_RUNNERS }}
-      - if: hashFiles('apps/web/dist/.page-key') != ''
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: page, path: apps/web/dist, include-hidden-files: true, retention-days: 1 }
-      - if: github.ref == 'refs/heads/main' && hashFiles('apps/web/dist/.page-key') != ''
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: apps/web/dist, key: "${{ steps.page.outputs.cache-primary-key }}" }
-
-  e2e:
-    needs: [changes, e2e-plan]
-    if: needs.e2e-plan.outputs.shards != '[]' && needs.e2e-plan.outputs.shards != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 35
-    permissions: { contents: read, checks: write }
-    # What it ran on, for the night issue: each shard's are the same.
-    outputs:
-      browsers: ${{ steps.run.outputs.browsers }}
-      cycle: ${{ steps.run.outputs.cycle }}
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ${{ fromJSON(needs.e2e-plan.outputs.shards) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: ./.github/actions/hub-mirror
-      - uses: ./.github/actions/tools
-        with: { tools: nodejs }
-      - uses: ./.github/actions/web-packages
-      - uses: ./.github/actions/e2e-data
-        with: { week: "${{ needs.changes.outputs.week }}" }
-      # The page e2e-plan made sure of: main's cached one, else its artifact.
-      - id: page
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: apps/web/dist, key: "e2e-page-v1-${{ needs.e2e-plan.outputs.page }}" }
-      - if: steps.page.outputs.cache-hit != 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with: { name: page, path: apps/web/dist }
-      # No registry login: the images are public and the shard only pulls
-      # them, and the login was itself a network call that failed ("Get
-      # https://ghcr.io/v2/: EOF", runs 46928446528 and 46931415256).
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
-      - id: run
-        run: scripts/ci/e2e.sh
-        env:
-          BASE: ${{ needs.changes.outputs.base }}
-          # The shard's runs, balanced by their tests' seconds (e2e_shards.py).
-          RUNS: ${{ toJSON(fromJSON(needs.e2e-plan.outputs.assign)[matrix.shard]) }}
-          REPEAT: ${{ inputs.repeat }}
-          PAGE: ${{ needs.e2e-plan.outputs.page }}
-          REGISTRY: ghcr.io/${{ github.repository }}
-          IOS_AUDIT: ${{ env.FULL == 'true' && '1' || '' }}
-          # Main's full run keeps each test's seconds for the next plan.
-          REPORTER: ${{ env.FULL == 'true' && github.ref == 'refs/heads/main' && 'list,github,json' || '' }}
-      # The failed tests as annotations and a summary; no test reported on a full run is red.
-      - if: "!cancelled()"
-        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "e2e tests ${{ strategy.job-index }}", report_paths: "apps/web/test-results/junit.xml", require_tests: "true" }
-      - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "timings-${{ strategy.job-index }}", path: "apps/web/test-results/timings-*.json", if-no-files-found: ignore, retention-days: 1 }
-      # A red shard keeps its failed tests' traces and HARs and the stack's
-      # logs (redacted) in playwright-<n>, and CI's page, as built for its
-      # key, in page-<key>-<n>: scripts/dev/repro.sh reruns a test from them.
-      - if: failure()
-        run: scripts/ci/e2e_logs.sh
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "playwright-${{ strategy.job-index }}", path: apps/web/test-results, if-no-files-found: ignore, retention-days: 30 }
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: page-${{ needs.e2e-plan.outputs.page }}-${{ strategy.job-index }}
-          path: "apps/web/dist\n!apps/web/dist/**/*.br\n!apps/web/dist/**/*.gz"
-          include-hidden-files: true
-          if-no-files-found: ignore
-          retention-days: 30
-
-  # The browser specs on recordings, with no stack (docs/CI.md, "No-stack
-  # specs"; scripts/ci/e2e_recorded.sh): CI's page, the planner, the gateway
-  # and the map answered from files, the browsers in their image with no
-  # network. Each runner its share of e2e-plan's no-stack side, WORKERS
-  # browsers each.
-  e2e-recorded:
-    needs: e2e-plan
-    if: needs.e2e-plan.outputs.recorded != '[]' && needs.e2e-plan.outputs.recorded != ''
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    strategy:
-      fail-fast: false
-      matrix:
-        shard: ${{ fromJSON(needs.e2e-plan.outputs.recorded) }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: ./.github/actions/tools
-        with: { tools: nodejs }
-      - uses: ./.github/actions/web-packages
-      # The page the stack's shards serve, as they get it (e2e, above).
-      - id: page
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: apps/web/dist, key: "e2e-page-v1-${{ needs.e2e-plan.outputs.page }}" }
-      - if: steps.page.outputs.cache-hit != 'true'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with: { name: page, path: apps/web/dist }
-      - run: scripts/ci/e2e_recorded.sh
-        env:
-          # The runner's arguments, balanced by their tests' seconds (e2e_shards.py).
-          RUNS: ${{ toJSON(fromJSON(needs.e2e-plan.outputs.recorded_assign)[matrix.shard]) }}
-          REPEAT: ${{ inputs.repeat }}
-          WORKERS: ${{ env.RECORDED_WORKERS }}
-          E2E_FULL: ${{ env.FULL == 'true' && '1' || '' }}
-          # Main's full run keeps each test's seconds for the next plan, as e2e's.
-          REPORTER: ${{ env.FULL == 'true' && github.ref == 'refs/heads/main' && 'list,github,json' || '' }}
-          PLAYWRIGHT_JSON_OUTPUT_NAME: test-results/timings-recorded.json
-      - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "timings-recorded-${{ strategy.job-index }}", path: "apps/web/test-results/timings-*.json", if-no-files-found: ignore, retention-days: 1 }
-      - if: failure() || cancelled()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "playwright-recorded-${{ strategy.job-index }}", path: apps/web/test-results, if-no-files-found: ignore, retention-days: 30 }
-      # CI's page for its key, as the stack's shards keep it, for scripts/dev/repro.sh.
-      - if: failure() || cancelled()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with:
-          name: page-${{ needs.e2e-plan.outputs.page }}-recorded-${{ strategy.job-index }}
-          path: "apps/web/dist\n!apps/web/dist/**/*.br\n!apps/web/dist/**/*.gz"
-          include-hidden-files: true
-          if-no-files-found: ignore
-          retention-days: 30
-
-  # Main's full run: each test's seconds, all shards' JSON reports merged
-  # (e2e_shards.py merge), the stack's and the no-stack runners', saved for
-  # the next run's plan to balance by.
-  e2e-timings:
-    needs: [changes, e2e, e2e-recorded]
-    if: always() && (needs.e2e.result != 'skipped' || needs.e2e-recorded.result != 'skipped') && needs.changes.outputs.full == 'true' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { sparse-checkout: scripts/ci/e2e_shards.py, sparse-checkout-cone-mode: false, persist-credentials: false }
-      # Seconds normally (docs/CI.md, "Hangs"): a stalled download fails here.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        timeout-minutes: 2
-        with: { pattern: "timings-*", path: timings }
-      - run: python3 scripts/ci/e2e_shards.py merge timings/*/timings-*.json > e2e-timings.json && jq length e2e-timings.json
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: e2e-timings.json, key: "e2e-timings-${{ github.run_id }}" }
+    with:
+      full: ${{ needs.changes.outputs.all == 'true' }}
 
   engine:
     needs: changes
-    if: contains(fromJSON(needs.changes.outputs.areas), 'engine')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    if: needs.changes.outputs.all == 'true' || needs.changes.outputs.engine == 'true'
+    uses: ./.github/workflows/engine.yml
     permissions: { contents: read, checks: write }
-    # sccache writes from main alone; elsewhere it reads main's (docs/CI.md, "Caches").
-    env: { RUSTC_WRAPPER: sccache, SCCACHE_GHA_ENABLED: "true", SCCACHE_GHA_RW_MODE: "${{ github.ref == 'refs/heads/main' && 'READ_WRITE' || 'READ_ONLY' }}", CARGO_INCREMENTAL: "0" }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 2 }
-      - run: rustup component add clippy rustfmt  # the pinned toolchain (rust-toolchain.toml) is minimal
-        working-directory: engine
-      - uses: mozilla-actions/sccache-action@fc920bf0ec8de6ee65d409111f7ec508035751ba  # v0.0.11
-      - id: cargo
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          path: "~/.cargo/registry\n~/.cargo/git\n~/.cargo/bin"
-          key: cargo-v2-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('engine/Cargo.lock', 'engine/rust-toolchain.toml') }}
-      - run: scripts/ci/engine.sh
-        env: { BASE: "${{ needs.changes.outputs.base }}", TESTS: "${{ fromJSON(needs.changes.outputs.tests).engine }}" }
-      # The failed tests as annotations and a summary; no test reported on a full run is red.
-      - if: "!cancelled()"
-        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "engine tests", report_paths: "engine/target/nextest/default/junit.xml", require_tests: "${{ needs.changes.outputs.base == '' }}" }
-      - if: github.ref == 'refs/heads/main' && steps.cargo.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "~/.cargo/registry\n~/.cargo/git\n~/.cargo/bin", key: "${{ steps.cargo.outputs.cache-primary-key }}" }
+    with:
+      full: ${{ needs.changes.outputs.all == 'true' }}
 
   python:
     needs: changes
-    if: needs.changes.outputs.python != '[]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    if: needs.changes.outputs.all == 'true' || needs.changes.outputs.python == 'true'
+    uses: ./.github/workflows/python.yml
     permissions: { contents: read, checks: write }
-    strategy:
-      fail-fast: false
-      matrix: { service: "${{ fromJSON(needs.changes.outputs.python) }}" }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: ./.github/actions/tools
-        with: { tools: python uv ruff }
-      - if: matrix.service != 'xplane' && matrix.service != 'sim'
-        uses: ./.github/actions/engine-wheel
-      - id: raw
-        if: matrix.service == 'planner' || matrix.service == 'wingtip'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: data/raw, key: "raw-${{ matrix.service }}-v3-${{ needs.changes.outputs.week }}", restore-keys: "raw-${{ matrix.service }}-v3-" }
-      # testmon's data, recorded by the night's full run.
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: .testmon, key: "testmon-v2-${{ matrix.service }}-${{ github.run_id }}", restore-keys: "testmon-v2-${{ matrix.service }}-" }
-      - if: matrix.service == 'jobs'
-        run: sudo apt-get install -y -qq --no-install-recommends tippecanoe > /dev/null
-      - run: scripts/ci/python.sh "$SERVICE"
-        env: { SERVICE: "${{ matrix.service }}", BASE: "${{ needs.changes.outputs.base }}", INSTALL: "1", TESTS: "${{ fromJSON(needs.changes.outputs.tests)[matrix.service] }}" }
-      # The failed tests as annotations and a summary; no test reported on a full run is red.
-      - if: "!cancelled()"
-        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "python tests (${{ matrix.service }})", report_paths: "${{ runner.temp }}/pytest-${{ matrix.service }}.xml", require_tests: "${{ needs.changes.outputs.base == '' }}" }
-      - if: (matrix.service == 'planner' || matrix.service == 'wingtip') && github.ref == 'refs/heads/main' && steps.raw.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: data/raw, key: "${{ steps.raw.outputs.cache-primary-key }}" }
-      - if: env.FULL == 'true' && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: .testmon, key: "testmon-v2-${{ matrix.service }}-${{ github.run_id }}" }
+    with:
+      full: ${{ needs.changes.outputs.all == 'true' }}
 
   gateway:
     needs: changes
-    if: contains(fromJSON(needs.changes.outputs.areas), 'gateway')
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    if: needs.changes.outputs.all == 'true' || needs.changes.outputs.gateway == 'true'
+    uses: ./.github/workflows/gateway.yml
     permissions: { contents: read, checks: write }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 2 }
-      - uses: ./.github/actions/hub-mirror
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78  # v6.2.0
-        with: { distribution: temurin, java-version-file: .tool-versions }
-      # Maven's repository, read everywhere and saved by main alone (setup-java's
-      # own cache saved from every ref); its key as setup-java named it. And
-      # ~/.m2/wrapper, the Maven the wrapper downloads: without it every run
-      # fetched apache-maven-4.0.0-rc-7-bin.zip from Maven Central, and PR
-      # #642's gateway job went red on a failed fetch ("wget: Failed to fetch").
-      # The save names the same paths: a cache's version is a hash of them.
-      - id: m2
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "~/.m2/repository\n~/.m2/wrapper", key: "setup-java-Linux-x64-maven-${{ hashFiles('**/pom.xml') }}", restore-keys: setup-java-Linux-x64-maven- }
-      - run: scripts/ci/gateway.sh
-        env: { BASE: "${{ needs.changes.outputs.base }}", TESTS: "${{ fromJSON(needs.changes.outputs.tests).gateway }}" }
-      # The failed tests as annotations and a summary; no test reported on a full run is red.
-      - if: "!cancelled()"
-        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "gateway tests", report_paths: "services/gateway/target/surefire-reports/TEST-*.xml", require_tests: "${{ needs.changes.outputs.base == '' }}" }
-      - if: github.ref == 'refs/heads/main' && steps.m2.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "~/.m2/repository\n~/.m2/wrapper", key: "${{ steps.m2.outputs.cache-primary-key }}" }
+    with:
+      full: ${{ needs.changes.outputs.all == 'true' }}
 
-  # The night only (the owner, 2026-11-28): a pull request waits on no
-  # phone build or simulator; a red night is fixed first. First, on the
-  # runner image the build and the shards run on: the products' key, a hash
-  # of every input of the build and of the image's Xcode (its build number;
-  # none is pinned, so a newer image's is a new key and a build), and
-  # whether a green build of that key is kept (main's cache, else a week's
-  # artifact, whose name is the key), and the shards' plan (ios.sh plan).
-  # With products kept, no build: the shards start at once on them
-  # (docs/CI.md, "iOS"); a shard on an image whose Xcode moved meanwhile
-  # refuses them (ios_test.sh).
-  ios-plan:
-    needs: changes
-    if: (needs.changes.outputs.full == 'true' || needs.changes.outputs.tests != '{}') && contains(fromJSON(needs.changes.outputs.areas), 'ios')
-    runs-on: xcode-27
-    timeout-minutes: 5
-    permissions: { contents: read, actions: read }
-    outputs:
-      key: ${{ steps.reuse.outputs.key }}
-      from: ${{ steps.reuse.outputs.from }}
-      plan: ${{ steps.plan.outputs.plan }}
-      shards: ${{ steps.plan.outputs.shards }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 2 }
-      # The newest stable Xcode for every later step (the image's default is older).
-      - run: scripts/ci/select-xcode.sh
-      # `from`: "cache" (saved by main's green build), a run's id (its
-      # build green, its products a week's artifact), or "build".
-      - id: reuse
-        env:
-          GH_TOKEN: ${{ github.token }}
-          FILES: ${{ hashFiles('apps/ios/**', 'engine/**', 'apps/web/src/lib/fixtures/**', 'apps/web/src/lib/acs.json', 'services/planner/tests_wingtip/fixtures/native/phone/**', 'scripts/ci/ios.sh', 'scripts/ci/lib.sh', 'scripts/ci/select-xcode.sh', 'scripts/ci/content-mtimes.py', 'scripts/build/tool.sh', 'scripts/build/ios-strings.sh', 'scripts/build/licences.sh') }}
-          SETTINGS: ${{ vars.IOS_BUNDLE_ID || 'app.wingtipmaps.ios' }} ${{ env.WINGTIP_URL }}
-        run: |
-          # The Xcode and XcodeGen the products are built with, by version.
-          xcode=$(xcodebuild -version | sed -n 's/^Build version //p')-$(grep '^xcodegen ' .tool-versions | cut -d' ' -f2)
-          key=ios-products-v2-$FILES-$xcode-$(printf %s "$SETTINGS" | shasum -a 256 | cut -c1-12)
-          from=build
-          if gh api "repos/$GITHUB_REPOSITORY/actions/caches?key=$key&ref=refs/heads/main" --jq '.actions_caches[].key' | grep -qxF "$key"; then
-            from=cache
-          else
-            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=$key&per_page=20" \
-              --jq '[.artifacts[] | select(.expired | not)] | sort_by(.created_at) | last | .workflow_run.id // empty')
-            [ -z "$run" ] || from=$run
-          fi
-          echo "key=$key" >> "$GITHUB_OUTPUT"
-          echo "from=$from" | tee -a "$GITHUB_OUTPUT"
-      # Each test's seconds from main's last full run (ios-timings, below).
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: ios-timings.json, key: "ios-timings-${{ github.run_id }}", restore-keys: ios-timings- }
-      - id: plan
-        env: { BASE: "${{ needs.changes.outputs.base }}", TESTS: "${{ fromJSON(needs.changes.outputs.tests).ios }}" }
-        run: |
-          scripts/ci/ios.sh plan
-          echo "plan=$(jq -c . "$RUNNER_TEMP/ios-shards.json")" >> "$GITHUB_OUTPUT"
-          echo "shards=$(jq -c '[to_entries[] | .key as $d | range(.value | length) as $i | {device: $d, shard: ($i + 1)}]' "$RUNNER_TEMP/ios-shards.json")" | tee -a "$GITHUB_OUTPUT"
-
-  # Built once, for the iPhone and the iPad alike, when no green build of
-  # the key is kept; its tests run side by side by ios-test.
-  ios:
-    needs: [changes, ios-plan]
-    if: needs.ios-plan.outputs.from == 'build'
-    runs-on: xcode-27
-    timeout-minutes: 45
-    outputs:
-      built: ${{ steps.built.outputs.built }}
-    env:
-      IOS_SPLIT: "1"
-      WINGTIP_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'app.wingtipmaps.ios' }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 2 }
-      # The newest stable Xcode for every later step (the image's default is older).
-      - run: scripts/ci/select-xcode.sh
-      # Saved by main alone (docs/CI.md, "Caches"), read everywhere.
-      - id: engine
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          # The XCFramework and the Swift over it, WingtipKit's WingtipEngine.
-          path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine"
-          key: engine-ios-sim-${{ hashFiles('engine/facade/**', 'engine/crates/**', 'engine/bindings/ffi/**', 'engine/Cargo.*', 'engine/rust-toolchain.toml') }}
-      # DerivedData, gigabytes, in the runner's temp: a path with ".." is one
-      # the cache refuses ("Invalid pattern"), so it was never saved and every
-      # night built the app from nothing (found 2026-11-30, run 46405346682).
-      # Keyed on the Xcode build this runner has (no Xcode is pinned: the
-      # image's default), so a newer Xcode starts fresh, not from another's.
-      # The tools' cache below on their own lines of .tool-versions alone.
-      - run: |
-          {
-            echo "DERIVED=$RUNNER_TEMP/derived"
-            echo "XCODE=$(xcodebuild -version | sed -n 's/^Build version //p')"
-            echo "TOOLS=$(grep -E '^(mise|swiftformat|swiftlint|xcodegen|license-plist) ' .tool-versions | shasum -a 256 | cut -c1-12)"
-          } >> "$GITHUB_ENV"
-      - id: derived
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with:
-          # The same paths as the save below: a cache's version is a hash of
-          # them, and a restore listing other paths never finds the entry.
-          path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs"
-          key: ios-derived-v6-${{ env.XCODE }}-${{ github.sha }}
-          restore-keys: ios-derived-v6-${{ env.XCODE }}-
-      # Which of main's entries came back, if any (ios.sh prints their sizes).
-      - run: echo "DerivedData restored from ${MATCHED:-nothing}"
-        env: { MATCHED: "${{ steps.derived.outputs.cache-matched-key }}" }
-      # SwiftFormat, SwiftLint and XcodeGen at .tool-versions' versions,
-      # through scripts/build/tool.sh's mise: fetched once and kept, where
-      # each job had fetched them (brew's XcodeGen alone 9.5 s, run 46405346682).
-      - id: tools
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: ~/.cache/wingtip-tools, key: "tools-macos-${{ env.TOOLS }}" }
-      - run: scripts/ci/ios.sh
-        env: { BASE: "${{ needs.changes.outputs.base }}" }
-      # Built, even when the catalog's or licences' check is red, so the
-      # tests still run (ios.sh reports those and goes on).
-      - id: built
-        if: always()
-        run: '[ ! -f "$RUNNER_TEMP/ios-products.tgz" ] || echo "built=true" >> "$GITHUB_OUTPUT"'
-      # The tests as built and the plan, for the shards and, kept a week,
-      # for scripts/dev/repro-ios.sh to run a red shard's test on the Mac:
-      # the one file as it is (archive: false), its name the artifact's,
-      # ios-products.tgz.
-      - if: always() && steps.built.outputs.built == 'true'
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { path: "${{ runner.temp }}/ios-products.tgz", archive: false, retention-days: 7 }
-      # A green build's key, an artifact named by it, for a later run's
-      # ios-plan to reuse these products for a week; and on main, the
-      # products in the cache by the key, read by every branch.
-      - if: success()
-        run: |
-          echo "$GITHUB_RUN_ID" > "$RUNNER_TEMP/ios-key.txt"
-          mkdir -p "$RUNNER_TEMP/ios-reuse" && cp "$RUNNER_TEMP/ios-products.tgz" "$RUNNER_TEMP/ios-reuse/"
-      - if: success()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "${{ needs.ios-plan.outputs.key }}", path: "${{ runner.temp }}/ios-key.txt", retention-days: 7 }
-      - if: success() && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "${{ runner.temp }}/ios-reuse", key: "${{ needs.ios-plan.outputs.key }}" }
-      - if: always() && github.ref == 'refs/heads/main' && steps.tools.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: ~/.cache/wingtip-tools, key: "${{ steps.tools.outputs.cache-primary-key }}" }
-      - if: always() && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && steps.engine.outputs.cache-hit != 'true' && hashFiles('apps/ios/WingtipKit/Engine/apple/**') != ''
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "apps/ios/WingtipKit/Engine/apple\napps/ios/WingtipKit/Sources/WingtipEngine", key: "${{ steps.engine.outputs.cache-primary-key }}" }
-      # Saved by main's full run, one copy of gigabytes a night in a
-      # repository whose caches are near GitHub's 10 GB, and by a dispatch
-      # proving a branch (GitHub keeps a branch's entry to that branch and
-      # evicts it unused, least recently used first): its next proof compiles only
-      # what changed, where each of 2026-11-30's three iOS re-proofs built
-      # cold for about 12 minutes.
-      - if: always() && env.FULL == 'true' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch') && steps.derived.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "${{ env.DERIVED }}\n!${{ env.DERIVED }}/Logs", key: "${{ steps.derived.outputs.cache-primary-key }}" }
-
-  # A shard of the iOS tests on its own runner: its device's simulator
-  # named by ios_boot.sh, the products restored from
-  # main's cache, a kept run's artifact or this run's build, and
-  # test-without-building (ios_test.sh). Not started before the build: with
-  # five macOS runners at once, the build and five shards waiting on it
-  # could hold every slot and leave the build none (docs/CI.md, "iOS").
-  ios-test:
-    needs: [changes, ios-plan, ios]
-    if: ${{ !cancelled() && needs.ios-plan.outputs.shards != '' && needs.ios-plan.outputs.shards != '[]' && (needs.ios.result == 'skipped' || needs.ios.outputs.built == 'true') }}
-    name: ios (${{ matrix.device }} ${{ matrix.shard }})
-    runs-on: xcode-27
-    timeout-minutes: 30
-    permissions: { contents: read, actions: read, checks: write }
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.ios-plan.outputs.shards) }}
-    env:
-      DEVICE: ${{ matrix.device }}
-      SHARD: ${{ matrix.shard }}
-      FROM: ${{ needs.ios-plan.outputs.from }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        # The whole tree: unit tests read the app's sources (StorePrivacyTests
-        # its privacy manifests), which a scripts-only checkout left out.
-        with: { persist-credentials: false }
-      # The newest stable Xcode for every later step (the image's default is older).
-      - run: scripts/ci/select-xcode.sh
-      # The plan, and xcodebuild kept from asking developerservices2.apple.com,
-      # which a simulator's tests never need and which held its setup
-      # minutes on a runner (run 46467894153). xcodebuild boots the
-      # simulator itself, by name (ios_test.sh).
-      - env: { PLAN: "${{ needs.ios-plan.outputs.plan }}" }
-        run: |
-          printf '%s' "$PLAN" > "$RUNNER_TEMP/ios-shards.json"
-          echo "127.0.0.1 developerservices2.apple.com" | sudo -n tee -a /etc/hosts > /dev/null || true
-      - run: echo "FETCH_START=$(date +%s)" >> "$GITHUB_ENV"
-      - if: env.FROM == 'cache'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "${{ runner.temp }}/ios-reuse", key: "${{ needs.ios-plan.outputs.key }}", fail-on-cache-miss: true }
-      # This run's build, or the kept run's (its id in FROM).
-      - if: env.FROM != 'cache'
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        with:
-          name: ios-products.tgz
-          path: ${{ runner.temp }}/ios-reuse
-          run-id: ${{ env.FROM != 'build' && env.FROM || github.run_id }}
-          github-token: ${{ env.FROM != 'build' && github.token || '' }}
-      - run: |
-          echo "products ($FROM) fetched in $(($(date +%s) - FETCH_START)) s, $(du -h "$RUNNER_TEMP/ios-reuse/ios-products.tgz" | cut -f1)"
-          start=$(date +%s)
-          mkdir -p "$RUNNER_TEMP/products" && tar -xzf "$RUNNER_TEMP/ios-reuse/ios-products.tgz" -C "$RUNNER_TEMP/products"
-          echo "products unpacked in $(($(date +%s) - start)) s"
-      - run: scripts/ci/ios_test.sh
-      # The shard's JUnit (ios_test.sh's xcbeautify report) as annotations and
-      # a summary; a shard that ran no test is red (require_tests): a stale
-      # catalog once hid 900 of them while the run stayed green.
-      - if: "!cancelled()"
-        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "ios tests ${{ matrix.device }} ${{ matrix.shard }}", report_paths: "${{ runner.temp }}/ios-junit.xml", require_tests: "true" }
-      # Reused products, kept as this run's too, for scripts/dev/repro-ios.sh:
-      # one shard uploads them.
-      - if: always() && env.FROM != 'build' && matrix.device == 'iPhone' && matrix.shard == 1
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { path: "${{ runner.temp }}/ios-reuse/ios-products.tgz", archive: false, retention-days: 7 }
-      # Each test's seconds, merged by ios-timings (below) on main's full run.
-      - if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "ios-timings-${{ matrix.device }}-${{ matrix.shard }}", path: "${{ runner.temp }}/ios-timings.json", if-no-files-found: ignore, retention-days: 1 }
-      # A red shard's result bundle, for scripts/dev/repro-ios.sh beside ios-products.tgz.
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "ios-${{ matrix.device }}-${{ matrix.shard }}", path: "${{ runner.temp }}/Wingtip.xcresult", if-no-files-found: ignore, retention-days: 14 }
-
-  # Main's full run: each iOS test's seconds, the shards' merged over the
-  # last saved (a shard that wrote none keeps its tests' old figures),
-  # saved for the next run's ios-plan to balance by.
-  ios-timings:
-    needs: [changes, ios-test]
-    if: always() && needs.ios-test.result != 'skipped' && needs.changes.outputs.full == 'true' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { sparse-checkout: scripts/ci/ios_shards.py, sparse-checkout-cone-mode: false, persist-credentials: false }
-      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: ios-timings.json, key: "ios-timings-${{ github.run_id }}", restore-keys: ios-timings- }
-      # Seconds normally (docs/CI.md, "Hangs"): a stalled download fails here.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        timeout-minutes: 2
-        with: { pattern: "ios-timings-*", path: timings }
-      - run: shopt -s nullglob; python3 scripts/ci/ios_shards.py merge timings/*/ios-timings.json > merged.json && mv merged.json ios-timings.json && jq 'map_values(length)' ios-timings.json
-      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: ios-timings.json, key: "ios-timings-${{ github.run_id }}" }
-
-  # The iPhone's logic on every run that reaches the app (PR #597's ask,
-  # docs/NATIVE.md, "WingtipKit"): the view models' tests with `swift test`
-  # on Linux, against the engine built for Linux, both it and the package's
-  # .build restored from main's caches (.github/actions/ios-logic; main's
-  # push keeps them, caches below). The app's build and simulator stay the
-  # night's (ios, above).
-  ios-logic:
-    needs: changes
-    # A rerun's `tests` names it apart (ios-logic), as WingtipKit's classes.
-    if: contains(fromJSON(needs.changes.outputs.areas), needs.changes.outputs.tests == '{}' && 'ios' || 'ios-logic')
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions: { contents: read, checks: write }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/ios-logic
-        with: { tests: "${{ fromJSON(needs.changes.outputs.tests)['ios-logic'] }}" }
-      # swift test's xunit, XCTest's and Swift Testing's, as annotations and a
-      # summary; a run that reported none is red.
-      - if: "!cancelled()"
-        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "ios logic tests", report_paths: "apps/ios/WingtipKit/.xunit/*.xml", require_tests: "true" }
-
-  # The night only (the owner, 2026-11-28): a pull request waits on no
-  # phone build or simulator; a red night is fixed first. Five runners at
-  # once (docs/CI.md, "Android"): the checks (the layout, the unit tests),
-  # Android lint (android-lint), the APKs built once for the emulator shards, R8's release
-  # build with ReleaseEngineTest, and the shards themselves, which wait only
-  # for the APKs. One Gradle job did it all in turn in 18 min (run
-  # 46446758118).
   android:
     needs: changes
-    if: (needs.changes.outputs.full == 'true' || needs.changes.outputs.tests != '{}') && contains(fromJSON(needs.changes.outputs.areas), 'android')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    if: needs.changes.outputs.all == 'true' || needs.changes.outputs.android == 'true'
+    uses: ./.github/workflows/android.yml
     permissions: { contents: read, checks: write }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 2 }
-      - id: gradle
-        uses: ./.github/actions/android-gradle
-        with: { part: checks }
-      - run: scripts/ci/android.sh
-        env: { BASE: "${{ needs.changes.outputs.base }}", PART: checks, TESTS: "${{ fromJSON(needs.changes.outputs.tests).android }}" }
-      # The failed tests as annotations and a summary; no test reported on a full run is red.
-      - if: "!cancelled()"
-        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "android unit tests", report_paths: "apps/android/app/build/test-results/testDebugUnitTest/*.xml", require_tests: "true" }
-      - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "${{ steps.gradle.outputs.cache-path }}", key: "${{ steps.gradle.outputs.cache-key }}" }
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: android-reports-checks, path: "apps/android/app/build/reports\napps/android/app/build/test-results", if-no-files-found: ignore, retention-days: 30 }
+    with:
+      full: ${{ needs.changes.outputs.all == 'true' }}
 
-  # Android lint, beside the checks: it was most of their 9 min, so the two
-  # together take the longer, not the sum.
-  android-lint:
+  ios:
     needs: changes
-    if: needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, fetch-depth: 2 }
-      - id: gradle
-        uses: ./.github/actions/android-gradle
-        with: { part: lint }
-      - run: scripts/ci/android.sh
-        env: { BASE: "${{ needs.changes.outputs.base }}", PART: lint }
-      - if: always() && env.FULL == 'true' && github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "${{ steps.gradle.outputs.cache-path }}", key: "${{ steps.gradle.outputs.cache-key }}" }
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: android-reports-lint, path: "apps/android/app/build/reports", if-no-files-found: ignore, retention-days: 30 }
-
-  # The debug and androidTest APKs, built once and kept as android-apks
-  # for scripts/dev/repro-android.sh, beside the emulator shards.
-  android-apks:
-    needs: changes
-    if: (needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')) || contains(fromJSON(needs.changes.outputs.areas), 'android-device')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false }
-      - id: gradle
-        uses: ./.github/actions/android-gradle
-        with: { part: apks }
-      - run: scripts/ci/android.sh
-        env: { PART: apks }
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: android-apks, path: "apps/android/app/build/outputs/apk/debug/*.apk\napps/android/app/build/outputs/apk/androidTest/debug/*.apk", compression-level: 0, retention-days: 30 }
-      - if: always() && github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "${{ steps.gradle.outputs.cache-path }}", key: "${{ steps.gradle.outputs.cache-key }}" }
-
-  # The instrumented tests the stock way: the emulator action's README
-  # (reactivecircus/android-emulator-runner, KVM opened first) running
-  # Gradle's connectedDebugAndroidTest, with AndroidJUnitRunner's own
-  # arguments choosing the tests: the phone's split by numShards and
-  # shardIndex, the tablet's @LargeScreen set, a rerun's classes. The
-  # APKs are built before the emulator boots (android.sh PART=apks, warm
-  # from the apks part's cache); Gradle writes the JUnit XML and a failed
-  # test's logcat itself.
-  android-device:
-    name: android-device (${{ matrix.name }})
-    needs: changes
-    if: (needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')) || contains(fromJSON(needs.changes.outputs.areas), 'android-device')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
+    if: needs.changes.outputs.all == 'true' || needs.changes.outputs.ios == 'true'
+    uses: ./.github/workflows/ios.yml
     permissions: { contents: read, checks: write }
-    strategy:
-      fail-fast: false
-      # A rerun's classes on the device each needs (rerun.py), else the night's three.
-      matrix:
-        include: ${{ fromJSON(needs.changes.outputs.android_device != '[]' && needs.changes.outputs.android_device || '[{"name":"phone-1","device":"phone","shard":"1/2","profile":""},{"name":"phone-2","device":"phone","shard":"2/2","profile":""},{"name":"tablet","device":"tablet","shard":"","profile":"pixel_tablet"}]') }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/android-gradle
-        with: { part: apks }
-      - run: scripts/ci/android.sh
-        env: { PART: apks }
-      # The runner's arguments for this device (Gradle's
-      # android.testInstrumentationRunnerArguments.<key>).
-      - id: tests
-        env: { DEVICE: "${{ matrix.device }}", SHARD: "${{ matrix.shard }}", TESTS: "${{ matrix.tests }}" }
-        run: |
-          arg=-Pandroid.testInstrumentationRunnerArguments
-          if [ -n "$TESTS" ]; then echo "args=$arg.class=$TESTS"
-          elif [ "$DEVICE" = tablet ]; then echo "args=$arg.annotation=app.wingtipmaps.android.LargeScreen"
-          else echo "args=$arg.numShards=${SHARD#*/} $arg.shardIndex=$((${SHARD%/*} - 1))"
-          fi >> "$GITHUB_OUTPUT"
-          scripts/ci/kvm.sh
-      # The action's own emulator options, and its packets kept (-tcpdump)
-      # for the network step below.
-      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
-        env: { ARGS: "${{ steps.tests.outputs.args }}" }
-        with:
-          api-level: ${{ env.ANDROID_API }}
-          arch: x86_64
-          profile: ${{ matrix.profile }}
-          cores: 4
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -tcpdump ${{ runner.temp }}/net.pcap
-          # A cold boot, about 30 s, not the action's 600 (docs/CI.md, "Hangs").
-          emulator-boot-timeout: 300
-          working-directory: apps/android
-          script: ./gradlew --build-cache --configuration-cache --stacktrace :app:connectedDebugAndroidTest $ARGS
-      # The failed tests as annotations and a summary; no test reported on a full run is red.
-      - if: "!cancelled()"
-        uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "android-device tests (${{ matrix.name }})", report_paths: "apps/android/app/build/outputs/androidTest-results/connected/**/TEST-*.xml", require_tests: "true" }
-      # What the tests reached on the network, from the emulator's packets
-      # read by tcpdump: the DNS names asked and the TCP connections opened,
-      # in the log and the summary. The tests are meant to reach no server
-      # of ours (WINGTIP_HOST).
-      - if: always()
-        run: tcpdump -nr "$RUNNER_TEMP/net.pcap" 'udp dst port 53 or tcp[tcpflags] == tcp-syn' | tee -a "$GITHUB_STEP_SUMMARY"
-      # A red shard's results and logcat (the APKs are android-apks), for
-      # scripts/dev/repro-android.sh to name and run one test on the Mac.
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "android-reports-${{ matrix.name }}", path: apps/android/app/build/outputs/androidTest-results, if-no-files-found: ignore, retention-days: 30 }
+    with:
+      full: ${{ needs.changes.outputs.all == 'true' }}
 
-  # R8's release build (benchmarkRelease), started and its engine called
-  # (ReleaseEngineTest), built before its emulator boots.
-  android-release:
+  e2e:
     needs: changes
-    if: needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false }
-      - id: gradle
-        uses: ./.github/actions/android-gradle
-        with: { part: release }
-      - run: scripts/ci/android.sh
-        env: { PART: release }
-      - run: scripts/ci/kvm.sh
-      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
-        with:
-          api-level: ${{ env.ANDROID_API }}
-          arch: x86_64
-          cores: 4
-          # A cold boot, about 30 s, not the action's 600 (docs/CI.md, "Hangs").
-          emulator-boot-timeout: 300
-          working-directory: apps/android
-          script: ./gradlew --build-cache --configuration-cache --stacktrace :baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.wingtipmaps.android.baselineprofile.ReleaseEngineTest
-      - if: always() && github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: "${{ steps.gradle.outputs.cache-path }}", key: "${{ steps.gradle.outputs.cache-key }}" }
-      - if: failure()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: android-reports-release, path: "apps/android/app/build/reports\napps/android/baselineprofile/build/outputs/androidTest-results", if-no-files-found: ignore, retention-days: 30 }
+    if: needs.changes.outputs.all == 'true' || needs.changes.outputs.e2e == 'true'
+    uses: ./.github/workflows/e2e.yml
+    permissions: { contents: read, checks: write, packages: write }
+    with:
+      full: ${{ needs.changes.outputs.all == 'true' }}
 
-  # Main's push: the deploy images whose inputs changed, as the commit's tag
-  # and as :latest.
+  # Main's push: the server's images (.github/images.hcl), built and pushed.
   images:
     needs: changes
-    if: contains(fromJSON(needs.changes.outputs.areas), 'images')
+    if: github.event_name == 'push' && needs.changes.outputs.images == 'true'
     runs-on: ubuntu-latest
     permissions: { contents: read, packages: write }
     env: { REGISTRY: "ghcr.io/${{ github.repository }}", SHA: "${{ github.sha }}", PUSH: "true" }
@@ -922,7 +127,6 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
-        with: { buildkitd-config-inline: "[registry.\"docker.io\"]\n  mirrors = [\"mirror.gcr.io\"]" }
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - run: |
@@ -931,85 +135,23 @@ jobs:
             docker buildx imagetools create -t "$REGISTRY/$t:latest" "$REGISTRY/$t:sha-$SHA"
           done
 
-  # Main's push: the caches keyed by exact hash that a pull request reads
-  # (a pull request's own caches are its own), built on a miss: the web's
-  # packages, the engine's wheel and the iPhone's logic's builds.
-  caches:
-    if: github.event_name == 'push'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false }
-      - uses: ./.github/actions/tools
-        with: { tools: nodejs python uv }
-      - uses: ./.github/actions/web-packages
-        with: { save: "true" }
-      - uses: ./.github/actions/engine-wheel
-      # The iPhone's logic's engine and .build, built and kept on a miss.
-      - uses: ./.github/actions/ios-logic
-        with: { warm: "true" }
-
-  # Main's push and the night: each browser-suite image whose key
-  # (.github/e2e-keys.sh) no commit has pushed, for the shards to pull.
-  e2e-images:
-    needs: changes
-    if: github.event_name != 'pull_request' && (needs.changes.outputs.tests == '{}' || contains(fromJSON(needs.changes.outputs.areas), 'e2e'))
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    permissions: { contents: read, packages: write }
-    env: { REGISTRY: "ghcr.io/${{ github.repository }}" }
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false }
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
-        with: { buildkitd-config-inline: "[registry.\"docker.io\"]\n  mirrors = [\"mirror.gcr.io\"]" }
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
-        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
-      - run: scripts/ci/e2e_images.sh
-      # The planner's data, warmed once a week here: the FAA files and what
-      # the warm-up keeps beside them, so no shard downloads or parses them
-      # cold (PR #596's sixteen did, 113 s each, and two specs met a
-      # planner short of its charts).
-      - id: raw
-        uses: ./.github/actions/e2e-data
-        with: { week: "${{ needs.changes.outputs.week }}" }
-      - if: steps.raw.outputs.cache-hit != 'true'
-        uses: ./.github/actions/hub-mirror
-      - if: steps.raw.outputs.cache-hit != 'true'
-        run: WARM_ONLY=1 scripts/ci/e2e.sh
-      - if: github.ref == 'refs/heads/main' && steps.raw.outputs.cache-hit != 'true'
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
-        with: { path: data/raw, key: "${{ steps.raw.outputs.key }}" }
-      # And pushed as an image once per key, as a cache cannot be
-      # downloaded: scripts/dev/ci-data.sh fetches a run's to the Mac.
-      - run: scripts/ci/e2e_raw_image.sh
-        env: { KEY: "${{ steps.raw.outputs.key }}" }
-
-  # The one check main's ruleset requires: every area that ran passed, the
-  # phones and the browser specs among them; one not reached is skipped and
-  # does not count. Nothing is cancelled when one is red. scripts/ci/ci_gates.py
-  # (guards) holds this list to every job ci.yml has.
   passed:
     name: CI passed
-    timeout-minutes: 5
-    needs: [changes, guards, web, e2e-plan, e2e, e2e-recorded, engine, python, gateway, ios-plan, ios, ios-test, ios-logic, android, android-lint, android-apks, android-device, android-release]
+    needs: [changes, guards, web, engine, python, gateway, android, ios, e2e, images]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - env: { RESULTS: "${{ toJSON(needs) }}" }
-        run: |
-          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$RESULTS"
-          ! jq -e 'any(.[]; .result == "failure" or .result == "cancelled")' <<< "$RESULTS" > /dev/null
+      - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35  # v1.3.0
+        with:
+          allowed-skips: web, engine, python, gateway, android, ios, e2e, images
+          jobs: ${{ toJSON(needs) }}
 
   # Main's full run, last: the claude/ branches merged into main deleted
-  # (scripts/ci/branch_prune.sh). The caches are GitHub's to evict (10 GB,
-  # least recently used first).
+  # (scripts/ci/branch_prune.sh). The caches are GitHub's to evict.
   branch-prune:
     needs: [changes, passed]
-    if: always() && needs.changes.outputs.full == 'true' && github.ref == 'refs/heads/main'
+    if: always() && github.event_name != 'pull_request' && needs.changes.outputs.all == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
     permissions: { contents: write }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1

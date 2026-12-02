@@ -21,8 +21,6 @@ on:
       full: { description: The emulator's tests and the release build too, type: boolean, default: false }
       tests: { description: "These unit tests alone, Gradle --tests filters, a space between (*.FooTest *.BarTest.method)", type: string, default: "" }
       device-tests: { description: "These instrumented tests alone on the phone, AndroidJUnitRunner's class filter (pkg.FooTest,pkg.BarTest#method)", type: string, default: "" }
-  push:
-    branches: ['claude/stock-ci-android']
 
 permissions:
   contents: read

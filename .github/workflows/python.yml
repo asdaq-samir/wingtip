@@ -15,8 +15,6 @@ on:
     inputs:
       full: { description: "Every test (this area always runs every test)", type: boolean, default: true }
       tests: { description: "pytest's -k expression, to re-run a failure", type: string, default: "" }
-  push:
-    branches: ['claude/stock-ci-services']
 
 permissions:
   contents: read

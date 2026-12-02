@@ -13,8 +13,6 @@ on:
     inputs:
       full: { description: Every check (each run is full already), type: boolean, default: false }
       tests: { description: "These Vitest files or name filters alone, nothing else", type: string, default: "" }
-  push:
-    branches: ['claude/stock-ci-web']
 
 permissions:
   contents: read

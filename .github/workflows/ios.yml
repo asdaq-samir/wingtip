@@ -21,8 +21,6 @@ on:
       full: { description: The app's build and every test plan, type: boolean, default: true }
       tests: { description: "These tests alone, -only-testing ids (WingtipUITests/CardRuleTests WingtipTests/FormatTests), or WingtipKit's (swift test --filter)", type: string, default: "" }
       device: { description: The simulator named tests run on, type: choice, options: [iPhone, iPad], default: iPhone }
-  push:
-    branches: ['claude/stock-ci-ios']
 
 concurrency:
   group: ios-${{ github.ref }}

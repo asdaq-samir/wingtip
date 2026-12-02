@@ -13,8 +13,6 @@ on:
     inputs:
       full: { description: Every check (each run is full already), type: boolean, default: false }
       tests: { description: "cargo test's own selection alone, nothing else: \"-p wingtip-weather metar\"", type: string, default: "" }
-  push:
-    branches: ['claude/stock-ci-web']
 
 permissions:
   contents: read
