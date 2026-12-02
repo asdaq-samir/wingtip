@@ -1083,12 +1083,8 @@ the query members that say what is asked (an ident, a route), never a
 position, the map's box or a time, so the iPad finds the iPhone's
 recording. A planner or gateway call with no recording is answered 599
 and fails the test that launched, naming the call (a plate's picture or a
-field's diagram is recorded like any answer); every chart tile is
-answered with one real sectional tile (`chart-tile-sec-9-131-187.jpg`,
-an entry with `"prefix": true`, its path a prefix), so the chart is drawn
-over Apple's map, as a pilot sees it, rather than Apple's live map and
-its labels, which change without us (MapButtonsTests, 2026-12-02);
-other sites are answered 404, as with no signal, and fail nothing.
+field's diagram is recorded like any answer); chart tiles and other sites
+are answered 404, as with no signal, and fail nothing.
 Each body is typed against its generated model (`API…`, `GW…`), which
 `RecordedAnswersTests` decodes it with on Linux (`mise run ios:logic`). A test
 that must reach the real server sets `RecordedServers.live = true`

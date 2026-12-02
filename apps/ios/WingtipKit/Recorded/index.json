@@ -229,14 +229,6 @@
   "type": "APIChartInfo"
  },
  {
-  "body": "chart-tile-sec-9-131-187.jpg",
-  "contentType": "image/jpeg",
-  "method": "GET",
-  "path": "/api/planner/chart-tile/",
-  "prefix": true,
-  "status": 200
- },
- {
   "asked": {
    "body": null,
    "query": "dep=KATW&dest=KOSH"

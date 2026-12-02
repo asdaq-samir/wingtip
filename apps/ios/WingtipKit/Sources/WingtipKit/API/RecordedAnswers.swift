@@ -11,9 +11,8 @@ import Foundation
 /// from the live stack.
 ///
 /// A planner or gateway call (`/api/…`) with no recording is answered 599
-/// with the path in its detail; a chart tile is answered with the one
-/// recorded tile (a `prefix` entry), and another site (`quiet`) 404, as
-/// with no signal. Every
+/// with the path in its detail; a chart tile or another site (`quiet`) is
+/// answered 404, as with no signal. Every
 /// request with no recording is written to `-uitest-recorded-misses
 /// <file>` as a line of JSON (Miss), which the test reads after and fails
 /// on unless it is quiet, naming its path, and record-ios.py records from.
@@ -37,12 +36,6 @@ public nonisolated final class RecordedAnswers: URLProtocol {
         /// The body's file beside the index, JSON or a stream of lines.
         public var body: String?
         public var contentType: String?
-        /// The path is a prefix: every request under it takes this answer.
-        /// The chart's tiles alone (one real sectional tile for every
-        /// address), so the chart is drawn over Apple's map, its labels
-        /// under it, the same on every run, as a pilot sees it, where a
-        /// 404 left Apple's live map and its labels showing.
-        public var prefix: Bool?
     }
 
     /// A request, as the misses file keeps it: one with no recording, or
@@ -102,7 +95,7 @@ public nonisolated final class RecordedAnswers: URLProtocol {
             let parts = URLComponents(url: url, resolvingAgainstBaseURL: false)
             let asked = Dictionary((parts?.queryItems ?? []).map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { first, _ in first })
             return answers.first { answer in
-                answer.method == method && (answer.prefix == true ? url.path.hasPrefix(answer.path) : answer.path == url.path)
+                answer.method == method && answer.path == url.path
                     && (answer.query ?? [:]).allSatisfy { asked[$0.key] == $0.value }
             }
         }
