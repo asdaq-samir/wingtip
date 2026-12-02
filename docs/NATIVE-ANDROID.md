@@ -695,7 +695,8 @@ The owner's steps, once:
    run number (`ANDROID_VERSION_CODE`, set by `scripts/ci/android_build.sh`),
    so each upload is above the last. With the `PLAY_SERVICE_ACCOUNT`
    secret, main's push puts the bundle on the internal testing track
-   by itself (`scripts/ci/play_internal.py`, docs/store/beta.md); without
+   by itself (release.yml's r0adkll/upload-google-play step,
+   docs/store/beta.md); without
    it, take the bundle from the run and upload it by hand. The
    foreground-service declarations and the Data safety form are in
    docs/store (foreground-services.md, privacy-labels.md).

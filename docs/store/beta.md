@@ -12,12 +12,12 @@ order, and what to watch. The launch itself stays
 
 | | iPhone (TestFlight) | Android (Play internal testing) |
 |---|---|---|
-| When | Every push to `main` that changes the app, or Run workflow on Native iOS (`ci.yml`, `testflight`) | Every push to `main` that changes the app (`ci.yml`; the night builds the bundle but sends none) |
+| When | Every push to `main` that changes the app, or Run workflow on Release (`release.yml`, `testflight`) | Every push to `main` that changes the app (`release.yml`, `play`) |
 | Build | Archived, signed and uploaded (`scripts/ci/ios_testflight.sh`), build number the run's | Signed release bundle (`scripts/ci/android_build.sh`), version code the run's number (`ANDROID_VERSION_CODE`, new: Play refuses a code it has had) |
-| To the testers | `scripts/ci/testflight_beta.py`: waits for Apple's processing (20 minutes at most), sets What to Test, adds the build to the group **Pilots**, and asks for Beta App Review | `scripts/ci/play_internal.py`: uploads the bundle and R8's mapping, puts it on the **internal** track with the notes, and commits |
-| Notes | [beta/what-to-test.txt](beta/what-to-test.txt) (4,000 characters at most) | [beta/release-notes.txt](beta/release-notes.txt) (500 at most) |
+| To the testers | fastlane's `pilot upload`, preinstalled on GitHub's macOS image: uploads, waits for Apple's processing (20 minutes at most), sets What to Test, adds the build to the group **Pilots**, and asks for Beta App Review | [r0adkll/upload-google-play](https://github.com/r0adkll/upload-google-play): uploads the bundle and R8's mapping and puts it on the **internal** track with the notes |
+| Notes | [beta/what-to-test.txt](beta/what-to-test.txt) (4,000 characters at most) | [beta/whatsnew/whatsnew-en-US](beta/whatsnew/whatsnew-en-US) (500 at most) |
 | Needs | The App Store Connect key (docs/NATIVE.md, "What only the owner can do, for TestFlight") | The upload key (docs/NATIVE-ANDROID.md, "Releasing to Google Play") and the `PLAY_SERVICE_ACCOUNT` secret (below) |
-| Without it | A missing group or a slow processing is a notice: add the build by hand | No secret: the bundle is kept as the run's artifact, as before |
+| Without it | No key: no build. A missing group is skipped and a processing slower than 20 minutes fails the job: add the build by hand | No secret: the bundle is kept as the run's artifact, as before |
 
 Feedback: **Send Feedback** in About on both phones hands the share sheet
 the app's version and build, the system's version and three questions
@@ -64,7 +64,7 @@ the repository variable says otherwise), so it must be live first:
         listing.md's "Review access" says, with `REVIEW_SIGN_IN` on for
         the review.
 - [ ] TestFlight, External Testing, **+** a group named exactly
-      **Pilots** (`BETA_GROUP` in testflight_beta.py). Add each tester
+      **Pilots** (`--groups` in scripts/ci/ios_testflight.sh). Add each tester
       by email, or turn on its public link with a limit of 10 testers.
 - [ ] The first build of each version waits for Beta App Review (about a
       day). Later builds of the same version usually need none. Check
@@ -81,7 +81,8 @@ the repository variable says otherwise), so it must be live first:
 - [ ] Decide the package name for good before the first upload
       (launch-checklist.md, "Google Play Console"). The workflow uses
       `ANDROID_NATIVE_APP_ID`, `app.wingtipmaps.android.native` by default.
-      Set the repository variable and the workflow env if it changes.
+      Set the repository variable if it changes: release.yml builds and
+      uploads with it.
 - [ ] Create the app, then upload the **first** bundle by hand to
       Testing, Internal testing (the `wingtip-native-release` artifact of
       a `main` run). Play takes no API upload before that, and lets
@@ -96,7 +97,7 @@ the repository variable says otherwise), so it must be live first:
       repository secret `PLAY_SERVICE_ACCOUNT`.
 - [ ] While the app is still a draft in Play Console, Play takes only
       draft releases. Either publish the first internal release by hand
-      once, or set `PLAY_RELEASE_STATUS=draft` and roll each one out by
+      once, or set the repository variable `PLAY_RELEASE_STATUS` to `draft` and roll each one out by
       hand.
 - [ ] Play may ask for App content (the privacy policy, Data safety, the
       ads and target audience questions) before the first internal
@@ -117,7 +118,7 @@ the repository variable says otherwise), so it must be live first:
 - A wrong figure is fixed first (CLAUDE.md, Aviation), with its source.
 - Each fix lands through the usual wave, then `main`'s push sends the
   next build to both groups with the notes as they stand. Update
-  what-to-test.txt and release-notes.txt in the same branch when what
+  what-to-test.txt and whatsnew/whatsnew-en-US in the same branch when what
   to try changes.
 - At the end: what the pilots used and never touched feeds
   [feature-review.md](feature-review.md)'s keep, park or cut.

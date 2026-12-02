@@ -5,6 +5,7 @@
 # The job keeps the bundle and R8's mapping file
 # (app/build/outputs/mapping/release/mapping.txt) with the run: a crash
 # report from a release build names R8's short names, unreadable without it.
+# release.yml's next step sends the signed bundle to Play's internal track.
 #
 # The release is signed with the upload key where the repository has its
 # secrets (ANDROID_UPLOAD_KEYSTORE, the keystore as base64, and
@@ -37,12 +38,4 @@ fi
 ./gradlew --stacktrace --build-cache "${tasks[@]}"
 if [[ "${RELEASE:-}" == true ]]; then
   python3 "$here/android_16k.py" app/build/outputs/apk/release/*.apk app/build/outputs/bundle/release/*.aab
-fi
-# Main's signed bundle to Play's internal testing, where the repository has
-# the service account (PLAY_SERVICE_ACCOUNT; docs/store/beta.md). The
-# package is the build's (ANDROID_NATIVE_APP_ID, else app/build.gradle.kts's
-# default).
-if [[ "${RELEASE:-}" == true && -n "${PLAY_SERVICE_ACCOUNT:-}" && -n "${WINGTIP_UPLOAD_KEYSTORE:-}" ]]; then
-  PLAY_PACKAGE="${ANDROID_NATIVE_APP_ID:-app.wingtipmaps.android.native}" \
-    python3 "$here/play_internal.py" app/build/outputs/bundle/release/app-release.aab app/build/outputs/mapping/release/mapping.txt
 fi

@@ -40,8 +40,9 @@ ran; an area not reached is skipped and counts for nothing.
 | The night | Dispatched from the Mac mini at 03:00 Central (`scripts/dev/night-run.sh`, `install-night-run.sh`; GitHub's own schedule ran hours late) with `full`: every test of every area, the stack's browser suite, the iPhone and iPad and the Android emulator among them. A red night is GitHub's red mark on main and its failure email (decision 0071). |
 | A dispatch | `gh workflow run ci.yml --ref <branch>` with `full`, `areas: "ios,android"` (those areas alone, each in full, so one proof takes no runner from the others), or `tests:` ("Reproducing a failure"). The inputs are described in ci.yml's `on:` block. |
 
-Other workflows: `release.yml` (the phones to TestFlight and Play's internal
-track from main), `auto-merge-agents.yml` (merges a `claude/` pull request
+Other workflows: `release.yml` (the phones to TestFlight with fastlane's
+`pilot` and Play's internal track with r0adkll/upload-google-play,
+from main), `auto-merge-agents.yml` (merges a `claude/` pull request
 once "CI passed"), `claude-review.yml` (on its label), `codeql.yml` (weekly).
 
 ### Validating a wave
