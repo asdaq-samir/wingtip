@@ -126,8 +126,10 @@ too (`mise run web:<task>`, or the file itself in check.sh's image):
   tsc (the app and every browser spec), ESLint, Prettier, knip, the
   layers, the build and its first-load budget. The page is uploaded as
   the artifact `web-dist`.
-- `test` (`mise-tasks/web/test`): every Vitest test, in threads, on every
-  run (no selection: the whole suite is about a minute and a half), its
+- `test` (`mise-tasks/web/test`): every Vitest test on every run, in Vitest's
+  default forks (no selection: the whole suite is about a minute and a
+  half; threads were 76 s against 94 s but failed the two tests that set
+  `process.env.TZ`, which a worker thread cannot change), its
   JUnit report through action-junit-report. `tests` runs those files or
   names alone.
 - `generated` (`mise-tasks/web/generated`): every file the apps commit
