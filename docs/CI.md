@@ -40,8 +40,9 @@ ran; an area not reached is skipped and counts for nothing.
 | The night | Dispatched from the Mac mini at 03:00 Central (`scripts/dev/night-run.sh`, `install-night-run.sh`; GitHub's own schedule ran hours late) with `full`: every test of every area, the stack's browser suite, the iPhone and iPad and the Android emulator among them. A red night is GitHub's red mark on main and its failure email (decision 0071). |
 | A dispatch | `gh workflow run ci.yml --ref <branch>` with `full`, `areas: "ios,android"` (those areas alone, each in full, so one proof takes no runner from the others), or `tests:` ("Reproducing a failure"). The inputs are described in ci.yml's `on:` block. |
 
-Other workflows: `release.yml` (the phones to TestFlight and Play's internal
-track from main), `auto-merge-agents.yml` (merges a `claude/` pull request
+Other workflows: `release.yml` (the phones to TestFlight with fastlane's
+`pilot` and Play's internal track with r0adkll/upload-google-play,
+from main), `auto-merge-agents.yml` (merges a `claude/` pull request
 once "CI passed"), `claude-review.yml` (on its label), `codeql.yml` (weekly).
 
 ### Validating a wave
@@ -74,7 +75,7 @@ One job per area; the script's header says what it runs.
 | `gateway` | `gateway.sh` | Spotless, the JUnit classes reached, one shared Postgres |
 | `ios-logic` | `ios_logic.sh` | WingtipKit's `swift test` on Linux, on every run reaching the iPhone |
 | `ios-plan`, `ios`, `ios-test` | `ios.sh`, `ios_test.sh` | the night only; see "iOS" |
-| `android*` | `android.sh`, `android_device_tests.sh` | the night only; see "Android" |
+| `android*` | `android.sh`; the emulator's tests in ci.yml | the night only; see "Android" |
 | `images`, `caches`, `e2e-images` | | main's push only |
 | `passed` | `ci_gates.py` keeps its list whole | the gate |
 | `branch-prune` | `branch_prune.sh` | main's full run: merged `claude/` branches deleted |
@@ -231,7 +232,8 @@ The size, copy-paste and ratchet checks keep no baseline: each counts
 `BASE`'s tree live and fails on any count above it, so nothing is lowered by
 hand. The agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs the
 same rules on each file as it is written. ESLint, dependency-cruiser and knip
-are the web's; SwiftLint and detekt the phones' (`phone_lint.sh`).
+are the web's; SwiftLint (`apps/ios/.swiftlint.yml`, run by `ios.sh`) and
+detekt (its Gradle plugin, run by `android.sh`) the phones'.
 
 ### API compatibility
 
@@ -325,11 +327,11 @@ docs/NATIVE.md).
 
 `android.sh` is split over runners, with `PART=` choosing: checks (ktlint,
 detekt, unit tests), `android-lint`, `android-apks` (the debug and androidTest
-APKs, built once, kept as `android-apks`), `android-device` shards running
-`am instrument` on an emulator from a cached quickboot snapshot
-(`.github/actions/android-avd`, saved only by main's full runs, so a branch's
-first run boots cold), and `android-release` (R8's build and
-`ReleaseEngineTest`). The night's critical path is the longer of the
+APKs, built once, kept as `android-apks` for `repro-android.sh`),
+`android-device` shards, each building the same APKs warm from that part's
+cache and running Gradle's `connectedDebugAndroidTest` on an emulator the
+stock way (reactivecircus/android-emulator-runner, a cold boot of about 30 s),
+and `android-release` (R8's build and `ReleaseEngineTest`). The night's critical path is the longer of the
 parallel jobs, not their sum. The APKs carry the engine for x86_64 (CI) and
 arm64-v8a (the Mac) so `repro-android.sh` runs them locally.
 

@@ -228,7 +228,7 @@ jobs:
     if: needs.e2e-plan.outputs.shards != '[]' && needs.e2e-plan.outputs.shards != ''
     runs-on: ubuntu-latest
     timeout-minutes: 35
-    permissions: { contents: read, packages: read, checks: write }
+    permissions: { contents: read, checks: write }
     # What it ran on, for the night issue: each shard's are the same.
     outputs:
       browsers: ${{ steps.run.outputs.browsers }}
@@ -253,9 +253,10 @@ jobs:
       - if: steps.page.outputs.cache-hit != 'true'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: page, path: apps/web/dist }
+      # No registry login: the images are public and the shard only pulls
+      # them, and the login was itself a network call that failed ("Get
+      # https://ghcr.io/v2/: EOF", runs 46928446528 and 46931415256).
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069  # v4.4.1
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550  # v4.8.0
-        with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - id: run
         run: scripts/ci/e2e.sh
         env:
@@ -493,7 +494,7 @@ jobs:
       - id: reuse
         env:
           GH_TOKEN: ${{ github.token }}
-          FILES: ${{ hashFiles('apps/ios/**', 'engine/**', 'apps/web/src/lib/fixtures/**', 'apps/web/src/lib/acs.json', 'services/planner/tests_wingtip/fixtures/native/phone/**', 'scripts/ci/ios.sh', 'scripts/ci/lib.sh', 'scripts/ci/select-xcode.sh', 'scripts/ci/content-mtimes.py', 'scripts/ci/phone_lint.sh', 'scripts/build/tool.sh', 'scripts/build/ios-strings.sh', 'scripts/build/licences.sh') }}
+          FILES: ${{ hashFiles('apps/ios/**', 'engine/**', 'apps/web/src/lib/fixtures/**', 'apps/web/src/lib/acs.json', 'services/planner/tests_wingtip/fixtures/native/phone/**', 'scripts/ci/ios.sh', 'scripts/ci/lib.sh', 'scripts/ci/select-xcode.sh', 'scripts/ci/content-mtimes.py', 'scripts/build/tool.sh', 'scripts/build/ios-strings.sh', 'scripts/build/licences.sh') }}
           SETTINGS: ${{ vars.IOS_BUNDLE_ID || 'app.wingtipmaps.ios' }} ${{ env.WINGTIP_URL }}
         run: |
           # The Xcode and XcodeGen the products are built with, by version.
@@ -788,8 +789,8 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: android-reports-lint, path: "apps/android/app/build/reports", if-no-files-found: ignore, retention-days: 30 }
 
-  # The debug and androidTest APKs, built once, kept as android-apks for
-  # the emulator shards to install and for scripts/dev/repro-android.sh.
+  # The debug and androidTest APKs, built once and kept as android-apks
+  # for scripts/dev/repro-android.sh, beside the emulator shards.
   android-apks:
     needs: changes
     if: (needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')) || contains(fromJSON(needs.changes.outputs.areas), 'android-device')
@@ -809,39 +810,68 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "${{ steps.gradle.outputs.cache-path }}", key: "${{ steps.gradle.outputs.cache-key }}" }
 
-  # The instrumented tests, from android-apks with no Gradle: the phone's
-  # tests in shards by the runner's own numShards split, the tablet's @LargeScreen set, each on an
-  # emulator booted from the cached snapshot with animations off.
+  # The instrumented tests the stock way: the emulator action's README
+  # (reactivecircus/android-emulator-runner, KVM opened first) running
+  # Gradle's connectedDebugAndroidTest, with AndroidJUnitRunner's own
+  # arguments choosing the tests: the phone's split by numShards and
+  # shardIndex, the tablet's @LargeScreen set, a rerun's classes. The
+  # APKs are built before the emulator boots (android.sh PART=apks, warm
+  # from the apks part's cache); Gradle writes the JUnit XML and a failed
+  # test's logcat itself.
   android-device:
     name: android-device (${{ matrix.name }})
-    needs: [changes, android-apks]
+    needs: changes
     if: (needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')) || contains(fromJSON(needs.changes.outputs.areas), 'android-device')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     permissions: { contents: read, checks: write }
     strategy:
       fail-fast: false
       # A rerun's classes on the device each needs (rerun.py), else the night's three.
       matrix:
         include: ${{ fromJSON(needs.changes.outputs.android_device != '[]' && needs.changes.outputs.android_device || '[{"name":"phone-1","device":"phone","shard":"1/2","profile":""},{"name":"phone-2","device":"phone","shard":"2/2","profile":""},{"name":"tablet","device":"tablet","shard":"","profile":"pixel_tablet"}]') }}
-    env: { DEVICE: "${{ matrix.device }}", SHARD: "${{ matrix.shard }}", TESTS: "${{ matrix.tests }}", APKS: "${{ github.workspace }}/apks" }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
-        with: { persist-credentials: false, sparse-checkout: "scripts/ci\napps/android/app/src/androidTest\n.github/actions", sparse-checkout-cone-mode: false }
-      # 4 to 7 s (46529069235; docs/CI.md, "Hangs"): a stalled download fails here.
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
-        timeout-minutes: 2
-        with: { name: android-apks, path: apks }
-      - uses: ./.github/actions/android-avd
-        with: { profile: "${{ matrix.profile }}", cores: "4", options: "-tcpdump ${{ runner.temp }}/net.pcap", script: scripts/ci/android_device_tests.sh }
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/android-gradle
+        with: { part: apks }
+      - run: scripts/ci/android.sh
+        env: { PART: apks }
+      # The runner's arguments for this device (Gradle's
+      # android.testInstrumentationRunnerArguments.<key>).
+      - id: tests
+        env: { DEVICE: "${{ matrix.device }}", SHARD: "${{ matrix.shard }}", TESTS: "${{ matrix.tests }}" }
+        run: |
+          arg=-Pandroid.testInstrumentationRunnerArguments
+          if [ -n "$TESTS" ]; then echo "args=$arg.class=$TESTS"
+          elif [ "$DEVICE" = tablet ]; then echo "args=$arg.annotation=app.wingtipmaps.android.LargeScreen"
+          else echo "args=$arg.numShards=${SHARD#*/} $arg.shardIndex=$((${SHARD%/*} - 1))"
+          fi >> "$GITHUB_OUTPUT"
+          scripts/ci/kvm.sh
+      # The action's own emulator options, and its packets kept (-tcpdump)
+      # for the network step below.
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
+        env: { ARGS: "${{ steps.tests.outputs.args }}" }
+        with:
+          api-level: ${{ env.ANDROID_API }}
+          arch: x86_64
+          profile: ${{ matrix.profile }}
+          cores: 4
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim -tcpdump ${{ runner.temp }}/net.pcap
+          # A cold boot, about 30 s, not the action's 600 (docs/CI.md, "Hangs").
+          emulator-boot-timeout: 300
+          working-directory: apps/android
+          script: ./gradlew --build-cache --configuration-cache --stacktrace :app:connectedDebugAndroidTest $ARGS
       # The failed tests as annotations and a summary; no test reported on a full run is red.
       - if: "!cancelled()"
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "android-device tests (${{ matrix.name }})", report_paths: "apps/android/app/build/outputs/androidTest-results/connected/TEST-*.xml", require_tests: "true" }
-      # What the tests reached on the network, from the emulator's packets,
-      # in the log too (the API cannot read a job's summary).
+        with: { check_name: "android-device tests (${{ matrix.name }})", report_paths: "apps/android/app/build/outputs/androidTest-results/connected/**/TEST-*.xml", require_tests: "true" }
+      # What the tests reached on the network, from the emulator's packets
+      # read by tcpdump: the DNS names asked and the TCP connections opened,
+      # in the log and the summary. The tests are meant to reach no server
+      # of ours (WINGTIP_HOST).
       - if: always()
-        run: python3 scripts/ci/android_net.py "$RUNNER_TEMP/net.pcap" | tee -a "$GITHUB_STEP_SUMMARY"
+        run: tcpdump -nr "$RUNNER_TEMP/net.pcap" 'udp dst port 53 or tcp[tcpflags] == tcp-syn' | tee -a "$GITHUB_STEP_SUMMARY"
       # A red shard's results and logcat (the APKs are android-apks), for
       # scripts/dev/repro-android.sh to name and run one test on the Mac.
       - if: failure()
@@ -855,7 +885,6 @@ jobs:
     if: needs.changes.outputs.full == 'true' && contains(fromJSON(needs.changes.outputs.areas), 'android')
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env: { DEVICE: release }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
@@ -864,8 +893,16 @@ jobs:
         with: { part: release }
       - run: scripts/ci/android.sh
         env: { PART: release }
-      - uses: ./.github/actions/android-avd
-        with: { cores: "4", working-directory: apps/android, script: ../../scripts/ci/android_device_tests.sh }
+      - run: scripts/ci/kvm.sh
+      - uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d  # v2.38.0
+        with:
+          api-level: ${{ env.ANDROID_API }}
+          arch: x86_64
+          cores: 4
+          # A cold boot, about 30 s, not the action's 600 (docs/CI.md, "Hangs").
+          emulator-boot-timeout: 300
+          working-directory: apps/android
+          script: ./gradlew --build-cache --configuration-cache --stacktrace :baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=app.wingtipmaps.android.baselineprofile.ReleaseEngineTest
       - if: always() && github.ref == 'refs/heads/main' && steps.gradle.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "${{ steps.gradle.outputs.cache-path }}", key: "${{ steps.gradle.outputs.cache-key }}" }

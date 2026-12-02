@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # The iPhone and iPad app's area (apps/ios), built once and its tests split
-# into shards (docs/CI.md, "iOS"): the Swift's layout, SwiftLint on what
-# changed, the engine's XCFramework (kept by CI's cache), the project, one
+# into shards (docs/CI.md, "iOS"): the Swift's layout, SwiftLint, the
+# engine's XCFramework (kept by CI's cache), the project, one
 # build-for-testing into DERIVED (cached), the string catalog and the
 # licences, then the tests planned into shards of about equal time
 # (ios_shards.py: every test on the iPhone, the ones marked @ipad on the
@@ -57,7 +57,9 @@ fi
 host=$(python3 -c "from urllib.parse import urlparse; print(urlparse('${WINGTIP_URL:-https://wingtipmaps.app/app/plan}').hostname)")
 
 { [ -n "$BASE" ] && ! touches '\.swift$'; } || run scripts/dev/format.sh --check swift
-run scripts/ci/phone_lint.sh ios ${BASE:+--base "$BASE"}
+# SwiftLint as it comes (apps/ios/.swiftlint.yml, mise's install at .tool-versions'
+# version), skipped with mise's install of it when no Swift or its config changed.
+{ [ -n "$BASE" ] && ! touches '\.swift$|^apps/ios/\.swiftlint'; } || run_in apps/ios ../../scripts/build/tool.sh swiftlint lint --strict --quiet
 [ -d apps/ios/WingtipKit/Engine/apple ] || run env WINGTIP_ENGINE_SLICES=simulator engine/bindings/ffi/build-xcframework.sh
 run scripts/build/tool.sh xcodegen generate --spec apps/ios/project.yml --project apps/ios --quiet
 # Inputs stamped by content, so a fresh checkout's mtimes do not rebuild DerivedData.

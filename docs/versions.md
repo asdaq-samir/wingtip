@@ -30,13 +30,13 @@ The owner, 2026-11-09, standing:
   pull request as the `.tool-versions` line (`renovate.json`'s groups),
   and `scripts/build/toolchain.sh --check`, in CI's `guards`, fails
   where one differs. A tool with a home of its own is not repeated in
-  `.tool-versions`: Gradle (its wrapper), Prettier and dependency-cruiser
+  `.tool-versions`: Gradle (its wrapper), detekt (its Gradle plugin, in
+  `apps/android/gradle/libs.versions.toml`), Prettier and dependency-cruiser
   (`apps/web/package.json`), Playwright's image (`@playwright/test` there,
   through `scripts/ci/playwright_image.sh`), maturin
   (`engine/bindings/py/pyproject.toml`), and the release binaries checked
   against their sums (mise in `scripts/build/tool.sh`, sccache in
-  `scripts/build/shared-cache.sh`, detekt in `scripts/ci/phone_lint.sh`,
-  cargo-about and LicensePlist in `scripts/build/licences.sh`), which a
+  `scripts/build/shared-cache.sh`, cargo-about and LicensePlist in `scripts/build/licences.sh`), which a
   person moves with their sums.
 - **The platform's own component, even in a release candidate**, never a
   copy of our own, and bumped to stable when it ships (decision

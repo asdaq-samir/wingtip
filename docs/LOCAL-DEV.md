@@ -443,7 +443,7 @@ the same on the Mac:
 | shellcheck | `scripts/ci/shellcheck.sh` (`.shellcheckrc`) |
 | actionlint, zizmor | `python3 scripts/ci/workflow_rules.py` (`.github/actionlint.yaml`, `.github/zizmor.yml`) |
 | SwiftFormat, ktlint | `scripts/dev/format.sh swift kotlin` |
-| SwiftLint, Semgrep | `scripts/ci/phone_lint.sh ios`, `scripts/build/tool.sh semgrep scan --config scripts/ci/semgrep --error` |
+| SwiftLint, Semgrep | `cd apps/ios && ../../scripts/build/tool.sh swiftlint lint --strict`, `scripts/build/tool.sh semgrep scan --config scripts/ci/semgrep --error` |
 
 A tool mise cannot fetch (no network) is a skip on the Mac, a failure in CI.
 A bump is Renovate's, merged by itself once CI passes (docs/versions.md);

@@ -548,26 +548,27 @@ runner:
   (`wingtip-native-release`; the mapping to read a release build's crash
   reports by), signed with the upload key where the repository has it,
   and every 64-bit native library checked for 16 KB pages
-  (`scripts/ci/android_build.sh`, `scripts/ci/android_16k.py`; below);
+  (`scripts/ci/android_build.sh`; below);
 - every night, in a wave's validation and by hand: the instrumented
   tests on API 35 x86_64 emulators (reactivecircus/android-emulator-runner),
   on five runners at once (ci.yml; docs/CI.md, "Android"). `android`
   runs the checks (layout, detekt, unit tests), `android-lint` Android lint; `android-apks`
   builds the debug and androidTest APKs once and keeps them as
-  `android-apks`; the `android-device` shards install those with adb and
-  run `am instrument` with no Gradle (`scripts/ci/android_device_tests.sh`,
-  `android_instrument.py`), the phone's tests over two shards by the
-  runner's own `numShards`/`shardIndex` split and the Pixel Tablet's
-  `@LargeScreen` set (WidePanesTest, TabletLayoutTest); `android-release`
-  builds R8's benchmarkRelease and runs `ReleaseEngineTest` (below). Every
-  emulator boots from a quickboot snapshot cached by API level, image and
-  profile (`.github/actions/android-avd`, saved only by main's full runs),
-  with the window, transition and animator scales at 0, so Compose's
+  `android-apks` for `repro-android.sh`; the `android-device` shards run
+  Gradle's `connectedDebugAndroidTest` the stock way (the emulator action
+  as its README has it, AndroidJUnitRunner's arguments as Gradle
+  properties), the phone's tests over two shards by the runner's own
+  `numShards`/`shardIndex` split and the Pixel Tablet's `@LargeScreen`
+  set (WidePanesTest, TabletLayoutTest); `android-release` builds R8's
+  benchmarkRelease and runs `ReleaseEngineTest` (below). Every emulator
+  boots cold (about 30 s), with the window, transition and animator scales
+  at 0 (the action's default), so Compose's
   animations end at once and the tests wait on state (`waitUntil`), never
-  the clock: `scripts/ci/phones/detekt-tests.yml` refuses `Thread.sleep`,
+  the clock: detekt (`config/detekt/detekt.yml`) refuses `Thread.sleep`,
   `SystemClock.sleep` and `delay` in every test source set. Each shard's
-  summary lists what the tests reached on the network, from the
-  emulator's packets (`android_net.py`). The engine's cache, where it has
+  summary lists what the tests reached on the network: the emulator's
+  packets (`-tcpdump`) read by tcpdump, the DNS names asked and the TCP
+  connections opened. The engine's cache, where it has
   not been kept yet, builds the engine for the emulator's x86_64 and the
   Mac's arm64-v8a (`WINGTIP_ENGINE_ABIS`), so the run's `android-apks`
   install on the Mac's emulator:
@@ -663,11 +664,11 @@ App Bundle sends a phone one ABI's.
   release these updates"
   (developer.android.com/guide/practices/page-sizes). NDK r30 links at
   16 KB by default and AGP 9.5 stores the libraries uncompressed and 16
-  KB aligned; `scripts/ci/android_16k.py` proves it on every release
-  build, reading each `arm64-v8a` and `x86_64` library's PT_LOAD
-  alignment in the APK and the bundle and each stored library's offset
-  in the APK (what `zipalign -c -P 16` checks). The 32-bit
-  `armeabi-v7a` is outside the rule and only listed.
+  KB aligned; `scripts/ci/android_build.sh` proves it on every release
+  APK with the page's own checks: `zipalign -c -P 16 -v 4` and the
+  NDK's `llvm-objdump -p` on each `arm64-v8a` and `x86_64` library
+  (every LOAD `align 2**14` or more). The bundle holds the same
+  libraries; the 32-bit `armeabi-v7a` is outside the rule.
 
 ## Releasing to Google Play
 
@@ -695,7 +696,8 @@ The owner's steps, once:
    run number (`ANDROID_VERSION_CODE`, set by `scripts/ci/android_build.sh`),
    so each upload is above the last. With the `PLAY_SERVICE_ACCOUNT`
    secret, main's push puts the bundle on the internal testing track
-   by itself (`scripts/ci/play_internal.py`, docs/store/beta.md); without
+   by itself (release.yml's r0adkll/upload-google-play step,
+   docs/store/beta.md); without
    it, take the bundle from the run and upload it by hand. The
    foreground-service declarations and the Data safety form are in
    docs/store (foreground-services.md, privacy-labels.md).

@@ -1,20 +1,21 @@
 #!/usr/bin/env bash
-# The Android app's area (apps/android): the Kotlin's layout, detekt on what
-# changed, the engine's libraries (kept by CI's cache), then Gradle with its
+# The Android app's area (apps/android): the Kotlin's layout, detekt (its
+# Gradle plugin, app/build.gradle.kts: the app's code, and no sleep in a
+# test), the engine's libraries (kept by CI's cache), then Gradle with its
 # build and configuration caches. On a pull request, what the change
 # reaches: ktlint when Kotlin changed; the unit test classes the change
 # reaches (test_reach.py; none, the tests only compiled); Android lint when a resource,
 # a manifest or the build changed (detekt has the Kotlin); the debug build
 # when the build's own configuration changed (the unit tests compile the
 # code either way). BASE empty: all of it, and the night adds the
-# instrumented tests (ci.yml, on an emulator; android_device_tests.sh).
+# instrumented tests (ci.yml's android-device, on an emulator).
 #
 # The night splits it over four runners (ci.yml, docs/CI.md "Android"),
 # PART saying which: `checks` (the layout and the unit tests, no APK),
 # `lint` (Android lint alone, parallel to the checks, so the longer of the
 # two is the critical path, not their sum: 6 min 23 s of lint against 3 min
-# 27 s of checks on run 46496730944, detekt, 45 s, stays with the checks), `apks` (the debug and androidTest APKs, built once and
-# kept as android-apks for the emulator shards), `release` (R8's
+# 27 s of checks on run 46496730944, detekt, 45 s, stays with the checks), `apks` (the debug and androidTest APKs: android-apks for
+# repro-android.sh, and each emulator shard's before its tests), `release` (R8's
 # benchmarkRelease APKs that ReleaseEngineTest installs). Empty, all of
 # the first, as the Mac and a pull request run it. TESTS (a dispatch's
 # `tests`, android: unit classes as Gradle filters, "*.FooTest[.method]",
@@ -53,14 +54,15 @@ if [ -n "${TESTS:-}" ]; then
   exit 0
 fi
 { [ -n "$BASE" ] && ! touches '\.kts?$'; } || run scripts/dev/format.sh --check kotlin
-run scripts/ci/phone_lint.sh android ${BASE:+--base "$BASE"}
 
-tasks=(testDebugUnitTest)
+# detekt first, in the same Gradle run: Gradle's cache skips it when no Kotlin changed.
+lint=(detekt detektDebugUnitTest detektDebugAndroidTest)
+tasks=("${lint[@]}" testDebugUnitTest)
 if [ -n "$BASE" ]; then
   mine=$(changed | grep '^apps/android/' || true)
   reach=$(changed | python3 scripts/ci/test_reach.py android)
   if [ -z "$reach" ]; then
-    tasks=(compileDebugUnitTestKotlin)
+    tasks=("${lint[@]}" compileDebugUnitTestKotlin)
   elif [ "$reach" != ALL ]; then
     for t in $reach; do tasks+=(--tests "*.$t"); done
   fi

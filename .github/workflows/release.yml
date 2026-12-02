@@ -34,12 +34,12 @@ jobs:
       ISSUER: ${{ vars.APP_STORE_ISSUER_ID }}
       KEY_P8: ${{ secrets.APP_STORE_KEY_P8 }}
       RUN_NUMBER: ${{ github.run_number }}
+      WINGTIP_BUNDLE_ID: ${{ vars.IOS_BUNDLE_ID || 'app.wingtipmaps.ios' }}
       WINGTIP_URL: ${{ vars.WINGTIP_URL || 'https://wingtipmaps.app/app/plan' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
       # The newest stable Xcode for every later step (the image's default is older).
-      - run: scripts/ci/select-xcode.sh
       - run: scripts/ci/select-xcode.sh
       # The XCFramework and the Swift over it, WingtipKit's WingtipEngine:
       # read on any ref, saved by main alone (docs/CI.md, "Caches").
@@ -59,10 +59,16 @@ jobs:
           scripts/build/tool.sh xcodegen generate --spec apps/ios/project.yml --project apps/ios
           scripts/ci/ios_testflight.sh
 
-  # Signed and uploaded only with the upload key's and Play's secrets (android_build.sh).
+  # Signed with the upload key, and sent to Play's internal track with
+  # Play's service account, only where the repository has those secrets.
   play:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      ANDROID_NATIVE_APP_ID: ${{ vars.ANDROID_NATIVE_APP_ID || 'app.wingtipmaps.android.native' }}
+      ANDROID_UPLOAD_KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
+      ANDROID_UPLOAD_PASSWORD: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
+      PLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
@@ -75,9 +81,6 @@ jobs:
         env:
           RELEASE: "true"
           WINGTIP_HOST: wingtipmaps.app
-          ANDROID_UPLOAD_KEYSTORE: ${{ secrets.ANDROID_UPLOAD_KEYSTORE }}
-          ANDROID_UPLOAD_PASSWORD: ${{ secrets.ANDROID_UPLOAD_PASSWORD }}
-          PLAY_SERVICE_ACCOUNT: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
           name: wingtip-android-release
@@ -85,3 +88,16 @@ jobs:
             apps/android/app/build/outputs/bundle/release/*.aab
             apps/android/app/build/outputs/mapping/release/mapping.txt
           retention-days: 90
+      # The bundle, R8's mapping and docs/store/beta/whatsnew's notes to the
+      # internal track. PLAY_RELEASE_STATUS draft while the app is still a
+      # draft in Play Console, which takes no other (docs/store/beta.md).
+      - if: env.PLAY_SERVICE_ACCOUNT != '' && env.ANDROID_UPLOAD_KEYSTORE != '' && env.ANDROID_UPLOAD_PASSWORD != ''
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5  # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT }}
+          packageName: ${{ env.ANDROID_NATIVE_APP_ID }}
+          releaseFiles: apps/android/app/build/outputs/bundle/release/app-release.aab
+          mappingFile: apps/android/app/build/outputs/mapping/release/mapping.txt
+          whatsNewDirectory: docs/store/beta/whatsnew
+          tracks: internal
+          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
