@@ -3,6 +3,12 @@
 pluginManagement {
     repositories {
         google()
+        // Maven Central through Google's public mirror first: Central answers
+        // a burst from GitHub's shared runner addresses with 429 (CI run
+        // 46928446528, 2026-12-02, and PR #591's guards), and a cold cache
+        // fetches hundreds of files at once. Central stays as the fallback
+        // for anything the mirror has not copied yet.
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
         gradlePluginPortal()
     }
@@ -19,6 +25,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        maven("https://maven-central.storage-download.googleapis.com/maven2/")
         mavenCentral()
     }
 }

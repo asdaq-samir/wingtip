@@ -110,10 +110,13 @@ detekt_ready() {
   jar=$cache/detekt-cli-$v-all.jar
   if [ ! -f "$jar" ]; then
     mkdir -p "$cache" || return 1
-    # Maven Central answers a burst from GitHub's runners with 429 at times
-    # (PR #591's guards, 2026-11-28): tried again, five times five seconds
-    # apart, rather than the guard failing on a rate limit.
-    if ! curl -fsSL --max-time 120 --retry 5 --retry-all-errors --retry-delay 5 -o "$jar.part" "https://repo1.maven.org/maven2/dev/detekt/detekt-cli/$v/detekt-cli-$v-all.jar"; then
+    # Maven Central answers a burst from GitHub's runners with 429, for
+    # longer than retries wait (PR #591's guards, 2026-11-28; six 429s in a
+    # row on run 46928446528): Google's public mirror of Central first, and
+    # Central itself only if the mirror fails. The sum below checks either.
+    path=dev/detekt/detekt-cli/$v/detekt-cli-$v-all.jar
+    if ! curl -fsSL --max-time 120 --retry 3 --retry-all-errors --retry-delay 5 -o "$jar.part" "https://maven-central.storage-download.googleapis.com/maven2/$path" &&
+      ! curl -fsSL --max-time 120 --retry 5 --retry-all-errors --retry-delay 5 -o "$jar.part" "https://repo1.maven.org/maven2/$path"; then
       echo "phone_lint: could not fetch detekt $v"
       return "$skip"
     fi
