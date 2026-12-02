@@ -8,7 +8,6 @@
 #   scripts/dev/ci-stack.sh up [--no-build]   build (--no-build: the images built already), start, wait until warm
 #   scripts/dev/ci-stack.sh page              build the page again (the gateway serves it at once)
 #   scripts/dev/ci-stack.sh run [--cpus N] [playwright args...]
-#   scripts/dev/ci-stack.sh port              the host ports it was given
 #   scripts/dev/ci-stack.sh logs              the stack's logs
 #   scripts/dev/ci-stack.sh down              containers, volumes, network, images and page gone
 #
@@ -40,13 +39,10 @@
 #
 # Heavy steps (the image and page builds, the run) take their turn of
 # scripts/dev/one-at-a-time.sh. The project is wingtip-ci-<worktree>
-# (CI_STACK_PROJECT names another), and its gateway, inbox and planner are
-# published on free ports Docker chooses, read back with `docker compose
-# port`, so two worktrees' stacks never meet: a fixed port shared by two
-# runs of branch-specs.sh sent one's tests to the other's server, 330
-# "connection refused" when it stopped (2026-11-19). `up` prints them.
-# CI_STACK_GATEWAY_PORT, _MAILPIT_PORT and _PLANNER_PORT fix them instead,
-# for a person signing in by hand (the emailed link is to the gateway's).
+# (CI_STACK_PROJECT names another). As on CI, the stack's network is
+# internal (infra/docker-compose.ci.yml): only the planner has a way out and
+# a port, a free one Docker chooses, for its warm-up, and `up` takes it off
+# that way once warm, so the suite here reaches nothing outside either.
 set -euo pipefail
 
 here=$(cd "$(dirname "$0")/../.." && pwd)
@@ -54,17 +50,11 @@ PATH=$PATH:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin
 turn="$here/scripts/dev/one-at-a-time.sh"
 tree=$(basename "$here" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9\n' '-')
 project=${CI_STACK_PROJECT:-wingtip-ci-${tree#wingtip-}}
-gateway_port=${CI_STACK_GATEWAY_PORT:-}
-mailpit_port=${CI_STACK_MAILPIT_PORT:-}
-planner_port=${CI_STACK_PLANNER_PORT:-}
+planner_port=""
 page=$here/apps/web/dist-ci
 override=$(git -C "$here" rev-parse --absolute-git-dir)/ci-stack.$project.yml
 images="gateway planner weather"
 say() { echo "ci-stack: $*"; }
-
-for p in "$gateway_port" "$mailpit_port" "$planner_port"; do
-  case $p in 8080 | 8443 | 8025 | 8084 | 5432) say "port $p is the owner's stack's; choose another" >&2; exit 64 ;; esac
-done
 
 # The ports and images CI's override names are the runner's; here the
 # project's own, the database unpublished, the page this checkout's.
@@ -75,19 +65,17 @@ services:
   db:
     ports: !reset []
   mailpit:
-    ports: !override
-      - "127.0.0.1:$mailpit_port:8025"
+    ports: !reset []
   gateway:
     image: $project-gateway
-    ports: !override
-      - "127.0.0.1:$gateway_port:8080"
+    ports: !reset []
     volumes: !override
       - gateway-cds:/cds
       - $page:/app/static/app:ro
   planner:
     image: $project-planner
     ports: !override
-      - "127.0.0.1:$planner_port:8000"
+      - "127.0.0.1::8000"
   weather:
     image: $project-weather
 EOF
@@ -96,16 +84,13 @@ EOF
 stack() {
   [ -f "$override" ] || write_override
   env -u PUBLISH_ADDRESS -u PHONE_BASE_URL -u DEV_PUBLISH_ADDRESS -u MAILPIT_UI_AUTH -u WEB_DIST_MOUNT \
-    ${gateway_port:+APP_PUBLIC_BASE_URL="http://localhost:$gateway_port"} \
     docker compose -p "$project" -f "$here/docker-compose.yml" -f "$here/infra/docker-compose.ci.yml" -f "$override" "$@"
 }
 
-# The host ports of a running stack, as Docker published them.
+# The planner's host port, as Docker published it, until `up` closes it.
 ports() {
-  gateway_port=$(stack port gateway 8080 2>/dev/null | sed 's/.*://')
-  mailpit_port=$(stack port mailpit 8025 2>/dev/null | sed 's/.*://')
   planner_port=$(stack port planner 8000 2>/dev/null | sed 's/.*://')
-  [ -n "$gateway_port" ] && [ -n "$mailpit_port" ] && [ -n "$planner_port" ]
+  [ -n "$planner_port" ]
 }
 
 build_images() {
@@ -160,16 +145,11 @@ up() {
   # A session signed in on another stack is not this one's.
   rm -rf "$here/apps/web/e2e/.auth"
   stack down -v --remove-orphans >/dev/null 2>&1 || true
-  if [ -n "$gateway_port" ] && curl -s -o /dev/null "http://localhost:$gateway_port/"; then
-    say "something else answers on :$gateway_port (leave CI_STACK_GATEWAY_PORT unset for a free one)" >&2
-    return 1
-  fi
   if ! stack up -d --no-build --wait db mailpit gateway planner weather; then
     stack logs --no-color --tail 60 gateway planner weather
     return 1
   fi
-  ports || { say "no published ports"; return 1; }
-  for _ in $(seq 1 240); do curl -sf -o /dev/null "http://localhost:$gateway_port/app/plan" && break; sleep 1; done
+  ports || { say "no published port"; return 1; }
   # lib.sh's wait, BASE unset so it fetches nothing.
   if ! env -u BASE -u CHANGED bash -c '. "$0/scripts/ci/lib.sh" && planner_warm "$1" 1200' "$here" "$planner_port"; then
     say "the planner never said it was warm"
@@ -182,16 +162,17 @@ up() {
   # asked for it timed out behind it.
   curl -sf -o /dev/null --max-time 600 "http://localhost:$planner_port/api/navlog?dep=C81&dest=KDLH" \
     || say "the first nav log did not come back (curl $?)"
-  say "up and warm: http://localhost:$gateway_port/app/ (inbox :$mailpit_port, planner :$planner_port)"
+  # And closed, as e2e.sh closes CI's.
+  docker network disconnect "$(stack config --format json | jq -r .networks.outside.name)" "$(stack ps -q planner)"
+  say "up, warm and closed: ci-stack.sh run runs the suite on it"
 }
 
 run() {
   local cpus=() image vol project_arg=(--project=mobile) a gateway
   if [ "${1:-}" = --cpus ]; then cpus=(--cpus "${2:?--cpus N}"); shift 2; fi
   for a in "$@"; do case $a in --project*) project_arg=() ;; esac; done
-  ports || { say "$project is not up (ci-stack.sh up)" >&2; return 2; }
-  curl -sf -o /dev/null "http://localhost:$gateway_port/app/" || { say "not up on :$gateway_port (ci-stack.sh up)" >&2; return 2; }
   gateway=$(stack ps -q gateway)
+  [ -n "$gateway" ] || { say "$project is not up (ci-stack.sh up)" >&2; return 2; }
   image=$("$here/scripts/ci/playwright_image.sh")
   # The suite's packages, as installed in the Playwright image, kept in a
   # volume per lock (docker-tidy.sh keeps wingtip-npm*).
@@ -225,8 +206,7 @@ case $cmd in
   up) up "$@" ;;
   page) build_page ;;
   run) run "$@" ;;
-  port) ports && echo "gateway $gateway_port mailpit $mailpit_port planner $planner_port" ;;
   logs) stack logs --no-color --timestamps planner gateway weather ;;
   down) down ;;
-  *) sed -n '2,49p' "$0" | sed 's/^# \{0,1\}//'; [ "$cmd" = -h ] || [ "$cmd" = --help ] ;;
+  *) sed -n '2,45p' "$0" | sed 's/^# \{0,1\}//'; [ "$cmd" = -h ] || [ "$cmd" = --help ] ;;
 esac

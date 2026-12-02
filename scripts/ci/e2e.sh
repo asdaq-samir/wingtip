@@ -92,10 +92,6 @@ fi
 run compose up -d --no-build --wait --wait-timeout 180 db mailpit gateway planner weather
 echo "e2e: stack healthy at $((SECONDS - start)) s"
 for p in "${pids[@]}"; do wait "$p"; done
-for _ in $(seq 240); do
-  if curl -sf --max-time 5 -o /dev/null http://localhost:8080/app/plan; then break; fi
-  sleep 1
-done
 warmed 120 180
 echo "e2e: gateway $(compose logs gateway 2> /dev/null | grep -o 'Started [A-Za-z]* in [0-9.]* seconds' | sed -n 1p || true)"
 # What this shard ran on, for the night issue (ci.yml's e2e outputs): the
@@ -111,13 +107,15 @@ repeat=""
 [ "${REPEAT:-1}" -le 1 ] || repeat="--repeat-each=$REPEAT"
 # The night's verdict on its reds (ci.yml's e2e-again) runs each with no
 # retry (RETRIES=0) and a JSON report (REPORTER), to count its failures.
-# The stack's connections to the outside logged from here: a service that
-# reaches a host not in e2e_outside_known.txt fails the shard with it named
-# (e2e_closed.sh; docs/CI.md, "No live internet").
-scripts/ci/e2e_closed.sh on
+# From here the stack reaches nothing outside: the planner, warm, is taken
+# off its one way out (infra/docker-compose.ci.yml's networks; docs/CI.md,
+# "No live internet"). The browsers run in the gateway's network, where the
+# page is http://localhost:8080 and the inbox is reached by its name.
+run docker network disconnect "$(compose config --format json | jq -r .networks.outside.name)" "$(compose ps -q planner)"
+gateway=$(compose ps -q gateway)
 pw() {
   # shellcheck disable=SC2086  # repeat is one word or none
-  run docker run --rm --network host -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=test-results/junit.xml -v "$PWD/apps/web:/w" -w /w "$PW" \
+  run docker run --rm --network "container:$gateway" -e MAILPIT_URL=http://mailpit:8025 -e CI=1 -e IOS_AUDIT -e E2E_FULL -e PLAYWRIGHT_JSON_OUTPUT_NAME -e PLAYWRIGHT_JUNIT_OUTPUT_NAME=test-results/junit.xml -v "$PWD/apps/web:/w" -w /w "$PW" \
     npx playwright test "$@" "${stack_only[@]}" --reporter="${REPORTER:-list,github,json},junit" $repeat ${RETRIES:+--retries="$RETRIES"}
 }
 # Playwright's JSON report: each test's seconds for main's next plan. Its
@@ -132,5 +130,4 @@ else
   # shellcheck disable=SC2086  # the specs are a word list
   pw $specs ${SHARD:+--shard="$SHARD"} || status=$?
 fi
-scripts/ci/e2e_closed.sh report || status=1
 exit "$status"

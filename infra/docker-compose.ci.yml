@@ -89,6 +89,8 @@ services:
   planner:
     image: wingtip-planner:ci
     depends_on: !reset {}
+    # The one way out, for the warm-up alone (networks, below).
+    networks: [outside]
     healthcheck:
       start_period: 60s
       start_interval: 1s
@@ -133,3 +135,16 @@ services:
       # 16 GB for the whole stack and the browsers; the default of two is
       # for a machine of one's own.
       CHARTS_PREPARE_AT_ONCE: "1"
+
+# No live internet in the suite (docs/CI.md, "No live internet"): Docker's
+# own isolation. The stack's network is internal, so no service reaches a
+# host outside it, and none publishes a port on it. The planner alone is
+# also on `outside`, an ordinary bridge, for its warm-up (a cold week's FAA
+# files) and for the job's own asks of it on 8084; scripts/ci/e2e.sh
+# disconnects it from there once it is warm, before the first spec. The
+# browsers run in the gateway's network (`--network container:`), so the
+# page is http://localhost:8080 as before and the inbox is mailpit:8025.
+networks:
+  default:
+    internal: true
+  outside: {}

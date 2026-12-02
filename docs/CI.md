@@ -348,13 +348,17 @@ nothing a browser test reads may come from outside the stack:
   (`planner:<key>`, `ci-data.sh`) with refreshes off
   (`infra/docker-compose.ci.yml`), live feeds' keys are unset and ingest is
   not in the stack.
-- **Watched.** Once the planner is warm, `scripts/ci/e2e_closed.sh on` has the
-  runner's firewall log each new connection leaving the stack's network, and
-  `report` fails the shard on a host `scripts/ci/e2e_outside_known.txt` does
-  not list. That file is a ratchet: a line goes when its host's answer is
-  in the warmed data, a recording, or switched off in the CI compose, and
-  a line is never added to pass. The warm-up before `on` may fetch (a cold
-  week's FAA files). `e2e_closed.py`'s header says how a host is named.
+- **Closed.** Docker's own isolation, not a watcher: the stack's network
+  is internal (`infra/docker-compose.ci.yml`), so no service reaches a host
+  outside it. The planner alone is also on `outside`, an ordinary bridge,
+  for its warm-up (which may fetch a cold week's FAA files) and the job's
+  asks of it on 8084; `e2e.sh` disconnects it from there once it is warm,
+  before the first spec. The browsers run in the gateway's network
+  (`--network container:`), so the page is `http://localhost:8080` and the
+  inbox `mailpit:8025`. A spec that needs an outside answer fails where the
+  planner says what it could not fetch; its answer goes into the warmed
+  data, a recording or a fixture, never a way back out. `ci-stack.sh` closes
+  its copy the same way.
 
 The planner's warmed data is pushed weekly by `e2e-images` as the image
 `planner:<key>` (`e2e_raw_image.sh`), which is what `ci-data.sh` fetches.
