@@ -358,9 +358,10 @@ nothing a browser test reads may come from outside the stack:
   inbox `mailpit:8025`. A spec that needs an outside answer fails where the
   planner says what it could not fetch; its answer goes into the warmed
   data, a recording or a fixture, never a way back out: the route's ground
-  heights and an IFR floor's terrain tiles are recorded in
-  `e2e/fixtures` (`elevation_cache.csv`, `terrain-tiles/`), which
-  `e2e_data.sh` joins to the warmed data. `ci-stack.sh` closes its copy
+  heights are recorded in `e2e/fixtures/elevation_cache.csv`, which
+  `e2e_data.sh` joins to the warmed data, and the terrain tiles an IFR
+  floor reads are listed in `terrain-tiles.txt`, which it fetches where
+  the warmed data lacks them, before the stack starts. `ci-stack.sh` closes its copy
   the same way.
 
 The planner's warmed data is pushed weekly by `e2e-images` as the image
