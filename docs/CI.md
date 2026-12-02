@@ -193,7 +193,7 @@ job, main saving), cargo-machete and cargo-nextest from
   `tests` passes nextest's own selection (`-p wingtip-weather metar`).
 - `generated` (`mise-tasks/engine/generated`): the WebAssembly rebuilt in
   Docker and the licence notices, then `git diff --exit-code`, and
-  `wasm_size.py`'s budget.
+  the module's raw and gzipped budget (the task's own lines).
 
 ### Caches
 

@@ -538,7 +538,7 @@ Then the callers switch to the name and the old copy is deleted.
   throws, naming the rule. The guards' "Web engine rules" runs the script
   with `--check`, and `engine.test.ts` asks every listed rule of the
   module. The 143 rules left out were 194 KB (2026-11-10); the module's
-  size is held to a budget (`scripts/ci/wasm_size.py`).
+  size is held to a budget (`mise-tasks/engine/generated`).
 - In that module each rule is its own small call: the table `build.rs`
   writes for wasm32 holds a closure per rule that asks the crate's function
   with the rule's name as a constant. A function answering more than one
