@@ -447,7 +447,8 @@ with `full`, or on a push: `device`, which assembles the debug and androidTest A
 (kept as `android-apks` for `repro-android.sh`) and runs Gradle's
 `connectedDebugAndroidTest` on a phone emulator (every test) and then a
 tablet's (the `@LargeScreen` ones) on reactivecircus/android-emulator-runner
-(KVM opened as its README says; the `device-tests` input takes
+(KVM opened and the two AVDs with their booted snapshots kept in
+`actions/cache`, as its README says; the `device-tests` input takes
 AndroidJUnitRunner's class filter, on the phone alone), and `release`
 (R8's benchmarkRelease build and `ReleaseEngineTest`). The store's release
 build and its 16 KB check are release.yml's (`mise run android:release`).
