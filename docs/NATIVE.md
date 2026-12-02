@@ -95,9 +95,9 @@ figures with its `Format` and ask the servers with its `Config`).
   generators whose output the package compiles (`engine-contract-apps.sh`,
   `api-models-apps.sh`, `wording.py`), with a public memberwise init for a
   public struct that declares none.
-- **Running it:** `scripts/ci/ios_logic.sh` (CI's `ios-logic` job, and
-  the `ios-logic` area of `scripts/dev/check.sh` on the Mac, in the
-  `swift` image).
+- **Running it:** `mise run ios:logic` (`swift test` in the `swift`
+  image; CI's ios.yml `logic` job runs the same, and `scripts/dev/check.sh
+  ios-logic` on the Mac).
 
 ## Rules
 
@@ -1007,37 +1007,27 @@ What the answers decide (record them under N6 in docs/SECURITY.md):
 The Mac mini has Xcode (`.tool-versions`' `xcode`, 27.2 and the iOS 27.2
 SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
 (CLAUDE.md's table). CI builds it on the Mac mini's runner or GitHub's
-`xcode-27` image (docs/CI.md), through `.github/workflows/ci.yml`:
+`xcode-27` image (docs/CI.md), through `.github/workflows/ios.yml`:
 
 - a pull request that touches `apps/ios/`, the engine, the web files the
   app bundles (`apps/web/src/lib/fixtures`, `apps/web/src/lib/acs.json`)
   or the workflow: WingtipKit's `swift test` on Linux
-  (`scripts/ci/ios_logic.sh`, "WingtipKit" above), the app's build and
+  (`mise run ios:logic`, "WingtipKit" above), the app's build and
   simulator waiting for the night;
-  DerivedData is restored from main's last build, its inputs stamped by
-  content (`scripts/ci/content-mtimes.py`) so only what changed compiles;
-- every night (`ci.yml`, `full`): the app and its tests built once by
-  the `ios` job (`scripts/ci/ios.sh`), for any simulator: arm64, every
-  device's resources kept (`ENABLE_ONLY_ACTIVE_RESOURCES=NO`), DWARF in
-  the objects, no coverage or index, Xcode's compilation cache in
-  DerivedData; the `.xctestrun` and `Build/Products` uploaded with the
-  plan, and the tests run in shards side by side, each its own runner
-  (`ios (<device> <i>)`, `scripts/ci/ios_test.sh`):
-  `test-without-building` with the shard's `-only-testing` list.
-  `scripts/ci/ios_shards.py` plans them from `ios-timings.json`
-  (each test's seconds on each device from main's last full run, kept by
-  CI's cache: `ios-timings` merges the shards' result bundles' seconds;
-  none restored, an equal split by count), longest first onto
-  the shard with the least: the unit tests as one target, a UI class as
-  one, a class over 3 minutes test by test, and a test or class with no
-  timing onto the shard with the least, so a new one is never left out.
-  The iPhone runs every test, in three shards; the iPad, in two, only the
-  tests marked `// @ipad: <why>` above their class or method, those whose
-  screen differs on the iPad (the sidebar, the inspector, the menu bar's
-  keys, the documents reader, the card rule's ways back and an audit of
-  the sidebar layout); `python3 scripts/ci/ios_shards.py ipad` lists them
-  with their whys. Five macOS runners at once is GitHub's limit for the
-  account, so three and two;
+- every night (`full`): the app and its tests built once by the `build`
+  job (`mise run ios:build`), for any simulator: arm64, every device's
+  resources kept (`ENABLE_ONLY_ACTIVE_RESOURCES=NO`), DWARF in the
+  objects, no coverage or index, Xcode's compilation cache; the test
+  products bundle uploaded, and the tests run as Xcode test plans side by
+  side (`apps/ios/TestPlans`), each its own runner (`test (<plan>)`,
+  `mise run ios:test`): `test-without-building -testPlan`. The iPhone
+  runs every test, in three plans; the iPad, in two, the tests whose
+  screen differs on the iPad (marked `// @ipad: <why>` above their class
+  or method and listed by name in the iPad plans: the sidebar, the
+  inspector, the menu bar's keys, the documents reader, the card rule's
+  ways back and an audit of the sidebar layout). Five macOS runners at
+  once is GitHub's limit for the account, so three and two; docs/CI.md,
+  "iOS", has how the plans are balanced;
 - the UI tests launch the app through `Launch.app`
   (`WingtipUITests/Launch.swift`), which passes `-uitest-no-motion`: the
   app (`UITestMotion`, WingtipApp.swift) turns UIKit's animations off and
@@ -1096,7 +1086,7 @@ and fails the test that launched, naming the call (a plate's picture or a
 field's diagram is recorded like any answer); chart tiles and other sites
 are answered 404, as with no signal, and fail nothing.
 Each body is typed against its generated model (`API…`, `GW…`), which
-`RecordedAnswersTests` decodes it with on Linux (`ios_logic.sh`). A test
+`RecordedAnswersTests` decodes it with on Linux (`mise run ios:logic`). A test
 that must reach the real server sets `RecordedServers.live = true`
 before it launches (`StoreShotsTests`, the store's pictures), and
 `TEST_RUNNER_RECORDED_OFF=1` in xcodebuild's environment turns them off

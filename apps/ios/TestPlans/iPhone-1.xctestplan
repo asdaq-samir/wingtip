@@ -1,0 +1,25 @@
+{
+  "configurations": [
+    {
+      "id": "BC0F5A34-723F-56D8-A090-A8B1467039BD",
+      "name": "Configuration 1",
+      "options": {}
+    }
+  ],
+  "defaultOptions": {
+    "codeCoverage": false
+  },
+  "testTargets": [
+    {
+      "selectedTests": [
+        "AccessibilityAuditTests"
+      ],
+      "target": {
+        "containerPath": "container:Wingtip.xcodeproj",
+        "identifier": "D91E26CDC2382CA6FAB495E2",
+        "name": "WingtipUITests"
+      }
+    }
+  ],
+  "version": 1
+}

@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+#MISE description="WingtipKit's tests on Linux: swift test in the Swift image, over the engine built for Linux; TESTS narrows them"
+# CI runs the same command in the same image (ios.yml's logic job).
+set -euo pipefail
+engine/bindings/ffi/build-linux.sh
+filter=()
+[ -z "${TESTS:-}" ] || filter=(--filter "$(tr ' ' '|' <<< "$TESTS")")
+docker run --rm -v "$PWD/apps/ios/WingtipKit:/w" -v wingtipkit-build:/w/.build -w /w \
+  "swift:$(scripts/build/toolchain.sh get swift)-noble" swift test --parallel ${filter[@]+"${filter[@]}"}

@@ -2,7 +2,7 @@
 // The iPhone app's logic (docs/NATIVE.md, "WingtipKit"): its screens' view
 // models, the servers' clients and the engine's binding, with no SwiftUI,
 // UIKit or MapKit, so `swift test` checks them on Linux in seconds
-// (scripts/ci/ios_logic.sh, a pull request's ios-logic job). The app
+// (`mise run ios:logic`, a pull request's ios logic job). The app
 // builds on it through project.yml's `packages:`; the Apple-only services
 // a model uses (the Keychain, location, ...) are protocols here, the real
 // types the app's. Swift is .tool-versions' (6.4.2): this line names the

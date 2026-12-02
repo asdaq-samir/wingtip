@@ -109,9 +109,9 @@ ios:
   - services/planner/tests_wingtip/fixtures/native/**
   - scripts/build/api-models-apps.*
   - scripts/build/engine-contract-apps.*
-  - scripts/ci/ios.sh
-  - scripts/ci/ios_logic.sh
   - .tool-versions
+  - mise-tasks/ios/**
+  - .github/workflows/ios.yml
 android:
   - apps/android/**
   - apps/web/src/lib/engine/wingtip-engine.wasm
