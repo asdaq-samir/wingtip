@@ -5,7 +5,7 @@ import { resetAccount, workerSession } from "./account";
 import { DEVELOPER_STATE } from "./emailSignIn";
 import { Planner } from "./fixtures/planner";
 import { NO_STACK, serveWithoutStack, unrecorded } from "./noStack";
-import { closeTheOutside, outsideAsked } from "./outside";
+import { closeTheOutside, outsideAsked, unlessLetGo } from "./outside";
 import { replayHar } from "./replay";
 
 export { expect, type Locator, type Page, type Route } from "@playwright/test";
@@ -199,9 +199,13 @@ export const test = base.extend<Start & { planner: Planner; closed: void; stackl
         // A replay's HAR holds the answer as the page had it, pinned; with
         // no stack, e2e/noStack.ts pins the recorded one.
         if (REPLAY || NO_STACK) return route.fallback();
-        const live = await route.fetch();
-        if (!live.ok()) return route.fulfill({ response: live });
-        await route.fulfill({ response: live, json: { ...(await live.json()), chart_cycle: CYCLE } });
+        // Let go where the test ends while the stack is still answering
+        // (e2e/outside.ts, unlessLetGo).
+        return unlessLetGo(async () => {
+          const live = await route.fetch();
+          if (!live.ok()) return route.fulfill({ response: live });
+          await route.fulfill({ response: live, json: { ...(await live.json()), chart_cycle: CYCLE } });
+        });
       },
     );
     await provide(page);

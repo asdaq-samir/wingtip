@@ -206,7 +206,9 @@ registry has its own switch: `REGISTRY_REFRESH=0` turns off its daily
 download in ingest (ingest.history), which is on otherwise, whatever the
 charts do; and so do the
 NASR and obstacle files: `FAA_DATA_AUTO_REFRESH=0` turns off the check
-for their new editions, four times a day otherwise.) All of that
+for their new editions, four times a day otherwise; and `FAA_APRA=0`
+stops the planner asking APRA at all, as CI's stack does, the cycle
+arithmetic and the CIFP's own link then alone.) All of that
 policy -- the window, the due check, the worker counts -- is
 `app/chart_refresh.py`; the charts job and wingtip's chart modules do the work it
 asks for. `docker compose run --rm charts check` looks for daylight between adjacent sheets, which is
