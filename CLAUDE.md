@@ -236,7 +236,7 @@ then `mise run e2e:down`.
 |---|---|---|
 | `guards` | `guards.yml`, `mise run guards` | file sizes, Semgrep (one home, the rules boundary, the brand, the shared parts), Stylelint, jscpd, the ratchet, duplicated tests, the toolchain, shellcheck, actionlint, zizmor, oasdiff, cfn-lint, the site |
 | `web` | `web.yml`, `mise-tasks/web/*` | `check`: the generated types, tsc, ESLint, Prettier, knip, the layers, the build and its first-load budget; `test`: every Vitest test; `generated`: every committed generated file, rebuilt then `git diff` |
-| `e2e` | `mise-tasks/e2e` (`e2e.yml`) | the browser suite, Playwright's `--shard` over 16 stack runners and 8 no-stack ones (docs/CI.md, "e2e") |
+| `e2e` | `mise-tasks/e2e` (`e2e.yml`) | the browser suite, Playwright's `--shard` over 16 stack runners and 16 no-stack ones (docs/CI.md, "e2e") |
 | `engine` | `engine.yml`, `mise-tasks/engine/*` | `lint`: the layers, rustfmt, clippy `-D warnings`, cargo-machete; `test`: nextest over every crate; `generated`: the wasm and its budget, the licences, rebuilt then `git diff` |
 | `planner`, `wingtip`, `ingest`, `weather`, `jobs`, `xplane`, `sim` | `python.yml`, `mise run services:<package>` | ruff, import-linter, every pytest test, the engine's wheel built by maturin-action |
 | `gateway` | `gateway.yml`, `mise run gateway:test` | Spotless and `./mvnw -B test`, one shared Postgres |

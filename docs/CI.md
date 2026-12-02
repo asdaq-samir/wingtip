@@ -447,8 +447,8 @@ stack, each step a mise task (`mise-tasks/e2e`) the Mac runs too:
    shard (the stack shares the runner's four cores). Each shard uploads its
    blob report; a red one the stack's logs.
 4. **recorded**: the specs on recordings with no stack ("No-stack
-   specs"), 8 shards of `mise run e2e:recorded --shard=<i>/8`, four
-   browsers each, the page copied out of the gateway's image; the stack's
+   specs"), 16 shards of `mise run e2e:recorded --shard=<i>/16`, two
+   browsers each (at four, three tests went red on time and layout), the page copied out of the gateway's image; the stack's
    shards leave those tests out (`recorded-specs.mjs --stack-grep`).
    Both read the page from the **page** job: `vite build` once on the
    runner, as main's web build, handed over as the artifact `page` and

@@ -151,8 +151,11 @@ jobs:
         with: { name: "stack-${{ matrix.shard }}", path: stack.log, retention-days: 14 }
 
   # The specs on recordings, their tests not tagged @e2e, with no stack
-  # (docs/CI.md, "No-stack specs"): only the page, and four browsers a
-  # runner.
+  # (docs/CI.md, "No-stack specs"): only the page, and two browsers a
+  # runner, as main ran them: at four a runner (8 shards, run 46968616981)
+  # SwiftShader's WebGL and the browsers shared four cores, and three tests
+  # main passes went red on time and layout (checkpoints.spec.ts:216,
+  # plans-altitude.spec.ts:96, terrain.spec.ts:25).
   recorded:
     needs: page
     if: inputs.tests == ''
@@ -161,7 +164,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8]
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
@@ -173,7 +176,7 @@ jobs:
         with: { name: page, path: apps/web/dist }
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
         with: { install: false, cache: false }
-      - run: mise run e2e:recorded --shard="$SHARD/$SHARDS"
+      - run: mise run e2e:recorded --shard="$SHARD/$SHARDS" --workers=2
         env: { SHARD: "${{ matrix.shard }}", SHARDS: "${{ strategy.job-total }}" }
       - if: "!cancelled()"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
