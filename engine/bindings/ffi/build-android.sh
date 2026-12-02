@@ -16,7 +16,7 @@
 # Its path goes in app/engine/ndk, which the app's Gradle build reads as
 # ndkPath, so the library is stripped by the NDK that linked it and no
 # build downloads one. The NDK's linker lays out every 64-bit library on
-# 16 KB pages, as Google Play asks (scripts/ci/android_16k.py).
+# 16 KB pages, as Google Play asks (checked by scripts/ci/android_build.sh).
 # Writes apps/android/app/engine/, which is not committed, with engine.hash,
 # the engine it was built from.
 #

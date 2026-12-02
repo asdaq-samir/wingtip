@@ -12,9 +12,11 @@
 # "upload" unless ANDROID_UPLOAD_ALIAS says otherwise), unsigned where it
 # has none (app/build.gradle.kts). Play App Signing holds the key the
 # phones see (docs/NATIVE-ANDROID.md, "Releasing to Google Play"). Every
-# release build's native libraries are checked for 16 KB pages
-# (scripts/ci/android_16k.py), which Play requires of updates from
-# 1 February 2027.
+# release APK is checked for 16 KB pages, which Play requires of updates
+# from 1 February 2027, the way developer.android.com/guide/practices/
+# page-sizes checks it: `zipalign -c -P 16`, each stored library on a 16 KB
+# boundary, and the NDK's `llvm-objdump -p`, each 64-bit library's LOAD
+# segments aligned 2**14 or more. The bundle holds the same libraries.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 cd "$here/../../apps/android"
@@ -36,7 +38,17 @@ if [[ "${RELEASE:-}" == true ]]; then
 fi
 ./gradlew --stacktrace --build-cache "${tasks[@]}"
 if [[ "${RELEASE:-}" == true ]]; then
-  python3 "$here/android_16k.py" app/build/outputs/apk/release/*.apk app/build/outputs/bundle/release/*.aab
+  apk=$(ls app/build/outputs/apk/release/*.apk)
+  "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/zipalign" -c -P 16 -v 4 "$apk"
+  libs=$(mktemp -d)
+  unzip -q "$apk" 'lib/*.so' -d "$libs"
+  objdump=$(cat app/engine/ndk)/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-objdump
+  # No 64-bit library at all fails too: a check of nothing proves nothing.
+  ls "$libs"/lib/arm64-v8a/*.so "$libs"/lib/x86_64/*.so > /dev/null
+  for so in "$libs"/lib/arm64-v8a/*.so "$libs"/lib/x86_64/*.so; do
+    "$objdump" -p "$so" | awk -v so="${so#"$libs"/}" '/LOAD/ { split($NF, a, /\*\*/); if (a[2] < 14) bad = 1 }
+      END { print so ": " (bad ? "a LOAD segment under 16 KB" : "16 KB aligned"); exit bad }'
+  done
 fi
 # Main's signed bundle to Play's internal testing, where the repository has
 # the service account (PLAY_SERVICE_ACCOUNT; docs/store/beta.md). The

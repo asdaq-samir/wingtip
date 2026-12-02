@@ -548,7 +548,7 @@ runner:
   (`wingtip-native-release`; the mapping to read a release build's crash
   reports by), signed with the upload key where the repository has it,
   and every 64-bit native library checked for 16 KB pages
-  (`scripts/ci/android_build.sh`, `scripts/ci/android_16k.py`; below);
+  (`scripts/ci/android_build.sh`; below);
 - every night, in a wave's validation and by hand: the instrumented
   tests on API 35 x86_64 emulators (reactivecircus/android-emulator-runner),
   on five runners at once (ci.yml; docs/CI.md, "Android"). `android`
@@ -663,11 +663,11 @@ App Bundle sends a phone one ABI's.
   release these updates"
   (developer.android.com/guide/practices/page-sizes). NDK r30 links at
   16 KB by default and AGP 9.5 stores the libraries uncompressed and 16
-  KB aligned; `scripts/ci/android_16k.py` proves it on every release
-  build, reading each `arm64-v8a` and `x86_64` library's PT_LOAD
-  alignment in the APK and the bundle and each stored library's offset
-  in the APK (what `zipalign -c -P 16` checks). The 32-bit
-  `armeabi-v7a` is outside the rule and only listed.
+  KB aligned; `scripts/ci/android_build.sh` proves it on every release
+  APK with the page's own checks: `zipalign -c -P 16 -v 4` and the
+  NDK's `llvm-objdump -p` on each `arm64-v8a` and `x86_64` library
+  (every LOAD `align 2**14` or more). The bundle holds the same
+  libraries; the 32-bit `armeabi-v7a` is outside the rule.
 
 ## Releasing to Google Play
 
