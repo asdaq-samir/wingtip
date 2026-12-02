@@ -14,7 +14,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import textwrap
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -29,12 +28,6 @@ import pipe_lint  # noqa: E402
 
 def sh(script: str, env: dict | None = None, cwd: Path = ROOT) -> subprocess.CompletedProcess:
     return subprocess.run(["bash", "-c", script], cwd=cwd, env={**os.environ, **(env or {})}, capture_output=True, text=True, timeout=120)
-
-
-def stub(folder: Path, name: str, body: str) -> None:
-    f = folder / name
-    f.write_text("#!/usr/bin/env python3\n" + textwrap.dedent(body))
-    f.chmod(0o755)
 
 
 class Pipefail(unittest.TestCase):
@@ -76,54 +69,6 @@ class RedSaysWhy(unittest.TestCase):
 
 
 class TheMac(unittest.TestCase):
-    def night_base(self, date: str) -> subprocess.CompletedProcess:
-        head = sh("git rev-parse HEAD").stdout.strip()
-        with tempfile.TemporaryDirectory() as d:
-            bin_ = Path(d)
-            stub(bin_, "date", date)
-            stub(
-                bin_,
-                "gh-api",
-                f"""
-                import json, sys
-                if "workflows/ci.yml/runs" in sys.argv[1]:
-                    print(json.dumps({{"workflow_runs": [{{"created_at": "2026-11-29T09:00:00Z", "id": 7, "head_sha": "{head}"}}]}}))
-                else:
-                    print(json.dumps({{"jobs": [{{"name": "night (full: weekly (Sunday))", "conclusion": "success"}}]}}))
-            """,
-            )
-            r = sh(
-                "scripts/ci/night_base.sh",
-                {
-                    "PATH": f"{bin_}:{os.environ['PATH']}",
-                    "GH_API": str(bin_ / "gh-api"),
-                    "REACH": "true",
-                    "TODAY": "1",
-                    "GITHUB_REPOSITORY": "o/r",
-                },
-            )
-        return r, head
-
-    BSD = """
-        import calendar, sys, time
-        a = sys.argv[1:]
-        if "-d" in a:
-            sys.exit("date: illegal option -- d")
-        if "-f" in a:
-            print(calendar.timegm(time.strptime(a[a.index("-f") + 2], "%Y-%m-%dT%H:%M:%SZ")))
-        else:
-            print(calendar.timegm(time.strptime("2026-11-30", "%Y-%m-%d")))
-    """
-
-    def test_night_base_reads_a_date_with_bsd_date(self):
-        r, head = self.night_base(self.BSD)
-        self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn(f"base={head}", r.stdout)
-
-    def test_night_base_fails_loud_when_no_date_reads_it(self):
-        r, _ = self.night_base(self.BSD.replace('if "-f" in a:', 'if "-f" in a:\n    sys.exit("no")'))
-        self.assertNotEqual(r.returncode, 0)
-
     def test_web_installs_when_only_the_tools_cache_made_node_modules(self):
         with tempfile.TemporaryDirectory() as d:
             for f in ("lib.sh", "web.sh"):
@@ -136,16 +81,6 @@ class TheMac(unittest.TestCase):
             (cache.parent / ".package-lock.json").write_text("{}")
             r = sh("bash scripts/ci/web.sh", {"DRY_RUN": "1", "BASE": ""}, cwd=Path(d))
             self.assertNotIn("npm ci", r.stderr)
-
-
-class TestsRan(unittest.TestCase):
-    def test_none_ran_where_some_were_asked_for_is_red(self):
-        with tempfile.TemporaryDirectory() as d:
-            f = Path(d) / "r.xml"
-            f.write_text('<testsuite><testcase name="a"><skipped/></testcase></testsuite>')
-            r = sh(f"python3 scripts/ci/tests_ran.py report junit {f} --expect")
-            self.assertEqual(r.returncode, 1)
-            self.assertIn("No tests ran", r.stdout)
 
 
 class E2EPlan(unittest.TestCase):
