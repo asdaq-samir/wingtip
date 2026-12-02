@@ -3,7 +3,7 @@ description: >
   What every Android Gradle runner of ci.yml starts with (android,
   android-lint, android-apks, android-release): Java from .tool-versions, Gradle's own
   cache, the SDK's licences, the engine's libraries by the engine's source
-  hash, and this part's build folder and configuration cache from the
+  hash, and this part's build folder from the
   night (its own key a part, so the four save side by side, and the
   toolchain lines it uses). The caller saves the folder (cache-path,
   cache-key) on a full run's miss.
@@ -42,12 +42,17 @@ runs:
     - if: github.ref == 'refs/heads/main' && steps.engine.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
       with: { path: apps/android/app/engine, key: "${{ steps.engine.outputs.cache-primary-key }}" }
+    # Not apps/android/.gradle: its configuration cache replays the paths of
+    # library files in Gradle's own cache, which setup-gradle saves apart; a
+    # folder from one save over Gradle's cache from another named files that
+    # were not there (run 46811854119: android-lint's junit, android-release's
+    # benchmark AARs, "No such file or directory").
     # The paths, named once for this restore and the callers' save (cache-path):
     # a cache's version is a hash of its paths, and when the two lists
     # differed no saved entry was ever restored (run 46452324484).
     - id: folder
       shell: bash
-      run: printf 'path<<EOF\napps/android/app/build\n!apps/android/app/build/outputs\napps/android/.gradle\nEOF\n' >> "$GITHUB_OUTPUT"
+      run: printf 'path<<EOF\napps/android/app/build\n!apps/android/app/build/outputs\nEOF\n' >> "$GITHUB_OUTPUT"
     # The toolchains the build folder depends on (Java's line, the NDK).
     - id: lines
       shell: bash
@@ -58,5 +63,5 @@ runs:
         # Keyed by the app's sources, not the commit, so a night that
         # changed no Kotlin reuses its folder.
         path: ${{ steps.folder.outputs.path }}
-        key: android-build-v3-${{ inputs.part }}-${{ steps.lines.outputs.hash }}-${{ hashFiles('apps/android/**', '!apps/android/app/engine/**') }}
-        restore-keys: android-build-v3-${{ inputs.part }}-${{ steps.lines.outputs.hash }}-
+        key: android-build-v4-${{ inputs.part }}-${{ steps.lines.outputs.hash }}-${{ hashFiles('apps/android/**', '!apps/android/app/engine/**') }}
+        restore-keys: android-build-v4-${{ inputs.part }}-${{ steps.lines.outputs.hash }}-
