@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+#MISE description="No raw colour in the web's CSS (apps/web/stylelint.config.mjs)"
+#MISE dir="apps/web"
+set -euo pipefail
+npx stylelint "src/**/*.css"

@@ -32,7 +32,7 @@ ROOT = Path(__file__).resolve().parent.parent
 FILTERS = ROOT / ".github" / "filters.yml"
 GENERATORS = ROOT / "scripts" / "areas.yml"
 # Not areas of their own: `ci` reaches all, `images` is main's deploy build,
-# and the site and infra are guards' (scripts/ci/guards.sh).
+# and the site and infra are guards' (.github/workflows/guards.yml).
 NOT_AREAS = {"ci", "images", "site", "infra"}
 
 

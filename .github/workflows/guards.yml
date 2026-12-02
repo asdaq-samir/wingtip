@@ -1,0 +1,123 @@
+name: Guards
+
+# CLAUDE.md's simplicity rules and CI's own correctness (docs/CI.md,
+# "Guards"), each a stock tool's command as a mise task in mise-tasks/guards,
+# the same on the Mac (`mise run guards`, the pre-push hook). Held against
+# the merge base with main: a finding main has is not reported, a new one
+# fails. Four jobs side by side, each with its tool's own setup and cache.
+# Called by ci.yml; a push to claude/stock-ci-guards runs it alone.
+
+on:
+  workflow_call:
+    inputs:
+      full: { description: "Every check (guards always run in full; kept for ci.yml's one shape)", type: boolean, default: false }
+  workflow_dispatch:
+    inputs:
+      full: { description: "Every check (guards always run in full)", type: boolean, default: true }
+  push:
+    branches: ['claude/stock-ci-guards']
+
+permissions: { contents: read }
+
+concurrency:
+  group: guards-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # mise-action installs each job's tools from .tool-versions; a task
+  # installs nothing more (.tool-versions also lists the other areas' tools).
+  MISE_TASK_RUN_AUTO_INSTALL: "false"
+
+jobs:
+  # Semgrep in its own image, as Semgrep's CI docs run it (its PyPI build
+  # crashed under the runner's unlimited stack, run 43339068488).
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: { image: "semgrep/semgrep:1.185.0" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      # The task's own file: the image has no mise, and the task is the command.
+      - run: mise-tasks/guards/semgrep
+
+  # jscpd and Stylelint, both Node's: the web's packages for Stylelint.
+  node:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with: { node-version-file: apps/web/.nvmrc, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+        working-directory: apps/web
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install: false }
+      - run: mise run guards:jscpd
+      - if: "!cancelled()"
+        run: mise run guards:stylelint
+
+  # The linters and the repository's own rules, each a step, so every red
+  # one is named.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        with: { install_args: "python uv cfn-lint shellcheck actionlint zizmor ruff" }
+      - if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294  # v5.0.0
+        with: { fail-on-severity: high }
+      - run: mise run guards:sizes
+      - if: "!cancelled()"
+        run: mise run guards:ratchet
+      - if: "!cancelled()"
+        run: mise run guards:test-dupes
+      - if: "!cancelled()"
+        run: mise run guards:ci-scripts
+      - if: "!cancelled()"
+        run: mise run guards:toolchain
+      - if: "!cancelled()"
+        run: mise run guards:shell
+      - if: "!cancelled()"
+        run: mise run guards:workflows
+      - if: "!cancelled()"
+        run: mise run guards:python-format
+      - if: "!cancelled()"
+        run: mise run guards:legal
+      - if: "!cancelled()"
+        run: mise run guards:site
+      - if: "!cancelled()"
+        run: mise run guards:infra
+
+  # No API break a released phone would meet, each document against main's
+  # (a break before launch: its line in .github/api-breaks.txt, dated, why).
+  api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - id: base
+        run: echo "sha=$(git merge-base origin/main HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: oasdiff/oasdiff-action/breaking@533dbf3adf9462a3f4fe58bd61231c977d837342  # v0.2.3
+        with:
+          base: "${{ steps.base.outputs.sha }}:services/planner/openapi.json"
+          revision: "HEAD:services/planner/openapi.json"
+          fail-on: ERR
+          err-ignore: .github/api-breaks.txt
+          review: false
+          github-token: ""
+      - if: "!cancelled()"
+        uses: oasdiff/oasdiff-action/breaking@533dbf3adf9462a3f4fe58bd61231c977d837342  # v0.2.3
+        with:
+          base: "${{ steps.base.outputs.sha }}:services/gateway/openapi.json"
+          revision: "HEAD:services/gateway/openapi.json"
+          fail-on: ERR
+          err-ignore: .github/api-breaks.txt
+          review: false
+          github-token: ""

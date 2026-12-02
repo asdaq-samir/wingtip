@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="One version of each toolchain: every file that names one matches .tool-versions"
+set -euo pipefail
+scripts/build/toolchain.sh --check

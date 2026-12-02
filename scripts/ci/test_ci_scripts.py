@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CI's own scripts on their failure paths (guards.sh; docs/CI.md, "Guards"):
+"""CI's own scripts on their failure paths (mise run guards:ci-scripts; docs/CI.md, "Guards"):
 each case a way CI passed while broken, or failed saying nothing, on
 2026-11-30, run in a dry run or against stubs and held to exit non-zero
 with the failure named. The standard library only:

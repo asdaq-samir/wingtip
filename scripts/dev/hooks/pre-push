@@ -20,7 +20,9 @@ done
 [ -n "$base" ] || exit 0
 echo "pre-push: guards against ${base:0:9}"
 cd "$repo" || exit 1
-BASE=$base scripts/ci/guards.sh || {
+# The guards are mise tasks (mise-tasks/guards), as CI's guards workflow runs them.
+command -v mise > /dev/null || { echo "pre-push: no mise here (brew install mise), which runs the guards"; exit 1; }
+BASE=$base mise run guards || {
   echo "pre-push: refused; CI would refuse it too. Fix it, then push again."
   exit 1
 }

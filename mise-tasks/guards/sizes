@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+#MISE description="No new source file over 300 lines, no grown one over 400, against BASE"
+set -euo pipefail
+python3 scripts/ci/file_sizes.py --base "${BASE:-$(git merge-base origin/main HEAD)}"
