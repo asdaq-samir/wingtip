@@ -18,17 +18,9 @@ PATH=$PATH:$HOME/.cargo/bin:$HOME/.local/bin
 export WGETRC=${WGETRC:-$PWD/scripts/ci/wgetrc}
 export GIT_HTTP_LOW_SPEED_LIMIT=${GIT_HTTP_LOW_SPEED_LIMIT:-1000} GIT_HTTP_LOW_SPEED_TIME=${GIT_HTTP_LOW_SPEED_TIME:-60}
 
-# Whether BASE and HEAD share history here. A reached night's BASE is the
-# last green night's commit (night_base.sh), older than CI's two-deep
-# checkout: it is fetched, then the history back to its date, once, so
-# `BASE...HEAD` and every tool given BASE see it.
-have_base() {
-  git merge-base "$BASE" HEAD > /dev/null 2>&1 && return 0
-  git fetch -q --no-tags --depth=1 origin "$BASE" 2> /dev/null || git fetch -q --no-tags --depth=1 origin "$BASE" || return 1
-  git fetch -q --no-tags --shallow-since="$(git show -s --format=%cI "$BASE")" origin "$(git rev-parse HEAD)" 2> /dev/null || return 1
-  git merge-base "$BASE" HEAD > /dev/null 2>&1
-}
-if [ -n "$BASE" ] && [ -z "${CHANGED:-}" ] && ! have_base; then
+# A BASE outside this checkout's history (a shallow clone's) holds nothing:
+# everything runs.
+if [ -n "$BASE" ] && [ -z "${CHANGED:-}" ] && ! git merge-base "$BASE" HEAD > /dev/null 2>&1; then
   echo "lib.sh: $BASE is not in this checkout's history; everything runs" >&2
   BASE=
 fi
@@ -91,13 +83,4 @@ failed() { # STATUS COMMAND
     fi
   }
   return "$1"
-}
-
-# The phones' tests that ran, from their result bundle or xunit
-# (tests_ran.py report KIND PATH... [--expect]): none with --expect is red.
-# The other areas' JUnit is ci.yml's mikepenz/action-junit-report.
-tests_ran() {
-  echo "+ tests_ran $*" >&2
-  [ -z "${DRY_RUN:-}" ] && command -v python3 > /dev/null || return 0
-  python3 scripts/ci/tests_ran.py report "$@"
 }

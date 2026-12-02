@@ -12,7 +12,7 @@
 #   no duplicated test or journey                             test_dupes.py
 #   one version of each toolchain                             toolchain.sh --check
 #   no head or grep -q after a producer under pipefail         pipe_lint.py
-#   every job in "CI passed"'s needs and the night issue's     ci_gates.py
+#   every job in "CI passed"'s needs                           ci_gates.py
 #   CI's scripts fail loud on their failure paths              test_ci_scripts.py
 #   the legal pages, the Python's layout, the shell and the workflows
 #   and, when they changed: no API break a released phone would meet

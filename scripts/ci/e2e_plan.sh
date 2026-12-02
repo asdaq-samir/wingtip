@@ -11,6 +11,7 @@
 #   recorded=, recorded_assign=   the same for the no-stack runners, one for
 #                        each MIN_TESTS tests, at most RUNNERS
 #   page=, keys=         the page's key, and every image's for the night issue
+# With PAGE_BUILD, the page too (apps/web/dist), when any spec is reached.
 # The specs: SPECS as given; else on a pull request or a reached night (BASE
 # set) those reached-specs.mjs finds the change reaches, and with STACK the
 # @smoke set when the suite's own machinery changed; BASE empty, every spec.
@@ -40,6 +41,15 @@ if [ -z "$specs" ] && [ -n "$BASE" ]; then
   [ -n "$specs" ] || { echo "e2e-plan: the change reaches no spec" >&2 && out {} {} && exit 0; }
 fi
 echo "e2e-plan: ${specs:-every spec}" >&2
+# PAGE_BUILD=1 (ci.yml, on a miss of main's cached page): the page built
+# here once, beside the plan, for every runner to download, where each
+# runner built it itself.
+page_pid=""
+if [ -n "${PAGE_BUILD:-}" ]; then
+  page=$(awk '$1 == "page" { print $2 }' <<< "$keys")
+  { run_in apps/web npx vite build > /dev/null && echo "$page" > apps/web/dist/.page-key; } >&2 &
+  page_pid=$!
+fi
 # A full run (the night, or one asked for in full) takes the iOS audit's
 # projects too (playwright.config.ts's E2E_FULL and IOS_AUDIT).
 if [ -z "$BASE" ] || [ "${FULL:-}" = true ]; then export E2E_FULL=1; fi
@@ -85,4 +95,5 @@ side() { # NAME FILTER RUN_FLAG...
 stack='{}'
 [ -z "${STACK:-}" ] || stack=$(SHARD_S=$((360 / ${REPEAT:-1} + 1)) side stack --except --grep-invert "$grep")
 recorded=$(MIN_TESTS=${MIN_TESTS:-15} MAX_SHARDS=${RUNNERS:-16} side recorded --only --grep-invert @e2e)
+[ -z "$page_pid" ] || wait "$page_pid" || { echo "::error title=Browser specs::the page did not build" >&2 && exit 1; }
 out "$stack" "$recorded"

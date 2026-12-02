@@ -37,7 +37,7 @@ ran; an area not reached is skipped and counts for nothing.
 |---|---|
 | Pull request | `guards` and each area its paths reach, each only on what changed. Browser specs it reaches run on recordings with no stack (`e2e-recorded`); the stack's suite and the phones' builds wait for the night. The goal is a merge gate of minutes, since the stack's suite gated merges for weeks (the owner, 2026-11-29). |
 | Push to main | Tests nothing again. It builds the deploy images when their inputs changed, the browser suite's images by key, and the caches pull requests read ("Caches"). |
-| The night | Dispatched from the Mac mini at 03:00 Central (`scripts/dev/night-run.sh`, `install-night-run.sh`; GitHub's own schedule ran hours late) with `full` and `reach`. It adds what a pull request skips: the stack's browser suite, the iPhone and iPad, the Android emulator. A red night is one issue, "Night CI" (`night_issue.sh`). |
+| The night | Dispatched from the Mac mini at 03:00 Central (`scripts/dev/night-run.sh`, `install-night-run.sh`; GitHub's own schedule ran hours late) with `full`: every test of every area, the stack's browser suite, the iPhone and iPad and the Android emulator among them. A red night is GitHub's red mark on main and its failure email (decision 0071). |
 | A dispatch | `gh workflow run ci.yml --ref <branch>` with `full`, `areas: "ios,android"` (those areas alone, each in full, so one proof takes no runner from the others), or `tests:` ("Reproducing a failure"). The inputs are described in ci.yml's `on:` block. |
 
 Other workflows: `release.yml` (the phones to TestFlight and Play's internal
@@ -56,16 +56,8 @@ CI. Nothing merges red; the pull request merges by itself once green.
 
 ### The night
 
-`scripts/ci/night_base.sh` (in `changes`) holds the night against the newest
-green night, so a night that changed nothing runs nothing. Everything runs
-instead on a Sunday (UTC), when no recent green night is found, when CI itself
-changed (`.github/`, `scripts/ci/`'s scripts, `scripts/areas.*`,
-`services/Dockerfile.base`, `engine/rust-toolchain.toml`), or when `full` is
-asked for without `reach`. A `.tool-versions` line is not CI: it reaches only
-the areas that use that tool (`.tool-versions:<tool>` in `filters.yml`,
-matched by `areas.py`). `full` with `since: <sha>` runs what changed since
-that commit and is never read back as a green night. The header of
-`night_base.sh` has the rest.
+The night runs everything (`full`), whatever changed: no reach from the
+last green night (decision 0071).
 
 ## The areas
 
@@ -73,7 +65,7 @@ One job per area; the script's header says what it runs.
 
 | Job | Script | Note |
 |---|---|---|
-| `changes` | `areas.py`, `night_base.sh` | which areas run |
+| `changes` | `areas.py` | which areas run |
 | `guards` | `guards.sh` | the repository's rules ("Guards") |
 | `web` | `web.sh` | types, tsc, ESLint, Prettier, knip, layers, Vitest, the build |
 | `e2e-plan`, `e2e`, `e2e-recorded` | `e2e_plan.sh`, `e2e.sh`, `e2e_recorded.sh` | the browser suite: one plan, balanced by measured seconds (`e2e_shards.py`), split between the stack's shards and the no-stack runners ("No-stack specs") |
@@ -84,7 +76,8 @@ One job per area; the script's header says what it runs.
 | `ios-plan`, `ios`, `ios-test` | `ios.sh`, `ios_test.sh` | the night only; see "iOS" |
 | `android*` | `android.sh`, `android_device_tests.sh` | the night only; see "Android" |
 | `images`, `caches`, `e2e-images` | | main's push only |
-| `passed`, `night-issue` | `ci_gates.py` keeps both lists whole | the gate and the night's report |
+| `passed` | `ci_gates.py` keeps its list whole | the gate |
+| `branch-prune` | `branch_prune.sh` | main's full run: merged `claude/` branches deleted |
 
 ## Rules
 
@@ -131,9 +124,19 @@ readable by that ref alone and, saved in volume, pushes main's out of GitHub's
 the run, so a night that changed nothing saves nothing. Tools (Python, Node,
 uv, the linters) come from one composite action, `.github/actions/tools`
 (jdx/mise-action over the `.tool-versions` names a job lists); Java stays
-setup-java's. Main's full run ends with `cache-prune` (`cache_prune.sh`) and
-`branch_prune.sh`, which deletes merged `claude/` branches (the owner,
-2026-11-30).
+setup-java's. GitHub evicts the caches itself (10 GB, least recently used
+first). Main's full run ends with `branch_prune.sh`, which deletes merged
+`claude/` branches (the owner, 2026-11-30).
+
+A build a pull request needs is kept by main, so the pull request reuses it:
+main's push (`caches`) builds the iPhone's logic's engine for Linux, keyed
+on the engine's sources, and WingtipKit's `.build`, keyed on its
+`Package.resolved` and the runner's Swift, the newest for its sources
+first (`.github/actions/ios-logic`); `ios_logic.sh` stamps the package's
+files by content (`content-mtimes.py`) so a restored `.build` recompiles
+only what changed. The browser suite's page is built once a run: main's
+cached page for its key (`.github/e2e-keys.sh`), else `e2e-plan` builds it
+beside the plan and hands it to every runner as the artifact `page`.
 
 ### Versions
 
@@ -147,8 +150,7 @@ the phones' on `xcode-27`, GitHub's Xcode 27 image, which has no
 version-free label. No Xcode or Android NDK is pinned: each is the runner
 image's own (the NDK `ANDROID_NDK_LATEST_HOME`, written for Gradle by
 `build-android.sh`), and their versions are in the caches' keys. The test
-devices are fixed; the night issue's "Ran on" names a newer one when the
-runner has it.
+devices are fixed.
 
 ### Sharing the runners
 
@@ -182,8 +184,9 @@ skipped on a full run, 2 of 197 specs type-checked, a stale string catalog
 that stopped the iPhone's tests). Each test job's JUnit goes through one stock
 action, `mikepenz/action-junit-report`: each failed test is an annotation
 naming it, and `require_tests` makes none reported red (a full run and a
-browser shard, not a pull request's `--changed`). The iPhone's shards and
-WingtipKit count through `lib.sh`'s `tests_ran` (`tests_ran.py`).
+browser shard, not a pull request's `--changed`). The iPhone's shards report
+through xcbeautify's JUnit and WingtipKit through `swift test`'s xunit, read
+by the same action.
 
 ### Flaky tests
 
@@ -193,11 +196,8 @@ leftover state fails in the test that left it; both print their seed, and
 `--randomly-seed=<n>` or `--sequence.seed=<n>` repeats an order. Shared
 guards live in `services/planner/pytest_guards.py` and
 `apps/web/src/test/guards.ts`. Browser tests get one retry on CI only
-(`playwright.config.ts`); one that passes on retry is "flaky": it does not fail
-the run, but the night issue lists it. Under each red browser test the night's
-`e2e-again` reruns up to eight reds alone, three times each with no retry,
-and says "fails 3/3, broken" or "fails k/3, flaky"; over eight reds the
-night is broken, not flaky.
+(`playwright.config.ts`); one that passes on retry is marked "flaky" in
+Playwright's own report: it does not fail the run.
 
 ## Guards
 
@@ -219,7 +219,7 @@ The shape:
   clone", the simplicity ratchet, and duplicated tests and journeys
   (`test_dupes.py`, `dupe_journeys.py`).
 - **CI's own correctness:** `ci_gates.py` (every job is in "CI passed"'s needs
-  and the night issue's unless `NOT_GATED` says why), `test_ci_scripts.py`
+  unless `NOT_GATED` says why), `test_ci_scripts.py`
   (CI's scripts exit non-zero on their failure paths with the failure named),
   `pipe_lint.py` (no `head` or `grep -q` after a producer under pipefail; use
   `sed -n 1p`, `> /dev/null` or `< <(...)`), `toolchain.sh --check`,
@@ -244,7 +244,7 @@ the change additive (a new field or endpoint beside the old).
 
 Every failure is one command. A job's log ends with `rerun on the Mac:
 scripts/dev/check.sh <area>` (`lib.sh`'s `failed`), its annotations name the
-failed tests, and the night issue lists each failed job with its artifacts.
+failed tests, and the run's page lists each failed job with its artifacts.
 Locally only narrow tests run; whole suites run on GitHub.
 
 **On CI, in minutes, any area:** the dispatch input `tests`, each selector
