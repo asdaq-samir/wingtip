@@ -78,13 +78,17 @@ if [ "${1:-}" = quiet ]; then
   # "echo: write error: Broken pipe" under set -e, so no line below ever
   # ran on a runner (run 46784139210's quieting log).
   [ -n "${DEVELOPER_DIR:-}" ] || { DEVELOPER_DIR=$(scripts/ci/select-xcode.sh 2> /dev/null) && export DEVELOPER_DIR; }
-  xcrun simctl spawn "$sim" launchctl disable system/com.apple.icloudmailagent 2>&1 | sed 's/^/  /' || true
-  xcrun simctl spawn "$sim" launchctl bootout system/com.apple.icloudmailagent 2>&1 | sed 's/^/  /' || true
   # #653: the apps it launches log nowhere (diagnosticd took 300 to 400
   # CPU seconds a shard streaming them), and apsd, push's daemon, stays
   # off (with Apple's servers blocked it reconnected 5,400 times a shard).
+  # Disabled, then killed: launchd starts no disabled service again, and
+  # bootout could hang. Each step says it is done, to find a hang.
   xcrun simctl spawn "$sim" launchctl setenv OS_ACTIVITY_MODE disable 2>&1 | sed 's/^/  /' || true
-  xcrun simctl spawn "$sim" launchctl disable user/foreground/com.apple.apsd 2>&1 | sed 's/^/  /' || true
+  echo "  logging off for new processes"
+  for service in apsd icloudmailagent; do
+    xcrun simctl spawn "$sim" launchctl disable "user/foreground/com.apple.$service" 2>&1 | grep -v rdar | sed 's/^/  /' || true
+  done
+  echo "  apsd and icloudmailagent disabled"
   pkill -9 -f '\.simruntime/.*/(BackgroundShortcutRunner|ManagementTestSubscriber|icloudmailagent|apsd)( |$)' || true
   sleep 5
   echo "apsd after quieting: $(pgrep -f '\.simruntime/.*/apsd( |$)' | wc -l | tr -d ' ') running"
@@ -108,20 +112,12 @@ start=$SECONDS
 sim=$(udid)
 echo "$sim" > "$OUT/ios-sim"
 rm -f "$OUT/ios-sim-booted"
-# Quieted before its end is noted (on a runner only: a Mac's simulator
-# keeps what launchctl disables), its log in $OUT/ios-sim-quiet.log.
-quiet=""
-[ -z "${GITHUB_ACTIONS:-}" ] || quiet=$0
-# The boot's end is noted first and the quieting runs after it, alone and
-# for 60 s at most: run 46516007358's iPhone shards 1 and 3 waited the boot
-# step's 5 minutes out with the quieting inside the boot, where a
-# launchctl call into the simulator can hang. A quieting that hangs now
-# costs nothing; ios_test.sh's `total` still shows what ran.
+# The boot's end is noted in the background. The quieting runs in
+# ios_test.sh, in the foreground before the tests (on a runner only): run
+# here in the background it was ended with the boot step, mid-line, before
+# it had quieted anything (run 46786219560), and inside the boot a
+# launchctl call that hung held the step's 5 minutes (run 46516007358).
 nohup bash -c 'xcrun simctl bootstatus "$1" -b > /dev/null 2>&1; rc=$?
-  echo "$(($(date +%s) - $2)) s, exit $rc" > "$3"
-  if [ -n "$4" ]; then
-    "$4" quiet "$1" > "$5" 2>&1 & q=$!
-    (sleep 60 && kill -9 "$q" 2> /dev/null && echo "quieting stopped at 60 s" >> "$5") &
-  fi' \
-  _ "$sim" "$(($(date +%s) - (SECONDS - start)))" "$OUT/ios-sim-booted" "$quiet" "$OUT/ios-sim-quiet.log" > /dev/null 2>&1 &
+  echo "$(($(date +%s) - $2)) s, exit $rc" > "$3"' \
+  _ "$sim" "$(($(date +%s) - (SECONDS - start)))" "$OUT/ios-sim-booted" > /dev/null 2>&1 &
 echo "ios_boot.sh: $name $sim booting, found in $((SECONDS - start)) s"

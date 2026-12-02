@@ -60,6 +60,18 @@ if [ -z "${DRY_RUN:-}" ]; then
   esac
 fi
 rm -rf "$OUT/Wingtip.xcresult"
+# On a runner, the booted simulator's background services quieted (#653;
+# ios_boot.sh quiet) before the app's first launch, 60 s at most, as a
+# launchctl call into the simulator can hang.
+if [ -z "${DRY_RUN:-}" ] && [ -n "${GITHUB_ACTIONS:-}" ]; then
+  xcrun simctl bootstatus "$sim" -b > /dev/null 2>&1 || true
+  scripts/ci/ios_boot.sh quiet "$sim" > "$OUT/ios-sim-quiet.log" 2>&1 &
+  q=$!
+  (sleep 60 && kill -9 "$q" 2> /dev/null && echo "quieting stopped at 60 s" >> "$OUT/ios-sim-quiet.log") &
+  timer=$!
+  wait "$q" || true
+  kill "$timer" 2> /dev/null || true
+fi
 # The app launched once before the tests and put away, so the first test's
 # launch is a warm one: on a freshly booted simulator the first launch took
 # 40 s and the first accessibility audit ran out of XCTest's own time 25 s
