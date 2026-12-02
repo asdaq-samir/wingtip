@@ -97,11 +97,11 @@ final class ReaderModel {
     /// where it has one, else its number; or the one there taken off.
     func toggleBookmark() {
         let page = pdf.page
-        let label = pdf.outline.last { row in
-            guard let dest = row.item?.destination?.page, let doc = pdf.document else { return false }
-            return doc.index(for: dest) + 1 <= page
-        }?.title ?? String(localized: "Page \(page)")
-        places.toggleBookmark(place.doc, page: page, label: label)
+        let headings = pdf.outline.compactMap { row -> Bookmark.Heading? in
+            guard let dest = row.item?.destination?.page, let doc = pdf.document else { return nil }
+            return Bookmark.Heading(title: row.title, page: doc.index(for: dest) + 1)
+        }
+        places.toggleBookmark(place.doc, page: page, label: Bookmark.label(page: page, headings: headings))
     }
 
     func renameBookmark(_ mark: Bookmark, to label: String) {

@@ -5,9 +5,9 @@ import Testing
 @testable import Wingtip
 import WingtipKit
 
-/// The documents on the device (DeviceDocuments), the reader's places
-/// (ReaderPlaces) and Keep in iCloud's records (DocumentCloud), each in a
-/// folder or a store of the test's own.
+/// The documents on the device (DeviceDocuments) and Keep in iCloud's
+/// records (DocumentCloud), each in a folder or a store of the test's own;
+/// the reader's places are WingtipKit's (ReaderPlacesTests).
 @MainActor
 struct DeviceDocumentsTests {
     private let store: DeviceDocuments
@@ -105,24 +105,6 @@ struct DeviceDocumentsTests {
         #expect(store.loadShelf() == nil)
         store.saveShelf(shelf)
         #expect(store.loadShelf() == shelf)
-    }
-
-    @Test func theReadersPlacesAreKept() {
-        let file = store.root.appending(path: "places.json")
-        let places = ReaderPlaces(file: file)
-        places.leftAt("aim", page: 12)
-        places.toggleBookmark("aim", page: 30, label: "Preflight Briefings")
-        places.toggleBookmark("aim", page: 5, label: "Weather")
-        places.renameBookmark("aim", page: 30, to: "  Briefings ")
-        places.setInverted(true)
-        let again = ReaderPlaces(file: file)
-        #expect(again.page("aim") == 12)
-        #expect(again.bookmarks("aim") == [Bookmark(page: 5, label: "Weather"), Bookmark(page: 30, label: "Briefings")])
-        #expect(again.inverted == true)
-        again.toggleBookmark("aim", page: 5, label: "")
-        #expect(again.bookmarks("aim").map(\.page) == [30])
-        again.forget("aim")
-        #expect(again.page("aim") == nil && again.bookmarks("aim").isEmpty)
     }
 
     /// Each document's record saved in a context of its own: what the
