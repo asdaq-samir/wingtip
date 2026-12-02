@@ -1,44 +1,19 @@
 import XCTest
 
 /// The scrolling rule (the owner, 2026-11-10), at the default text size
-/// and at accessibility XXL: a card's title and close stay in sight with
-/// its body scrolled to the end; at half height a drag up grows the card
+/// and at accessibility XXL: at half height a drag up grows the card
 /// before its rows move, and at full a drag down from the top lowers it;
-/// the last row is reached and tapped; Back returns to where the list was
-/// and a card opened afresh starts at its top; and a form with an edit
-/// asks before it is thrown away. The sheet's height is read off its
-/// grabber's value, as the accessibility audit reads it. Sideways rows
-/// (the airport card's pictures, the route's pills) need the planner's
-/// answers and are left to the flows that have them.
+/// and a form with an edit asks before it is thrown away. The sheet's
+/// height is read off its grabber's value, as the accessibility audit
+/// reads it. A card's title and close in sight scrolled to the end are
+/// CardRuleTests' (its walk opens those cards), as are the last row
+/// reached and Back keeping the list's place (testAPageOpenedInACard
+/// GoesBackToTheCard). Sideways rows (the airport card's pictures, the
+/// route's pills) need the planner's answers and are left to the flows
+/// that have them.
 final class CardScrollTests: XCTestCase {
     override func setUp() {
         continueAfterFailure = true
-    }
-
-    /// The long cards: their head pinned after the body is scrolled through.
-    @MainActor
-    func testTheTitleAndCloseStayInSightScrolledToTheEnd() throws {
-        for size in CardTests.sizes {
-            // You signed out has no title in its bar, its gear stands for it.
-            for (entry, id, title) in [(CardTests.Entry.link("setup"), "card-setup", nil), (.card("+map"), "card-map", "Map")] {
-                let context = "\(title ?? "You") at \(size.name)"
-                let app = CardTests.open(entry, size: size.arguments)
-                let card = CardTests.card(app, id)
-                XCTAssertTrue(card.appears(timeout: 20), "\(context): did not open")
-                // Swiped on the card itself on the iPad, where the screen's
-                // middle is the map beside it.
-                for _ in 0..<8 { (CardTests.split ? card : app as XCUIElement).swipeUp() }
-                // You is a page on the iPad's sidebar stack, its way back
-                // its Back (CardTests.away).
-                let close = CardTests.away(app, from: card)
-                XCTAssertTrue(close.exists && close.isHittable, "\(context): the close scrolled away")
-                if let title {
-                    XCTAssertTrue(app.navigationBars[title].exists, "\(context): the title left the bar")
-                } else {
-                    XCTAssertTrue(app.buttons["settings-gear"].isHittable, "\(context): the gear left the bar")
-                }
-            }
-        }
     }
 
     /// At half a drag up grows the card first, its first row where it was;
@@ -70,34 +45,6 @@ final class CardScrollTests: XCTestCase {
             title.swipeDown()
             CardTests.settled(grabber)
             XCTAssertNotEqual(grabber.value as? String, "Expanded", "a drag down at the top did not lower the card at \(size.name)")
-        }
-    }
-
-    /// Settings' last row, pushed from You's gear, reached and tapped; Back
-    /// returns to it in place, and You opened afresh starts at its top.
-    @MainActor
-    func testTheLastRowIsReachedAndTheListKeepsItsPlace() throws {
-        for size in CardTests.sizes {
-            let app = CardTests.launch(["-screen", "setup"], size: size.arguments)
-            XCTAssertTrue(CardTests.card(app, "card-setup").appears(timeout: 20), "You did not open at \(size.name)")
-            app.buttons["settings-gear"].tap()
-            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "the gear did not open Settings at \(size.name)")
-            let help = app.buttons["help-row"].firstMatch
-            CardTests.scrollTo(help, in: app)
-            let at = help.frame.minY
-            help.tap()
-            XCTAssertTrue(app.navigationBars["Help & About"].appears(timeout: 10), "Help & About did not open at \(size.name)")
-            CardTests.back(app).tap()
-            XCTAssertTrue(help.appears(timeout: 10) && help.isHittable, "Back lost the list's place at \(size.name)")
-            XCTAssertEqual(help.frame.minY, at, accuracy: 4, "Back moved the list at \(size.name)")
-            CardTests.back(app).tap()
-            CardTests.away(app, from: CardTests.card(app, "card-setup")).tap()
-            let account = app.buttons["account-button"]
-            XCTAssertTrue(account.appears(timeout: 10), "no account button at \(size.name)")
-            account.tap()
-            let signIn = app.buttons["you-sign-in"]
-            XCTAssertTrue(signIn.appears(timeout: 10) && signIn.isHittable,
-                          "You opened again did not start at its top at \(size.name)")
         }
     }
 

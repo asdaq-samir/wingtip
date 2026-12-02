@@ -2,10 +2,10 @@ import XCTest
 
 /// The card rule's one proof on a pull request (docs/CI.md: a pull
 /// request runs one test per journey, the nights run the rest): the
-/// airport card opened, its body scrolled with its title and close still
-/// in sight, and its close putting it away back to the plan's search, at
-/// the default text size. CardRuleTests and CardScrollTests hold every
-/// card, every way in and both text sizes, and run every night
+/// airport card opened half way, its body scrolled with its title and
+/// close still in sight, and its close putting it away back to the plan's
+/// search, at the default text size. CardRuleTests and CardScrollTests
+/// hold every other card, way in and text size, and run every night
 /// (ci.yml), as they took the job past its forty minutes on three
 /// simulators.
 final class CardSmokeTests: XCTestCase {
@@ -15,6 +15,13 @@ final class CardSmokeTests: XCTestCase {
         let app = CardTests.open(.card("@KOSH"), size: [])
         let shown = CardTests.card(app, "card-airport")
         XCTAssertTrue(shown.appears(timeout: 20), "the airport card did not open")
+        // Half way, as every card but the emergency assistant opens (the
+        // card rule's 2): the iPhone's sheet; the iPad's inspector has none.
+        let grabber = CardTests.grabber(app)
+        if !CardTests.split, grabber.appears(timeout: 5) {
+            CardTests.settled(grabber)
+            XCTAssertNotEqual(grabber.value as? String, "Expanded", "the airport card did not open half way")
+        }
         let search = app.searchFields[CardTests.searchPrompt]
         // Over the search on the iPhone; on the iPad the card is in the
         // inspector beside it, the one search at the sidebar's top
