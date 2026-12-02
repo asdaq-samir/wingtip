@@ -17,6 +17,11 @@ on:
   workflow_dispatch:
     inputs:
       full: { description: Every area, type: boolean, default: true }
+  # The night: every area, at an odd minute (GitHub delays runs set on the
+  # hour). The Mac's night-run.sh asks for one only if this one has not
+  # started (2026-11-29 it came eight hours late).
+  schedule:
+    - cron: "47 8 * * *"
 
 # A newer push to a pull request, a check branch or a branch's dispatch
 # replaces the older run; main's runs queue, so none is lost.
@@ -49,7 +54,7 @@ jobs:
         # A check branch's push compares with main, not with its last push.
         with: { filters: .github/filters.yml, base: "${{ github.ref == 'refs/heads/main' && '' || 'main' }}" }
       - id: all
-        env: { FULL: "${{ inputs.full }}", CI_CHANGED: "${{ steps.f.outputs.ci }}" }
+        env: { FULL: "${{ inputs.full || github.event_name == 'schedule' }}", CI_CHANGED: "${{ steps.f.outputs.ci }}" }
         run: echo "all=$([ "$FULL" = true ] || [ "$CI_CHANGED" = true ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
   guards:
@@ -138,7 +143,7 @@ jobs:
   # (scripts/ci/branch_prune.sh). The caches are GitHub's to evict.
   branch-prune:
     needs: [changes, passed]
-    if: always() && needs.changes.outputs.all == 'true' && github.ref == 'refs/heads/main'
+    if: always() && github.event_name != 'pull_request' && needs.changes.outputs.all == 'true' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions: { contents: write }
     steps:
