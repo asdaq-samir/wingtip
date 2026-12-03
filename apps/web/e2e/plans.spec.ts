@@ -327,19 +327,22 @@ test(
     // An altitude of the pilot's own, typed beside the airplane: planned
     // anyway, at it.
     await closeCard(page, "profile-close");
+    // The plan at that altitude, whole: its nav log's stream read to its end.
+    const planned = page.waitForResponse(
+      (r) => new URL(r.url()).pathname.endsWith("/navlog") && new URL(r.url()).searchParams.get("altitude_ft") === "12500",
+    );
     await page.getByTestId("altitude-input").fill("125");
     await page.getByTestId("altitude-input").press("Enter");
     await expect(page).toHaveURL(/[?&]altitude_ft=12500/);
 
     // Or a stop: the one search asked for it, as the timeline's Add a Stop
-    // asks (decision 0047, useRouteListEdit's typeStopAt). Once planned again at that
-    // altitude: the problem goes and comes back as the plan is made, and a
-    // tap while it was gone found nothing -- the tap tried again with it.
+    // asks (decision 0047, useRouteListEdit's typeStopAt). Once planned again
+    // at that altitude, whole: the problem goes and comes back as the plan's
+    // stages come in, and a tap while it was gone found nothing.
+    await (await planned).finished();
     await expect(page.locator("[data-slot=toast][data-type=loading]")).toHaveCount(0, { timeout: slow(30000) });
-    await expect(async () => {
-      if (!(await problem.isVisible())) await openProfile(page);
-      await problem.getByTestId("unflyable-add-stop").click({ timeout: 2000 });
-    }).toPass({ timeout: slow(30000) });
+    await openProfile(page);
+    await problem.getByTestId("unflyable-add-stop").click();
     const search = page.getByTestId("search-airports");
     await expect(search).toBeFocused();
     await expect(search).toHaveAccessibleName("Search airports and waypoints");

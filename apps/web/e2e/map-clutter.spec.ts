@@ -2,6 +2,7 @@ import { test, expect, type Page } from "./test";
 import { mapStill, settle, slow } from "./helpers";
 import { drawnMarks } from "./marks";
 import { noCheckpoints, pickAirplane } from "./startState";
+import { zoomTo } from "./mapZoom";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 test.beforeEach(({ page }) => pickAirplane(page)); // its tops of climb and descent
@@ -18,19 +19,6 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its tops of climb and desc
 
 const ROUTE = "/app/plan?dep=KUGN&dest=KLAS&stops=KAHQ,KLXV";
 
-/** The map put at an app level over a point, as a pinch would leave it
- *  (the app's level is MapLibre's plus one, glStyle's glZoom). */
-async function zoomTo(page: Page, level: number, lon: number, lat: number) {
-  await page.evaluate(
-    ([z, x, y]) => {
-      const maps = (window as unknown as { __wingtipMaps?: { jumpTo: (o: object) => void }[] }).__wingtipMaps ?? [];
-      maps.at(-1)?.jumpTo({ zoom: z! - 1, center: [x, y] });
-    },
-    [level, lon, lat],
-  );
-  await mapStill(page);
-}
-
 const fieldIdents = async (page: Page) =>
   (await drawnMarks(page, "route-marks")).filter((m) => m.kind === "field").map((m) => String(m.text));
 
@@ -42,30 +30,28 @@ test("over the whole country the route's ends are named and its tops of climb an
   await noCheckpoints(page);
   await page.goto(ROUTE);
   await settle(page);
-  // The map put there again until it holds: the planner adds the C172's
-  // fuel stops to the route once its first plan is in (KFEP, KIML ...), and
-  // the route's new points fit the map to it again, a second or two on here
-  // and tens of seconds on CI's runner, where the fit came after the zoom
-  // in and took the map out past where the tops are drawn (PR #591's run).
-  const at = (level: number, lon: number, lat: number, drawn: () => Promise<unknown>) =>
-    expect(async () => {
-      await zoomTo(page, level, lon, lat);
-      await drawn();
-    }).toPass({ timeout: slow(60_000) });
+  // The route drawn and fitted first: zoomed before its fit, the fit took
+  // the map back out past where the tops are drawn (PR #591's run). Its
+  // points are the address's, the planner's answers recorded, so the route
+  // is fitted once.
+  await expect.poll(async () => (await drawnMarks(page, "route-marks")).length, { timeout: slow(30_000) }).toBeGreaterThan(0);
+  await mapStill(page);
   // Closer in, a leg long enough to read: its TOC and TOD are drawn, the
   // C172's round KAHQ, once the plan has them.
-  await at(7, -98.5, 41, async () => expect((await drawnMarks(page, "leg-points")).length).toBeGreaterThan(0));
+  await zoomTo(page, 7, { lon: -98.5, lat: 41 });
+  await expect.poll(async () => (await drawnMarks(page, "leg-points")).length, { timeout: slow(30_000) }).toBeGreaterThan(0);
   // Out over the country: each end named, each on its pill clear of the
   // others (MapLibre leaves out a pill it cannot place; an end's is placed
   // first), and none of the tops.
-  await at(4, -98, 38, async () => expect(await fieldIdents(page)).toEqual(expect.arrayContaining(["KUGN", "KLAS"])));
+  await zoomTo(page, 4, { lon: -98, lat: 38 });
+  await expect.poll(() => fieldIdents(page), { timeout: slow(10_000) }).toEqual(expect.arrayContaining(["KUGN", "KLAS"]));
   expect(await drawnMarks(page, "leg-points")).toEqual([]);
 });
 
 test("a route field's pill goes outside the course's turn, off the leg", async ({ page }) => {
   await page.goto(ROUTE);
   await settle(page);
-  await zoomTo(page, 6, -96.6, 41.2);
+  await zoomTo(page, 6, { lon: -96.6, lat: 41.2 });
   // Wahoo, where the course from Waukegan bends south-west: the pill
   // above the field, not east of it along the leg it came in on.
   // A field's mark carries `out`, the angle outside the turn (degrees

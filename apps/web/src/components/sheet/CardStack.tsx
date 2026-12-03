@@ -337,6 +337,18 @@ function CardDrawer({
  * card rule's 10), the rest of it hidden and out of the keyboard's reach,
  * and a tap on the row brings the card back to half.
  */
+/** At half a card is the screen's height slid down by its snap offset, so
+ *  its scroller ran that far below the screen's foot: a row "centred" in
+ *  it was out of sight, and the log's last rows could not be scrolled up
+ *  into sight at all (checkpoints.spec:154, run 47080924206: the picked
+ *  row at 899 to 959 points of 844, the scroller at its end). Ended at the
+ *  screen's foot by the offset, at rest, as the sheet's own scroller is
+ *  (SheetScroller's BAR_END_HALF). */
+const END_AT_HALF = cn(
+  "group-data-[panel=half]/sheet:mb-[max(var(--sheet-offset,0px),-1*var(--sheet-offset,0px))] transition-[margin-bottom] duration-0 delay-(--motion-drawer)",
+  "group-data-swiping/sheet:mb-0 group-data-swiping/sheet:transition-none print:mb-0",
+);
+
 function CardScroller({
   slot,
   pill,
@@ -369,6 +381,7 @@ function CardScroller({
         className={cn(
           "flex min-h-0 flex-1 flex-col overflow-y-auto scroll-pt-[calc(var(--corner-inset,0.75rem)+3.5rem)] print:overflow-visible",
           below,
+          END_AT_HALF,
           pill && AT_PILL,
         )}
       />

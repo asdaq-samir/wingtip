@@ -1,6 +1,7 @@
 import { test, expect } from "./test";
 import { settle, slow } from "./helpers";
 import { extrasOn } from "./extras";
+import { tapAtRest } from "./radioTap";
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 test.beforeEach(({ page }) => extrasOn(page, "atcCopilot"));
 
@@ -50,12 +51,9 @@ test("the search's mic types what is said into the field, with nothing of the ra
   const field = page.getByTestId("search-airports");
   await expect(mic).toBeVisible({ timeout: slow(30_000) });
   await expect(mic).toHaveAttribute("aria-pressed", "false");
-  // The page's first tap can land before its handlers are in on a slow
-  // load: tapped again until it listens.
-  await expect(async () => {
-    if ((await mic.getAttribute("aria-pressed")) !== "true") await mic.click();
-    await expect(mic).toHaveAttribute("aria-pressed", "true", { timeout: 1000 });
-  }).toPass({ timeout: slow(20_000) });
+  // One tap, once the mic is at rest in the sheet (tapAtRest), and it listens.
+  await tapAtRest(mic);
+  await expect(mic).toHaveAttribute("aria-pressed", "true");
   await expect(field).toHaveAttribute("placeholder", "Speak your question");
   // The words in the field as they are said, then the whole, the second
   // well inside the pause after the first.

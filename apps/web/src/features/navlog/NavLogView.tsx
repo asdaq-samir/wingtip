@@ -10,7 +10,7 @@ import { nm } from "../../lib/format";
 import { useAnnounce } from "../../lib/announce";
 import { routeName } from "../../lib/identSchema";
 import { revealRow } from "../../lib/revealRow";
-import { useCardUp } from "../../components/sheet/useCardUp";
+import { useCardUp, useCardUpNow, useCardsUp } from "../../components/sheet/useCardUp";
 import { TEXT } from "../../lib/text";
 import SectionTitle from "../../components/SectionTitle";
 import RouteProfileSection from "./RouteProfileSection";
@@ -159,9 +159,18 @@ export default function NavLogView({
   // And once the card is all the way up: reopened under a busy page, its
   // rise outlasted the reveal's watch (90 frames), which scrolled while the
   // card still moved and left the row out of sight (checkpoints.spec:197,
-  // one run in five under two workers).
+  // one run in five under two workers). Each time it comes up: closed, the
+  // card is kept with its scroller where it was, and opened again at half
+  // the row picked all the way up was below the screen's foot
+  // (checkpoints.spec:211, main's run 47061442916).
+  // And once any card has come up or gone: a point picked on the map opens
+  // its card over the log's, which moves the log's card by a jump after the
+  // row was brought in, the row then below the screen's foot
+  // (checkpoints.spec:154, run 47080924206: at 899 to 959 points of 844).
   const up = useCardUp();
-  useEffect(() => revealRow(selectedRow), [selectedRow, selectedPoint, logInSight, up]);
+  const upNow = useCardUpNow();
+  const cardsUp = useCardsUp();
+  useEffect(() => revealRow(selectedRow), [selectedRow, selectedPoint, logInSight, up, upNow, cardsUp]);
   const isSelected = (lat: number, lon: number) =>
     !!selectedPoint && descriptionKey(lat, lon) === descriptionKey(selectedPoint.lat, selectedPoint.lon);
   const noteOf = (r: NavLogRow, rowSelected: boolean) => (

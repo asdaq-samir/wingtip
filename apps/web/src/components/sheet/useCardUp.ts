@@ -14,8 +14,7 @@ const LATEST_MS = 800;
  * card (CardId), up.
  */
 export function useCardUp(): boolean {
-  const id = useContext(CardId);
-  const upNow = useSheetTop((s) => id === null || s.up.includes(id));
+  const upNow = useCardUpNow();
   const [up, setUp] = useState(upNow);
   if (upNow && !up) setUp(true);
   useEffect(() => {
@@ -24,4 +23,26 @@ export function useCardUp(): boolean {
     return () => window.clearTimeout(timer);
   }, [up]);
   return up;
+}
+
+/**
+ * Whether the card this is drawn in is up now: false again as it closes
+ * and true each time it has come up anew, where useCardUp stays up for
+ * the card's life. A card closed is kept drawn and opened again as it
+ * was (the Nav Log's, its scroller where it was left), so what is to be
+ * done at each opening -- a picked row brought back into sight -- waits on
+ * this. Drawn outside a card (CardId), up.
+ */
+export function useCardUpNow(): boolean {
+  const id = useContext(CardId);
+  return useSheetTop((s) => id === null || s.up.includes(id));
+}
+
+/**
+ * Which cards are up, as one key that changes as any card comes up or goes:
+ * for what is to be looked at again once a card has settled over or beside
+ * this one, which can move it with no animation of its own to wait for.
+ */
+export function useCardsUp(): string {
+  return useSheetTop((s) => s.up.join(" "));
 }

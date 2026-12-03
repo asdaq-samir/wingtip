@@ -1,6 +1,7 @@
 import { test, expect } from "./test";
 import { grabberTo, inSheet, openPanel, typeRoute, settle, sideDrawer, slow } from "./helpers";
 import { extrasOn } from "./extras";
+import { tapRadio } from "./radioTap";
 import { watchFor } from "./pacing";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
@@ -142,15 +143,8 @@ test("the microphone listens once into a pill, and its chip flies the altitude s
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   const pill = page.getByTestId("radio-pill");
-  // The page's first tap can land before its handlers are in on a slow
-  // load: tapped again until it listens.
-  const button = page.getByTestId("radio-button");
-  await expect(async () => {
-    // Not while it listens: a second tap would stop it (flakes audit).
-    if (!(await pill.count()) && (await button.getAttribute("aria-pressed", { timeout: 1000 })) !== "true")
-      await button.click({ timeout: 1000 });
-    await expect(pill).toBeVisible({ timeout: slow(5000) });
-  }).toPass({ timeout: slow(20_000) });
+  await tapRadio(page);
+  await expect(pill).toBeVisible({ timeout: slow(10_000) });
   await expect(pill).toContainText("climb and maintain five thousand", { timeout: slow(10_000) });
   // No card: the pill is the microphone's.
   await expect(page.getByTestId("clearance-card")).toHaveCount(0);
@@ -192,17 +186,8 @@ test("the pilot's own words are chips: the nearest airports and a timer", { tag:
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   const pill = page.getByTestId("radio-pill");
-  // Tapped again only while it is still idle: the pill takes the button's
-  // place once listening starts, and a slow start (the listening code
-  // loading) had the next try wait on a button no longer there until the
-  // time ran out (run 42867578624), where a tap that landed would have
-  // stopped the listening instead.
-  const button = page.getByTestId("radio-button");
-  await expect(async () => {
-    if (!(await pill.count()) && (await button.getAttribute("aria-pressed", { timeout: 1000 })) !== "true")
-      await button.click({ timeout: 1000 });
-    await expect(pill).toBeVisible({ timeout: slow(5000) });
-  }).toPass({ timeout: slow(20_000) });
+  await tapRadio(page);
+  await expect(pill).toBeVisible({ timeout: slow(10_000) });
   await expect(pill).toContainText("nearest airport", { timeout: slow(10_000) });
   // The timer counts in the pill once started, and stays as the chips go.
   await pill.getByTestId("radio-timer").click();
@@ -239,13 +224,8 @@ test("with nothing heard the pill stays and says so until put away", async ({ pa
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   const pill = page.getByTestId("radio-pill");
-  const button = page.getByTestId("radio-button");
-  await expect(async () => {
-    // Not while it listens: a second tap would stop it (flakes audit).
-    if (!(await pill.count()) && (await button.getAttribute("aria-pressed", { timeout: 1000 })) !== "true")
-      await button.click({ timeout: 1000 });
-    await expect(pill).toBeVisible({ timeout: slow(5000) });
-  }).toPass({ timeout: slow(20_000) });
+  await tapRadio(page);
+  await expect(pill).toBeVisible({ timeout: slow(10_000) });
   await expect(pill).toContainText("No microphone could be used", { timeout: slow(10_000) });
   // Still there a while on.
   await watchFor(page, 3000);

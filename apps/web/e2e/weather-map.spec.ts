@@ -84,14 +84,14 @@ test(
     await page.getByTestId("weather-more").click();
     await page.getByTestId("weather-winds").click();
     await page.getByTestId("weather-winds-9000").click();
-    // Put away, and gone before the map's button is tapped again. One
-    // Escape was not always enough after the winds' menu: the settings
+    // Put away, and gone before the map's button is tapped again: the
+    // winds' menu shut on the pick, then the card by one Escape. One pressed
+    // while the menu was still going went to the menu, and the settings
     // stayed open (run 42221930776), so the next tap on the map's button
     // found them open, as runs 42219994020 and 42221133228 did.
-    await expect(async () => {
-      await page.keyboard.press("Escape");
-      await expect(page.getByTestId("map-settings")).toHaveCount(0, { timeout: 1000 });
-    }).toPass({ timeout: slow(10000) });
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("map-settings")).toHaveCount(0);
     // The SIGMET in its colour, the PIREP at its level, the wind at MSN.
     // The area on the map's canvas, as its probe says (WeatherGl).
     const areas = async () => (await drawn(page, "weather-areas")).filter((a) => a.colour === "#c2410c");

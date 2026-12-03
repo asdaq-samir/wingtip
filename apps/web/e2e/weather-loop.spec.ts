@@ -63,10 +63,12 @@ async function turnOnRadar(page: Page) {
   await page.getByTestId("weather-more").click();
   await page.getByTestId("weather-loop").click();
   await expect(page.getByTestId("weather-loop-speed")).toBeVisible();
-  await expect(async () => {
+  // An Escape a layer, each once the one before it has gone: the submenu
+  // (Base UI's closeParentOnEsc is off), the menu, then the card.
+  for (const layer of [page.getByTestId("weather-loop-speed"), page.getByRole("menu"), page.getByTestId("map-settings")]) {
     await page.keyboard.press("Escape");
-    await expect(page.getByTestId("map-settings")).toHaveCount(0, { timeout: 1000 });
-  }).toPass({ timeout: slow(10000) });
+    await expect(layer).toHaveCount(0);
+  }
 }
 
 test("the radar loop is turned on from the Map menu, plays once loaded, and scrubs", { tag: ["@smoke", "@layout"] }, async ({ page }) => {

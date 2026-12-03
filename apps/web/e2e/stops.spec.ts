@@ -21,6 +21,7 @@ import { stopsAre } from "./stopsParam";
 import { otherRunway, runwayOf } from "./procedureStubs";
 import { markWith } from "./marks";
 import { pickAirplane } from "./startState";
+import { steady } from "./pacing";
 import { departTime, fillTime } from "./ariaFields";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
@@ -86,19 +87,19 @@ test(
     const takeoff = leave.getByTestId("runway-pill");
     await expect(takeoff).toHaveAccessibleName(/^RWY\b.*, KMSN takeoff runway, /);
     // The runway into the wind may be picked for the pilot as the wind comes
-    // in (ProceduresRoute's intoWind): another picked until the address
-    // keeps it.
-    await expect(async () => {
-      // Under the half sheet's edge, below FPL's pinned figures, the card
-      // pulled up to it first, as a finger does: at half its body does not
-      // scroll (rules.md's "Grow, then scroll").
-      await inSheet(page, takeoff);
-      await takeoff.click({ timeout: 2000 });
-      const other = otherRunway(page);
-      const name = await runwayOf(other);
-      await other.click({ timeout: 2000 });
-      await expect(page).toHaveURL(new RegExp(`[?&]takeoff=[^&]*KMSN(%3A|:)${name}(%2C|,|&|$)`), { timeout: 2000 });
-    }).toPass({ timeout: slow(20000) });
+    // in (useRunwayWinds' intoWind), written to the address and the route
+    // planned again: once that is done, the address the same for two
+    // seconds (as flights.spec's planSettled), another picked, once.
+    await steady(async () => page.url(), { gap: 2000, timeout: slow(30_000) });
+    // Under the half sheet's edge, below FPL's pinned figures, the card
+    // pulled up to it first, as a finger does: at half its body does not
+    // scroll (rules.md's "Grow, then scroll").
+    await inSheet(page, takeoff);
+    await takeoff.click();
+    const other = otherRunway(page);
+    const name = await runwayOf(other);
+    await other.click();
+    await expect(page).toHaveURL(new RegExp(`[?&]takeoff=[^&]*KMSN(%3A|:)${name}(%2C|,|&|$)`));
     // The figures to the next landing, KMSN, its time that flight's; a tap on To, the destination and the whole route's distance.
     await expect(sheetFoot(page).getByTestId("navlog-to")).toHaveText("KMSN", { timeout: slow(30000) });
     await expect(sheetFoot(page).getByTestId("navlog-ete")).toHaveText(/^(\d+h( \d+m)?|\d+m)$/);

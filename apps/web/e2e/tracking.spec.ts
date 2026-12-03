@@ -2,6 +2,7 @@ import { test, expect, NOON } from "./test";
 import { closeCard, drawn, findAirplane, grabberTo, inSheet, mapStill, settle, sideDrawer, slow, trafficOnMap, withFoot } from "./helpers";
 import { FAA } from "./faaRecord";
 import { DETAIL, UAL, sky } from "./trackingSky";
+import { steady } from "./pacing";
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 
 /**
@@ -275,13 +276,15 @@ test(
     // the one scrolling rule): pulled up to it, as a finger would (inSheet).
     await inSheet(page, photo);
     await expect(card.getByTestId("airplane-pictures").getByTestId("flight-trail")).toBeAttached();
-    // The stock carousel's own next page (PictureSlides), as a swipe is, until the photo is in view.
-    await expect(async () => {
-      await card
-        .getByTestId("airplane-pictures")
-        .evaluate((el) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
-      await expect(photo).toBeInViewport({ ratio: 0.9, timeout: 1_000 });
-    }).toPass({ timeout: slow(10_000) });
+    // The stock carousel's own next page (CardPictures' Carousel), as a swipe
+    // is, once, with the photo come to rest in the row: Embla takes the row
+    // up afresh as a slide comes in, and the sheet pulled up moves it. Its
+    // ease to the page, however long, is waited for, not pressed through.
+    await steady(() => photo.boundingBox());
+    await card
+      .getByTestId("airplane-pictures")
+      .evaluate((el) => el.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true })));
+    await expect(photo).toBeInViewport({ ratio: 0.9 });
   },
 );
 

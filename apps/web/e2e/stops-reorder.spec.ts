@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from "./test";
 import { inSheet, openPanel, openRoute, settle, sideDrawer, timelineLine } from "./helpers";
 import { stopsAre } from "./stopsParam";
+import { steady } from "./pacing";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
 test.beforeEach(({ planner }) => planner.routes());
@@ -13,14 +14,14 @@ test.beforeEach(({ planner }) => planner.routes());
 const draggable = (page: Page) =>
   expect(sideDrawer(page).locator("[data-drag-ready] [data-testid=procedures]")).toBeVisible({ timeout: 30_000 });
 
-/** The keyboard on a point's grip, once the list has settled to it: a
- *  focus given as the list was drawn anew went to its last row instead
- *  (CI's desktop project), and Enter there picked nothing up. */
+/** The keyboard on a point's grip, once the list has settled: a focus
+ *  given as the list was drawn anew (the route just changed, its plan
+ *  coming in) went to its last row instead (CI's desktop project), and
+ *  Enter there picked nothing up. At rest, its words the same in two reads. */
 async function onGrip(grip: Locator) {
-  await expect(async () => {
-    await grip.focus();
-    await expect(grip).toBeFocused({ timeout: 500 });
-  }).toPass();
+  await steady(() => grip.locator("xpath=ancestor::*[@data-testid='procedures']").innerText());
+  await grip.focus();
+  await expect(grip).toBeFocused();
 }
 
 /**

@@ -18,6 +18,8 @@ import {
   openPanel,
 } from "./helpers";
 import { drawnMarks } from "./marks";
+import { zoomTo } from "./mapZoom";
+import { offMiddle } from "./offMiddle";
 import { pickAirplane } from "./startState";
 import { steady } from "./pacing";
 
@@ -193,15 +195,11 @@ test(
     await expect(pickCard).toContainText(`Checkpoint ${mark.text}`);
     const selectedRow = table.locator('[role="row"][data-selected]');
     await expect(selectedRow).toHaveCount(1);
-    const middle = async () => {
-      const row = (await selectedRow.boundingBox())!;
-      const view = (await scroller.boundingBox())!;
-      return Math.abs(row.y + row.height / 2 - (view.y + view.height / 2)) / view.height;
-    };
+    const middle = () => offMiddle(scroller);
     // Its row brought to within a quarter of the scroller's height of its
     // middle, where it used to come to rest at the bottom edge
     // (scrollIntoView "nearest"), the last line in sight.
-    await expect.poll(middle, { timeout: slow(10000) }).toBeLessThan(0.25);
+    await expect.poll(middle, { timeout: slow(10000) }).toBe("middle");
     // The card's close: the pick put away, its row's selection with it.
     await pickCard.getByTestId("sheet-card-close").click();
     await expect(selectedRow).toHaveCount(0);
@@ -348,14 +346,9 @@ test(
     await expect.poll(async () => (await dots()).length, { timeout: slow(30000) }).toBeGreaterThan(3);
     await mapStill(page);
     expect(await names()).toEqual([]);
-    // Closer in, over the first dot, they are named.
-    const first = (await dots())[0]!;
-    await expect(async () => {
-      await page.mouse.move(first.x, first.y);
-      await page.mouse.wheel(0, -300);
-      await expect.poll(async () => (await names()).length, { timeout: 2500 }).toBeGreaterThan(0);
-    }).toPass({ timeout: slow(30000) });
-    await mapStill(page);
+    // Closer in, over the first dot, they are named (from 10, NAME_ZOOM).
+    await zoomTo(page, 11, { at: (await dots())[0]! });
+    await expect.poll(async () => (await names()).length, { timeout: slow(10_000) }).toBeGreaterThan(0);
     const shown = await names();
     // In sentence case, the chart's names for the places ("River near
     // Lenroot"); a field its own name and its ident as written, "Wag-Aero
