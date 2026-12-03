@@ -73,24 +73,43 @@ final class DocumentsIPadTests: XCTestCase {
 
     /// ⌘F puts the search up and finds in the document; ⌘[ goes back to
     /// where the match was jumped from and ⌘] forward again.
+    ///
+    /// The app's keys made known to the system before ⌘F, as
+    /// IPadLayoutTests' keys test does (#678): XCTest's keyboard is there
+    /// only while it types a key, and an app launched after it first went
+    /// tells the system its keys only while a keyboard is there, once its
+    /// menu is built. Until then SpringBoard keeps every key of its own
+    /// list, ⌘F among them, and passes the rest (⌘1, ⌘2) on to the app
+    /// (#652's ⌘F typed up to three times for it). So ⌘2, which builds the
+    /// menu, and ⌘1, whose keyboard comes once it is built, go first, each
+    /// seen done; then the library again by its taps (the sample added to
+    /// it by the launch on its page), the reader, and one ⌘F. On the
+    /// 13-inch iPad the field is in the bar from the start; on an 11-inch
+    /// or a mini the bar folds it into a Search button until ⌘F puts it up
+    /// (ReaderSearchOpener).
     @MainActor
     func testTheKeyboardsFindBackAndForward() throws {
         if !CardTests.split { throw XCTSkip("A hardware keyboard's keys: the iPad's") }
-        let app = openReader()
-        // ⌘F a few times at most: the tap on the document gave the app the
-        // keyboard's focus, and an app launched after XCTest's keyboard
-        // first went has told the system none of its keys until a key
-        // brings that keyboard back, so its first ⌘F can be SpringBoard's
-        // (IPadLayoutTests' keys test, run 47028837943). On the
-        // 13-inch iPad the field is in the bar from the start, which hid it;
-        // on an 11-inch or a mini the bar folds it into a Search button
-        // until ⌘F or a tap puts it up (ReaderSearchOpener).
+        let app = CardTests.launch(["-screen", "documents", "-sample-document"], size: [])
+        let row = app.buttons["own-document"].firstMatch
+        XCTAssertTrue(row.appears(timeout: 20), "the sample document is not among Your Documents")
+        let fpl = app.textFields["To"]
+        app.typeKey("2", modifierFlags: .command)
+        XCTAssertTrue(fpl.appears(timeout: 10), "⌘2 did not turn the plan to FPL")
+        app.typeKey("1", modifierFlags: .command)
+        XCTAssertTrue(fpl.waitForHittable(false, timeout: 10), "⌘1 did not turn the plan back to Search")
+        let account = app.buttons["account-button"]
+        XCTAssertTrue(account.appears(timeout: 10), "no account button beside the search")
+        account.tap()
+        let documents = CardTests.card(app, "card-setup").buttons["Documents"].firstMatch
+        XCTAssertTrue(documents.appears(timeout: 10), "no Documents in You")
+        documents.tap()
+        XCTAssertTrue(row.appears(timeout: 10), "the sample document is not among Your Documents")
+        row.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["reader-pdf"].appears(timeout: 15), "the reader did not open the PDF")
         let search = app.searchFields["Search This Document"].firstMatch
-        for _ in 0..<3 where !search.exists {
-            app.typeKey("f", modifierFlags: .command)
-            _ = search.appears(timeout: 3)
-        }
-        XCTAssertTrue(search.exists, "⌘F did not put the reader's search up")
+        app.typeKey("f", modifierFlags: .command)
+        XCTAssertTrue(search.appears(timeout: 10), "⌘F did not put the reader's search up")
         search.typeText("Inflight")
         let matches = app.staticTexts["reader-matches"].firstMatch
         XCTAssertTrue(matches.appears(timeout: 10), "no matches counted")
