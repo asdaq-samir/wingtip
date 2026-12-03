@@ -17,6 +17,8 @@ import SwiftUI
 ///   goes on, so no test begins on the last one's screen.
 /// - `open -screen setup` (or `-card +map`): what the launch's `-screen`
 ///   or `-card` argument opened, opened now, and the start mark taken away.
+/// - `exit`: the app ends itself, between tests (WingtipUITests'
+///   Launch.end), in place of XCTest's terminate.
 ///
 /// What a launch argument sets in UserDefaults (`-layout`, `-look`, the
 /// text size) is the process's and is not changed here: the tests' helper
@@ -92,6 +94,11 @@ final class UITestReset {
             arguments = base + words.dropFirst()
             atStart = false
             opens += 1
+        case "exit":
+            // The test's app ended by itself (WingtipUITests' Launch.end),
+            // not by XCTest's terminate, which xcodebuild carries out and
+            // which ran past XCTest's 60 s while the simulator was busy.
+            exit(0)
         default:
             break
         }
