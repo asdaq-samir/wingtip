@@ -90,6 +90,11 @@ final class DocumentsIPadTests: XCTestCase {
         if !CardTests.split { throw XCTSkip("A hardware keyboard's keys: the iPad's") }
         let app = CardTests.launch(["-screen", "documents", "-sample-document"], size: [])
         XCTAssertTrue(app.buttons["own-document"].firstMatch.appears(timeout: 20), "the sample document is not among Your Documents")
+        // Shift alone, which nothing answers, so XCTest's keyboard has come
+        // and gone before the link's launch, whatever ran before: the state
+        // ⌘F was lost in. Classes run in alphabetical order, so in iPad-1
+        // this class comes before any other that types a key.
+        app.typeKey(XCUIKeyboardKey.shift.rawValue, modifierFlags: [])
         app.open(try XCTUnwrap(URL(string: "wingtipmaps://plan?doc=own:sample")))
         XCTAssertTrue(app.descendants(matching: .any)["reader-pdf"].appears(timeout: 15), "the sample's link did not open the reader")
         let search = app.searchFields["Search This Document"].firstMatch
