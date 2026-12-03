@@ -63,7 +63,7 @@ jobs:
         env: { TESTS: "${{ inputs.tests }}" }
       - if: "!cancelled()"
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "web tests", report_paths: apps/web/test-results/vitest-junit.xml, require_tests: "${{ env.CHANGED == 'false' }}" }
+        with: { flaky_summary: true, check_name: "web tests", report_paths: apps/web/test-results/vitest-junit.xml, require_tests: "${{ env.CHANGED == 'false' }}" }
 
   generated:
     if: inputs.tests == ''

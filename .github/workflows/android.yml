@@ -78,7 +78,7 @@ jobs:
           mise run android:check -- "${args[@]}"
       - if: "!cancelled()"
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "android unit tests", report_paths: "apps/android/app/build/test-results/testDebugUnitTest/*.xml", require_tests: "true" }
+        with: { flaky_summary: true, check_name: "android unit tests", report_paths: "apps/android/app/build/test-results/testDebugUnitTest/*.xml", require_tests: "true" }
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: android-reports-checks, path: "apps/android/app/build/reports\napps/android/app/build/test-results", if-no-files-found: ignore, retention-days: 30 }
@@ -148,7 +148,7 @@ jobs:
           script: mise run android:device -- ${CLASSES:+-Pandroid.testInstrumentationRunnerArguments.class=$CLASSES}
       - if: "!cancelled()"
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "android-device tests (phone)", report_paths: "apps/android/app/build/outputs/androidTest-results/connected/**/TEST-*.xml", require_tests: "true" }
+        with: { flaky_summary: true, check_name: "android-device tests (phone)", report_paths: "apps/android/app/build/outputs/androidTest-results/connected/**/TEST-*.xml", require_tests: "true" }
       - if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: android-reports-phone, path: apps/android/app/build/outputs/androidTest-results, if-no-files-found: ignore, retention-days: 30 }
@@ -165,7 +165,7 @@ jobs:
           script: mise run android:device -- -Pandroid.testInstrumentationRunnerArguments.annotation=app.wingtipmaps.android.LargeScreen
       - if: "!cancelled() && inputs.device-tests == ''"
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "android-device tests (tablet)", report_paths: "apps/android/app/build/outputs/androidTest-results/connected/**/TEST-*.xml", require_tests: "true" }
+        with: { flaky_summary: true, check_name: "android-device tests (tablet)", report_paths: "apps/android/app/build/outputs/androidTest-results/connected/**/TEST-*.xml", require_tests: "true" }
       # What the tests reached on the network, from the emulators' packets:
       # the DNS names asked and the TCP connections opened. The tests are
       # meant to reach no server of ours (WINGTIP_HOST).
