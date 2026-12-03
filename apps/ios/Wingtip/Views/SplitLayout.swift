@@ -104,6 +104,11 @@ struct SplitLayout<Map: View>: View {
     /// The detail's width, the map's and the chart's beside it together.
     @State private var detailWidth: CGFloat = 0
     @AppStorage(BesideShare.key) private var share = BesideShare.half
+    /// Where the map is on the screen, and the edges of the sidebar and
+    /// the card where they lie over it (stripRoom).
+    @State private var mapFrame: CGRect = .zero
+    @State private var sidebarEdge: CGFloat = 0
+    @State private var cardEdge: CGFloat?
 
     var body: some View {
         // Nothing but the window's ground until the columns settle (fit).
@@ -128,6 +133,8 @@ struct SplitLayout<Map: View>: View {
             // full height, its card's bar its own.
             .inspector(isPresented: inspectorShown) {
                 inspector
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minX } action: { cardEdge = $0 }
+                    .onDisappear { cardEdge = nil }
                     // The cards' rows on a solid ground, not the map
                     // through glass: glass is for controls (HIG
                     // Materials; docs/design/ios.md §0), and the Brief's words were faint over the chart.
@@ -163,6 +170,7 @@ struct SplitLayout<Map: View>: View {
     private var columnsView: some View {
         NavigationSplitView(columnVisibility: $columns) {
             PlanSheet(search: search, openScreen: openScreen, ask: ask)
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxX } action: { sidebarEdge = $0 }
                 // The plan's rows on the look's own sheet ground, as the
                 // iPhone's sheet is (PlanSheetPresentation), not the chart
                 // through the sidebar's glass: main's nightly run
@@ -199,12 +207,21 @@ struct SplitLayout<Map: View>: View {
         .navigationSplitViewStyle(.balanced)
     }
 
+    /// How much of the map's width the sidebar and the card cover, at its
+    /// left and its right: none where they stand beside it.
+    private var stripRoom: (leading: CGFloat, trailing: CGFloat) {
+        let leading = columns == .detailOnly ? 0 : max(0, sidebarEdge - mapFrame.minX)
+        let trailing = nav.card == nil ? 0 : cardEdge.map { max(0, mapFrame.maxX - $0) } ?? 0
+        return (leading, trailing)
+    }
+
     /// The chart's width beside the map: its share of the detail's room.
     private var besideWidth: CGFloat { (detailWidth * share.fraction).rounded() }
 
     /// The map with the flight's figures along its foot.
     private var mapWithFigures: some View {
         map
+            .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { mapFrame = $0 }
             .overlay(alignment: .bottom) {
                 // Figures on a solid ground, as rows and cards are
                 // (docs/design/ios.md §0): on glass over the chart the
@@ -218,6 +235,17 @@ struct SplitLayout<Map: View>: View {
                     .background(WingtipInk.sheet, in: floatingCard)
                     .padding(.bottom, WingtipSpace.lg)
                     .padding(.horizontal, WingtipSpace.lg)
+                    // In the part of the map left in sight. Where the window
+                    // has no room for the sidebar or the card as a column
+                    // of its own (an iPad mini upright), iPadOS lays it over
+                    // the map, and the strip, centred on the whole map, ran
+                    // under it: its figures there hidden from the pilot yet
+                    // read by VoiceOver, and audited against the card's own
+                    // rows (TRK and ETE under the emergency assistant, DIST
+                    // under Downloads in the sidebar, run 47009646688 and
+                    // the same test on the Mac's iPad mini; WCAG 1.4.3).
+                    .padding(.leading, stripRoom.leading)
+                    .padding(.trailing, stripRoom.trailing)
                     // After the chart in the accessibility order, as the
                     // map's buttons are (RootMap's MapButtonsDock).
                     .accessibilitySortPriority(-1)
