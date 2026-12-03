@@ -18,6 +18,7 @@ import {
   openPanel,
 } from "./helpers";
 import { drawnMarks } from "./marks";
+import { zoomTo } from "./mapZoom";
 import { pickAirplane } from "./startState";
 import { steady } from "./pacing";
 
@@ -193,11 +194,18 @@ test(
     await expect(pickCard).toContainText(`Checkpoint ${mark.text}`);
     const selectedRow = table.locator('[role="row"][data-selected]');
     await expect(selectedRow).toHaveCount(1);
-    const middle = async () => {
-      const row = (await selectedRow.boundingBox())!;
-      const view = (await scroller.boundingBox())!;
-      return Math.abs(row.y + row.height / 2 - (view.y + view.height / 2)) / view.height;
-    };
+    // The middle of what can be seen of the log: at half its card is slid
+    // down by the detent, the lower part of its scroller below the
+    // screen's foot, and the pinned head over its top (revealRow).
+    const middle = () =>
+      scroller.evaluate((box) => {
+        const view = box.getBoundingClientRect();
+        const room = getComputedStyle(box);
+        const top = Math.max(view.top, 0) + (parseFloat(room.scrollPaddingTop) || 0);
+        const bottom = Math.min(view.bottom, window.innerHeight) - (parseFloat(room.scrollPaddingBottom) || 0);
+        const row = box.querySelector('[role="row"][data-selected]')!.getBoundingClientRect();
+        return Math.abs((row.top + row.bottom) / 2 - (top + bottom) / 2) / (bottom - top);
+      });
     // Its row brought to within a quarter of the scroller's height of its
     // middle, where it used to come to rest at the bottom edge
     // (scrollIntoView "nearest"), the last line in sight.
@@ -348,14 +356,10 @@ test(
     await expect.poll(async () => (await dots()).length, { timeout: slow(30000) }).toBeGreaterThan(3);
     await mapStill(page);
     expect(await names()).toEqual([]);
-    // Closer in, over the first dot, they are named.
-    const first = (await dots())[0]!;
-    await expect(async () => {
-      await page.mouse.move(first.x, first.y);
-      await page.mouse.wheel(0, -300);
-      await expect.poll(async () => (await names()).length, { timeout: 2500 }).toBeGreaterThan(0);
-    }).toPass({ timeout: slow(30000) });
-    await mapStill(page);
+    // Closer in, over the first dot, they are named: from 10 (RouteGl's
+    // NAME_ZOOM), the map put at 11 about it.
+    await zoomTo(page, 11, { at: (await dots())[0]! });
+    await expect.poll(async () => (await names()).length, { timeout: slow(10_000) }).toBeGreaterThan(0);
     const shown = await names();
     // In sentence case, the chart's names for the places ("River near
     // Lenroot"); a field its own name and its ident as written, "Wag-Aero

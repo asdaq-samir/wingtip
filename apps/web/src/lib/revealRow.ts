@@ -47,10 +47,45 @@ export function revealRow(row: HTMLElement | null): () => void {
       return;
     }
     if (!row.isConnected || inView(row)) return;
-    row.scrollIntoView({ block: "center" });
+    toMiddle(row);
   };
   frame = requestAnimationFrame(look);
   return () => cancelAnimationFrame(frame);
+}
+
+/**
+ * Scrolls `row` to the middle of the part of its scroller that can be
+ * seen. Not scrollIntoView's "center", which is the middle of the
+ * scroller's whole box: a card at its half detent is the screen's height
+ * slid down by its snap offset (CardStack), so the lower half of its
+ * scroller is below the screen, and a row "centred" in it came to rest
+ * there, out of sight -- the Nav Log reopened at half with its row picked
+ * all the way up (checkpoints.spec:211, main's run 47061442916: the
+ * scroller's middle 418 px down a card slid 468 px, the row below the
+ * screen's foot). The room a pinned head takes (its scroll padding) is
+ * left out of what is seen.
+ */
+function toMiddle(row: HTMLElement) {
+  const scroller = scrollerOf(row);
+  if (!scroller) {
+    row.scrollIntoView({ block: "center" });
+    return;
+  }
+  const box = row.getBoundingClientRect();
+  const view = visibleBand(row);
+  const style = getComputedStyle(scroller);
+  const top = view.top + (parseFloat(style.scrollPaddingTop) || 0);
+  const bottom = view.bottom - (parseFloat(style.scrollPaddingBottom) || 0);
+  scroller.scrollTop += (box.top + box.bottom) / 2 - (top + bottom) / 2;
+}
+
+/** The nearest ancestor of `el` that scrolls up and down. */
+function scrollerOf(el: HTMLElement): HTMLElement | null {
+  for (let node = el.parentElement; node; node = node.parentElement) {
+    const overflow = getComputedStyle(node).overflowY;
+    if (overflow === "auto" || overflow === "scroll") return node;
+  }
+  return null;
 }
 
 /** Whether all of `row` is where it can be seen. */
