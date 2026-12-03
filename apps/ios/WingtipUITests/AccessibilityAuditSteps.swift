@@ -64,6 +64,7 @@ extension AccessibilityAuditTests {
             }
             app = shown
             if screen == "fpl" { raiseTheSheet(shown) } else { settle(shown) }
+            if screen == "emergency" { positionSaid(shown) }
             try audit(shown, screen)
         }
     }
@@ -77,6 +78,21 @@ extension AccessibilityAuditTests {
         mapShown(app)
         let grabber = app.buttons["Sheet Grabber"]
         if grabber.exists { settled(grabber) }
+    }
+
+    /// The emergency assistant's Best Fields with no fix says "Finding your
+    /// position…" and, once the GPS has given nothing for its waitS
+    /// (10 s, EmergencyFieldsSection), "No GPS Position" in its place. The
+    /// audit waits for that swap (or a fix) to be done: run 47167161484's
+    /// screen recording shows the swap halfway through the Dynamic Type
+    /// check, which grows the text and reads it again, and the row it had
+    /// read was gone ("Dynamic Type font sizes are unsupported", no
+    /// element, twice); the runs that passed audited before or after it.
+    /// Its 20 s are the app's 10 s and the time the page took to open.
+    @MainActor
+    func positionSaid(_ app: XCUIApplication) {
+        let finding = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Finding your position")).firstMatch
+        XCTAssertTrue(finding.disappears(timeout: 20), "the emergency assistant was still finding the position")
     }
 
     /// Until the map's loading mark is gone: the map is shown.
