@@ -164,10 +164,12 @@ test(
     await page.getByTestId("weather-more").click();
     await page.getByTestId("weather-flow").click();
     await page.getByTestId("weather-flow-wind").click();
-    await expect(async () => {
-      await page.keyboard.press("Escape");
-      await expect(page.getByTestId("map-settings")).toHaveCount(0, { timeout: 1000 });
-    }).toPass({ timeout: slow(10000) });
+    // The menu shut on the pick, then the card put away by one Escape: one
+    // pressed while the menu was still going went to the menu, and the card
+    // stayed (run 42221930776).
+    await expect(page.getByRole("menu")).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("map-settings")).toHaveCount(0);
 
     // Its own chunk loaded and drawing: the legend, the timeline, deck.gl's
     // layers inside the map's own canvas, the wind's picture asked for.

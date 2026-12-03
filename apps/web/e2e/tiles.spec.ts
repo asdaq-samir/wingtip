@@ -1,5 +1,6 @@
 import { test, expect } from "./test";
-import { chartZoom, grabberTo, openMapSettings, settle, slow } from "./helpers";
+import { chartZoom, grabberTo, mapStill, openMapSettings, settle, slow } from "./helpers";
+import { zoomTo } from "./mapZoom";
 import { markWith } from "./marks";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
@@ -43,20 +44,15 @@ for (const path of ["/app/dev"] as const) {
     });
     await expect.poll(kinds, { timeout: slow(15000) }).toBe("sec tac");
 
-    // Wheel-zoom in over the departure marker to the TAC's own levels
-    // (its tiles from z10, ChartGl's data-chart-zoom 11 and on), where
-    // the sectional is at its last detail; the map zooms about the
-    // cursor, so C81 stays under it. Not further: past the TAC's last
-    // level (13) the chart fades into the imagery (closeZoom) and no TAC
-    // tile is asked for. Eight fixed wheel steps from the
-    // route's whole view (zoom 6) came only to 7, short of the TAC.
+    // In over the departure marker to the TAC's own levels (its tiles from
+    // z10, ChartGl's data-chart-zoom 11 and on), where the sectional is at
+    // its last detail, C81 kept where it is, as a pinch over it. Not
+    // further: past the TAC's last level (13) the chart fades into the
+    // imagery (closeZoom) and no TAC tile is asked for.
     await expect.poll(markWith(page, "route-marks", "C81")).not.toBeNull();
-    const marker = (await markWith(page, "route-marks", "C81")())!;
-    await page.mouse.move(marker.x, marker.y);
-    await expect(async () => {
-      await page.mouse.wheel(0, -120);
-      expect(await chartZoom(page)).toBeGreaterThanOrEqual(11);
-    }).toPass({ timeout: slow(30000) });
+    await mapStill(page);
+    await zoomTo(page, 12, { at: (await markWith(page, "route-marks", "C81")())! });
+    await expect.poll(() => chartZoom(page)).toBeGreaterThanOrEqual(11);
     await expect.poll(() => tacDrawn, { timeout: slow(45000) }).toBeGreaterThan(0);
 
     // No switch for it in the Map card.

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "./test";
 import { frontSheet, settle, settled, slow } from "./helpers";
 import { extrasOn } from "./extras";
+import { tapAtRest } from "./radioTap";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
@@ -112,18 +113,14 @@ test(
     const placed = (await mic.boundingBox())!;
 
     // With a recognizer the mic listens once; stopped, its pill opens the
-    // card. The page's first tap can land before its handlers are in, so it
-    // is tapped again while the button is not pressed -- not while the pill
-    // is not drawn: the pill is a chunk of its own, and on a loaded runner a
-    // tap that had started listening was tapped again before it came, which
-    // stopped it, and the mic, put away beside a pill done, could not be
-    // tapped to stop it (a local run of four, 2026-11-19).
+    // card. One tap, at rest (tapAtRest), and listening; the second only
+    // once its pill is drawn, a chunk of its own: tapped before it came, the
+    // mic, put away beside a pill done, could not be tapped to stop it (a
+    // local run of four, 2026-11-19).
     const pill = page.getByTestId("radio-pill");
     const radio = page.getByTestId("radio-button");
-    await expect(async () => {
-      if ((await radio.getAttribute("aria-pressed")) !== "true") await radio.click();
-      await expect(radio).toHaveAttribute("aria-pressed", "true", { timeout: 2000 });
-    }).toPass({ timeout: slow(20_000) });
+    await tapAtRest(radio);
+    await expect(radio).toHaveAttribute("aria-pressed", "true");
     await expect(pill).toBeVisible({ timeout: slow(10_000) });
     await radio.click();
     await expect(pill).toContainText("Nothing was heard", { timeout: slow(10_000) });

@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "./test";
 import { drawn, mapStill, settle, slow } from "./helpers";
 import { drawnMarks } from "./marks";
+import { zoomTo } from "./mapZoom";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 
@@ -71,15 +72,13 @@ async function openPlateCard(page: Page, plate: typeof PLATE) {
   // procedure-words, 9; PlatesGl, the owner's iPhone, 2026-11-23): where
   // the route is fitted farther out, a phone's whole C81-KOSH, the map is
   // zoomed in on Oshkosh, as a pilot pinches in on the field.
-  await expect(async () => {
-    if (await tag("POBER")) return;
-    const kosh = (await drawnMarks(page, "route-marks")).find((m) => m.text === "KOSH");
-    expect(kosh, "KOSH's mark on the map").toBeTruthy();
-    await page.mouse.move(kosh!.x, kosh!.y);
-    await page.mouse.wheel(0, -400);
-    await mapStill(page);
-    expect(await tag("POBER")).not.toBeNull();
-  }).toPass({ timeout: slow(30_000) });
+  // Half a level past, about KOSH, once the route is drawn and its fit
+  // done, which would take the map back out.
+  const kosh = async () => (await drawnMarks(page, "route-marks")).find((m) => m.text === "KOSH") ?? null;
+  await expect.poll(kosh, { timeout: slow(30_000), message: "KOSH's mark on the map" }).not.toBeNull();
+  await mapStill(page);
+  await zoomTo(page, 9.5, { at: (await kosh())! });
+  await expect.poll(() => tag("POBER"), { timeout: slow(10_000) }).not.toBeNull();
 
   // A tap on the page west of the final, half way to its edge, clear of
   // the marks: its card. Where that is on the screen is worked out from

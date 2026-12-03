@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "./test";
 import { airportMarks, drawn, mapStill, settle, slow, tapTheChart } from "./helpers";
+import { zoomTo } from "./mapZoom";
 import { drawnMarks, markWith, tapMark } from "./marks";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
@@ -41,16 +42,12 @@ test("a point the route turns at opens its card, ringed, where it only brought t
   await page.goto("/app/plan?dep=C81&dest=KDLH&stops=VPBNG");
   await settle(page);
   await expect.poll(async () => (await drawnMarks(page, "route-turns")).map((t) => t.name), { timeout: slow(15000) }).toContain("VPBNG");
-  // Closer in on C81 till VPBNG's name is drawn clear of the field's.
-  await expect(async () => {
-    if (!(await markWith(page, "route-marks", "VPBNG")())) {
-      const departure = (await markWith(page, "route-marks", "C81")())!;
-      await page.mouse.move(departure.x, departure.y);
-      await page.mouse.wheel(0, -1000);
-      await mapStill(page);
-    }
-    expect(await markWith(page, "route-marks", "VPBNG")()).not.toBeNull();
-  }).toPass({ timeout: slow(15000) });
+  // Closer in on C81, where VPBNG's name is drawn clear of the field's: 4 nm
+  // apart, some 130 points at 12. Once the route has been fitted, which
+  // would take the map back out.
+  await mapStill(page);
+  await zoomTo(page, 12, { at: (await markWith(page, "route-marks", "C81")())!, centre: true });
+  await expect.poll(markWith(page, "route-marks", "VPBNG"), { timeout: slow(10_000) }).not.toBeNull();
   await tapMark(page, "route-marks", "VPBNG");
   const card = openCard(page);
   await expect(card.getByRole("heading", { name: "VPBNG" })).toBeVisible({ timeout: slow(10000) });
