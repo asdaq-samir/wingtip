@@ -47,7 +47,12 @@ test.beforeEach(async ({ planner }, info) => {
  * 3,426,577 with Undo's fix; Save and the review asked from the route wait
  * for the Brief's Share menu now (brief/lazy's SaveFlight parts), and the
  * open reads 3,422,781 in 162 (claude/w3-a's build, the mobile project).
- * The figure
+ * The files
+ * are read in the page in the same task as the ETE's first digit lands (a
+ * MutationObserver): read by a later page.evaluate, they took in what the
+ * drawn route fetches ahead, as long as the throttled page kept the evaluate
+ * waiting (main's run 47046279861: 4,039,943 in 217 and 3,958,299 in 223,
+ * where the runs before read 3,275,858 in 162 from the same build). The figure
  * is written to the test's annotations each run. The budget is the wave's
  * start figure: a merge fails only on growth past it, and the bytes a wave
  * saves stay its room. It is lowered once, at the wave's end, on
@@ -63,16 +68,24 @@ test("a route link loads no more JavaScript than its budget", { tag: ["@smoke", 
   test.skip(info.project.name !== "mobile", "measured at a phone's size, as the budget was");
   await pickAirplane(page);
   await page.addInitScript(noTips);
-  await page.addInitScript(() => performance.setResourceTimingBufferSize(10_000));
+  await page.addInitScript(() => {
+    performance.setResourceTimingBufferSize(10_000);
+    new MutationObserver((_, seen) => {
+      if (!/\d/.test(document.querySelector('[data-testid="navlog-ete"]')?.textContent ?? "")) return;
+      seen.disconnect();
+      (window as Window & { routeLoadJs?: { file: string; bytes: number }[] }).routeLoadJs = (
+        performance.getEntriesByType("resource") as PerformanceResourceTiming[]
+      )
+        .filter((e) => new URL(e.name).pathname.endsWith(".js"))
+        .map((e) => ({ file: new URL(e.name).pathname.split("/").pop() ?? "", bytes: e.decodedBodySize }));
+    }).observe(document, { subtree: true, childList: true, characterData: true });
+  });
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   await page.goto("/app/plan?dep=KPWK&dest=KDLH");
   await expect(page.getByTestId("navlog-ete").first()).toHaveText(/\d/, { timeout: slow(60_000) });
-  const js = await page.evaluate(() =>
-    (performance.getEntriesByType("resource") as PerformanceResourceTiming[])
-      .filter((e) => new URL(e.name).pathname.endsWith(".js"))
-      .map((e) => ({ file: new URL(e.name).pathname.split("/").pop() ?? "", bytes: e.decodedBodySize })),
-  );
+  const js = await page.evaluate(() => (window as Window & { routeLoadJs?: { file: string; bytes: number }[] }).routeLoadJs ?? []);
+  expect(js.length, "the JavaScript read as the ETE got its digit").toBeGreaterThan(0);
   const total = js.reduce((sum, e) => sum + e.bytes, 0);
   const largest = [...js].sort((a, b) => b.bytes - a.bytes).slice(0, 12);
   info.annotations.push({ type: "route load bytes", description: `${total} in ${js.length} files` });
