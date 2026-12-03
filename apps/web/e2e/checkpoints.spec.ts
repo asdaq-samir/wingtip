@@ -194,15 +194,17 @@ test(
     await expect(pickCard).toContainText(`Checkpoint ${mark.text}`);
     const selectedRow = table.locator('[role="row"][data-selected]');
     await expect(selectedRow).toHaveCount(1);
-    // The middle of what can be seen of the log: at half its card is slid
-    // down by the detent, the lower part of its scroller below the
-    // screen's foot, and the pinned head over its top (revealRow).
+    // The middle of the log as seen at its detent (revealRow), from its
+    // card's own top: the pick's card over it lowers it further.
     const middle = () =>
       scroller.evaluate((box) => {
         const view = box.getBoundingClientRect();
+        const card = box.closest<HTMLElement>("[data-sheet-card]");
+        const offset = card ? parseFloat(getComputedStyle(card).getPropertyValue("--drawer-snap-point-offset")) || 0 : 0;
+        const cardTop = card?.getBoundingClientRect().top ?? 0;
         const room = getComputedStyle(box);
-        const top = Math.max(view.top, 0) + (parseFloat(room.scrollPaddingTop) || 0);
-        const bottom = Math.min(view.bottom, window.innerHeight) - (parseFloat(room.scrollPaddingBottom) || 0);
+        const top = view.top + (parseFloat(room.scrollPaddingTop) || 0);
+        const bottom = Math.min(view.bottom, cardTop + window.innerHeight - offset) - (parseFloat(room.scrollPaddingBottom) || 0);
         const row = box.querySelector('[role="row"][data-selected]')!.getBoundingClientRect();
         return Math.abs((row.top + row.bottom) / 2 - (top + bottom) / 2) / (bottom - top);
       });
@@ -356,8 +358,7 @@ test(
     await expect.poll(async () => (await dots()).length, { timeout: slow(30000) }).toBeGreaterThan(3);
     await mapStill(page);
     expect(await names()).toEqual([]);
-    // Closer in, over the first dot, they are named: from 10 (RouteGl's
-    // NAME_ZOOM), the map put at 11 about it.
+    // Closer in, over the first dot, they are named (from 10, NAME_ZOOM).
     await zoomTo(page, 11, { at: (await dots())[0]! });
     await expect.poll(async () => (await names()).length, { timeout: slow(10_000) }).toBeGreaterThan(0);
     const shown = await names();
