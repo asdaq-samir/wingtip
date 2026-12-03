@@ -3,20 +3,20 @@ name: e2e
 # The browser suite (apps/web/e2e; docs/CI.md, "e2e"), Playwright's own CI
 # recipe against the whole stack, on an internal network: no live internet.
 # `changed` (a pull request) runs only the specs its change reaches
-# (Playwright's --only-changed), on as many shards as they fill.
+# (Playwright's --only-changed), and those it adds or edits three times.
 
 on:
   workflow_call:
     inputs:
       full: { description: "Every iPhone and iPad size of the iOS audit (IOS_AUDIT)", type: boolean, default: false }
       tests: { description: "Playwright's arguments alone, on one shard: e2e/undo.spec.ts:53 --repeat-each=5", type: string, default: "" }
-      changed: { description: "A pull request's specs alone: those its change reaches (--only-changed)", type: boolean, default: false }
+      changed: { description: "A pull request's specs alone: those its change reaches (--only-changed), the ones it adds or edits three times over", type: boolean, default: false }
       images: { description: "Build the stack's images; without, main's (:latest)", type: boolean, default: true }
   workflow_dispatch:
     inputs:
       full: { description: "Every iPhone and iPad size of the iOS audit (IOS_AUDIT)", type: boolean, default: false }
       tests: { description: "Playwright's arguments alone, on one shard: e2e/undo.spec.ts:53 --repeat-each=5", type: string, default: "" }
-      changed: { description: "A pull request's specs alone: those its change reaches (--only-changed)", type: boolean, default: false }
+      changed: { description: "A pull request's specs alone: those its change reaches (--only-changed), the ones it adds or edits three times over", type: boolean, default: false }
       images: { description: "Build the stack's images; without, main's (:latest)", type: boolean, default: true }
 
 permissions:
@@ -69,17 +69,18 @@ jobs:
 
   # A pull request's specs: those whose own imports its change reaches,
   # Playwright's own --only-changed against the merge's first parent (a spec
-  # reaching a component only through the page is not among them), on as
-  # many shards a side as its tests fill, about three minutes each (25 tests
-  # on the stack, 100 on recordings), up to the full run's 16: most pull
-  # requests reach a handful of tests or none, and a stack takes two minutes
-  # to start.
+  # reaching a component only through the page is not among them; --no-deps,
+  # as the setup project runs with any of them), once, and
+  # the specs it adds or edits three times (--repeat-each=3), so a flaky new
+  # test can't merge. Each set, on the stack and on recordings, gets as many
+  # shards as its tests fill, about three minutes each (25 tests on the
+  # stack, 100 on recordings), up to the full run's 16: most pull requests
+  # reach a handful of tests or none, and a stack takes two minutes to start.
   reached:
     if: inputs.changed
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      specs: ${{ steps.list.outputs.specs }}
       stack: ${{ steps.list.outputs.stack }}
       recorded: ${{ steps.list.outputs.recorded }}
     steps:
@@ -92,17 +93,21 @@ jobs:
       - id: list
         working-directory: apps/web
         run: |
-          # shellcheck disable=SC2086 # the specs are words
+          # shellcheck disable=SC2086,SC2046 # the specs are words
           {
           list() { npx playwright test --list --pass-with-no-tests --reporter=json "$@"; }
-          shards() { jq -c --argjson per "$1" '[.. | objects | .specs // empty | .[].tests[]] | length | [range(1; ([(. + $per - 1) / $per | floor, 16] | min) + 1)]'; }
-          specs=$(list --only-changed=HEAD^1 | jq -r --arg cwd "$PWD/" '.config.rootDir as $r | [.suites[].file | "\($r)/\(.)" | ltrimstr($cwd)] | unique | join(" ")')
-          rec=$([ -z "$specs" ] || node scripts/recorded-specs.mjs $specs | xargs)
-          stack='[]' recorded='[]'
-          [ -z "$specs" ] || stack=$(list $specs --grep-invert "$(node scripts/recorded-specs.mjs --stack-grep)" | shards 25)
-          [ -z "$rec" ] || recorded=$(E2E_NO_STACK=1 list $rec --grep-invert @e2e | shards 100)
-          printf '%s\n' "specs=$specs" "stack=$stack" "recorded=$recorded" >> "$GITHUB_OUTPUT"
-          printf '%s\n' "Reached: ${specs:-none}" "Shards: stack $stack, recorded $recorded" | tee -a "$GITHUB_STEP_SUMMARY"
+          # per repeat grep-invert specs...: one {name, args} a shard
+          legs() {
+            per=$1 r=$2 g=$3; shift 3; [ $# -gt 0 ] || return 0
+            list "$@" --grep-invert "$g" | jq -c --argjson per "$per" --argjson r "$r" --arg s "$*" '[.. | objects | .specs // empty | .[].tests[]] | length * $r | [(. + $per - 1) / $per | floor, 16] | min as $n | range(1; $n + 1) | {name: "x\($r) \(.)/\($n)", args: "\($s) --repeat-each=\($r) --shard=\(.)/\($n)"}'
+          }
+          rec() { [ $# -eq 0 ] || node scripts/recorded-specs.mjs "$@" | xargs; }
+          edited=$(git diff --relative --name-only --diff-filter=AMR HEAD^1 -- ':(glob)e2e/**/*.spec.ts' | xargs)
+          once=$(list --only-changed=HEAD^1 --no-deps | jq -r --arg cwd "$PWD/" --arg e "$edited" '.config.rootDir as $r | [.suites[].file | "\($r)/\(.)" | ltrimstr($cwd)] | unique - ($e | split(" ")) | join(" ")')
+          sg=$(node scripts/recorded-specs.mjs --stack-grep)
+          echo "stack=$({ legs 25 1 "$sg" $once; legs 25 3 "$sg" $edited; } | jq -sc .)" >> "$GITHUB_OUTPUT"
+          echo "recorded=$({ E2E_NO_STACK=1 legs 100 1 @e2e $(rec $once); E2E_NO_STACK=1 legs 100 3 @e2e $(rec $edited); } | jq -sc .)" >> "$GITHUB_OUTPUT"
+          printf '%s\n' "Reached: ${once:-none}" "Added or edited (x3): ${edited:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
           }
 
   warm:
@@ -129,6 +134,7 @@ jobs:
         run: mise run e2e:warm
 
   test:
+    name: test (${{ matrix.leg.name || matrix.leg }})
     needs: [images, page, warm, reached]
     if: "!cancelled() && !failure() && (!inputs.changed || needs.reached.outputs.stack != '[]')"
     runs-on: ubuntu-latest
@@ -136,7 +142,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(inputs.changed && needs.reached.outputs.stack || (inputs.tests != '' && '[1]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]')) }}
+        leg: ${{ fromJSON(inputs.changed && needs.reached.outputs.stack || (inputs.tests != '' && '[1]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]')) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
@@ -158,9 +164,9 @@ jobs:
       # in `tests` or not.
       - run: |
           # shellcheck disable=SC2086 # the arguments are words
-          mise run e2e:test $TESTS $SPECS --shard=$((INDEX + 1))/$SHARDS --grep-invert "$(cd apps/web && node scripts/recorded-specs.mjs --stack-grep)" --pass-with-no-tests
+          mise run e2e:test ${ARGS:-$TESTS --shard=$((INDEX + 1))/$SHARDS} --grep-invert "$(cd apps/web && node scripts/recorded-specs.mjs --stack-grep)" --pass-with-no-tests
         env:
-          SPECS: ${{ needs.reached.outputs.specs }}
+          ARGS: ${{ matrix.leg.args }}
           INDEX: ${{ strategy.job-index }}
           SHARDS: ${{ strategy.job-total }}
           TESTS: ${{ inputs.tests }}
@@ -186,6 +192,7 @@ jobs:
   # plans-altitude.spec.ts:96, terrain.spec.ts:25). With `tests`, on one
   # runner, those of the specs it names on recordings (e2e:recorded).
   recorded:
+    name: recorded (${{ matrix.leg.name || matrix.leg }})
     needs: [page, reached]
     if: "!cancelled() && !failure() && (!inputs.changed || needs.reached.outputs.recorded != '[]')"
     runs-on: ubuntu-latest
@@ -193,7 +200,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(inputs.changed && needs.reached.outputs.recorded || (inputs.tests != '' && '[1]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]')) }}
+        leg: ${{ fromJSON(inputs.changed && needs.reached.outputs.recorded || (inputs.tests != '' && '[1]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]')) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
@@ -207,8 +214,8 @@ jobs:
         with: { install: false, cache: false }
       - run: |
           # shellcheck disable=SC2086 # the arguments are words
-          mise run e2e:recorded $TESTS $SPECS --shard=$((INDEX + 1))/$SHARDS --workers=2
-        env: { SPECS: "${{ needs.reached.outputs.specs }}", INDEX: "${{ strategy.job-index }}", SHARDS: "${{ strategy.job-total }}", TESTS: "${{ inputs.tests }}" }
+          mise run e2e:recorded ${ARGS:-$TESTS --shard=$((INDEX + 1))/$SHARDS} --workers=2
+        env: { ARGS: "${{ matrix.leg.args }}", INDEX: "${{ strategy.job-index }}", SHARDS: "${{ strategy.job-total }}", TESTS: "${{ inputs.tests }}" }
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "blob-report-recorded-${{ strategy.job-index }}", path: apps/web/blob-report, retention-days: 1 }

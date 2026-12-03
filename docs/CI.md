@@ -507,12 +507,14 @@ stack, each step a mise task (`mise-tasks/e2e`) the Mac runs too:
 only the specs **reached** lists: Playwright's own `--only-changed` against
 the merge's first parent (it walks the specs' import graph in Node, so a
 change to a component the specs only reach through the page picks none,
-and one to `e2e/test.ts` picks them all), handed to both sides' shards as
-file arguments. Each side gets as many shards as its tests fill, 25 on the
-stack (about three minutes at two workers) and 100 on recordings, up to the
-full run's 16; a side with none starts no runner. There is no burn-in of
-its own: a new test that needs its retry to pass fails the pull request
-(`failOnFlakyTests`), and the night runs every test again. Unless the
+and one to `e2e/test.ts` picks them all), once
+(`--no-deps`: the setup project runs with any of them), and the specs it
+adds or edits (`git diff --diff-filter=AMR`) three times with
+`--repeat-each=3`, so a flaky new test can't merge while a helper's change
+reaches the suite only once. Each set, on the stack and on recordings, gets
+as many shards as its tests fill, 25 on the stack (about three minutes at
+two workers) and 100 on recordings, up to the full run's 16; an empty set
+starts no runner. Unless the
 change reaches the stack's images (the `stack` filter), the shards pull
 main's `:latest` and nothing is built.
 
