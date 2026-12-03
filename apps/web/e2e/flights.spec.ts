@@ -337,16 +337,17 @@ test(
     // Remove picked from the keyboard, as VoiceOver picks it: gone at once,
     // the toast's Undo up, and sent once that has gone.
     await panel.getByTestId("saved-flight-more").click();
-    // Picked again where the pick went unanswered: on the phone project, one
-    // run in ten, the menu stays open with Remove focused.
+    // Opened the moment the held menu is Escaped, as a quick hand does:
+    // that menu's fade-out used to take the focus back to the row as it
+    // ended and shut this one (RowMenuImpl's focusIn; CI run 47055306970).
+    const remove = page.getByTestId("saved-flight-delete");
+    await expect(remove).toBeVisible();
+    await remove.focus();
+    await expect(remove).toBeFocused();
+    await page.keyboard.press("Enter");
     const undo = page.getByTestId("saved-flight-undo");
-    await expect(async () => {
-      if (await undo.isVisible()) return;
-      if (!(await page.getByTestId("saved-flight-delete").isVisible())) await panel.getByTestId("saved-flight-more").click();
-      await page.getByTestId("saved-flight-delete").focus();
-      await page.keyboard.press("Enter");
-      await expect(undo).toBeVisible({ timeout: 2000 });
-    }).toPass({ timeout: 30_000 });
+    await expect(undo).toBeVisible();
+    await expect(page.getByRole("button", { name: /^KMSP → KDLH/ })).toHaveCount(0);
     await expect(undo).toHaveCount(0, { timeout: 15_000 });
     await expect.poll(() => removed).toEqual(["DELETE"]);
   },

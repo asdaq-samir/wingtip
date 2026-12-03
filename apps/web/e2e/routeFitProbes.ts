@@ -17,6 +17,7 @@ const apart = (a: { x: number; y: number; width: number; height: number }, b: { 
  *  leaves of the map: fitted there, not just somewhere out from under it. */
 export async function fittedClearOf(page: Page, panel: Locator) {
   const viewport = page.viewportSize()!;
+  // Polled: the course's box, until the map has fitted it.
   await expect(async () => {
     const line = await courseBox(page);
     const sheet = (await panel.boundingBox())!;
@@ -40,6 +41,7 @@ export async function fittedClearOf(page: Page, panel: Locator) {
 /** Own ship in the middle of what the panel leaves, give or take the
  *  marker's own size. */
 export async function shipInTheMiddle(page: Page) {
+  // Polled: the ship's place, until the map has followed it.
   await expect(async () => {
     const at = await shipAt(page),
       middle = await middleOfMap(page);
@@ -106,6 +108,7 @@ export async function countAsks(page: Page) {
  *  drawn on a canvas (AirportsGl), each said on its hook, its dot 12 points across. */
 export async function fieldClearOfCard(page: Page, ident: string) {
   const viewport = page.viewportSize()!;
+  // Polled: the field's mark, until the map has moved it clear of the card.
   await expect(async () => {
     const drawn = await airportMark(page, ident);
     expect(drawn, `${ident} drawn`).not.toBeNull();

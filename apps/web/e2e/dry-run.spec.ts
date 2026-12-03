@@ -217,6 +217,7 @@ test(
     await expect(page.locator('[data-own-ship="on"]')).toHaveCount(1);
     const inTheMiddle = async () => {
       await settled(frontSheet(page));
+      // Polled: the ship's place, until the map has followed it to the middle.
       await expect(async () => {
         const at = await shipAt(page, true),
           middle = await middleOfFront(page);

@@ -111,21 +111,16 @@ test(
     await briefPage(page, "En Route");
     const tabs = panelTabs(page).getByRole("tab");
     const enRoute = panelTabs(page).getByRole("tab", { name: "En Route" });
-    // Pressed once the tabs know it is the one with the focus: the stock
-    // roving tabindex, 0 on that tab. Focused in the moment the tab list
-    // mounts, before it has its tabs, the focus went unnoticed and an arrow
-    // went from the first tab, to Depart (traced 3 of 8, the night of
-    // 2026-11-19), which no key from a person comes fast enough to meet: so
-    // focused again until the list has taken it.
-    // Tapped, as a person reaches it, rather than given the focus from a
-    // script: under two busy workers a scripted focus left its roving
-    // tabindex at -1 for the whole wait (2 runs in 5 on the CI stack,
-    // cd741ccc5's run), where a tap is the tabs' own way to it.
-    await expect(async () => {
-      await enRoute.click();
-      await expect(enRoute).toBeFocused({ timeout: 500 });
-      await expect(enRoute).toHaveAttribute("tabindex", "0", { timeout: 500 });
-    }).toPass({ timeout: slow(10_000) });
+    // Tapped once the tab list has its tabs and has settled on En Route:
+    // the stock roving tabindex, 0 on the selected tab. Reached in the
+    // moment the list mounts, before it has its tabs, the focus went
+    // unnoticed and an arrow went from the first tab, to Depart (traced 3
+    // of 8, the night of 2026-11-19); a tap, as a person reaches it, is the
+    // tabs' own way to it, where a scripted focus left the tabindex at -1.
+    await expect(enRoute).toHaveAttribute("aria-selected", "true");
+    await expect(enRoute).toHaveAttribute("tabindex", "0");
+    await enRoute.click();
+    await expect(enRoute).toBeFocused();
     await page.keyboard.press("ArrowRight");
     await expect(tabs.filter({ hasText: "Arrive" })).toBeFocused();
   },

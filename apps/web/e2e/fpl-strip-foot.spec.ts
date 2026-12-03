@@ -172,6 +172,7 @@ test("with the box turned into the route's field, typed in, the figures stay thi
   for (const size of ["half", "full"] as const) {
     await grabberTo(page, size);
     await expect(strip(page).getByTestId("navlog-ete")).toBeVisible();
+    // Polled: the strip's measures, until the sheet has come to rest at this size.
     await expect(async () => {
       const box = (await strip(page).boundingBox())!;
       const figures = (await strip(page).getByTestId("flight-line").boundingBox())!;

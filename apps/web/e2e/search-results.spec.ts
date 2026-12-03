@@ -108,6 +108,7 @@ test("a search sent marks its fields on the map, and a mark opens its card", { t
   await sendNear(page);
   // Marked once the map has fitted them and come to rest (useGlProbe).
   let mark: Record<string, unknown> | undefined;
+  // Polled: the results' marks, until the map has fitted and drawn them.
   await expect(async () => {
     mark = (await drawn(page, "search-result-marks")).find((m) => m.ident === "KUGN");
     expect(mark).toBeTruthy();
