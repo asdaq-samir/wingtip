@@ -102,7 +102,7 @@ jobs:
             for i in $(seq 1 "$n"); do jq -nc --arg n "$label $i/$n" --arg a "$* --repeat-each=$repeat --shard=$i/$n" '{name: $n, args: $a}'; done
           }
           reached=$(list --only-changed=HEAD^1 | jq -r --arg cwd "$PWD/" '.config.rootDir as $r | .suites[].file | "\($r)/\(.)" | ltrimstr($cwd)' | sort -u)
-          edited=$(git diff --relative --name-only --diff-filter=AMR HEAD^1 -- 'e2e/**/*.spec.ts' | sort -u)
+          edited=$(git diff --relative --name-only --diff-filter=AMR HEAD^1 -- ':(glob)e2e/**/*.spec.ts' | sort -u)
           once=$(comm -23 <(echo "$reached") <(echo "$edited") | xargs)
           edited=$(echo "$edited" | xargs)
           rec_once=$([ -z "$once" ] || node scripts/recorded-specs.mjs $once | xargs)
