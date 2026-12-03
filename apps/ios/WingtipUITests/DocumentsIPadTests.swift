@@ -68,7 +68,7 @@ final class DocumentsIPadTests: XCTestCase {
         shot.name = "reader with contents"
         shot.lifetime = .keepAlways
         add(shot)
-        app.terminate()
+        Launch.end()
     }
 
     /// ⌘F puts the search up and finds in the document; ⌘[ goes back to
@@ -123,7 +123,7 @@ final class DocumentsIPadTests: XCTestCase {
         app.typeKey("[", modifierFlags: .command)
         XCTAssertTrue(app.buttons["reader-forward"].firstMatch.appears(timeout: 5))
         app.typeKey("]", modifierFlags: .command)
-        app.terminate()
+        Launch.end()
     }
 
     /// The reader's close puts it away, the library under it as it was.
@@ -132,6 +132,6 @@ final class DocumentsIPadTests: XCTestCase {
         let app = openReader()
         app.buttons["Close"].firstMatch.tap()
         XCTAssertTrue(app.buttons["own-document"].firstMatch.appears(timeout: 10), "the library is not back under the reader")
-        app.terminate()
+        Launch.end()
     }
 }

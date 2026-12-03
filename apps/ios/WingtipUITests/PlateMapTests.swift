@@ -85,7 +85,7 @@ final class PlateMapTests: XCTestCase {
         // The page gone, a tap where it was opens no card.
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.22, dy: 0.42)).tap()
         XCTAssertFalse(card.appears(timeout: 3), "the hidden plate still took the tap")
-        app.terminate()
+        Launch.end()
     }
 
     @MainActor

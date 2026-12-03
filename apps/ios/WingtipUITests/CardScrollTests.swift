@@ -99,7 +99,7 @@ final class CardScrollTests: XCTestCase {
             XCTAssertTrue((field.value as? String ?? "").contains("KOSH"), "Keep Editing lost the words at \(size.name)")
             // Its own launch next time (LaunchReuse): the words typed and the
             // keyboard up are more than a reset puts back.
-            app.terminate()
+            Launch.end()
         }
     }
 }

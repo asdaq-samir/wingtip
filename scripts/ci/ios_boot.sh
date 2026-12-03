@@ -76,35 +76,7 @@ case ${1:-} in
     xcrun simctl spawn "$sim" defaults write com.apple.Accessibility ApplicationAccessibilityEnabled -bool true
     xcrun simctl launch "$sim" "$bundle" -uitest-no-motion > /dev/null
     xcrun simctl terminate "$sim" "$bundle"
-    # The new simulator's wallpaper prewarm done before any test: SpringBoard
-    # hands dasd a "posterboardupdate.prewarm" task (CPU, memory, disk and GPU
-    # intensive) after the first boot, and on CI's runner it ran two minutes
-    # during the tests, PosterBoard snapshotting every wallpaper through a
-    # dozen extensions while runningboardd, which ends apps, logged 13,000
-    # lines in ten seconds. The next test's launch could not end the app
-    # before it in XCTest's 60 s ("Failed to terminate", run 47087146493
-    # iPad-1: the task from 10:41:32 to 10:43:30, the terminate asked at
-    # 10:41:40 and reaching xcodebuild at 10:43:19; run 46775583747 iPad-2
-    # the same, the task from 00:15:41 to 00:18:26). On this Mac it ran at
-    # boot in 50 s. dasd's own COMPLETED line is the condition, given 900 s:
-    # its task's runtime limit (600 s) and the 100 s dasd held it on CI.
-    until xcrun simctl spawn "$sim" log show --last 15m --style compact \
-      --predicate 'process == "dasd" AND eventMessage CONTAINS "COMPLETED" AND eventMessage CONTAINS "posterboardupdate.prewarm"' |
-      grep COMPLETED > /dev/null; do
-      if [ $(( (SECONDS - start) % 120 )) -lt 5 ]; then
-        echo "::group::DIAG dasd at $((SECONDS - start)) s"
-        xcrun simctl spawn "$sim" log show --last 20m --style compact --predicate 'process == "dasd" AND (eventMessage CONTAINS "posterboardupdate.prewarm" OR eventMessage CONTAINS "defaultIntensive" OR eventMessage CONTAINS[c] "policy" OR eventMessage CONTAINS[c] "inactiv" OR eventMessage CONTAINS[c] "idle")' |
-          grep -v "compatibility score" | cut -c1-400 | tail -150 || true
-        echo "::endgroup::"
-      fi
-      [ $((SECONDS - start)) -lt 900 ] || { echo "ios_boot.sh: the wallpaper prewarm did not complete in $((SECONDS - start)) s" >&2 && exit 1; }
-      sleep 5
-    done
-    echo "::group::DIAG dasd prewarm, done"
-    xcrun simctl spawn "$sim" log show --last 30m --style compact --predicate 'process == "dasd" AND eventMessage CONTAINS "posterboardupdate.prewarm"' | grep -v "compatibility score" | cut -c1-600 || true
-    xcrun simctl spawn "$sim" log show --last 30m --style compact --predicate 'process == "dasd" AND eventMessage CONTAINS "defaultIntensive"' | cut -c1-300 | tail -200 || true
-    echo "::endgroup::"
-    echo "ios_boot.sh: $name ($sim) booted; $bundle installed, granted the position, launched once and the wallpaper prewarm done in $((SECONDS - start)) s"
+    echo "ios_boot.sh: $name ($sim) booted; $bundle installed, granted the position and launched once in $((SECONDS - start)) s"
     ;;
   *) echo "usage: ios_boot.sh name|udid|warm <Wingtip.app>" >&2 && exit 64 ;;
 esac

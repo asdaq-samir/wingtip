@@ -1065,11 +1065,16 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   of XCTest's 60 s (runs 46987551529 and 46965137204); it turns the
   simulator's application accessibility on first, so each app loads it as
   it starts rather than inside XCTest's 70 s "loading Accessibility" wait,
-  which a busy first boot outlasted (run 47024045721 iPad-1); and it
-  waits for the new simulator's wallpaper prewarm (dasd's
-  `posterboardupdate.prewarm` COMPLETED), which run during the tests
-  kept a launch from ending the app before it ("Failed to terminate",
-  runs 47087146493 iPad-1 and 46775583747 iPad-2);
+  which a busy first boot outlasted (run 47024045721 iPad-1);
+- each UI test's app ends itself before the next launch (`exit` in the
+  command file the app watches, WingtipUITests' `Launch.end`), never by
+  XCTest's terminate, which xcodebuild carries out: while the new
+  simulator's wallpaper prewarm ran (SpringBoard's
+  `posterboardupdate.prewarm`, handed to dasd about 16 minutes after the
+  boot on CI's runner, run 47102398589) it took past XCTest's 60 s
+  ("Failed to terminate", runs 47087146493 iPad-1 and 46775583747 iPad-2),
+  and waiting for that task before the tests cost 7 to 19 minutes a
+  shard (run 47092831017);
 - a test past 6 minutes fails by name (xcodebuild's per-test allowance,
   a spindump of what it waited on in the bundle) and the plan goes on;
   a red shard, or one cut off at its time, keeps its result bundle (`ios-<plan>`, 14 days)

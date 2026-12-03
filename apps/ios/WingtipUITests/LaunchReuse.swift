@@ -49,15 +49,13 @@ enum LaunchReuse {
                 at += 1
             }
         }
-        let fresh = Launch.app(motion: motion)
-        fresh.launchArguments += process + ["-uitest", "-uitest-commands", commands.path]
+        let fresh = Launch.app(motion: motion, keep: reuse)
+        fresh.launchArguments += process
         guard reuse, let running, arguments == fresh.launchArguments, running.state == .runningForeground else {
             // A launch of its own: the screen or card as its arguments, as
             // before, with no command to wait on.
             arguments = fresh.launchArguments
             fresh.launchArguments += open
-            // Empty, so the new launch runs no command the last one was given.
-            try? Data().write(to: commands)
             fresh.launch()
             XCTAssertTrue(fresh.wait(for: .runningForeground, timeout: 30), "the app did not come to the foreground")
             (Self.running, generation) = (fresh, 0)
@@ -76,13 +74,10 @@ enum LaunchReuse {
         return running
     }
 
-    /// The command file the app watches (UITestReset), the runner's.
-    private static let commands = FileManager.default.temporaryDirectory.appendingPathComponent("uitest-commands.txt")
-
     /// A line for the app: written to the end of the file, which it reads.
     private static func ask(_ words: [String]) {
-        guard let file = try? FileHandle(forWritingTo: commands) else {
-            XCTFail("no command file at \(commands.path)")
+        guard let file = try? FileHandle(forWritingTo: Launch.commands) else {
+            XCTFail("no command file at \(Launch.commands.path)")
             return
         }
         defer { try? file.close() }

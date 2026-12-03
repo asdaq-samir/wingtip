@@ -80,6 +80,6 @@ final class ApproachActionsTests: XCTestCase {
         plate.tap()
         XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "card-plate").firstMatch.appears(timeout: 10),
                       "Plate did not open the plate's card")
-        app.terminate()
+        Launch.end()
     }
 }
