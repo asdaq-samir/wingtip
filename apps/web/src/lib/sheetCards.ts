@@ -26,6 +26,8 @@ export type CardFrame = {
   dismiss?: (details: Drawer.Root.ChangeEventDetails) => void;
   initialFocus?: Drawer.Popup.Props["initialFocus"];
   finalFocus?: Drawer.Popup.Props["finalFocus"];
+  /** On the drawer's popup, for finalFocus's check (lib/focusHome). */
+  focusHome?: string;
 };
 
 export type CardState = "open" | "kept" | "leaving";

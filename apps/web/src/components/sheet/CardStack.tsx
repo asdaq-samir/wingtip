@@ -267,6 +267,7 @@ function CardDrawer({
               initialFocus={frame.initialFocus ?? false}
               finalFocus={frame.finalFocus ?? false}
               data-testid={frame.testId}
+              data-focus-home={frame.focusHome}
               data-sheet-card=""
               data-panel={at}
               // The side panel's card does not swipe: no sizes to swipe

@@ -241,7 +241,12 @@ export function ResponsivePopoverContent({
   if (!phone.open) return null;
   // The popover's own sizes and placement are left behind: the card is the
   // panel's width, and no modal (nothing outside it to dismiss it on).
-  const { initialFocus, finalFocus, "data-testid": testId } = props as typeof props & { "data-testid"?: string };
+  const {
+    initialFocus,
+    finalFocus,
+    "data-testid": testId,
+    "data-focus-home": focusHome,
+  } = props as typeof props & { "data-testid"?: string; "data-focus-home"?: string };
   return (
     <SheetCard
       title={title}
@@ -255,6 +260,7 @@ export function ResponsivePopoverContent({
       returnFocus={phone.trigger}
       initialFocus={initialFocus}
       finalFocus={finalFocus}
+      focusHome={focusHome}
     >
       {children}
     </SheetCard>

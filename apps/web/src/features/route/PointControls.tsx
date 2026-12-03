@@ -266,7 +266,7 @@ export function PointMenu({
    *  Apple Maps' Directions' marks), not in a glass button round it. */
   bare?: boolean;
 }) {
-  const { later, finalFocus } = useAfterMenu();
+  const { later, finalFocus, home } = useAfterMenu();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -319,7 +319,7 @@ export function PointMenu({
           )
         }
       />
-      <DropdownMenuContent align={face ? "start" : "end"} className="min-w-56" finalFocus={finalFocus}>
+      <DropdownMenuContent align={face ? "start" : "end"} className="min-w-56" finalFocus={finalFocus} {...home}>
         <PointMenuItems actions={actions} kit={DROPDOWN} later={later} testId={testId} />
       </DropdownMenuContent>
     </DropdownMenu>

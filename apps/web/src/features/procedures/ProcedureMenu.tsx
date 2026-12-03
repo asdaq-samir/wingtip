@@ -13,6 +13,7 @@ import { TEXT } from "../../lib/text";
 import { procedureTrigger, TITLE, type TriggerLook } from "./ProcedureTrigger";
 import { ALL, approachGroups, NONE, PROCEDURES_FAILED, shortName } from "./procedureWords";
 import { faaWords } from "../../lib/advisories";
+import { useFocusHome } from "../../lib/focusHome";
 import QueryState from "../../components/QueryState";
 import type { UseQueryResult } from "@tanstack/react-query";
 import { WORDING } from "../../lib/wording/generated/wording";
@@ -106,6 +107,7 @@ export default function ProcedureMenu({
   // trigger as this closes, which the sheet took for a tap outside it
   // and closed (the desktop's popover).
   const toSheet = useRef(false);
+  const focus = useFocusHome();
   const page = pages.at(-1) ?? null;
   const push = (next: Page) => setPages([...pages, next]);
   const pick = (next: { id: string; transition: string | null; direct?: string | null } | null) => {
@@ -166,11 +168,13 @@ export default function ProcedureMenu({
           />
         }
         data-testid="procedure-menu"
+        // Back only while the focus is still its own (useFocusHome).
         finalFocus={() => {
           const keep = toSheet.current;
           toSheet.current = false;
-          return !keep;
+          return !keep && focus.stayed();
         }}
+        {...focus.home}
       >
         {page && "procedure" in page ? (
           <ListPicks
