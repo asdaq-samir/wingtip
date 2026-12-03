@@ -1,3 +1,4 @@
+// Probe for CI timing (claude/ci-guard-probe; never merged).
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { editionOf } from "./chartEdition";
