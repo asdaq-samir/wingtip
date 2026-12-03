@@ -86,8 +86,8 @@ case ${1:-} in
     # 19:41 to 19:50). PosterBoard reads the key at each update
     # (PBFPosterExtensionDataStore executeUpdate) and clears it only in its
     # first boot's data store migration, so it is written once the boot and
-    # the app's launch are done; on this Mac the next prewarm then logged
-    # "prewarm | 0.00s | ERROR" in PBFExecuteUpdateHistory.
+    # the app's launch are done: on run 47191563158 the key held on all five
+    # shards, and iPhone-3's prewarm, handed over mid-tests, took 0.01 s.
     xcrun simctl spawn "$sim" defaults write com.apple.PosterBoard.unprotectedUserDefaults KEYNOTE_MODE -bool true
     echo "ios_boot.sh: $name ($sim) booted; $bundle installed, granted the position and launched once in $((SECONDS - start)) s"
     ;;
