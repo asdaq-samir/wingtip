@@ -62,9 +62,15 @@ jobs:
   page:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      playwright: ${{ steps.playwright.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
+      # The Playwright image's version (apps/web/package.json's, as the mise
+      # tasks read it), for the shards' runner to pull (playwright-image).
+      - id: playwright
+        run: echo "version=$(jq -r '.devDependencies["@playwright/test"]' apps/web/package.json)" >> "$GITHUB_OUTPUT"
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
         with: { node-version-file: apps/web/.nvmrc, cache: npm, cache-dependency-path: apps/web/package-lock.json }
       - run: npm ci --no-audit --no-fund && npx vite build
@@ -142,6 +148,16 @@ jobs:
     if: "!cancelled() && !failure() && (!inputs.changed || needs.reached.outputs.stack != '[]')"
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    # Playwright's image, pulled by the runner itself as it starts the job
+    # (its own pull, retried on a failed fetch), so the mise task's docker
+    # run or compose run finds it here: their own pull has no retry, and a
+    # reset from mcr.microsoft.com mid-layer failed a shard in seconds (run
+    # 47198275004, recorded (14): "failed to copy: ... connection reset by
+    # peer"). Not run: its entrypoint `true` exits at once.
+    services:
+      playwright-image:
+        image: mcr.microsoft.com/playwright:v${{ needs.page.outputs.playwright }}-noble
+        options: --entrypoint true
     strategy:
       fail-fast: false
       matrix:
@@ -199,6 +215,16 @@ jobs:
     if: "!cancelled() && !failure() && (!inputs.changed || needs.reached.outputs.recorded != '[]')"
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # Playwright's image, pulled by the runner itself as it starts the job
+    # (its own pull, retried on a failed fetch), so the mise task's docker
+    # run or compose run finds it here: their own pull has no retry, and a
+    # reset from mcr.microsoft.com mid-layer failed a shard in seconds (run
+    # 47198275004, recorded (14): "failed to copy: ... connection reset by
+    # peer"). Not run: its entrypoint `true` exits at once.
+    services:
+      playwright-image:
+        image: mcr.microsoft.com/playwright:v${{ needs.page.outputs.playwright }}-noble
+        options: --entrypoint true
     strategy:
       fail-fast: false
       matrix:

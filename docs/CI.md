@@ -509,6 +509,11 @@ stack, each step a mise task (`mise-tasks/e2e`) the Mac runs too:
    runner, as main's web build, handed over as the artifact `page` and
    mounted over the gateway image's (whose own build of the same tree
    loaded 16% more JavaScript on a route link).
+   Playwright's image (`mcr.microsoft.com/playwright:v<version>-noble`,
+   the version **page** reads from `apps/web/package.json`) is each test
+   and recorded shard's `services:` entry, never run: the runner pulls it
+   as it starts the job, retrying a failed fetch, where the mise task's
+   own `docker run` gave up on one reset from MCR (run 47198275004).
 5. **report**: `npx playwright merge-reports` makes one HTML report
    (`playwright-report`, each failure's trace in it) and the JUnit file
    `mikepenz/action-junit-report` annotates.
