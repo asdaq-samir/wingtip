@@ -8,8 +8,8 @@ named 'wingtip_native'". Each image then carried a byte-identical copy of
 the stage that builds it, which this test held the same. Since
 2026-11-06 the stage, wingtip's requirements and the wheel live in
 services/Dockerfile.base alone, built once and stored once; each image says
-`FROM wingtip-base`, a build context that compose (`service:base`), the
-two bake files (`target:base`) and the ECR push name. An image that went
+`FROM wingtip-base`, a build context that compose (`service:base`, which
+Bake reads as `target:base`) and the ECR push name. An image that went
 back to its own Python, or a build that forgot the context, would build
 without the engine or not at all -- this test says so before a build does.
 """
@@ -100,16 +100,6 @@ def test_every_pulled_image_is_pinned_by_digest():
         for ref in re.findall(r"^\s+image: (\S+)", (ROOT / path).read_text(), flags=re.M):
             if not ref.startswith("${"):
                 assert "@sha256:" in ref, (path, ref)
-
-
-@pytest.mark.parametrize("bake", [".github/images.hcl", ".github/ci-images.hcl"])
-def test_the_bake_files_build_each_image_on_the_base_target(bake):
-    text = (ROOT / bake).read_text()
-    targets = dict(re.findall(r'^target "([^"]+)" \{(.*?)^\}', text, flags=re.M | re.S))
-    assert f'dockerfile = "{BASE}"' in targets["base"]
-    for path, name in IMAGES.items():
-        if name in targets:
-            assert 'contexts   = { wingtip-base = "target:base" }' in targets[name], (bake, name)
 
 
 @pytest.mark.parametrize("path", [p for p in IMAGES if p != "ml/Dockerfile.ml"] + ["infra/dev-services/Dockerfile"])

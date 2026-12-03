@@ -7,7 +7,6 @@
 ci:
   - .github/workflows/*.yml
   - .github/filters.yml
-  - .github/actions/**
   - .github/workflows/ci.yml
 web:
   - apps/web/**
@@ -34,7 +33,7 @@ e2e:
   - docker-compose.yml
   - infra/docker-compose.ci.yml
   - .github/workflows/e2e.yml
-  - .github/ci-images.hcl
+  - .github/images.hcl
   - mise-tasks/e2e/**
   - apps/web/scripts/recorded-specs.mjs
   - .tool-versions
@@ -132,11 +131,11 @@ images:
   - apps/web/**
   - docker-compose.yml
   - .github/images.hcl
-# The browser suite's stack images (.github/ci-images.hcl): a pull request
+# The browser suite's stack images (docker-compose.yml, .github/images.hcl): a pull request
 # that changes none runs its specs on main's (:latest), pulled, not built.
 stack:
   - services/**
   - engine/**
   - docker-compose.yml
   - infra/docker-compose.ci.yml
-  - .github/ci-images.hcl
+  - .github/images.hcl
