@@ -129,7 +129,7 @@ jobs:
       # hid 900 of them while the run stayed green.
       - if: "!cancelled()"
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "ios tests ${{ matrix.plan }}", report_paths: "${{ runner.temp }}/ios-junit.xml", require_tests: "true" }
+        with: { flaky_summary: true, check_name: "ios tests ${{ matrix.plan }}", report_paths: "${{ runner.temp }}/ios-junit.xml", require_tests: "true" }
       # A red plan's result bundle, for scripts/dev/repro-ios.sh beside
       # ios-products.tgz; a job cut off at its time keeps it too.
       - if: failure() || cancelled()
@@ -175,7 +175,7 @@ jobs:
         env: { TESTS: "${{ inputs.tests }}" }
       - if: "!cancelled()"
         uses: mikepenz/action-junit-report@a16be3a69023e9bd7e748ede768b3282ea7b30ce  # v6.7.1
-        with: { check_name: "ios logic tests", report_paths: "apps/ios/WingtipKit/.xunit/*.xml", require_tests: "${{ inputs.tests == '' }}" }
+        with: { flaky_summary: true, check_name: "ios logic tests", report_paths: "apps/ios/WingtipKit/.xunit/*.xml", require_tests: "${{ inputs.tests == '' }}" }
       - if: github.ref == 'refs/heads/main' && steps.build.outputs.cache-hit != 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: apps/ios/WingtipKit/.build, key: "${{ steps.build.outputs.cache-primary-key }}" }
