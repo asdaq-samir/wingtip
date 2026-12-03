@@ -257,7 +257,10 @@ job's `timeout-minutes`, set on every job). Downloads are bounded where they
 happen: Maven's resolver gives up in a minute, three tries
 (`services/gateway/.mvn/maven.config`), the emulator's boot at 300 seconds
 (`emulator-boot-timeout`), the stack's start by `docker compose up --wait`
-(`--wait-timeout` in `e2e:up` and `e2e:warm`). Read
+(`--wait-timeout` in `e2e:up` and `e2e:warm`), each iOS test at 6 minutes
+(xcodebuild's `-default-test-execution-time-allowance` in `ios:test`: the
+test fails by name, a spindump of its wait in the bundle, and the plan goes
+on). Read
 the number beside each in the workflow, and never raise one to get green.
 
 ### Tests ran
@@ -378,7 +381,7 @@ kept.
 
 **What a red job keeps.** The browser suite keeps one merged HTML report
 (`playwright-report`, each failed test's trace in it), and a red shard the
-stack's logs (`stack-<n>`); a red iOS plan its result bundle (`ios-<plan>`)
+stack's logs (`stack-<n>`); a red iOS plan, or one cut off at its time, its result bundle (`ios-<plan>`)
 and the build's `ios-products.tgz`; the Android jobs their APKs and reports.
 Retention is set where each is uploaded in its workflow: the traces, stack
 logs and result bundles for days or weeks, the APKs and Android reports for

@@ -10,5 +10,12 @@ args=()
 for t in ${TESTS:-}; do args+=("-only-testing:$t"); done
 [ -z "${PARALLEL:-}" ] || args+=(-parallel-testing-enabled YES -parallel-testing-worker-count "$PARALLEL")
 rm -rf "$RESULT"
+# Each test's own time, XCTest's: a test past 6 minutes fails by name with
+# a spindump of what it waited on in the result bundle, and the plan goes
+# on, where a hang used to run out the job's 30 minutes and lose its log
+# and bundle (main's run 47061442916, iPhone-1). The slowest test in the
+# bundles is 205 s (testThePlanAndTheSearchPassTheAudit on the iPad, run
+# 46997682505); iPhone-1's slowest 135 s (run 47017001027).
 xcodebuild test-without-building -testProductsPath "$PRODUCTS" -testPlan "${PLAN:-Wingtip}" \
-  -destination "platform=iOS Simulator,name=${SIMULATOR:-iPhone 18 Pro}" -resultBundlePath "$RESULT" ${args[@]+"${args[@]}"}
+  -destination "platform=iOS Simulator,name=${SIMULATOR:-iPhone 18 Pro}" -resultBundlePath "$RESULT" \
+  -test-timeouts-enabled YES -default-test-execution-time-allowance 360 ${args[@]+"${args[@]}"}
