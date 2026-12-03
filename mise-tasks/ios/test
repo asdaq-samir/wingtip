@@ -15,9 +15,13 @@ rm -rf "$RESULT"
 # system's question otherwise stood over the app, out of its accessibility
 # tree, once a screen asked (OwnShip.askLocation), and an audit could not
 # read the app under it ("Invalid target app", code -902, run 42867578624).
-# simctl privacy needs the simulator booted.
+# simctl privacy needs the simulator booted and the app installed: a grant
+# for an app not yet there is not kept (run 47000816480's audits still met
+# the question), and one made before xcodebuild installs the app over it is.
 udid=$(SIMULATOR="${SIMULATOR:-iPhone 18 Pro}" scripts/ci/ios_boot.sh udid)
 xcrun simctl bootstatus "$udid" -b > /dev/null
+app=$(find "$PRODUCTS/Binaries" -maxdepth 3 -type d -name Wingtip.app | sed -n 1p)
+xcrun simctl install "$udid" "$app"
 xcrun simctl privacy "$udid" grant location "${WINGTIP_BUNDLE_ID:-app.wingtipmaps.ios}"
 xcodebuild test-without-building -testProductsPath "$PRODUCTS" -testPlan "${PLAN:-Wingtip}" \
   -destination "platform=iOS Simulator,id=$udid" -resultBundlePath "$RESULT" ${args[@]+"${args[@]}"}
