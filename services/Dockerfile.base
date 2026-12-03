@@ -8,7 +8,8 @@
 #
 #   docker compose build           compose's `base` service, a
 #                                  `service:base` context of each image
-#   docker buildx bake             .github/images.hcl, `target:base`
+#   docker buildx bake             the same compose file, which turns
+#                                  `service:base` into `target:base`
 #   docker build -f <Dockerfile> --build-context wingtip-base=docker-image://<a built base> .
 #
 # It replaced a byte-identical wingtip-native stage in each image's own

@@ -85,7 +85,7 @@ workflow's header says what it runs.
 | `gateway` | `gateway.yml`: `test` (`mise-tasks/gateway/test`) | Spotless and every JUnit class, one shared Postgres ("Python and the gateway") |
 | `ios` | `ios.yml` (`mise-tasks/ios`) | `logic`, WingtipKit's `swift test` on Linux, on every run reaching the iPhone; `build` and `test` on a full run; see "iOS" |
 | `android` | `android.yml` (`mise-tasks/android`) | `build`: the checks, unit tests and lint in one Gradle run on every run reaching it, and on a full run or a push the APKs in that run and the emulator's tests after it, beside the release build; see "Android" |
-| `images` | `docker buildx bake -f .github/images.hcl` | a push whose inputs changed |
+| `images` | `docker/bake-action` over `docker-compose.yml` and `.github/images.hcl`, group `ship`: each image pushed as `sha-<sha>` and `latest` | a push whose inputs changed |
 | `passed` | `re-actors/alls-green` | "CI passed", the gate; `ci_gates.py` keeps its list whole |
 | `branch-prune` | `scripts/ci/branch_prune.sh` | main's full run: merged `claude/` branches deleted |
 | `alert` | `gh issue` | main's night, push or full dispatch: a red one opens or comments on the issue "Main CI failed", a green one closes it; not gated |
@@ -130,8 +130,11 @@ Decision 0034's lean rules, kept:
   fails the run), and no timeout is raised to get green.
 - **Never build what did not change.** Caches are keyed by the lockfile, the
   `.tool-versions` lines the job uses (not the whole file) and the sources.
-  A step more than one job shares is one composite action under
-  `.github/actions/` (`hub-mirror`).
+  Docker Hub's images are pulled as they are: GitHub's runners are not
+  held to its pull limit for public images
+  ([docs.github.com](https://docs.github.com/en/actions/reference/limits)),
+  and every build and Testcontainers pull has gone without a mirror since
+  2026-12-02 with no 429.
 - **Local equals CI.** `scripts/dev/check.sh <area>` runs the same mise tasks
   (in Docker where the Mac lacks the tool); `all-changed` runs the guards and
   every area the branch reaches (`scripts/areas.py` over filters.yml). The
@@ -479,11 +482,14 @@ recipe ([playwright.dev/docs/ci](https://playwright.dev/docs/ci),
 [test-sharding](https://playwright.dev/docs/test-sharding)) against the whole
 stack, each step a mise task (`mise-tasks/e2e`) the Mac runs too:
 
-1. **images**: `docker/bake-action` bakes `.github/ci-images.hcl` (the
-   gateway; the planner; the weather
-   service) from the commit, reading GitHub's cache (`type=gha`) and main's
-   `:buildcache`, and pushes each to GHCR as `<name>:e2e-<sha>`. The
-   packages are public: the shards pull them with no login.
+1. **images**: `docker/bake-action` bakes the gateway, the planner and the
+   weather service straight from `docker-compose.yml`'s builds (Bake reads
+   a compose file as it is), tagged by `infra/docker-compose.ci.yml`'s
+   `image:` (`E2E_REGISTRY`/`<name>:e2e-<sha>`); `.github/images.hcl`
+   adds only each image's cache, GitHub's (`type=gha`) and main's
+   `:buildcache`. Each is pushed to GHCR, zstd. The packages are public:
+   the shards pull them with no login. The Mac's `mise run e2e:build`
+   bakes the same two compose files with `--load`.
 2. **warm**: the planner's `data/raw` in one `actions/cache` step, keyed by
    the ISO week and the hash of the ground lists and fixtures. On a miss,
    last week's is restored and `mise run e2e:warm` fetches what is missing
