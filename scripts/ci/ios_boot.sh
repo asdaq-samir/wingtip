@@ -76,6 +76,19 @@ case ${1:-} in
     xcrun simctl spawn "$sim" defaults write com.apple.Accessibility ApplicationAccessibilityEnabled -bool true
     xcrun simctl launch "$sim" "$bundle" -uitest-no-motion > /dev/null
     xcrun simctl terminate "$sim" "$bundle"
+    # PosterBoard's own Keynote mode on, so the wallpaper prewarm SpringBoard
+    # hands dasd after a first boot (posterboardupdate.prewarm, CPU, memory,
+    # disk and GPU intensive) returns at once instead of snapshotting every
+    # poster. On CI's runner it was handed over 11 to 16 minutes after the
+    # boot, mid-tests, and ran 2.5 to 9 minutes, while xcodebuild answered
+    # nothing: "Failed to terminate" (run 47087146493 iPad-1), "the last
+    # test's app did not end itself" (run 47180544264 iPhone-1, 19:48 inside
+    # 19:41 to 19:50). PosterBoard reads the key at each update
+    # (PBFPosterExtensionDataStore executeUpdate) and clears it only in its
+    # first boot's data store migration, so it is written once the boot and
+    # the app's launch are done; on this Mac the next prewarm then logged
+    # "prewarm | 0.00s | ERROR" in PBFExecuteUpdateHistory.
+    xcrun simctl spawn "$sim" defaults write com.apple.PosterBoard.unprotectedUserDefaults KEYNOTE_MODE -bool true
     echo "ios_boot.sh: $name ($sim) booted; $bundle installed, granted the position and launched once in $((SECONDS - start)) s"
     ;;
   *) echo "usage: ios_boot.sh name|udid|warm <Wingtip.app>" >&2 && exit 64 ;;
