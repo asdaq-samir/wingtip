@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # The simulator each kind of iOS test runs on, by name (`name`), and its
-# udid on the selected Xcode's iOS (`udid`, for the Mac's repro-ios.sh and
-# simulators.sh). xcodebuild boots it itself, by name; nothing here boots.
+# udid on the selected Xcode's iOS (`udid`, for mise's ios:test, which boots
+# it and grants the app the position first, and the Mac's repro-ios.sh and
+# simulators.sh). SIMULATOR names one outright (ios.yml's matrix).
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 DEVICE=${DEVICE:-iPhone}
@@ -16,6 +17,7 @@ case $DEVICE in
   "iPhone Duo") name="iPhone Duo" ;;
   *) echo "ios_boot.sh: DEVICE is iPhone, iPad or iPhone Duo, not $DEVICE" >&2 && exit 64 ;;
 esac
+name=${SIMULATOR:-$name}
 if [ "${1:-}" = name ]; then
   echo "$name"
   exit 0

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #MISE description="One test plan (PLAN, apps/ios/TestPlans) on one simulator (SIMULATOR, by name) from ios:build's PRODUCTS; TESTS narrows it"
-# xcodebuild boots the simulator by name, on the newest iOS the Xcode has.
+# The simulator by name, on the newest iOS the Xcode has (ios_boot.sh).
 # TESTS: -only-testing ids, space-separated ("WingtipUITests/CardRuleTests").
 # PARALLEL: workers, each a clone of the simulator (none: one at a time).
 set -euo pipefail
@@ -10,5 +10,14 @@ args=()
 for t in ${TESTS:-}; do args+=("-only-testing:$t"); done
 [ -z "${PARALLEL:-}" ] || args+=(-parallel-testing-enabled YES -parallel-testing-worker-count "$PARALLEL")
 rm -rf "$RESULT"
+# The simulator xcodebuild would pick by name, booted, with the app's use of
+# the position granted before any test launches it: on a fresh simulator the
+# system's question otherwise stood over the app, out of its accessibility
+# tree, once a screen asked (OwnShip.askLocation), and an audit could not
+# read the app under it ("Invalid target app", code -902, run 42867578624).
+# simctl privacy needs the simulator booted.
+udid=$(SIMULATOR="${SIMULATOR:-iPhone 18 Pro}" scripts/ci/ios_boot.sh udid)
+xcrun simctl bootstatus "$udid" -b > /dev/null
+xcrun simctl privacy "$udid" grant location "${WINGTIP_BUNDLE_ID:-app.wingtipmaps.ios}"
 xcodebuild test-without-building -testProductsPath "$PRODUCTS" -testPlan "${PLAN:-Wingtip}" \
-  -destination "platform=iOS Simulator,name=${SIMULATOR:-iPhone 18 Pro}" -resultBundlePath "$RESULT" ${args[@]+"${args[@]}"}
+  -destination "platform=iOS Simulator,id=$udid" -resultBundlePath "$RESULT" ${args[@]+"${args[@]}"}
