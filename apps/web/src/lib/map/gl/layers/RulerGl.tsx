@@ -12,7 +12,14 @@ type XY = { x: number; y: number };
 /** A turn of the map past this while two fingers are held, in degrees, is
  *  a twist, not a ruler held still. */
 const TWISTED_DEG = 1;
+/** A frame this late after the one the hold asked for is a busy page's,
+ *  in ms: three at 60 frames a second. */
+const BUSY_MS = 50;
+/** The most busy frames the ruler waits through before it comes anyway,
+ *  so a page that is slow all the time still has one. */
+const BUSY_FRAMES = 3;
 type Ends = readonly [XY, XY];
+type Hold = { ids: [number, number]; from: XY[]; zoom: number; bearing: number; timer: number; due: number; waits: number };
 
 /**
  * Two fingers held still on the chart measure it, as ForeFlight's ruler
@@ -29,7 +36,7 @@ export function RulerGl() {
   const tasKt = useCruiseTas();
   useEffect(() => {
     const el = map.getContainer();
-    let hold: { ids: [number, number]; from: XY[]; zoom: number; bearing: number; timer: number } | null = null;
+    let hold: Hold | null = null;
     let held: XY[] = [];
     let ruling: { ids: [number, number]; at: XY[]; box: DOMRect; pitch: boolean } | null = null;
     const pointOf = (t: Touch, box?: DOMRect): XY => ({ x: t.clientX - (box?.left ?? 0), y: t.clientY - (box?.top ?? 0) });
@@ -38,9 +45,25 @@ export function RulerGl() {
       if (hold) window.clearTimeout(hold.timer);
       hold = null;
     };
-    // A difference of zooms: the same in MapLibre's levels as in the app's.
-    const begin = () => {
-      if (!hold) return;
+    // Of the hold it was asked for: a frame asked by a hold since let go
+    // is not the next hold's.
+    const begin = (asked: Hold) => (frame: number) => {
+      if (!hold || hold !== asked) return;
+      // A finger's moves sent while the page was busy can still be on their
+      // way at the first frame after it: the first frame after half a
+      // second with none ran before a pinch's first move, sent 90 ms after
+      // the fingers came down and heard 590 ms after, and the ruler came up
+      // under the pinch (gestures.spec:163, an iPhone on main's run
+      // 47046279861). A frame that comes late is a busy page's, so the
+      // ruler waits for one on time, or BUSY_FRAMES of them, by which the
+      // moves are heard and a move has cancelled the hold.
+      if (frame - hold.due > BUSY_MS && hold.waits < BUSY_FRAMES) {
+        hold.due = frame;
+        hold.waits += 1;
+        requestAnimationFrame(begin(asked));
+        return;
+      }
+      // A difference of zooms: the same in MapLibre's levels as in the app's.
       if (Math.abs(map.getZoom() - hold.zoom) > PINCHED_LEVELS) return cancelHold();
       // Two fingers twisted turn the map (makeMap): a turn, not a ruler.
       if (Math.abs(map.getBearing() - hold.bearing) > TWISTED_DEG) return cancelHold();
@@ -77,19 +100,22 @@ export function RulerGl() {
         () => {},
       );
       const [a, b] = [e.touches[0]!, e.touches[1]!];
-      hold = {
+      const asked: Hold = {
         ids: [a.identifier, b.identifier],
         from: [pointOf(a), pointOf(b)],
         zoom: map.getZoom(),
         bearing: map.getBearing(),
+        due: performance.now() + HOLD_MS,
+        waits: 0,
         // Begun at the frame after the hold, not at the timer: a finger's
         // moves are handed to the page once a frame, so on a busy page the
         // timer ran before a pinch's first move was heard, and the ruler
         // came up under a pinch (ruler.spec:82 on a phone's CPU). By that
         // frame a move has cancelled the hold.
-        timer: window.setTimeout(() => requestAnimationFrame(begin), HOLD_MS),
+        timer: window.setTimeout(() => requestAnimationFrame(begin(asked)), HOLD_MS),
       };
-      held = hold.from;
+      hold = asked;
+      held = asked.from;
     };
     const move = (e: TouchEvent) => {
       if (hold) {
