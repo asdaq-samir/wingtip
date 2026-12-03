@@ -540,14 +540,15 @@ on the Mac too; docs/CI.md, "Android"):
 - the engine for the three ABIs, once a run (`android:engine`:
   `engine/bindings/ffi/build-android.sh` on cargo-ndk), passed to the
   other jobs as an artifact;
-- `android:check` (ktlint, detekt, `testDebugUnitTest`) and
-  `android:lint` (`lintDebug`) side by side, Gradle's caches restored
-  by `gradle/actions/setup-gradle`;
+- `android:check` (ktlint, detekt, `testDebugUnitTest`) with `lintDebug`
+  after its `--`, one Gradle invocation in the `build` job whose tasks
+  Gradle runs side by side, Gradle's caches restored by
+  `gradle/actions/setup-gradle` (`android:lint` alone on the Mac);
 - every night, in a wave's validation and by hand (`full`): the
   instrumented tests on API 35 x86_64 emulators
-  (reactivecircus/android-emulator-runner). `device` assembles the debug
-  and androidTest APKs once (`android:apks`, kept as `android-apks` for
-  `repro-android.sh`) and runs Gradle's `connectedDebugAndroidTest`
+  (reactivecircus/android-emulator-runner). `build` assembles the debug
+  and androidTest APKs in that same Gradle invocation (`android:apks`'
+  tasks, kept as `android-apks` for `repro-android.sh`) and then runs Gradle's `connectedDebugAndroidTest`
   (`android:device`) on a phone, every test, then on a Pixel Tablet, the
   `@LargeScreen` set (WidePanesTest, TabletLayoutTest); `release` builds
   R8's benchmarkRelease and runs `ReleaseEngineTest` (`android:benchmark`,

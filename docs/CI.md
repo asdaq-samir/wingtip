@@ -84,7 +84,7 @@ workflow's header says what it runs.
 | `python` | `python.yml`: `wheel`, `test (<package>)` (`mise-tasks/services/<package>`) | the engine's wheel once, then each package's ruff, import-linter and every pytest test ("Python and the gateway") |
 | `gateway` | `gateway.yml`: `test` (`mise-tasks/gateway/test`) | Spotless and every JUnit class, one shared Postgres ("Python and the gateway") |
 | `ios` | `ios.yml` (`mise-tasks/ios`) | `logic`, WingtipKit's `swift test` on Linux, on every run reaching the iPhone; `build` and `test` on a full run; see "iOS" |
-| `android` | `android.yml` (`mise-tasks/android`) | `check` and `lint` on every run reaching it; the emulator and release build on a full run or a push; see "Android" |
+| `android` | `android.yml` (`mise-tasks/android`) | `build`: the checks, unit tests and lint in one Gradle run on every run reaching it, and on a full run or a push the APKs in that run and the emulator's tests after it, beside the release build; see "Android" |
 | `images` | `docker/bake-action` over `docker-compose.yml` and `.github/images.hcl`, group `ship`: each image pushed as `sha-<sha>` and `latest` | a push whose inputs changed |
 | `passed` | `re-actors/alls-green` | "CI passed", the gate; `ci_gates.py` keeps its list whole |
 | `branch-prune` | `scripts/ci/branch_prune.sh` | main's full run: merged `claude/` branches deleted |
@@ -382,7 +382,7 @@ app once).
 
 The two scripts' headers say what each needs (the same Xcode as CI's, one
 emulator at most). `repro-ios.sh` refuses a Mac whose Xcode differs from the
-job's; `repro-android.sh` runs the debug and androidTest APKs the device job
+job's; `repro-android.sh` runs the debug and androidTest APKs the build job
 kept.
 
 **What a red job keeps.** The browser suite keeps one merged HTML report
@@ -452,21 +452,25 @@ night.
 android:<task>`). `engine` builds the engine's libraries once (cargo-ndk
 from taiki-e/install-action, Swatinem/rust-cache shared and saved by main,
 `build-android.sh`) and hands them on as the artifact `android-engine`:
-every ABI when `device` or `release` runs, x86_64 alone otherwise, since
-`check` and `lint` need only the Kotlin bindings read from one library.
+every ABI when the emulator or `release` runs, x86_64 alone otherwise,
+since the unit tests and lint need only the Kotlin bindings read from one
+library.
 rust-cache's key leaves out its environment hash, which counted whatever
 toolchains the runner image carried and so missed main's cache.
-Then, side by side, on setup-java and setup-gradle's own cache (Gradle's
-build cache, configuration cache and parallel builds on in
-`gradle.properties`): `check` (ktlint, detekt, `testDebugUnitTest`; the
-`tests` input takes Gradle `--tests` filters), `lint` (`lintDebug`), and
-with `full`, or on a push: `device`, which assembles the debug and androidTest APKs once
-(kept as `android-apks` for `repro-android.sh`) and runs Gradle's
-`connectedDebugAndroidTest` on a phone emulator (every test) and then a
-tablet's (the `@LargeScreen` ones) on reactivecircus/android-emulator-runner
-(KVM opened as its README says; the `device-tests` input takes
-AndroidJUnitRunner's class filter, on the phone alone), and `release`
-(R8's benchmarkRelease build and `ReleaseEngineTest`). The store's release
+Then `build`, on setup-java and setup-gradle's own cache, runs one Gradle
+invocation (`android:check` with more tasks after `--`), which Gradle
+schedules side by side on one configuration and one Kotlin compile
+(build cache, configuration cache and parallel builds on in
+`gradle.properties`): ktlint, detekt and `testDebugUnitTest` (the `tests`
+input takes Gradle `--tests` filters and runs them alone), `lintDebug`,
+and with `full`, or on a push, the debug and androidTest APKs (kept as
+`android-apks` for `repro-android.sh`). On those APKs the same job runs
+Gradle's `connectedDebugAndroidTest` on a phone emulator (every test) and
+then a tablet's (the `@LargeScreen` ones) on
+reactivecircus/android-emulator-runner (KVM opened as its README says; the
+`device-tests` input builds the APKs alone and takes AndroidJUnitRunner's
+class filter, on the phone alone). Beside it, `release` (R8's
+benchmarkRelease build and `ReleaseEngineTest`). The store's release
 build and its 16 KB check are release.yml's (`mise run android:release`).
 The APKs carry the engine for every ABI, so `repro-android.sh` runs them on
 the Mac's arm64 emulator too.
@@ -510,15 +514,19 @@ stack, each step a mise task (`mise-tasks/e2e`) the Mac runs too:
    `mikepenz/action-junit-report` annotates.
 
 **A pull request** (`changed`, when the web or e2e filter matched) runs
-only what **plan** picks: the specs whose own imports the change reaches
-(Playwright's `--only-changed` against the merge's first parent; it walks
-the specs' import graph in Node, so a change to a component the specs only
-reach through the page picks none, and one to `e2e/test.ts` picks them
-all), and the specs it adds or edits with `--repeat-each=3`, so a flaky
-new test can't merge. Each set is split, on the stack and on recordings,
-into legs of 25 tests (about three minutes), up to 16 a set; an empty set
-starts no runner. Unless the change reaches the stack's images (the `stack`
-filter), the shards pull main's `:latest` and nothing is built.
+only the specs **reached** lists: Playwright's own `--only-changed` against
+the merge's first parent (it walks the specs' import graph in Node, so a
+change to a component the specs only reach through the page picks none,
+and one to `e2e/test.ts` picks them all), once
+(`--no-deps`: the setup project runs with any of them), and the specs it
+adds or edits (`git diff --diff-filter=AMR`) three times with
+`--repeat-each=3`, so a flaky new test can't merge while a helper's change
+reaches the suite only once. Each set, on the stack and on recordings, gets
+as many shards as its tests fill, 25 on the stack (about three minutes at
+two workers) and 100 on recordings, up to the full run's 16; an empty set
+starts no runner. Unless the
+change reaches the stack's images (the `stack` filter), the shards pull
+main's `:latest` and nothing is built.
 
 `full` adds every iPhone and iPad size of the iOS audit (`IOS_AUDIT`);
 `tests` runs Playwright's own arguments (`e2e/undo.spec.ts:53

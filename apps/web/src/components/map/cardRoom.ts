@@ -7,6 +7,23 @@ import { pilotMoved } from "../../lib/map/gl/pilotCamera";
 import { useSheetTop } from "../sheet/sheetTopSlot";
 import { DRAWER_MS } from "../sheet/insets";
 import { drawerEasing } from "./drawerEasing";
+import { TAP } from "../../lib/map/gl/layers/common";
+
+/** A tap on the chart: where, when, and whether its card's settle has
+ *  seen to it (kept in sight, or left where the pilot had moved the map). */
+export type TapNote = { at: [number, number]; when: number; settled?: boolean };
+
+/** Whether a place is the one a tap was for: drawn within a mark's reach
+ *  of the finger (TAP.mark, glLayer's nearestHit), as the map is now. */
+export function sameSpot(
+  map: { project: (at: [number, number]) => { x: number; y: number } },
+  tap: [number, number],
+  place: [number, number],
+): boolean {
+  const a = map.project(tap),
+    b = map.project(place);
+  return Math.hypot(a.x - b.x, a.y - b.y) <= TAP.mark;
+}
 
 /** How long a tap waits for the card it opens to come up, ms: past it the
  *  tap is old news and a card that comes up later moves nothing. */
@@ -22,14 +39,15 @@ const TAP_WAITS_MS = 3000;
  * (pilotCamera), nor while the map flies to a place picked elsewhere.
  * Returns the tap's note, for what the map's own tap hears (a feature
  * drawn on the canvas), and `take`, the tap waiting on its card, for an
- * airport's card, which centres it as the card opens instead (GlMapShell).
+ * airport's card, which centres it as the card opens instead (GlMapShell),
+ * or, where the card came up first, says it was seen to then (`settled`).
  */
 export function useTappedInSight(
   map: maplibregl.Map | null,
   insets: RefObject<MapInsets>,
   padOf: (insets: MapInsets) => Required<PaddingOptions>,
 ) {
-  const tapped = useRef<{ at: [number, number]; when: number } | null>(null);
+  const tapped = useRef<TapNote | null>(null);
   const note = useCallback(
     (at: [number, number]) => {
       // A tap is a pick: the map is the app's to move again, and every
@@ -44,10 +62,14 @@ export function useTappedInSight(
   );
   // A tap waiting on its card, taken by the place it opened (GlMapShell),
   // which centres it as the card opens: none left for the card's settle.
-  const take = useCallback((): [number, number] | null => {
+  // Or one the card's settle saw to already, its place known only after
+  // the card was up (the airports' index read late on a busy phone): the
+  // place then moves nothing, where it moved the map a second time
+  // (tap-in-sight.spec:146 on CI, two eases 240 ms apart).
+  const take = useCallback((): TapNote | null => {
     const tap = tapped.current;
     tapped.current = null;
-    return tap && performance.now() - tap.when <= TAP_WAITS_MS ? tap.at : null;
+    return tap && performance.now() - tap.when <= TAP_WAITS_MS ? tap : null;
   }, []);
   // A mark drawn as an element over the chart (a checkpoint's numbered
   // dot), tapped: its own click, which the map's tap (GlMapShell) does not
@@ -71,9 +93,11 @@ export function useTappedInSight(
       // A card has come up: one more of them settled.
       if (now.up.length <= was.up.length) return;
       const tap = tapped.current;
-      tapped.current = null;
+      if (!tap || tap.settled || performance.now() - tap.when > TAP_WAITS_MS) return;
+      // Kept, marked seen to, for a place that comes after its card (take).
+      tapped.current = { ...tap, settled: true };
       const camera = cameraOf(map);
-      if (!tap || performance.now() - tap.when > TAP_WAITS_MS || pilotMoved() || camera.picking()) return;
+      if (pilotMoved() || camera.picking()) return;
       camera.pick(tap.at, { onlyIfHidden: true, pad: padOf(insets.current), duration: DRAWER_MS, easing: drawerEasing });
     });
   }, [map, insets, padOf]);
