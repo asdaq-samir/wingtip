@@ -1,11 +1,23 @@
 #!/usr/bin/env bash
-#MISE description="The specs on recordings with no stack (docs/CI.md, \"No-stack specs\"), their tests not tagged @e2e, in Playwright's image on a network with no way out, the page in apps/web/dist (vite build); the arguments Playwright's"
+#MISE description="The specs on recordings with no stack (docs/CI.md, \"No-stack specs\"), their tests not tagged @e2e, in Playwright's image on a network with no way out, the page in apps/web/dist (vite build); the arguments Playwright's, and of the specs they name (e2e/a.spec.ts:12) those on recordings alone"
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 # Internal, not --network none: with no interface Chromium says it is
 # offline and the page's queries hold their retries.
 docker network inspect wingtip-offline > /dev/null 2>&1 || docker network create --internal wingtip-offline > /dev/null
 image=mcr.microsoft.com/playwright:v$(jq -r '.devDependencies["@playwright/test"]' apps/web/package.json)-noble
+# The specs named (a rerun's: e2e.yml's `tests`) run here if they are on
+# recordings and on the stack if not, so none of them here is nothing to
+# run; with none named, every spec on recordings. The rest of the
+# arguments are Playwright's.
 set -x
-docker run --rm --network wingtip-offline --ipc=host --init -e CI=1 -e E2E_NO_STACK=1 -v "$PWD/apps/web:/w" -w /w "$image" \
-  sh -c 'npx playwright test $(node scripts/recorded-specs.mjs) --grep-invert @e2e --pass-with-no-tests "$@"' sh "$@"
+docker run --rm --network wingtip-offline --ipc=host --init -e CI=1 -e E2E_NO_STACK=1 -v "$PWD/apps/web:/w" -w /w "$image" sh -c '
+  named=""
+  for a; do
+    shift
+    case $a in *.spec.ts | *.spec.ts:[0-9]*) named="$named $a" ;; *) set -- "$@" "$a" ;; esac
+  done
+  specs=$(node scripts/recorded-specs.mjs $named)
+  if [ -n "$named" ] && [ -z "$specs" ]; then echo "None of$named is on recordings: the stack runs it." >&2; exit 0; fi
+  exec npx playwright test $specs --grep-invert @e2e --pass-with-no-tests "$@"
+' sh "$@"

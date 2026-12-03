@@ -353,7 +353,9 @@ Surefire's `-Dtest`; `android.yml` Gradle `--tests` filters, and
 `device-tests` for the emulator's AndroidJUnitRunner class filter (on the
 phone alone); `ios.yml` `-only-testing` ids or WingtipKit's `swift test
 --filter`, on `device` iPhone or iPad; `e2e.yml` Playwright's own
-arguments on one stack shard. A dispatch with `tests` runs only that, with
+arguments on one stack shard and one recorded runner, each running the
+named tests of its own (a spec on recordings with no stack, the rest on
+the stack). A dispatch with `tests` runs only that, with
 no lint and no build of the rest (a `tests` run of `ios.yml` still builds the
 app once).
 
@@ -480,7 +482,9 @@ stack, each step a mise task (`mise-tasks/e2e`) the Mac runs too:
 4. **recorded**: the specs on recordings with no stack ("No-stack
    specs"), 16 shards of `mise run e2e:recorded --shard=<i>/16`, two
    browsers each (at four, three tests went red on time and layout), the page copied out of the gateway's image; the stack's
-   shards leave those tests out (`recorded-specs.mjs --stack-grep`).
+   shards leave those tests out (`recorded-specs.mjs --stack-grep`). A
+   dispatch's `tests` runs on one of each, `e2e:recorded` taking the specs
+   it names that are on recordings and nothing if none is.
    Both read the page from the **page** job: `vite build` once on the
    runner, as main's web build, handed over as the artifact `page` and
    mounted over the gateway image's (whose own build of the same tree
