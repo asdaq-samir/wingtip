@@ -12,12 +12,14 @@ on:
       tests: { description: "Playwright's arguments alone, on one shard: e2e/undo.spec.ts:53 --repeat-each=5", type: string, default: "" }
       changed: { description: "A pull request's specs alone: those its change reaches (--only-changed), the ones it adds or edits three times over", type: boolean, default: false }
       images: { description: "Build the stack's images; without, main's (:latest)", type: boolean, default: true }
+      stress: { description: "The night's flake hunt: every test twice (--repeat-each=2), on 32 shards with more workers a runner", type: boolean, default: false }
   workflow_dispatch:
     inputs:
       full: { description: "Every iPhone and iPad size of the iOS audit (IOS_AUDIT)", type: boolean, default: false }
       tests: { description: "Playwright's arguments alone, on one shard: e2e/undo.spec.ts:53 --repeat-each=5", type: string, default: "" }
       changed: { description: "A pull request's specs alone: those its change reaches (--only-changed), the ones it adds or edits three times over", type: boolean, default: false }
       images: { description: "Build the stack's images; without, main's (:latest)", type: boolean, default: true }
+      stress: { description: "The night's flake hunt: every test twice (--repeat-each=2), on 32 shards with more workers a runner", type: boolean, default: false }
 
 permissions:
   contents: read
@@ -161,7 +163,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        leg: ${{ fromJSON(inputs.changed && needs.reached.outputs.stack || (inputs.tests != '' && '[1]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]')) }}
+        leg: ${{ fromJSON(inputs.changed && needs.reached.outputs.stack || (inputs.tests != '' && '[1]' || (inputs.stress && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]'))) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
@@ -182,8 +184,13 @@ jobs:
       # in `tests` or not.
       - run: |
           # shellcheck disable=SC2086 # the arguments are words
-          mise run e2e:test ${ARGS:-$TESTS --shard=$((INDEX + 1))/$SHARDS} --grep-invert "$(cd apps/web && node scripts/recorded-specs.mjs --stack-grep)" --pass-with-no-tests
+          mise run e2e:test ${ARGS:-$TESTS --shard=$((INDEX + 1))/$SHARDS} $LOAD --grep-invert "$(cd apps/web && node scripts/recorded-specs.mjs --stack-grep)" --pass-with-no-tests
         env:
+          # The night's flake hunt: each test twice, three browsers on the
+          # stack's four cores, where by day two keep its answers in time
+          # (playwright.config.ts's workers). A test that fails once of
+          # the four tries is flaky, and red (failOnFlakyTests).
+          LOAD: ${{ inputs.stress && '--repeat-each=2 --workers=3' || '' }}
           ARGS: ${{ matrix.leg.args }}
           INDEX: ${{ strategy.job-index }}
           SHARDS: ${{ strategy.job-total }}
@@ -228,7 +235,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        leg: ${{ fromJSON(inputs.changed && needs.reached.outputs.recorded || (inputs.tests != '' && '[1]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]')) }}
+        leg: ${{ fromJSON(inputs.changed && needs.reached.outputs.recorded || (inputs.tests != '' && '[1]' || (inputs.stress && '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]'))) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
@@ -242,8 +249,10 @@ jobs:
         with: { install: false, cache: false }
       - run: |
           # shellcheck disable=SC2086 # the arguments are words
-          mise run e2e:recorded ${ARGS:-$TESTS --shard=$((INDEX + 1))/$SHARDS} --workers=2
-        env: { ARGS: "${{ matrix.leg.args }}", INDEX: "${{ strategy.job-index }}", SHARDS: "${{ strategy.job-total }}", TESTS: "${{ inputs.tests }}" }
+          mise run e2e:recorded ${ARGS:-$TESTS --shard=$((INDEX + 1))/$SHARDS} $LOAD
+        # The night's flake hunt: each test twice, four browsers a runner,
+        # the load that turned those three red.
+        env: { ARGS: "${{ matrix.leg.args }}", INDEX: "${{ strategy.job-index }}", SHARDS: "${{ strategy.job-total }}", TESTS: "${{ inputs.tests }}", LOAD: "${{ inputs.stress && '--repeat-each=2 --workers=4' || '--workers=2' }}" }
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "blob-report-recorded-${{ strategy.job-index }}", path: apps/web/blob-report, retention-days: 1 }

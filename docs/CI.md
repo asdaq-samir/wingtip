@@ -41,8 +41,8 @@ list whole.
 | Pull request | `guards` and each area its paths reach. The iPhone's part is WingtipKit's `logic` on Linux; Android runs `check` and `lint`; the web's unit tests and browser specs are those the change reaches (Vitest's `--changed`, Playwright's `--only-changed`; "web", "e2e"). The goal is a merge gate of minutes, since the stack's suite gated merges for weeks (the owner, 2026-11-29). |
 | Push to a `claude/check-*` branch | The areas the branch changes against main, as a pull request does, plus the Android emulator's tests and R8 build (`github.event_name == 'push'` in android.yml), when the branch reaches them. Used as a branch's early check; it is no pull request. |
 | Push to main | The areas the merge changed (the same filters), the Android emulator's tests and release build among them, and `images`: the deploy images (`.github/images.hcl`) when their inputs changed, pushed to GHCR. |
-| The night | GitHub's own schedule at 08:47 UTC (ci.yml's `schedule`), no Mac involved, with `full`: every area, the browser suite and the iPhone and iPad and the Android emulator among them. A red night, main push or full dispatch opens one "Main CI failed" issue labelled `ready` (or comments on the open one) listing the failed jobs, and main's next green run closes it (ci.yml's `alert`; the owner, 2026-12-03). |
-| A dispatch | `gh workflow run ci.yml --ref <branch>`: `full`, its only input, which defaults to true, runs every area (the night's run). To run one area, or one test, dispatch that area's workflow ("Reproducing a failure"); each has its own `full` and `tests`, android adds `device-tests` and iOS `device`. |
+| The night | GitHub's own schedule at 08:47 UTC (ci.yml's `schedule`), no Mac involved, with `full`: every area, the browser suite and the iPhone and iPad and the Android emulator among them, under stress to hunt flaky tests (`stress`; "The night"). A red night, main push or full dispatch opens one "Main CI failed" issue labelled `ready` (or comments on the open one) listing the failed jobs, and main's next green run closes it (ci.yml's `alert`; the owner, 2026-12-03). |
+| A dispatch | `gh workflow run ci.yml --ref <branch>`: `full`, which defaults to true, runs every area; with `-f stress=true` too, as the night runs it. To run one area, or one test, dispatch that area's workflow ("Reproducing a failure"); each has its own `full` and `tests`, android adds `device-tests` and iOS `device`. |
 
 The whole browser suite (`e2e`) runs on the night and a full dispatch. A
 pull request reaching the web runs the specs its change reaches (e2e.yml's
@@ -68,6 +68,26 @@ itself once green.
 
 The night runs everything (`full`), whatever changed: no reach from the
 last green night (decision 0071).
+
+And it hunts flaky tests (`stress`, ci.yml's `changes`: the schedule, or a
+dispatch's `stress`), since a flaky test shows far more often on a busy CPU
+and a test leaning on another's state only in another order (the iPhone's
+sample PDF, 2026-12-03). Each flaky test the night finds is a finding to
+fix, never a retry to raise:
+
+- The browser suite (e2e.yml) runs every test twice (Playwright's
+  `--repeat-each=2`) with more browsers a runner than by day: three on the
+  stack's shards (two by day), four on the recordings' (two). Twice the
+  tests on 32 shards each, not 16, keep each job inside its own time;
+  GitHub's 20 jobs at once queue the rest. `failOnFlakyTests` holds: a pass
+  on the retry is red.
+- The iPhone and iPad (ios.yml) run each plan in XCTest's random order: its
+  `Random` configuration (`testExecutionOrdering`), picked by xcodebuild's
+  `-only-test-configuration` (ios:test's `CONFIG`; by day the plan's first).
+  Not twice over (`-test-iterations 2`): the plans already fill their 30
+  minutes, and more plans would only queue on the five macOS runners.
+
+A pull request, a push and a plain full dispatch run as before.
 
 ## The areas
 

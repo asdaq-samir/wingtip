@@ -3,6 +3,8 @@
 # xcodebuild boots the simulator by name, on the newest iOS the Xcode has.
 # TESTS: -only-testing ids, space-separated ("WingtipUITests/CardRuleTests").
 # PARALLEL: workers, each a clone of the simulator (none: one at a time).
+# CONFIG: the plan's configuration, its first by default; CI's plans add
+# Random, XCTest's random order, for the night (ios.yml's stress).
 set -euo pipefail
 PRODUCTS=${PRODUCTS:-$PWD/apps/ios/.build/derived/Wingtip.xctestproducts}
 RESULT=${RESULT:-$PWD/apps/ios/.build/Wingtip.xcresult}
@@ -18,4 +20,5 @@ rm -rf "$RESULT"
 # 46997682505); iPhone-1's slowest 135 s (run 47017001027).
 xcodebuild test-without-building -testProductsPath "$PRODUCTS" -testPlan "${PLAN:-Wingtip}" \
   -destination "platform=iOS Simulator,name=${SIMULATOR:-iPhone 18 Pro}" -resultBundlePath "$RESULT" \
+  -only-test-configuration "${CONFIG:-Configuration 1}" \
   -test-timeouts-enabled YES -default-test-execution-time-allowance 360 ${args[@]+"${args[@]}"}

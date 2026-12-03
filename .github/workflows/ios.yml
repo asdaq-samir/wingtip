@@ -10,11 +10,13 @@ on:
       full: { description: The app's build and every test plan, type: boolean, default: false }
       tests: { description: "These tests alone, -only-testing ids (WingtipUITests/CardRuleTests WingtipTests/FormatTests), or WingtipKit's (swift test --filter)", type: string, default: "" }
       device: { description: "The simulator named tests run on: iPhone or iPad", type: string, default: iPhone }
+      stress: { description: "The night's flake hunt: each plan in random order (its Random configuration)", type: boolean, default: false }
   workflow_dispatch:
     inputs:
       full: { description: The app's build and every test plan, type: boolean, default: true }
       tests: { description: "These tests alone, -only-testing ids (WingtipUITests/CardRuleTests WingtipTests/FormatTests), or WingtipKit's (swift test --filter)", type: string, default: "" }
       device: { description: The simulator named tests run on, type: choice, options: [iPhone, iPad], default: iPhone }
+      stress: { description: "The night's flake hunt: each plan in random order (its Random configuration)", type: boolean, default: false }
 
 
 permissions:
@@ -123,6 +125,12 @@ jobs:
           PLAN: ${{ matrix.plan }}
           SIMULATOR: ${{ matrix.device == 'iPad' && 'iPad mini (A20 Pro)' || 'iPhone 18 Pro' }}
           TESTS: ${{ inputs.tests }}
+          # The night's flake hunt: XCTest's random order, its seed in the
+          # log, so a test leaning on another's state fails (the sample
+          # PDF's, 2026-12-03). Not twice over (-test-iterations 2): the
+          # plans already fill their 30 minutes, and five runners are all
+          # the macOS there is.
+          CONFIG: ${{ inputs.stress && 'Random' || '' }}
           PRODUCTS: ${{ runner.temp }}/Wingtip.xctestproducts
           RESULT: ${{ runner.temp }}/Wingtip.xcresult
       # A plan that ran no test is red (require_tests): a stale catalog once
