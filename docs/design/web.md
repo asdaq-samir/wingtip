@@ -2553,11 +2553,16 @@ sheet scrolls one way on a phone:
 `softwareGl`), the 3D view draws lighter and looks the same otherwise:
 the ground's mesh is 32 squares a tile side instead of MapLibre's 128,
 and the chart and lines draped on it are drawn into textures at the
-terrain tile's own size, 512 px, instead of twice it
-(`coarseGroundOnSoftware`, as TerrainGl sets the terrain). MapLibre
-draws those textures again at each change of the style, some twenty in
-3D's first seconds, and on two cores each redraw at 1024 px was some
-2.5 s of work. The weather flow's streaks are the still arrows there too.
+pixels the screen shows of a tile (`drapeSize`: the tile's 512 px times
+the map's pixel ratio, which is itself kept to about 300,000 pixels
+there; 256 px on a desktop's window, 512 on a phone's), instead of
+twice the tile (`coarseGroundOnSoftware`, as TerrainGl sets the
+terrain). MapLibre draws those textures again at each change of the
+style, some twenty in 3D's first seconds, and as each tile's data comes
+in: on two cores each redraw at 1024 px was some 2.5 s of work, and on
+one core of SwiftShader the seven tiles of a tilted desktop view took
+1.2 s at 512 px and 0.65 s at 256. The weather flow's streaks are the
+still arrows there too.
 With a graphics chip, MapLibre's own mesh and textures.
 
 **The airspace in 3D (the owner, 2026-11-14: "the class B airspace

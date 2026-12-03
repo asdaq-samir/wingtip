@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "./test";
 import { settle, slow } from "./helpers";
-import { setMap3d } from "./mapCard";
+import { tapMap3d } from "./mapCard";
 import { extrasOn } from "./extras";
 import { watchFor } from "./pacing";
 
@@ -62,10 +62,14 @@ test(
       (url) => url.pathname.endsWith("/airspace/volumes"),
       (route) => route.fulfill({ json: VOLUMES }),
     );
-    await setMap3d(page, true);
-    // Over Chicago: O'Hare's Class B and Midway's Class C.
+    // Over Chicago: O'Hare's Class B and Midway's Class C, the route
+    // loaded flat and then stood up in 3D, as a pilot taps it: one 3D scene
+    // drawn, where a bare planner put in 3D first, and opened again to put
+    // it flat, drew three, each tens of seconds on CI's software WebGL
+    // (four of them at once at night ran out the two minutes).
     await page.goto("/app/plan?dep=KDPA&dest=KPWK");
     await settle(page);
+    await tapMap3d(page, true);
     await expect(map(page)).toHaveAttribute("data-terrain", "3d", { timeout: slow(20_000) });
     await expect.poll(() => map(page).getAttribute("data-layers"), { timeout: slow(20_000) }).toContain("airspace-3d-labels");
     // Each shelf's altitudes at its top, as the sectional writes them ("100" over "SFC").
@@ -83,16 +87,19 @@ test(
     const box = (await map(page).boundingBox())!;
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
-    await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2 + 30, { steps: 10 });
+    // The same pan in two moves, not ten: each move waits on a whole 3D
+    // frame, some 3 s on CI's software WebGL with four browsers at once
+    // (34 s of the night's two minutes in ten), and the frames between
+    // say nothing the pan's end does not.
+    await page.mouse.move(box.x + box.width / 2 - 60, box.y + box.height / 2 + 30, { steps: 2 });
     await page.mouse.up();
     for (let i = 0; i < 10; i++) {
       expect(Number(await map(page).getAttribute("data-airspace3d"))).toBe(standing);
       await watchFor(page, 200);
     }
 
-    await setMap3d(page, false);
-    await page.goto("/app/plan?dep=KDPA&dest=KPWK");
-    await settle(page);
+    // Flat again by the same button, on the same page.
+    await tapMap3d(page, false);
     await expect.poll(() => map(page).getAttribute("data-layers")).not.toContain("airspace-3d-labels");
     await expect(map(page)).not.toHaveAttribute("data-airspace3d");
   },
