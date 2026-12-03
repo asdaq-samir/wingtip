@@ -504,15 +504,17 @@ stack, each step a mise task (`mise-tasks/e2e`) the Mac runs too:
    `mikepenz/action-junit-report` annotates.
 
 **A pull request** (`changed`, when the web or e2e filter matched) runs
-only what **plan** picks: the specs whose own imports the change reaches
-(Playwright's `--only-changed` against the merge's first parent; it walks
-the specs' import graph in Node, so a change to a component the specs only
-reach through the page picks none, and one to `e2e/test.ts` picks them
-all), and the specs it adds or edits with `--repeat-each=3`, so a flaky
-new test can't merge. Each set is split, on the stack and on recordings,
-into legs of 25 tests (about three minutes), up to 16 a set; an empty set
-starts no runner. Unless the change reaches the stack's images (the `stack`
-filter), the shards pull main's `:latest` and nothing is built.
+only the specs **reached** lists: Playwright's own `--only-changed` against
+the merge's first parent (it walks the specs' import graph in Node, so a
+change to a component the specs only reach through the page picks none,
+and one to `e2e/test.ts` picks them all), handed to both sides' shards as
+file arguments. Each side gets as many shards as its tests fill, 25 on the
+stack (about three minutes at two workers) and 100 on recordings, up to the
+full run's 16; a side with none starts no runner. There is no burn-in of
+its own: a new test that needs its retry to pass fails the pull request
+(`failOnFlakyTests`), and the night runs every test again. Unless the
+change reaches the stack's images (the `stack` filter), the shards pull
+main's `:latest` and nothing is built.
 
 `full` adds every iPhone and iPad size of the iOS audit (`IOS_AUDIT`);
 `tests` runs Playwright's own arguments (`e2e/undo.spec.ts:53
