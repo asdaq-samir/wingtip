@@ -64,6 +64,16 @@ case ${1:-} in
     # simctl privacy accepts a grant for an app not yet there but keeps
     # none, while one made here outlives xcodebuild's install over it.
     xcrun simctl privacy "$sim" grant location "$bundle"
+    # Accessibility on for every app before any starts, so the app's warm
+    # launch here and the test runner's own launch each load UIKit's
+    # accessibility bundles as they start. Left off, XCTest turned it on
+    # inside its own 70 s "loading Accessibility" wait, before any test,
+    # and the runner's main thread, loading UIKit's accessibility bundle
+    # behind the runtime's lock on a simulator still busy with its first
+    # boot, outlasted it: XCTest aborted the runner at
+    # -[XCTWaiter(StallHandling) handleStalledWait:] (run 47024045721
+    # iPad-1, its crash log and session log in the result bundle).
+    xcrun simctl spawn "$sim" defaults write com.apple.Accessibility ApplicationAccessibilityEnabled -bool true
     xcrun simctl launch "$sim" "$bundle" -uitest-no-motion > /dev/null
     xcrun simctl terminate "$sim" "$bundle"
     echo "ios_boot.sh: $name ($sim) booted; $bundle installed, granted the position and launched once in $((SECONDS - start)) s"
