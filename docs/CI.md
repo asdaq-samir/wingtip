@@ -448,7 +448,11 @@ night.
 `mise-tasks/android/` that the Mac runs the same way (`mise run
 android:<task>`). `engine` builds the engine's libraries once (cargo-ndk
 from taiki-e/install-action, Swatinem/rust-cache shared and saved by main,
-`build-android.sh`) and hands them on as the artifact `android-engine`.
+`build-android.sh`) and hands them on as the artifact `android-engine`:
+every ABI when `device` or `release` runs, x86_64 alone otherwise, since
+`check` and `lint` need only the Kotlin bindings read from one library.
+rust-cache's key leaves out its environment hash, which counted whatever
+toolchains the runner image carried and so missed main's cache.
 Then, side by side, on setup-java and setup-gradle's own cache (Gradle's
 build cache, configuration cache and parallel builds on in
 `gradle.properties`): `check` (ktlint, detekt, `testDebugUnitTest`; the
