@@ -38,7 +38,17 @@ final class CardScrollTests: XCTestCase {
             // pictures since 698a7c9da, the layers under them).
             let firstRow = card.cells.firstMatch
             let rowY = firstRow.frame.minY - title.frame.minY
-            card.swipeUp()
+            // A pilot's drag, not a flick: the first row held, carried up
+            // three quarters of the way from the grabber to the top of the
+            // screen and held still before it lets go, so the sheet lands
+            // on the detent nearest where the finger left it. swipeUp()'s
+            // 200-point flick in a fifth of a second left the card where
+            // its release speed sent it: at XXL the sheet took only part
+            // of it and sprang back to half (run 47174903350's recording).
+            let travel = (grabber.frame.minY - app.frame.height * 0.1) * 0.75
+            let row = firstRow.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            row.press(forDuration: 0.1, thenDragTo: row.withOffset(CGVector(dx: 0, dy: -travel)),
+                      withVelocity: .slow, thenHoldForDuration: 0.2)
             CardTests.settled(grabber)
             XCTAssertEqual(grabber.value as? String, "Expanded", "a drag up did not grow the card at \(size.name)")
             XCTAssertEqual(firstRow.frame.minY - title.frame.minY, rowY, accuracy: 60, "the rows scrolled before the card grew at \(size.name)")

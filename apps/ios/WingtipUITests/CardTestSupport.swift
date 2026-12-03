@@ -154,6 +154,12 @@ enum CardTests {
     @MainActor
     static func grabber(_ app: XCUIApplication) -> XCUIElement {
         let all = app.buttons.matching(identifier: "Sheet Grabber")
+        // While a card's sheet is still coming up, the plan's sheet under
+        // it keeps its grabber in the tree a moment: the Mac's run of
+        // CardScrollTests read two, bound index 1, and found none there a
+        // second later, the plan's gone and the card's at 0. The count is
+        // read once the one under it has gone.
+        if all.count > 1 { _ = all.element(boundBy: 1).disappears(timeout: 2) }
         return all.element(boundBy: max(0, all.count - 1))
     }
 
