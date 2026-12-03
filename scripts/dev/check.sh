@@ -71,7 +71,7 @@ run_area() {
       $m run ios:test) ;;
     guards) (cd "$here" && scripts/build/tool.sh mise run guards) ;;
     # The Android app's mise tasks, as .github/workflows/android.yml runs them.
-    android) (cd "$here" && m="scripts/build/tool.sh mise" && { [ -d apps/android/app/engine ] || $m run android:engine; } && $m run android:check && $m run android:lint) ;;
+    android) (cd "$here" && m="scripts/build/tool.sh mise" && { [ -d apps/android/app/engine ] || $m run android:engine; } && $m run android:check -- lintDebug) ;;
     # The iPhone's logic on Linux, `swift test` in the swift image (WingtipKit).
     ios-logic) (cd "$here" && mise run ios:logic) ;;
     *) echo "check: no area '$1'" >&2 && return 64 ;;
