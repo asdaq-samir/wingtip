@@ -129,7 +129,7 @@ versions"); the holds above are rules in `renovate.json` (TypeScript below
    (`scripts/build/build-engine-wasm.sh`).
 4. **Check** the areas it touches with `scripts/dev/check.sh <area>`
    (CLAUDE.md's table; warnings fail them), then
-   `scripts/dev/format.sh --check`, `python3 scripts/ci/file_sizes.py` and
+   `scripts/dev/format.sh --check`, `scripts/build/tool.sh mise run guards:sizes` and
    `scripts/build/toolchain.sh --check`.
 5. **Commit** with what moved from what to what, why anything stayed, and
    the checks that passed.

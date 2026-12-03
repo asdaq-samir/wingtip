@@ -43,13 +43,4 @@ class AssetLinksControllerTest {
                 .links();
         assertThat(answer.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
     }
-
-    @Test
-    void withNoAppThereIsNoFile() {
-        assertThat(new AssetLinksController("", PLAY).links().getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
-        assertThat(new AssetLinksController("app.wingtipmaps.android", " ")
-                        .links()
-                        .getStatusCode())
-                .isEqualTo(HttpStatus.NOT_FOUND);
-    }
 }

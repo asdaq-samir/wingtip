@@ -6,4 +6,30 @@ set -x
 scripts/build/build-engine-wasm.sh
 scripts/build/licences.sh engine
 git diff --exit-code -- apps/web/src/lib/engine/wingtip-engine.wasm engine/licences apps/android/app/aboutlibraries/licenses/wingtip-engine.json
-python3 scripts/ci/wasm_size.py
+set +x
+
+# The web's WebAssembly within its budget, raw and gzipped at 9 (zlib's, as a
+# server sends it at its smallest): every phone downloads it as the planner
+# opens. Each budget is just over the module as it last shrank (2026-11-27:
+# 1,065,881 bytes, 480,555 gzipped; git log -L on these lines has each step
+# and why), so the next rule that grows it is looked at, from 95% with a
+# warning. Over it: find what grew with `twiggy top` and `twiggy monos` on an
+# unstripped build (CARGO_PROFILE_WASM_STRIP=none, the measure-speed skill;
+# one rule the web newly asks can bring a whole crate's handler). Lower a
+# budget as the module shrinks; raise one only with the owner's reason.
+wasm=apps/web/src/lib/engine/wingtip-engine.wasm raw_budget=1068000 gzip_budget=482000
+raw=$(wc -c < "$wasm" | tr -d ' ')
+gz=$(python3 -c 'import gzip, sys; print(len(gzip.compress(sys.stdin.buffer.read(), 9, mtime=0)))' < "$wasm")
+n() { echo "$1" | rev | sed 's/[0-9]\{3\}/&,/g; s/,$//' | rev; }
+echo "$wasm: $(n "$raw") bytes, $(n "$gz") gzipped (budgets $(n $raw_budget) and $(n $gzip_budget))"
+over="" near=""
+for m in "raw $raw $raw_budget" "gzipped $gz $gzip_budget"; do
+  read -r what size budget <<< "$m"
+  if [ "$size" -gt "$budget" ]; then
+    over+="${over:+, }$what $(n "$size") over $(n "$budget")"
+  elif [ $((size * 100)) -gt $((budget * 95)) ]; then
+    near+="${near:+, }$what $(n "$size") is $(((size * 200 / budget + 1) / 2))% of $(n "$budget")"
+  fi
+done
+[ -z "$near" ] || echo "::warning title=Engine WebAssembly near its budget::$near. Find what grew with twiggy (mise-tasks/engine/generated); do not raise the budget."
+[ -z "$over" ] || { echo "::error title=Engine WebAssembly over budget::$over bytes. See mise-tasks/engine/generated for how to find what grew."; exit 1; }

@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # The simulator each kind of iOS test runs on, by name (`name`), and its
-# udid on the selected Xcode's iOS (`udid`, for mise's ios:test, which boots
-# it and grants the app the position first, and the Mac's repro-ios.sh and
-# simulators.sh). SIMULATOR names one outright (ios.yml's matrix).
+# udid on the selected Xcode's iOS (`udid`, for the Mac's repro-ios.sh and
+# simulators.sh), and on CI (`warm <Wingtip.app>`) its boot, the app's
+# install with the use of the position granted, and its first launch, done
+# before xcodebuild starts.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 DEVICE=${DEVICE:-iPhone}
@@ -17,7 +18,6 @@ case $DEVICE in
   "iPhone Duo") name="iPhone Duo" ;;
   *) echo "ios_boot.sh: DEVICE is iPhone, iPad or iPhone Duo, not $DEVICE" >&2 && exit 64 ;;
 esac
-name=${SIMULATOR:-$name}
 if [ "${1:-}" = name ]; then
   echo "$name"
   exit 0
@@ -37,5 +37,36 @@ udid() {
 }
 
 DEVELOPER_DIR=${DEVELOPER_DIR:-$(scripts/ci/select-xcode.sh)} && export DEVELOPER_DIR
-[ "${1:-}" = udid ] || { echo "usage: ios_boot.sh name|udid" >&2 && exit 64; }
-udid
+case ${1:-} in
+  udid) udid ;;
+  # The simulator booted to the end and the app launched once and put away,
+  # before xcodebuild, so no test's launch is the simulator's first. Left to
+  # xcodebuild, the job's first test launched the app on a simulator booted
+  # minutes before on a runner booted minutes before: xcodebuild took 46 s
+  # (iPhone) and 103 s (iPad) to answer the first launch request, then
+  # installed and launched the app, and XCTest's own 60 s for a launch ran
+  # out before the app had started (runs 46987551529 iPhone-1 and
+  # 46965137204 iPad-2, their session logs: every later launch was answered
+  # in 0.1 s). The same timeout came back once this was taken out on
+  # 2026-12-01 (26f33b042; run 46542019024's iPad shard before it).
+  warm)
+    app=${2:?usage: ios_boot.sh warm <Wingtip.app>}
+    sim=$(udid)
+    xcrun simctl bootstatus "$sim" -b
+    bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
+    start=$SECONDS
+    xcrun simctl install "$sim" "$app"
+    # The app's use of the position granted before any test launches it: on
+    # a fresh simulator the system's question otherwise stood over the app,
+    # out of its accessibility tree, once a screen asked (OwnShip), and an
+    # audit could not read the app under it ("Invalid target app", code
+    # -902, runs 42867578624 and 47000816480). Granted after the install:
+    # simctl privacy accepts a grant for an app not yet there but keeps
+    # none, while one made here outlives xcodebuild's install over it.
+    xcrun simctl privacy "$sim" grant location "$bundle"
+    xcrun simctl launch "$sim" "$bundle" -uitest-no-motion > /dev/null
+    xcrun simctl terminate "$sim" "$bundle"
+    echo "ios_boot.sh: $name ($sim) booted; $bundle installed, granted the position and launched once in $((SECONDS - start)) s"
+    ;;
+  *) echo "usage: ios_boot.sh name|udid|warm <Wingtip.app>" >&2 && exit 64 ;;
+esac

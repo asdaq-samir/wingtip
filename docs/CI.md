@@ -125,8 +125,8 @@ Decision 0034's lean rules, kept:
 - **Nothing merges red.** Nothing is cancelled when a leg is red; a newer
   push to the same pull request replaces its run.
 - **Fail fast** in every script (`set -e`). No retry hides a
-  failure except Playwright's one retry on CI, and no timeout is raised to
-  get green.
+  failure (Playwright's one retry on CI only names a flaky test; it still
+  fails the run), and no timeout is raised to get green.
 - **Never build what did not change.** Caches are keyed by the lockfile, the
   `.tool-versions` lines the job uses (not the whole file) and the sources.
   A step more than one job shares is one composite action under
@@ -193,7 +193,7 @@ job, main saving), cargo-machete and cargo-nextest from
   `tests` passes nextest's own selection (`-p wingtip-weather metar`).
 - `generated` (`mise-tasks/engine/generated`): the WebAssembly rebuilt in
   Docker and the licence notices, then `git diff --exit-code`, and
-  `wasm_size.py`'s budget.
+  the module's raw and gzipped budget (the task's own lines).
 
 ### Caches
 
@@ -280,7 +280,9 @@ leftover state fails in the test that left it; both print their seed, and
 guards live in `services/planner/pytest_guards.py` and
 `apps/web/src/test/guards.ts`. Browser tests get one retry on CI only
 (`playwright.config.ts`); one that passes on retry is marked "flaky" in
-Playwright's own report: it does not fail the run.
+Playwright's own report, with both tries' traces, and fails the run all the
+same (`failOnFlakyTests`): a pass that needed a second go is fixed, not
+counted green.
 
 ## Guards
 
@@ -298,8 +300,8 @@ fails.
 | No raw style value: the web's CSS | Stylelint (`apps/web/stylelint.config.mjs`: `color-no-hex`, `color-named`, `function-disallowed-list`, `declaration-strict-value`) | `stylelint` |
 | No raw style value: SwiftUI | SwiftLint's `brand_*` custom rules (`apps/ios/.swiftlint.yml`, its baseline), in the iOS area | |
 | No new copy-paste over 100 tokens | jscpd (`.jscpd.json`), `--baseline-from-ref BASE --fail-on-new-clones=0` | `jscpd` |
-| No new file over 300 lines, no grown one over 400 | `file_sizes.py` | `sizes` |
-| No count above main's | `simplicity_ratchet.py` | `ratchet` |
+| No new file over 300 lines, no grown one over 400 | the task's own shell (`git`, `awk`) | `sizes` |
+| No count above main's | The counts that are code patterns: Semgrep (`scripts/ci/semgrep/counts.yml`); the rest (a file's lines, the suppressions other tools keep, the tests' sleeps, which `.semgrepignore` leaves out): `simplicity_ratchet.py` | `semgrep`, `ratchet` |
 | No duplicated test or journey | `test_dupes.py` | `test-dupes` |
 | Every job in "CI passed"'s needs; no early reader under pipefail; the rule scripts' own tests | `ci_gates.py`, `pipe_lint.py`, `unittest discover` over `scripts/ci/test_*.py` | `ci-scripts` |
 | One version of each toolchain | `toolchain.sh --check` | `toolchain` |
@@ -311,7 +313,7 @@ fails.
 Our own scripts stay only where no stock tool says the same: the file
 sizes (ESLint's `max-lines`, SwiftLint's `file_length` and detekt's
 `LargeClass` hold one limit for every file; none tells a new file from an
-old one), the ratchet's counts, the duplicated tests and journeys, the
+old one), the ratchet's counts that are no code pattern, the duplicated tests and journeys, the
 gates (actionlint does not read one job's needs against the others), and
 the pipefail lint (ShellCheck has no rule for it). The size, ratchet and
 duplicate checks keep no baseline file: each reads main's tree live. The

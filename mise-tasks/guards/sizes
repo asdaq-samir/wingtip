@@ -1,4 +1,57 @@
 #!/usr/bin/env bash
 #MISE description="No new source file over 300 lines, no grown one over 400, against BASE"
+# The modular-architecture rule (the owner's 300-line target, 2026-11-09),
+# held against BASE (the merge base with main; HEAD for the files given,
+# as the edit-time hook gives the one it wrote), read live, no list kept:
+#  - a file new against BASE is held to 300 lines;
+#  - one over 400 must have been over it at BASE, and not grown past its
+#    lines there: split it, or take what grew out;
+#  - HELD's files (the wave's 301-400-line files from before the 300-line
+#    budget, 2026-11-10/12) may not grow past BASE's lines while over 300,
+#    nor pass 300 again once within it.
+# A file moved since BASE (git's rename detection) is the one it was.
+# Counted: the languages below; left out, what a generator writes (its
+# generator is checked instead).
 set -euo pipefail
-python3 scripts/ci/file_sizes.py --base "${BASE:-$(git merge-base origin/main HEAD)}"
+cd "$(git rev-parse --show-toplevel)"
+HELD=" engine/crates/procedures/src/occurrence.rs engine/crates/route/src/approach/scene.rs engine/crates/route/src/approach/tags.rs
+engine/crates/route/src/motion/sim.rs engine/crates/weather/src/aviation_grids.rs engine/crates/weather/src/notam_read/body.rs
+engine/crates/weather/src/notam_read/mod.rs engine/crates/weather/src/notam_subject/mod.rs services/weather/app/flow_grid.py "
+SOURCE='\.(ts|tsx|py|rs|swift|kt|java|sh|mjs|js|cjs|cs|kts|gradle)$'
+GENERATED='(^|/)(generated|Generated)/|\.d\.ts$|^apps/web/src/lib/engine/contract\.ts$|(^|/)gradlew$|/lib/engine/pkg/|^apps/ios/WingtipKit/API/'
+if [ $# -gt 0 ]; then
+  base=${BASE:-HEAD}
+  files=$(for f in "$@"; do f=${f#"$PWD/"}; [ -f "$f" ] && echo "$f"; done)
+else
+  base=${BASE:-$(git merge-base origin/main HEAD)}
+  files=$(git ls-files)
+fi
+git rev-parse --verify --quiet "$base^{commit}" > /dev/null || { echo "::error ::$base is not a commit here: fetch it"; exit 1; }
+files=$(echo "$files" | grep -E "$SOURCE" | grep -vE "$GENERATED" || true)
+moved=$(git diff --name-status --diff-filter=R --find-renames -l5000 "$base")
+# Each file's lines, the last one counted without its newline.
+sizes=$(echo "$files" | tr '\n' '\0' | xargs -0 awk 'FNR == 1 && NR > 1 { print n "\t" f } { f = FILENAME; n = FNR } END { if (NR) print n "\t" f }')
+bad=0
+while IFS=$'\t' read -r n path; do
+  was=$(echo "$moved" | awk -F'\t' -v p="$path" '$3 == p { print $2 }')
+  was=${was:-$path}
+  cap=400
+  if echo "$HELD" | tr ' ' '\n' | grep -qxF -e "$path" -e "$was"; then cap=300; fi
+  if ! git cat-file -e "$base:$was" 2> /dev/null; then
+    why="$n lines, a new file over the 300-line budget for new files: split it"
+  else
+    before=$(git cat-file -p "$base:$was" | wc -l | tr -d ' ')
+    limit=$((before > cap ? before : cap))
+    if [ "$n" -gt 400 ] && [ "$before" -le 400 ]; then
+      why="$n lines, over the 400-line budget: split it into files that each do one thing"
+    elif { [ "$n" -gt 400 ] || [ "$cap" = 300 ]; } && [ "$n" -gt "$limit" ]; then
+      why="$n lines, grown past the $limit it may have against $base: take what grew into a file of its own"
+    else
+      continue
+    fi
+  fi
+  echo "::error file=$path::$why"
+  bad=1
+done < <(echo "$sizes" | awk -F'\t' '$1 > 300')
+[ "$bad" = 0 ] || exit 1
+echo "file sizes: $(echo "$files" | grep -c . || true) source files, none new over 300 or grown over 400 lines against $base"

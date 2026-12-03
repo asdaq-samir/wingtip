@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-#MISE description="One home per constant or helper, no aviation figure outside the engine, no raw style value (scripts/ci/semgrep), new findings against BASE"
+#MISE description="One home per constant or helper, no aviation figure outside the engine, no raw style value, the ratchet's pattern counts (scripts/ci/semgrep), new findings against BASE"
 # Semgrep's own baseline: a finding BASE (the merge base with main) has is
 # not reported, a new one fails even under a `nosemgrep` comment. Then the
 # rules' own tests (scripts/ci/semgrep/*.tsx, *.kt).

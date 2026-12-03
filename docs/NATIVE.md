@@ -1021,9 +1021,10 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   products bundle uploaded, and the tests run as Xcode test plans side by
   side (`apps/ios/TestPlans`), each its own runner (`test (<plan>)`,
   `mise run ios:test`): `test-without-building -testPlan`, on the
-  simulator booted first with the app's use of the position granted
-  (`simctl privacy … grant location`), so the system's question never
-  stands over the app on a fresh simulator. The iPhone
+  simulator booted first, the app installed with its use of the position
+  granted (`simctl privacy … grant location`) and launched once
+  (`scripts/ci/ios_boot.sh warm`), so the system's question never stands
+  over the app on a fresh simulator. The iPhone
   runs every test, in three plans; the iPad, in two, the tests whose
   screen differs on the iPad (marked `// @ipad: <why>` above their class
   or method and listed by name in the iPad plans: the sidebar, the
@@ -1055,12 +1056,13 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
 - each shard boots its simulator first (`scripts/ci/ios_boot.sh`: the
   iPhone 18 Pro or the iPad mini (A20 Pro) on the selected Xcode's own
   iOS, the device xcodebuild's `-destination 'platform=iOS
-  Simulator,name=…'` then picks),
-  quiets its background services once booted, and only then fetches and
-  untars the products (`ios-products.tgz`: this run's build, or a green
-  run's of the same inputs, reused by key, docs/CI.md, its iOS artifacts): a
-  boot beside the download slowed the download and the unpacking from 5
-  to 15 s to 2 to 6 minutes (run 46494668460);
+  Simulator,name=…'` then picks) once it has fetched and untarred the
+  products (`ios-products.tgz`: this run's build, or a green run's of the
+  same inputs, reused by key, docs/CI.md, its iOS artifacts; a boot beside
+  the download slowed the download and the unpacking from 5 to 15 s to 2
+  to 6 minutes, run 46494668460), and launches the app once and puts it
+  away (`ios_boot.sh warm`): left to the first test, that launch ran out
+  of XCTest's 60 s (runs 46987551529 and 46965137204);
 - a red shard keeps its result bundle (`ios-<device>-<i>`, 14 days)
   beside the run's tests as built (`ios-products.tgz`, a week), and
   `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1|iPad-2]`

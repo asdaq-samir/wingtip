@@ -98,6 +98,13 @@ enum CardTests {
             let app = plan ?? launch(["-screen", "search"], size: size)
             let button = app.buttons[handle]
             XCTAssertTrue(button.appears(timeout: 20), "no \(handle) button")
+            // At rest first: the map's buttons ride the sheet's top, and
+            // after a card at full height closes they come back down with
+            // it. Tapped on the way, the tap went where Ask had been read,
+            // 75 points up, onto the Map button, and the Map card opened
+            // ("card-ask did not open", run 46987551529 iPhone-1: the tap
+            // at y 346.6, Ask at rest at 422 to 466, Map at 333 to 377).
+            settled(button)
             button.tap()
             return app
         }
