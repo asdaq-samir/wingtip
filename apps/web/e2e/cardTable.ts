@@ -1,3 +1,4 @@
+// Probe for CI timing (claude/ci-guard-probe; never merged).
 import { expect, type Page } from "@playwright/test";
 import {
   consolePage,

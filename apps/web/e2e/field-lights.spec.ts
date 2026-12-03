@@ -1,3 +1,4 @@
+// Probe for CI timing (claude/ci-guard-probe; never merged).
 import { test, expect } from "./test";
 import { grabberTo, sideDrawer, slow } from "./helpers";
 
