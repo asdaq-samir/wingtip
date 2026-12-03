@@ -37,22 +37,30 @@ final class IPadLayoutTests: XCTestCase {
     /// sidebar put away by its own, ⌃⌘S (SidebarCommands), as Hide
     /// Sidebar's tap is testAHiddenSidebarComesBack's.
     ///
-    /// Keys alone, no tap between them: XCTest's keyboard is there only
-    /// while it types a key, and an app launched after it first went has
-    /// told the system none of its keys. While SpringBoard holds the
-    /// keyboard's focus, a key it does not take goes on to the app, whose
-    /// menu answers it; a tap gives the app the focus itself, and then a ⌘
-    /// key the app has not told the system of is SpringBoard's. Run
-    /// 47028837943's iPad-1: ⌘2 turned the plan to FPL, Hide Sidebar's tap
-    /// gave the app the focus, and backboardd matched ⌘F in SpringBoard,
-    /// 74 ms before the app's first key commands came; ⌘F did nothing.
+    /// The app's keys made known to the system before a key SpringBoard
+    /// also answers. XCTest's keyboard is there only while it types a key,
+    /// and an app launched after it first went tells the system its keys
+    /// only while a keyboard is there, once its menu is built. Until then
+    /// SpringBoard, which holds the keyboard's focus after a launch, keeps
+    /// every key of its own list (⌘F, ⌘B and ⌃⌘S among them) and passes the
+    /// rest (⌘1, ⌘2) on to the app, whose menu answers them. Main's run
+    /// 47039327654 iPad-1: ⌘2 turned the plan to FPL, its keyboard went
+    /// before the app had told the system its keys, and backboardd matched
+    /// the next key, ⌃⌘S, in SpringBoard 98 ms before the app's key commands
+    /// came with that key's own keyboard; the sidebar stayed (run
+    /// 47028837943 lost ⌘F the same way). So ⌘2, which built the menu, and
+    /// ⌘1, whose keyboard comes once it is built, go first, each seen done,
+    /// and only then the keys SpringBoard would keep.
     @MainActor
     func testTheMenuBarsKeysOpenTheBriefAndTheSearch() throws {
         let app = CardTests.launch(["-screen", "search"], size: [])
         let search = app.searchFields[CardTests.searchPrompt]
         XCTAssertTrue(search.appears(timeout: 20), "no search in the sidebar")
+        let fpl = app.textFields["To"]
         app.typeKey("2", modifierFlags: .command)
-        XCTAssertTrue(app.textFields["To"].appears(timeout: 10), "⌘2 did not turn the plan to FPL")
+        XCTAssertTrue(fpl.appears(timeout: 10), "⌘2 did not turn the plan to FPL")
+        app.typeKey("1", modifierFlags: .command)
+        XCTAssertTrue(fpl.waitForHittable(false, timeout: 10), "⌘1 did not turn the plan back to Search")
         app.typeKey("s", modifierFlags: [.control, .command])
         XCTAssertTrue(search.waitForHittable(false, timeout: 10), "⌃⌘S did not put the sidebar away")
         app.typeKey("f", modifierFlags: .command)
