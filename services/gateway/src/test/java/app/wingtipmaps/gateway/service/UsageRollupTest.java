@@ -6,6 +6,7 @@ import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
+import app.wingtipmaps.gateway.SharedPostgres;
 import app.wingtipmaps.gateway.planner.model.PlannerUsageDay;
 import app.wingtipmaps.gateway.planner.model.PlannerUsageDays;
 import app.wingtipmaps.gateway.upstream.PlannerApi;
@@ -15,7 +16,6 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;
 import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -28,7 +28,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  *  read from the day after the last kept, a day read again replaced. */
 class UsageRollupTest {
 
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
+    static PostgreSQLContainer postgres = SharedPostgres.database();
     static JdbcTemplate jdbc;
     static TransactionTemplate TX;
 
@@ -36,7 +36,6 @@ class UsageRollupTest {
 
     @BeforeAll
     static void start() {
-        postgres.start();
         Flyway.configure()
                 .dataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
                 .locations("classpath:db/migration")
@@ -46,11 +45,6 @@ class UsageRollupTest {
                 new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
         jdbc = new JdbcTemplate(db);
         TX = new TransactionTemplate(new DataSourceTransactionManager(db));
-    }
-
-    @AfterAll
-    static void stop() {
-        postgres.stop();
     }
 
     private static PlannerUsageDay row(String day, String route, int status, int calls) {

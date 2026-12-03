@@ -4,6 +4,7 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.DockerImageName;
 
 /**
  * One Postgres for the whole test run (Testcontainers' singleton pattern),
@@ -14,12 +15,19 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 public final class SharedPostgres {
 
+    /** The one Postgres image the tests run, by digest of the multi-arch index
+     *  (Docker Hub, 2026-12-03, postgres:18), by the digest alone since
+     *  Testcontainers rejects a tag beside one, so a moved tag cannot change a run. */
+    static final DockerImageName IMAGE = DockerImageName.parse(
+                    "postgres@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328")
+            .asCompatibleSubstituteFor("postgres");
+
     // Each class's Spring context stays cached with its own pool (Hikari's
     // ten connections) until the JVM ends, so the 21 classes on one server
     // need more than Postgres's default 100 connections: main's run after
     // #594 failed "FATAL: sorry, too many clients already" at the twelfth.
     private static final PostgreSQLContainer SERVER =
-            new PostgreSQLContainer("postgres:18").withCommand("postgres", "-c", "max_connections=400");
+            new PostgreSQLContainer(IMAGE).withCommand("postgres", "-c", "max_connections=400");
     private static final AtomicInteger NEXT = new AtomicInteger();
 
     static {
@@ -39,7 +47,7 @@ public final class SharedPostgres {
         } catch (SQLException e) {
             throw new IllegalStateException("No database " + name + " on the shared Postgres", e);
         }
-        return new PostgreSQLContainer("postgres:18") {
+        return new PostgreSQLContainer(IMAGE) {
             @Override
             public String getJdbcUrl() {
                 return SERVER.getJdbcUrl().replaceFirst("/[^/?]+(\\?|$)", "/" + name + "$1");

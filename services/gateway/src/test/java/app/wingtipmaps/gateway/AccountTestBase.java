@@ -53,16 +53,12 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 @AutoConfigureMockMvc
 abstract class AccountTestBase {
 
-    /** One Postgres for every class that extends this, started once and
-     *  left to Testcontainers' own reaper: a container a class stopped
-     *  would leave the next class's cached context (the same one, its
+    /** One database for every class that extends this, on the shared server
+     *  that is never stopped mid-run: a container a class stopped would
+     *  leave the next class's cached context (the same one, its
      *  configuration being the same) pointing at a port that is gone. */
     @ServiceConnection
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
-
-    static {
-        postgres.start();
-    }
+    static PostgreSQLContainer postgres = SharedPostgres.database();
 
     /** A PNG's eight-byte signature: what AvatarService checks a PNG by. */
     static final byte[] PNG = {(byte) 0x89, 'P', 'N', 'G', '\r', '\n', 0x1A, '\n'};
