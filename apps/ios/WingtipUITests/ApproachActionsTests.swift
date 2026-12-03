@@ -30,6 +30,7 @@ final class ApproachActionsTests: XCTestCase {
         let from = app.textFields["From"]
         XCTAssertTrue(from.appears(timeout: 30), "no From field")
         from.tap()
+        XCTAssertTrue(from.takesFocus(timeout: 10), "from took no focus")
         from.typeText("KATW")
         let to = app.textFields["To"]
         to.tap()

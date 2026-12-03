@@ -68,7 +68,9 @@ final class CardScrollTests: XCTestCase {
             }
             let field = fields.firstMatch
             XCTAssertTrue(field.appears(timeout: 10), "no field to type in at \(size.name)")
+            XCTAssertTrue(field.becomesHittable(timeout: 10), "the field is out of reach at \(size.name)")
             field.tap()
+            XCTAssertTrue(field.takesFocus(timeout: 10), "the field took no focus at \(size.name)")
             field.typeText("CLEARED TO KOSH")
             // A swipe down is the iPhone's sheet's; the iPad's inspector
             // has none to throw the form away by.
