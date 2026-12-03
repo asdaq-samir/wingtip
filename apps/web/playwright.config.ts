@@ -106,12 +106,12 @@ export default defineConfig({
   // One retry, in CI only: a handful of tests wait on the planner's live
   // nav log, and under two workers on a busy runner one has missed a
   // wait once and passed every run since. A test that passes on its
-  // retry is "flaky": it does not fail the run (or the merge), and the
-  // nightly flake hunt lists it in the "Flaky tests (nightly)" issue
-  // (docs/CI.md, "Flaky tests"), so it gets fixed rather than retried
-  // for ever. A real regression fails both goes. Locally, none: a test
-  // that fails here is looked at.
+  // retry is "flaky", and fails the run all the same (failOnFlakyTests):
+  // a pass that needed a second go is a bug to fix, not a green, and the
+  // report still names it flaky with both tries' traces. Locally, none: a
+  // test that fails here is looked at.
   retries: ci ? 1 : 0,
+  failOnFlakyTests: ci,
   // A test.only left in fails the run in CI rather than quietly running
   // one test of the shard.
   forbidOnly: ci,
