@@ -3,6 +3,7 @@ import { extname, join, normalize, resolve } from "node:path";
 import type { BrowserContext } from "@playwright/test";
 import { Gateway } from "./fixtures/gateway";
 import { answerMapLayer, isRecordedFile } from "./fixtures/mapLayers";
+import { recordedRoute } from "./fixtures/routes";
 import { unlessLetGo } from "./outside";
 
 /*
@@ -78,6 +79,14 @@ export async function serveWithoutStack(context: BrowserContext, cycle: string, 
         if (path.startsWith("/api/planner/") && isRecordedFile(path.slice("/api/planner".length))) return route.continue();
         const page = pageAnswer(path);
         if (page) return route.fulfill(page);
+        // A recorded route's plan, here as well as in the spec's own routes
+        // (planner.routes()): a spec's afterEach lets go of those
+        // (page.unrouteAll) while the page still runs, and the Recents it
+        // plans ahead once idle (usePlanAhead), which a busy runner's page
+        // reaches only then, were refused as unrecorded though recorded
+        // (stops-box.spec:208, the night's stress run, job 144607674643).
+        const plan = route.request().method() === "GET" && path.startsWith("/api/planner/") ? recordedRoute(url) : undefined;
+        if (plan) return route.fulfill(plan);
         if (path.startsWith("/api/planner/") ? await answerMapLayer(route, url, cycle) : await gateway.answer(route, url)) return;
         unanswered.push(`${route.request().method()} ${path}${url.search}`);
         return route.abort("connectionrefused");
