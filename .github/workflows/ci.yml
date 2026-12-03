@@ -37,6 +37,7 @@ jobs:
       ios: ${{ steps.f.outputs.ios }}
       android: ${{ steps.f.outputs.android }}
       images: ${{ steps.f.outputs.images }}
+      stack: ${{ steps.f.outputs.stack }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
@@ -103,13 +104,18 @@ jobs:
     with:
       full: ${{ needs.changes.outputs.full == 'true' }}
 
+  # The whole suite on a full run; on a pull request reaching the web, the
+  # specs its change reaches (`changed`; docs/CI.md, "e2e"; the owner,
+  # 2026-12-03), on main's stack images unless it changes them.
   e2e:
     needs: changes
-    if: needs.changes.outputs.full == 'true'
+    if: needs.changes.outputs.full == 'true' || (github.event_name == 'pull_request' && (needs.changes.outputs.web == 'true' || needs.changes.outputs.e2e == 'true'))
     uses: ./.github/workflows/e2e.yml
     permissions: { contents: read, checks: write, packages: write }
     with:
       full: ${{ needs.changes.outputs.full == 'true' }}
+      changed: ${{ needs.changes.outputs.full != 'true' }}
+      images: ${{ needs.changes.outputs.full == 'true' || needs.changes.outputs.stack == 'true' }}
 
   images:
     needs: changes
@@ -150,3 +156,23 @@ jobs:
         with: { sparse-checkout: scripts/ci/branch_prune.sh, sparse-checkout-cone-mode: false, persist-credentials: false }
       - run: scripts/ci/branch_prune.sh
         env: { GH_TOKEN: "${{ github.token }}" }
+
+  # A red night, main push or full dispatch opens one "Main CI failed" issue
+  # (or comments on the open one) listing the failed jobs, and main's next
+  # green run closes it (the owner, 2026-12-03). It reports the gate, so no
+  # gate waits for it (ci_gates.py).
+  alert:
+    needs: [changes, passed]
+    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'push' || needs.changes.outputs.full == 'true') && contains(fromJSON('["success", "failure"]'), needs.passed.result)
+    runs-on: ubuntu-latest
+    permissions: { issues: write, actions: read }
+    env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", RESULT: "${{ needs.passed.result }}", RUN: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" }
+    steps:
+      - run: |
+          open=$(gh issue list --state open --search 'in:title "Main CI failed"' --json number,title --jq 'map(select(.title == "Main CI failed"))[0].number // empty')
+          if [ "$RESULT" = success ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment "Green again: $RUN"
+            exit 0
+          fi
+          body=$(printf '%s %s failed (%s):\n\n%s' "$GITHUB_EVENT_NAME" "${GITHUB_SHA::9}" "$RUN" "$(gh run view "$GITHUB_RUN_ID" --json jobs --jq '.jobs[] | select(.conclusion == "failure" or .conclusion == "timed_out") | select(.name != "CI passed") | "- [\(.name)](\(.url))"')")
+          if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "Main CI failed" --label ready --body "$body"; fi

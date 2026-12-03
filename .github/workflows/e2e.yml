@@ -2,16 +2,22 @@ name: e2e
 
 # The browser suite (apps/web/e2e; docs/CI.md, "e2e"), Playwright's own CI
 # recipe against the whole stack, on an internal network: no live internet.
+# `changed` (a pull request) runs only the specs plan picks, in legs of
+# about three minutes.
 
 on:
   workflow_call:
     inputs:
       full: { description: "Every iPhone and iPad size of the iOS audit (IOS_AUDIT)", type: boolean, default: false }
       tests: { description: "Playwright's arguments alone, on one shard: e2e/undo.spec.ts:53 --repeat-each=5", type: string, default: "" }
+      changed: { description: "A pull request's specs alone: those its change reaches (--only-changed), the ones it adds or edits three times over", type: boolean, default: false }
+      images: { description: "Build the stack's images; without, main's (:latest)", type: boolean, default: true }
   workflow_dispatch:
     inputs:
       full: { description: "Every iPhone and iPad size of the iOS audit (IOS_AUDIT)", type: boolean, default: false }
       tests: { description: "Playwright's arguments alone, on one shard: e2e/undo.spec.ts:53 --repeat-each=5", type: string, default: "" }
+      changed: { description: "A pull request's specs alone: those its change reaches (--only-changed), the ones it adds or edits three times over", type: boolean, default: false }
+      images: { description: "Build the stack's images; without, main's (:latest)", type: boolean, default: true }
 
 permissions:
   contents: read
@@ -23,10 +29,11 @@ env:
   COMPOSE_PROJECT_NAME: wingtip-e2e
   # The images this run's images job pushed (public: pulled with no login).
   E2E_REGISTRY: ghcr.io/${{ github.repository }}
-  E2E_TAG: e2e-${{ github.sha }}
+  E2E_TAG: ${{ inputs.images && format('e2e-{0}', github.sha) || 'latest' }}
 
 jobs:
   images:
+    if: inputs.images
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions: { contents: read, packages: write }
@@ -60,8 +67,59 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: page, path: apps/web/dist, include-hidden-files: true, retention-days: 1 }
 
+  # A pull request's specs: those whose own imports its change reaches
+  # (Playwright's --only-changed against the merge's first parent; a spec
+  # reaching a component only through the page is not among them), and the
+  # specs it adds or edits run three times (--repeat-each=3), so a flaky new
+  # test can't merge. Each set, on the stack and on recordings, is split into
+  # legs of PER tests, about three minutes at two workers (a full run's
+  # 1,844 tests took about 11,500 s of runner time, run 47061442916).
+  plan:
+    if: inputs.changed
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      stack: ${{ steps.plan.outputs.stack }}
+      recorded: ${{ steps.plan.outputs.recorded }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 2 }
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+        with: { node-version-file: apps/web/.nvmrc, cache: npm, cache-dependency-path: apps/web/package-lock.json }
+      - run: npm ci --no-audit --no-fund
+        working-directory: apps/web
+      - id: plan
+        working-directory: apps/web
+        run: |
+          # shellcheck disable=SC2086 # the specs are words, the script one group
+          {
+          PER=25
+          list() { npx playwright test "$@" --list --reporter=json; }
+          count() { if [ -z "$1" ]; then echo 0; else list $1 --grep-invert "$2" | jq '[.. | objects | .specs // empty | .[].tests[]] | length'; fi; }
+          legs() { # label tests repeat files...: one {name, args} a leg
+            label=$1 tests=$(($2 * $3)) repeat=$3; shift 3
+            n=$(( (tests + PER - 1) / PER )); [ "$n" -le 16 ] || n=16
+            for i in $(seq 1 "$n"); do jq -nc --arg n "$label $i/$n" --arg a "$* --repeat-each=$repeat --shard=$i/$n" '{name: $n, args: $a}'; done
+          }
+          reached=$(list --only-changed=HEAD^1 | jq -r --arg cwd "$PWD/" '.config.rootDir as $r | .suites[].file | "\($r)/\(.)" | ltrimstr($cwd)' | sort -u)
+          edited=$(git diff --relative --name-only --diff-filter=AMR HEAD^1 -- ':(glob)e2e/**/*.spec.ts' | sort -u)
+          once=$(comm -23 <(echo "$reached") <(echo "$edited") | xargs)
+          edited=$(echo "$edited" | xargs)
+          rec_once=$([ -z "$once" ] || node scripts/recorded-specs.mjs $once | xargs)
+          rec_edit=$([ -z "$edited" ] || node scripts/recorded-specs.mjs $edited | xargs)
+          sg=$(node scripts/recorded-specs.mjs --stack-grep)
+          {
+            s1=$(count "$once" "$sg"); s3=$(count "$edited" "$sg")
+            r1=$(E2E_NO_STACK=1 count "$rec_once" @e2e); r3=$(E2E_NO_STACK=1 count "$rec_edit" @e2e)
+            echo "stack=$({ legs stack "$s1" 1 $once; legs burn-in "$s3" 3 $edited; } | jq -sc .)"
+            echo "recorded=$({ legs recorded "$r1" 1 $rec_once; legs burn-in "$r3" 3 $rec_edit; } | jq -sc .)"
+          } >> "$GITHUB_OUTPUT"
+          printf '%s\n' "Reached: ${once:-none}" "Added or edited (x3): ${edited:-none}" "Tests: stack $s1 + $s3 x3, recorded $r1 + $r3 x3" | tee -a "$GITHUB_STEP_SUMMARY"
+          }
+
   warm:
-    needs: images
+    needs: [images, plan]
+    if: "!cancelled() && !failure() && (!inputs.changed || needs.plan.outputs.stack != '[]')"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     outputs:
@@ -83,13 +141,15 @@ jobs:
         run: mise run e2e:warm
 
   test:
-    needs: [images, page, warm]
+    name: test (${{ matrix.leg.name || matrix.leg }})
+    needs: [images, page, warm, plan]
+    if: "!cancelled() && !failure() && (!inputs.changed || needs.plan.outputs.stack != '[]')"
     runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(inputs.tests != '' && '[1]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]') }}
+        leg: ${{ fromJSON(inputs.changed && needs.plan.outputs.stack || (inputs.tests != '' && '[1]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]')) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
@@ -111,9 +171,10 @@ jobs:
       # in `tests` or not.
       - run: |
           # shellcheck disable=SC2086 # the arguments are words
-          mise run e2e:test ${TESTS:---shard=$SHARD/$SHARDS} --grep-invert "$(cd apps/web && node scripts/recorded-specs.mjs --stack-grep)" --pass-with-no-tests
+          mise run e2e:test ${ARGS:-${TESTS:---shard=$((INDEX + 1))/$SHARDS}} --grep-invert "$(cd apps/web && node scripts/recorded-specs.mjs --stack-grep)" --pass-with-no-tests
         env:
-          SHARD: ${{ matrix.shard }}
+          ARGS: ${{ matrix.leg.args }}
+          INDEX: ${{ strategy.job-index }}
           SHARDS: ${{ strategy.job-total }}
           TESTS: ${{ inputs.tests }}
           # The proof branch's push runs as the night does.
@@ -122,13 +183,13 @@ jobs:
       # traces and the stack's logs (as ios.yml keeps its bundle).
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "blob-report-${{ matrix.shard }}", path: apps/web/blob-report, retention-days: 1 }
+        with: { name: "blob-report-${{ strategy.job-index }}", path: apps/web/blob-report, retention-days: 1 }
       # A red shard keeps the stack's logs beside its traces.
       - if: failure() || cancelled()
         run: docker compose logs --no-color --timestamps > stack.log 2>&1
       - if: failure() || cancelled()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "stack-${{ matrix.shard }}", path: stack.log, retention-days: 14 }
+        with: { name: "stack-${{ strategy.job-index }}", path: stack.log, retention-days: 14 }
 
   # The specs on recordings, their tests not tagged @e2e, with no stack
   # (docs/CI.md, "No-stack specs"): only the page, and two browsers a
@@ -138,13 +199,15 @@ jobs:
   # plans-altitude.spec.ts:96, terrain.spec.ts:25). With `tests`, on one
   # runner, those of the specs it names on recordings (e2e:recorded).
   recorded:
-    needs: page
+    name: recorded (${{ matrix.leg.name || matrix.leg }})
+    needs: [page, plan]
+    if: "!cancelled() && !failure() && (!inputs.changed || needs.plan.outputs.recorded != '[]')"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: ${{ fromJSON(inputs.tests != '' && '[1]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]') }}
+        leg: ${{ fromJSON(inputs.changed && needs.plan.outputs.recorded || (inputs.tests != '' && '[1]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]')) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
@@ -158,15 +221,15 @@ jobs:
         with: { install: false, cache: false }
       - run: |
           # shellcheck disable=SC2086 # the arguments are words
-          mise run e2e:recorded ${TESTS:---shard=$SHARD/$SHARDS} --workers=2
-        env: { SHARD: "${{ matrix.shard }}", SHARDS: "${{ strategy.job-total }}", TESTS: "${{ inputs.tests }}" }
+          mise run e2e:recorded ${ARGS:-${TESTS:---shard=$((INDEX + 1))/$SHARDS}} --workers=2
+        env: { ARGS: "${{ matrix.leg.args }}", INDEX: "${{ strategy.job-index }}", SHARDS: "${{ strategy.job-total }}", TESTS: "${{ inputs.tests }}" }
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: "blob-report-recorded-${{ matrix.shard }}", path: apps/web/blob-report, retention-days: 1 }
+        with: { name: "blob-report-recorded-${{ strategy.job-index }}", path: apps/web/blob-report, retention-days: 1 }
 
   report:
     needs: [test, recorded]
-    if: "!cancelled() && needs.test.result != 'skipped'"
+    if: "!cancelled() && (needs.test.result != 'skipped' || needs.recorded.result != 'skipped')"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions: { contents: read, checks: write }

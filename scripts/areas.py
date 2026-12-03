@@ -28,8 +28,9 @@ ROOT = Path(__file__).resolve().parent.parent
 FILTERS = ROOT / ".github" / "filters.yml"
 GENERATORS = ROOT / "scripts" / "areas.yml"
 # Not areas of their own: `ci` reaches all, `images` is main's deploy build,
+# `stack` whether a pull request's browser specs build the stack's images,
 # and the site and infra are guards' (.github/workflows/guards.yml).
-NOT_AREAS = {"ci", "images", "site", "infra"}
+NOT_AREAS = {"ci", "images", "stack", "site", "infra"}
 
 
 def scalar(text):

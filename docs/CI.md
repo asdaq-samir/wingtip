@@ -38,16 +38,16 @@ list whole.
 
 | Event | What runs, and why |
 |---|---|
-| Pull request | `guards` and each area its paths reach. The iPhone's part is WingtipKit's `logic` on Linux; Android runs `check` and `lint`; the browser suite does not run. The goal is a merge gate of minutes, since the stack's suite gated merges for weeks (the owner, 2026-11-29). |
+| Pull request | `guards` and each area its paths reach. The iPhone's part is WingtipKit's `logic` on Linux; Android runs `check` and `lint`; the web's unit tests and browser specs are those the change reaches (Vitest's `--changed`, Playwright's `--only-changed`; "web", "e2e"). The goal is a merge gate of minutes, since the stack's suite gated merges for weeks (the owner, 2026-11-29). |
 | Push to a `claude/check-*` branch | The areas the branch changes against main, as a pull request does, plus the Android emulator's tests and R8 build (`github.event_name == 'push'` in android.yml), when the branch reaches them. Used as a branch's early check; it is no pull request. |
 | Push to main | The areas the merge changed (the same filters), the Android emulator's tests and release build among them, and `images`: the deploy images (`.github/images.hcl`) when their inputs changed, pushed to GHCR. |
-| The night | GitHub's own schedule at 08:47 UTC (ci.yml's `schedule`), no Mac involved, with `full`: every area, the browser suite and the iPhone and iPad and the Android emulator among them. A red night is GitHub's red mark on main and its failure email (decision 0071). |
+| The night | GitHub's own schedule at 08:47 UTC (ci.yml's `schedule`), no Mac involved, with `full`: every area, the browser suite and the iPhone and iPad and the Android emulator among them. A red night, main push or full dispatch opens one "Main CI failed" issue labelled `ready` (or comments on the open one) listing the failed jobs, and main's next green run closes it (ci.yml's `alert`; the owner, 2026-12-03). |
 | A dispatch | `gh workflow run ci.yml --ref <branch>`: `full`, its only input, which defaults to true, runs every area (the night's run). To run one area, or one test, dispatch that area's workflow ("Reproducing a failure"); each has its own `full` and `tests`, android adds `device-tests` and iOS `device`. |
 
-The browser suite (`e2e`) runs only when every area does: the night, a full
-dispatch, or a change to CI itself (decision 0068). A pull request that
-changes a spec has it type-checked by the web area (`tsc -p tsconfig.e2e.json`);
-the suite itself waits for the night, or a dispatch of `e2e.yml`.
+The whole browser suite (`e2e`) runs on the night and a full dispatch. A
+pull request reaching the web runs the specs its change reaches (e2e.yml's
+`changed`; "e2e"), the owner's change to decision 0068 (2026-12-03: "make
+CI iron clad").
 
 Other workflows: `release.yml` (from main, once a phone's inputs changed: the iPhone to TestFlight with fastlane's
 `pilot` and the Android bundle to Play's internal track with r0adkll/upload-google-play), `auto-merge-agents.yml` (merges a `claude/` pull request
@@ -79,7 +79,7 @@ workflow's header says what it runs.
 | `changes` | `dorny/paths-filter` over `.github/filters.yml` | which areas run |
 | `guards` | `guards.yml` (`mise-tasks/guards`) | the repository's rules ("Guards"); every run |
 | `web` | `web.yml` (`mise-tasks/web`) | see "web" below |
-| `e2e` | `e2e.yml` (`mise-tasks/e2e`) | the browser suite, on the stack and with no stack, Playwright's own sharding; full runs only; see "e2e" |
+| `e2e` | `e2e.yml` (`mise-tasks/e2e`) | the browser suite, on the stack and with no stack, Playwright's own sharding; a full run, or a pull request's reached specs; see "e2e" |
 | `engine` | `engine.yml` (`mise-tasks/engine`) | see "engine" below |
 | `python` | `python.yml`: `wheel`, `test (<package>)` (`mise-tasks/services/<package>`) | the engine's wheel once, then each package's ruff, import-linter and every pytest test ("Python and the gateway") |
 | `gateway` | `gateway.yml`: `test` (`mise-tasks/gateway/test`) | Spotless and every JUnit class, one shared Postgres ("Python and the gateway") |
@@ -88,6 +88,7 @@ workflow's header says what it runs.
 | `images` | `docker buildx bake -f .github/images.hcl` | a push whose inputs changed |
 | `passed` | `re-actors/alls-green` | "CI passed", the gate; `ci_gates.py` keeps its list whole |
 | `branch-prune` | `scripts/ci/branch_prune.sh` | main's full run: merged `claude/` branches deleted |
+| `alert` | `gh issue` | main's night, push or full dispatch: a red one opens or comments on the issue "Main CI failed", a green one closes it; not gated |
 
 ### Python and the gateway
 
@@ -165,7 +166,9 @@ too (`mise run web:<task>`, or the file itself in check.sh's image):
   tsc (the app and every browser spec), ESLint, Prettier, knip, the
   layers, the build and its first-load budget. The page is uploaded as
   the artifact `web-dist`.
-- `test` (`mise-tasks/web/test`): every Vitest test on every run, in Vitest's
+- `test` (`mise-tasks/web/test`): on a pull request, the tests its change
+  reaches (Vitest's `--changed` against the merge's first parent, with
+  `--passWithNoTests`); on any other run every Vitest test, in Vitest's
   default forks (no selection: the whole suite is about a minute and a
   half; threads were 76 s against 94 s but failed the two tests that set
   `process.env.TZ`, which a worker thread cannot change), its
@@ -499,6 +502,17 @@ stack, each step a mise task (`mise-tasks/e2e`) the Mac runs too:
 5. **report**: `npx playwright merge-reports` makes one HTML report
    (`playwright-report`, each failure's trace in it) and the JUnit file
    `mikepenz/action-junit-report` annotates.
+
+**A pull request** (`changed`, when the web or e2e filter matched) runs
+only what **plan** picks: the specs whose own imports the change reaches
+(Playwright's `--only-changed` against the merge's first parent; it walks
+the specs' import graph in Node, so a change to a component the specs only
+reach through the page picks none, and one to `e2e/test.ts` picks them
+all), and the specs it adds or edits with `--repeat-each=3`, so a flaky
+new test can't merge. Each set is split, on the stack and on recordings,
+into legs of 25 tests (about three minutes), up to 16 a set; an empty set
+starts no runner. Unless the change reaches the stack's images (the `stack`
+filter), the shards pull main's `:latest` and nothing is built.
 
 `full` adds every iPhone and iPad size of the iOS audit (`IOS_AUDIT`);
 `tests` runs Playwright's own arguments (`e2e/undo.spec.ts:53

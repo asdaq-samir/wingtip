@@ -132,3 +132,11 @@ images:
   - apps/web/**
   - docker-compose.yml
   - .github/images.hcl
+# The browser suite's stack images (.github/ci-images.hcl): a pull request
+# that changes none runs its specs on main's (:latest), pulled, not built.
+stack:
+  - services/**
+  - engine/**
+  - docker-compose.yml
+  - infra/docker-compose.ci.yml
+  - .github/ci-images.hcl

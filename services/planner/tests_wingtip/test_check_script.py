@@ -46,9 +46,10 @@ def test_words_alone_reach_nothing():
 
 
 def test_hits_keep_ci_and_the_deploy_images_for_the_changes_job():
-    # ci.yml reads `ci` (every area on a pull request) and `images` (main's
-    # deploy build) from these; neither is an area.
-    assert areas(".github/workflows/ci.yml", "services/gateway/pom.xml", cmd="hits") == ["ci", "gateway", "images"]
+    # ci.yml reads `ci` (every area on a pull request), `images` (main's
+    # deploy build) and `stack` (a pull request's browser specs build the
+    # stack's images) from these; none is an area.
+    assert areas(".github/workflows/ci.yml", "services/gateway/pom.xml", cmd="hits") == ["ci", "gateway", "images", "stack"]
 
 
 def test_a_tool_bump_reaches_every_area_that_reads_the_file():
