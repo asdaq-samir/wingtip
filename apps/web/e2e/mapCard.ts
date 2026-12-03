@@ -30,6 +30,14 @@ export async function closeMapSettings(page: Page) {
  *  give way: the sheet lowered first. */
 export async function setMap3d(page: Page, on: boolean) {
   await page.goto("/app/plan");
+  await tapMap3d(page, on);
+}
+
+/** The 3D button tapped on the page as it is, as a pilot does over the
+ *  route already on the map, where setMap3d opens the planner bare first:
+ *  in 3D that is a whole 3D scene drawn for no route, which on a software
+ *  renderer is tens of seconds (airspace-3d.spec). */
+export async function tapMap3d(page: Page, on: boolean) {
   if ((page.viewportSize()?.width ?? 0) < 660 && (await frontSheet(page).getAttribute("data-panel")) === "full")
     await grabberTo(page, "peek");
   const button = page.getByTestId("map-3d-button");

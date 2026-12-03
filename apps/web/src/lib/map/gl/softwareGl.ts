@@ -39,6 +39,14 @@ const SOFTWARE_MESH = 32;
  *  times Terrain.qualityFactor, read once as the terrain is set. */
 type Drape = { renderToTexture?: { rttSize?: number } };
 
+/** The side of the texture a terrain tile's chart is draped from, for a
+ *  `tileSize` px tile on a map drawn at `pixelRatio` (mapPixelRatio): the
+ *  power of two nearest the device pixels the tile covers flat, never more
+ *  than the tile's own size. */
+export function drapeSize(tileSize: number, pixelRatio: number): number {
+  return Math.min(tileSize, 2 ** Math.round(Math.log2(tileSize * pixelRatio)));
+}
+
 /**
  * The 3D ground made coarser where WebGL has no graphics chip under it,
  * once the map's terrain is set (TerrainGl). Each tile's mesh is MapLibre's
@@ -49,27 +57,29 @@ type Drape = { renderToTexture?: { rttSize?: number } };
  * on frames). A height every eight of the DEM's pixels still stands the
  * ground up.
  *
- * And the chart draped on it at the tile's own size, not twice it. In 3D
+ * And the chart draped on it at the pixels the screen shows of it. In 3D
  * MapLibre draws the chart, the relief and every line into a texture per
  * terrain tile and stack of layers (1024 px square at its qualityFactor of
- * 2), all of them again at each change of the style: every icon added,
- * every layer, and the first seconds of 3D bring some twenty. On two cores
- * of SwiftShader each such redraw was some 2.5 s of the GPU's work, which
- * the page did not wait on until the compositor read the canvas back: one
- * frame of 13 to 20 s about 20 s into 3D on CI, two workers making it
- * longer than airspace-3d.spec's two minutes. At 512 px the textures are a
- * quarter of the pixels (qualityFactor 1, which MapLibre reads only as the
- * terrain is made, so its render-to-texture is told too). Where there is a
- * graphics chip, MapLibre's own mesh and textures.
+ * 2, a 512 px tile on a screen of two pixels a point), all of them again
+ * at each change of the style and as each tile's data comes in. On a
+ * software renderer the map is drawn at fewer pixels (fewerPixelsOnSoftware,
+ * 0.54 a point on a desktop's window), where a 512 px texture was 3.4 times
+ * the pixels the screen shows of its tile: each redraw of the seven tiles
+ * of a tilted view was 1.2 s of a 3D frame on one core of SwiftShader, 0.4
+ * s without it, and 0.65 s at 256 (a frame forced and read back). Four such
+ * browsers on CI's four cores ran airspace-3d.spec out of its two minutes
+ * (the night's stress run, 2026-12-03). So the drape is the tile's side at
+ * the map's pixel ratio (drapeSize: 256 on a desktop's window, a phone's
+ * 512), qualityFactor 1, which MapLibre reads only as the terrain is made,
+ * so its render-to-texture is told too. Where there is a graphics chip,
+ * MapLibre's own mesh and textures.
  */
 export function coarseGroundOnSoftware(map: GlMap) {
   if (!softwareGl() || !map.terrain) return;
   map.terrain.meshSize = SOFTWARE_MESH;
+  map.terrain.qualityFactor = 1;
   const drape = (map.painter as unknown as Drape).renderToTexture;
-  if (drape?.rttSize && map.terrain.qualityFactor > 1) {
-    drape.rttSize /= map.terrain.qualityFactor;
-    map.terrain.qualityFactor = 1;
-  }
+  if (drape?.rttSize) drape.rttSize = drapeSize(map.terrain.tileManager.tileSize, map.getPixelRatio());
 }
 
 /** The device pixels a software renderer fills a frame for the map, about
