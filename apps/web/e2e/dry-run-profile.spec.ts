@@ -121,6 +121,7 @@ test(
     await page.keyboard.press("PageDown");
     await expect.poll(async () => Number(await thumb.getAttribute("aria-valuenow"))).toBeCloseTo(end - 10, 0);
     const fixAt = async (ident: string) => (await markWith(page, "procedure-fixes", ident)())!; // its point (ProceduresGl's probe)
+    // Polled: the own ship's place on the map, until it has drawn the slider's new point.
     await expect(async () => {
       const ship = await shipAt(page, true),
         from = await fixAt("HOMUV"),
@@ -153,6 +154,7 @@ test(
     await expect(missed).toHaveCount(0);
     await thumb.focus();
     await page.keyboard.press("End");
+    // Polled: the own ship's place on the map, until it has drawn the slider's new point.
     await expect(async () => {
       const ship = await shipAt(page, true),
         udteg = await fixAt("UDTEG");

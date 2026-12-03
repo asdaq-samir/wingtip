@@ -17,6 +17,7 @@ test.beforeEach(({ planner }) => planner.routes());
 /** The course inside the room above a phone's sheet, its middle the
  *  room's middle, give or take the margin's rounding. */
 async function centredAboveSheet(page: Page) {
+  // Polled: the course's box, until the map has fitted it above the sheet.
   await expect(async () => {
     const line = await courseBox(page);
     const sheet = (await sideDrawer(page).boundingBox())!;

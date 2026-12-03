@@ -112,6 +112,7 @@ test(
     const bar = withFoot(card).getByRole("tablist");
     for (const end of [true, false]) {
       await cardScroller.evaluate((el, toEnd) => el.scrollTo({ top: toEnd ? el.scrollHeight : 0 }), end);
+      // Polled: the head and the bar, until the scroll has settled.
       await expect(async () => {
         const [h, s, b] = [(await head.boundingBox())!, (await cardScroller.boundingBox())!, (await bar.boundingBox())!];
         expect(Math.abs(h.y - s.y), "the pinned head at the sheet's content top").toBeLessThanOrEqual(2);

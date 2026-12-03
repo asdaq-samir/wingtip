@@ -362,6 +362,7 @@ test.describe("/app/plan", () => {
       await expect(drawer.locator('[data-testid="route-type-open"][aria-pressed="true"]')).toBeVisible({ timeout: slow(30_000) });
       await foldRoute(page);
       await expect(page).toHaveURL(/[?&]dest=KMSP(&|$)/);
+      // Polled: the routes button's state, until the typed route has been planned.
       await expect(async () => {
         const item = await routeOptionsItem(page);
         await expect(item).toBeVisible({ timeout: 2000 });

@@ -55,6 +55,7 @@ for (const late of [false, true]) {
         });
       await page.goto(LINK);
       await settle(page);
+      // Polled: the map's fit beside the panel, until the route has been fitted.
       await expect(() => fittedBesidePanel(page)).toPass({ timeout: slow(20_000) });
       // And kept there past the first fix.
       await watchFor(page, 5_000);

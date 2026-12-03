@@ -208,6 +208,7 @@ for (const edge of ["bottom", "top"] as const) {
     await scrollOf(page, row.card, "end");
     const pinned = page.getByTestId(row.card).getByTestId("card-head-pinned").first();
     await expect(pinned).toBeVisible();
+    // Polled: the pinned head's place, until the card's scroll to its end has settled.
     await expect(async () => {
       const head = (await pinned.boundingBox())!;
       expect(Math.abs(head.y - (await contentTop(page, row.card)))).toBeLessThanOrEqual(2);
@@ -260,6 +261,7 @@ test("the airport card's tabs, the bar pinned, open each at its top and keep the
     expect(Math.abs(panel.y - (h.y + h.height)), `${testId} opens at its top, under the head`).toBeLessThanOrEqual(16);
   };
   await withFoot(card).getByTestId("place-tab-radio").click();
+  // Polled: each tab's page and the bar, until the picked page has scrolled to its top.
   await expect(async () => underBar("Info")).toPass({ timeout: slow(5_000) });
   await withFoot(card).getByTestId("place-tab-runways").click();
   await expect(async () => underBar("Runways")).toPass({ timeout: slow(5_000) });
