@@ -64,7 +64,11 @@ run_area() {
       docker run --rm -v "$here:/repo" -v /repo/services/gateway/target -v fp-m2:/root/.m2 -w /repo -e BASE -e TESTS \
         -v /var/run/docker.sock:/var/run/docker.sock -e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
         "$JAVA_IMAGE" mise-tasks/gateway/test ${TESTS:+"-Dtest=$TESTS" -Dsurefire.failIfNoSpecifiedTests=false} ;;
-    ios) (cd "$here" && m="scripts/build/tool.sh mise" && $m run ios:lint && $m run ios:build && $m run ios:catalog && $m run ios:test) ;;
+    # ios.yml's order: the build, then the simulator warmed with the app
+    # installed and granted the position (ios_boot.sh warm), then the tests.
+    ios) (cd "$here" && m="scripts/build/tool.sh mise" && $m run ios:lint && $m run ios:build && $m run ios:catalog &&
+      scripts/ci/ios_boot.sh warm apps/ios/.build/derived/Wingtip.xctestproducts/Binaries/0/Debug-iphonesimulator/Wingtip.app &&
+      $m run ios:test) ;;
     guards) (cd "$here" && scripts/build/tool.sh mise run guards) ;;
     # The Android app's mise tasks, as .github/workflows/android.yml runs them.
     android) (cd "$here" && m="scripts/build/tool.sh mise" && { [ -d apps/android/app/engine ] || $m run android:engine; } && $m run android:check && $m run android:lint) ;;
