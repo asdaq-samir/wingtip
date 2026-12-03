@@ -1,9 +1,35 @@
 import type { Page } from "@playwright/test";
-import { TAPPABLE } from "./metrics";
+import { steady } from "../pacing";
+import { still, TAPPABLE } from "./metrics";
 
 /** P11: how far the page scrolls sideways; 0 or less passes. */
 export const horizontalOverflow = (page: Page) =>
   page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+/** The page laid out again after a change of the window's size or its
+ *  insets: still (metrics.ts), then its width, the map's canvas and every
+ *  popup's box the same in two reads. MapLibre sizes its canvas to the
+ *  map's room at a frame of its own after a resize, and until then a
+ *  phone's page is zoomed out to the wider canvas, its room wider with it,
+ *  for as many frames as that takes: at the 150% zoom's 311 points the
+ *  canvas was still 386 and the page 339 wide, two frames after the
+ *  resize, 28 points of sideways scroll that the retry, laid out, did not
+ *  have (audit.spec on the Duo folded, main's run 47046279861). */
+export async function laidOut(page: Page) {
+  await still(page);
+  await steady(
+    () =>
+      page.evaluate(() => [
+        document.documentElement.scrollWidth,
+        window.innerWidth,
+        ...[...document.querySelectorAll(".maplibregl-canvas, [data-side]")].map((el) => {
+          const r = el.getBoundingClientRect();
+          return [r.left, r.top, r.width, r.height].map(Math.round);
+        }),
+      ]),
+    { message: "the page laid out again" },
+  );
+}
 
 export type Insets = { top: number; right: number; bottom: number; left: number };
 

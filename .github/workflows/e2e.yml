@@ -110,15 +110,11 @@ jobs:
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
         with: { install: false, cache: false }
       - run: mise run e2e:up
-      # The tests on recordings are the recorded job's (no stack), but a
-      # named one, which runs here.
+      # The tests on recordings are the recorded job's (no stack), named
+      # in `tests` or not.
       - run: |
           # shellcheck disable=SC2086 # the arguments are words
-          if [ -n "$TESTS" ]; then
-            mise run e2e:test $TESTS
-          else
-            mise run e2e:test --shard="$SHARD/$SHARDS" --grep-invert "$(cd apps/web && node scripts/recorded-specs.mjs --stack-grep)" --pass-with-no-tests
-          fi
+          mise run e2e:test ${TESTS:---shard=$SHARD/$SHARDS} --grep-invert "$(cd apps/web && node scripts/recorded-specs.mjs --stack-grep)" --pass-with-no-tests
         env:
           SHARD: ${{ matrix.shard }}
           SHARDS: ${{ strategy.job-total }}
@@ -140,16 +136,16 @@ jobs:
   # runner, as main ran them: at four a runner (8 shards, run 46968616981)
   # SwiftShader's WebGL and the browsers shared four cores, and three tests
   # main passes went red on time and layout (checkpoints.spec.ts:216,
-  # plans-altitude.spec.ts:96, terrain.spec.ts:25).
+  # plans-altitude.spec.ts:96, terrain.spec.ts:25). With `tests`, on one
+  # runner, those of the specs it names on recordings (e2e:recorded).
   recorded:
     needs: page
-    if: inputs.tests == ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]
+        shard: ${{ fromJSON(inputs.tests != '' && '[1]' || '[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16]') }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
@@ -161,8 +157,10 @@ jobs:
         with: { name: page, path: apps/web/dist }
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
         with: { install: false, cache: false }
-      - run: mise run e2e:recorded --shard="$SHARD/$SHARDS" --workers=2
-        env: { SHARD: "${{ matrix.shard }}", SHARDS: "${{ strategy.job-total }}" }
+      - run: |
+          # shellcheck disable=SC2086 # the arguments are words
+          mise run e2e:recorded ${TESTS:---shard=$SHARD/$SHARDS} --workers=2
+        env: { SHARD: "${{ matrix.shard }}", SHARDS: "${{ strategy.job-total }}", TESTS: "${{ inputs.tests }}" }
       - if: "!cancelled()"
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "blob-report-recorded-${{ matrix.shard }}", path: apps/web/blob-report, retention-days: 1 }

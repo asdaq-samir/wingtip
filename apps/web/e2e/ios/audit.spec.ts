@@ -4,7 +4,7 @@ import { SCREENS } from "./screens";
 import { hitAreaMisses, quiet, roleFindings, still, typeFindings } from "./metrics";
 import { componentFindings } from "./metricsComponents";
 import { contrastFindings } from "./metricsContrast";
-import { emulateSafeArea, horizontalOverflow, keyboardFindings, outsideSafeArea, type Insets } from "./metricsInsets";
+import { emulateSafeArea, horizontalOverflow, keyboardFindings, laidOut, outsideSafeArea, type Insets } from "./metricsInsets";
 import {} from "../helpers";
 import { pickAirplane } from "../startState";
 import { extrasOn } from "../extras";
@@ -115,13 +115,13 @@ for (const screen of SCREENS) {
     let outside: Awaited<ReturnType<typeof outsideSafeArea>> = [];
     if (insets) {
       await emulateSafeArea(page, insets);
-      await still(page);
+      await laidOut(page);
       outside = await outsideSafeArea(page, insets);
     }
     // Safari's page zoom at 150%: the same screen laid out two thirds as wide.
     const { width, height } = page.viewportSize()!;
     await page.setViewportSize({ width: Math.round(width / 1.5), height: Math.round(height / 1.5) });
-    await still(page);
+    await laidOut(page);
     const zoomed = await horizontalOverflow(page);
 
     await info.attach("findings", {

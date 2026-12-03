@@ -4,10 +4,17 @@ import { pickAirplane } from "./startState";
 import { heldAnswer } from "./pacing";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search, and the dry run's asks.
 // Not for the tests of an altitude the pilot sets: the recorded nav log is
-// the planned cruise's, whatever altitude the page asks it for.
-const ON_THE_STACK = ["plan page: an altitude of the pilot's own", "an altitude typed is the field's at once"];
+// the planned cruise's, whatever altitude the page asks it for. Those take
+// each ask as it was recorded at that altitude (recorded/asks.json and
+// streams.json, e2e/noStack.ts), but the briefing from the route's own
+// recording: its ask depends on the page's pace, not the altitude. It is
+// asked with the ETE alone when the nav log's legs come more than
+// useRouteBriefing's 250 ms after its totals, as on run 47046279861's
+// four-browser runner, and with the legs too when they come sooner; only
+// the second was recorded, so the first failed the test as unrecorded.
+const OWN_ALTITUDE = ["plan page: an altitude of the pilot's own", "an altitude typed is the field's at once"];
 test.beforeEach(async ({ planner }, info) => {
-  if (ON_THE_STACK.some((title) => info.title.startsWith(title))) return;
+  if (OWN_ALTITUDE.some((title) => info.title.startsWith(title))) return planner.briefingAs(() => {});
   await planner.routes();
   await planner.dryRun();
 });
