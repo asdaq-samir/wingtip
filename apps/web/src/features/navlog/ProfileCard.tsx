@@ -55,10 +55,7 @@ export default function ProfileCard({
     // too took it twice and squashed the graph to a sliver, its slider's
     // knob 79 px off its tag (plan-cards-heads.spec:17, main's run
     // 47092831017).
-    <div
-      className="flex min-h-0 flex-1 flex-col px-4 pt-[var(--corner-inset,0.75rem)] print:hidden"
-      data-testid="profile-card"
-    >
+    <div className="flex min-h-0 flex-1 flex-col px-4 pt-[var(--corner-inset,0.75rem)] print:hidden" data-testid="profile-card">
       <CardHead name={name} sub={sub} nameTestId="profile-name" onClose={onClose} onShare="profile" closeTestId="profile-close" />
       {rules && <div className="mt-2 flex shrink-0 justify-center">{rules}</div>}
       {cautions.length > 0 && (
