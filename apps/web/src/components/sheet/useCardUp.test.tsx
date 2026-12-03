@@ -4,7 +4,7 @@ import { createElement, type ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CardId } from "../../lib/sheetCards";
 import { cardSettled, useSheetTop } from "./sheetTopSlot";
-import { useCardUp, useCardUpNow } from "./useCardUp";
+import { useCardUp, useCardUpNow, useCardsUp } from "./useCardUp";
 
 const inCard = ({ children }: { children: ReactNode }) => createElement(CardId.Provider, { value: "navlog" }, children);
 
@@ -45,5 +45,14 @@ describe("a card's later content", () => {
     expect(result.current).toBe(false);
     act(() => cardSettled("navlog", true));
     expect(result.current).toBe(true);
+  });
+
+  it("names the cards up, changing as another comes up or goes", () => {
+    const { result } = renderHook(() => useCardsUp(), { wrapper: inCard });
+    act(() => cardSettled("navlog", true));
+    act(() => cardSettled("place", true));
+    expect(result.current).toBe("navlog place");
+    act(() => cardSettled("place", false));
+    expect(result.current).toBe("navlog");
   });
 });

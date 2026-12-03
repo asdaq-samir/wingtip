@@ -37,3 +37,12 @@ export function useCardUpNow(): boolean {
   const id = useContext(CardId);
   return useSheetTop((s) => id === null || s.up.includes(id));
 }
+
+/**
+ * Which cards are up, as one key that changes as any card comes up or goes:
+ * for what is to be looked at again once a card has settled over or beside
+ * this one, which can move it with no animation of its own to wait for.
+ */
+export function useCardsUp(): string {
+  return useSheetTop((s) => s.up.join(" "));
+}
