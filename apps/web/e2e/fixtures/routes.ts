@@ -106,27 +106,6 @@ export function recordedPlace(url: URL): { status: number; json: unknown } | und
   return json === undefined ? undefined : { status: 200, json };
 }
 
-/** The parts of a recorded route asked by GET, by the path asked (answerRoutes's). */
-const PLAN_PARTS: Record<string, "course" | "checkpoints" | "navlog" | "briefing" | "routeOptions" | "stopsAlong"> = {
-  "/course": "course",
-  "/checkpoints": "checkpoints",
-  "/navlog": "navlog",
-  "/briefing": "briefing",
-  "/route-options": "routeOptions",
-  "/stops/along": "stopsAlong",
-};
-
-/** A recorded route's answer for a GET of its plan or its panel, whatever
- *  spec asks (e2e/noStack.ts's fallback, as recordedPlace is a field's):
- *  undefined where none is recorded. */
-export function recordedRoute(url: URL): { contentType: string; body: string } | undefined {
-  const part = PLAN_PARTS[url.pathname.slice("/api/planner".length)];
-  const answer = part ? asked(url)?.[part] : undefined;
-  if (answer === undefined) return undefined;
-  if (typeof answer === "string") return { contentType: "application/x-ndjson", body: answer };
-  return { contentType: "application/json", body: JSON.stringify(answer) };
-}
-
 /** Any other answer, by its path and query as the page sends them (e2e/recorded/asks.json): its type is the planner's, the file holds no check. */
 export const recordedAt = (url: URL) => table<Ask>("asks.json")[url.pathname.slice("/api/planner".length) + url.search];
 

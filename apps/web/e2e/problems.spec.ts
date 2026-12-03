@@ -25,16 +25,17 @@ test.beforeEach(({ planner }) => planner.routes());
  */
 
 const PLAN = "/app/plan?dep=C81&dest=KDLH";
+const PLANNER = "**/api/planner/**";
 
 const banner = (page: Page) => page.locator("[data-problem-banner]");
 const toasts = (page: Page) => page.locator("[data-slot=toast]");
 
 /** Fail every planner call with one message, the way a planner that is
- *  simply down does. */
+ *  simply down does; the handler, for a test that brings it back. */
 async function plannerDown(page: Page, detail = "planner service unreachable") {
-  await page.route("**/api/planner/**", (route: Route) =>
-    route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ detail }) }),
-  );
+  const down = (route: Route) => route.fulfill({ status: 502, contentType: "application/json", body: JSON.stringify({ detail }) });
+  await page.route(PLANNER, down);
+  return down;
 }
 
 /** The planner's progress line held up: the course never answers. */
@@ -83,7 +84,7 @@ test("it offers a way out, the way out works, and the line goes with the problem
   // everything currently in error, so one tap recovers the whole page
   // rather than a third of it; with no close, the line goes when what
   // caused it has.
-  await plannerDown(page);
+  const down = await plannerDown(page);
   await page.goto(PLAN);
 
   const retry = banner(page).getByRole("button", { name: "Try Again" });
@@ -101,10 +102,13 @@ test("it offers a way out, the way out works, and the line goes with the problem
   expect(look.radius).toBe(look.banner);
   expect(look.height).toBeGreaterThanOrEqual(44);
 
-  // The planner comes back: its one route taken off, an answer still in
-  // hand let go (with the planner answered at once, from recordings, one
-  // was: "Route is already handled", run 46505801812).
-  await page.unrouteAll({ behavior: "ignoreErrors" });
+  // The planner comes back: its one route taken off, the recordings
+  // (planner.routes()) left to answer. Not every route: Try Again asks
+  // again the course and checkpoints that failed, which with the chart
+  // down too were asked without its cycle (usePlan's chartWaited), and
+  // with the recordings gone too nothing answered them (the night's stress
+  // run 47204988723, job 144607674657).
+  await page.unroute(PLANNER, down);
   await retry.click();
   await expect(banner(page)).toHaveCount(0, { timeout: 30000 });
 });
