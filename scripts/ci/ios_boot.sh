@@ -91,9 +91,19 @@ case ${1:-} in
     until xcrun simctl spawn "$sim" log show --last 15m --style compact \
       --predicate 'process == "dasd" AND eventMessage CONTAINS "COMPLETED" AND eventMessage CONTAINS "posterboardupdate.prewarm"' |
       grep COMPLETED > /dev/null; do
+      if [ $(( (SECONDS - start) % 120 )) -lt 5 ]; then
+        echo "::group::DIAG dasd at $((SECONDS - start)) s"
+        xcrun simctl spawn "$sim" log show --last 20m --style compact --predicate 'process == "dasd" AND (eventMessage CONTAINS "posterboardupdate.prewarm" OR eventMessage CONTAINS "defaultIntensive" OR eventMessage CONTAINS[c] "policy" OR eventMessage CONTAINS[c] "inactiv" OR eventMessage CONTAINS[c] "idle")' |
+          grep -v "compatibility score" | cut -c1-400 | tail -150 || true
+        echo "::endgroup::"
+      fi
       [ $((SECONDS - start)) -lt 900 ] || { echo "ios_boot.sh: the wallpaper prewarm did not complete in $((SECONDS - start)) s" >&2 && exit 1; }
       sleep 5
     done
+    echo "::group::DIAG dasd prewarm, done"
+    xcrun simctl spawn "$sim" log show --last 30m --style compact --predicate 'process == "dasd" AND eventMessage CONTAINS "posterboardupdate.prewarm"' | grep -v "compatibility score" | cut -c1-600 || true
+    xcrun simctl spawn "$sim" log show --last 30m --style compact --predicate 'process == "dasd" AND eventMessage CONTAINS "defaultIntensive"' | cut -c1-300 | tail -200 || true
+    echo "::endgroup::"
     echo "ios_boot.sh: $name ($sim) booted; $bundle installed, granted the position, launched once and the wallpaper prewarm done in $((SECONDS - start)) s"
     ;;
   *) echo "usage: ios_boot.sh name|udid|warm <Wingtip.app>" >&2 && exit 64 ;;
