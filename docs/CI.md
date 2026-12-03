@@ -428,8 +428,13 @@ runners: `xcodebuild test-without-building -testProductsPath … -testPlan`,
 the simulator booted by xcodebuild by name, the report JUnit by xcbeautify
 for `mikepenz/action-junit-report`. The plans are balanced from measured
 test times (the result bundles of runs 46965137204 and 46972840973, run
-46928446528's where those had none), about 10 minutes of tests each after
-some 6 minutes of the simulator's first boot: `iPhone-1` and `iPhone-2`
+46928446528's where those had none), about 10 minutes of tests each. The
+simulator's first boot is not theirs: the `simulator` job boots each
+device once, waits out the first boot's daemons and extensions, and keeps
+its data in `actions/cache` by the image, Xcode build and udid (a hit only
+looks); each test job restores it, begins the boot while it fetches the
+app, and `ios_boot.sh warm` installs the app and grants it the position in
+under a minute, where a first boot there took 5 to 6. `iPhone-1` and `iPhone-2`
 each list two of the audits, a share of the card rule's tests and a few
 whole classes by name, and `iPhone-3` is the unit tests and every other UI
 test (it skips what the other two select, so a new class or test lands
