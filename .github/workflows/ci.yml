@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       full: { description: Every area, type: boolean, default: true }
+      stress: { description: "With full, the night's flake hunt: the browser suite twice over on busier runners, the iPhone's and iPad's tests in random order", type: boolean, default: false }
   # An odd minute: GitHub delays runs set on the hour.
   schedule:
     - cron: "47 8 * * *"
@@ -29,6 +30,9 @@ jobs:
       # full dispatch alone, decision 0068).
       all: ${{ steps.all.outputs.all }}
       full: ${{ steps.all.outputs.full }}
+      # stress: the night (or a dispatch's `stress`) hunts flaky tests
+      # under load and in random order (docs/CI.md, "The night").
+      stress: ${{ github.event_name == 'schedule' || inputs.stress == true }}
       web: ${{ steps.f.outputs.web }}
       e2e: ${{ steps.f.outputs.e2e }}
       engine: ${{ steps.f.outputs.engine }}
@@ -103,6 +107,7 @@ jobs:
     permissions: { contents: read, checks: write }
     with:
       full: ${{ needs.changes.outputs.full == 'true' }}
+      stress: ${{ needs.changes.outputs.stress == 'true' }}
 
   # The whole suite on a full run; on a pull request reaching the web, the
   # specs its change reaches (`changed`; docs/CI.md, "e2e"; the owner,
@@ -116,6 +121,7 @@ jobs:
       full: ${{ needs.changes.outputs.full == 'true' }}
       changed: ${{ needs.changes.outputs.full != 'true' }}
       images: ${{ needs.changes.outputs.full == 'true' || needs.changes.outputs.stack == 'true' }}
+      stress: ${{ needs.changes.outputs.stress == 'true' }}
 
   images:
     needs: changes

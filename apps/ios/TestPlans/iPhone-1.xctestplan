@@ -4,6 +4,13 @@
       "id": "BC0F5A34-723F-56D8-A090-A8B1467039BD",
       "name": "Configuration 1",
       "options": {}
+    },
+    {
+      "id": "50EA318D-DEE6-52A3-BD55-8D4B410C1DA4",
+      "name": "Random",
+      "options": {
+        "testExecutionOrdering": "random"
+      }
     }
   ],
   "defaultOptions": {
