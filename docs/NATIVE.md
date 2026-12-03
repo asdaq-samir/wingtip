@@ -1062,7 +1062,10 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   the download slowed the download and the unpacking from 5 to 15 s to 2
   to 6 minutes, run 46494668460), and launches the app once and puts it
   away (`ios_boot.sh warm`): left to the first test, that launch ran out
-  of XCTest's 60 s (runs 46987551529 and 46965137204);
+  of XCTest's 60 s (runs 46987551529 and 46965137204); it turns the
+  simulator's application accessibility on first, so each app loads it as
+  it starts rather than inside XCTest's 70 s "loading Accessibility" wait,
+  which a busy first boot outlasted (run 47024045721 iPad-1);
 - a red shard keeps its result bundle (`ios-<device>-<i>`, 14 days)
   beside the run's tests as built (`ios-products.tgz`, a week), and
   `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1|iPad-2]`
