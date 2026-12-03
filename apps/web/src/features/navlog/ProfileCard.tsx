@@ -48,15 +48,13 @@ export default function ProfileCard({
   children: ReactNode;
 }) {
   return (
-    // Half way no taller than what is in sight of the card: its drawer is
-    // laid out at its full height and slid by the Drawer's own snap offset
-    // (--sheet-offset, CardStack; negative from the top), so the graph's
-    // max-h-full is the room in sight only with the card held to the
-    // height less that offset.
-    <div
-      className="flex min-h-0 flex-1 flex-col px-4 pt-[var(--corner-inset,0.75rem)] in-data-[panel=half]:max-h-[calc(100%-max(var(--sheet-offset,0px),-1*var(--sheet-offset,0px)))] print:hidden"
-      data-testid="profile-card"
-    >
+    // Half way no taller than what is in sight of the card: the card's
+    // scroller itself ends at the screen's foot at half (CardStack's
+    // END_AT_HALF), so the graph's max-h-full is the room in sight. Held
+    // to the height less the snap offset here too, the offset came off
+    // twice and left the card 12 px tall, its figures over the dry run's
+    // buttons (terrain.spec:84 and :112 on main's run 47092831017).
+    <div className="flex min-h-0 flex-1 flex-col px-4 pt-[var(--corner-inset,0.75rem)] print:hidden" data-testid="profile-card">
       <CardHead name={name} sub={sub} nameTestId="profile-name" onClose={onClose} onShare="profile" closeTestId="profile-close" />
       {rules && <div className="mt-2 flex shrink-0 justify-center">{rules}</div>}
       {cautions.length > 0 && (

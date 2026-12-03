@@ -266,9 +266,9 @@ const UNDER_CHART = 8;
  * The graph's height, so that it ends where the half sheet's body does, at
  * the owner's ask: at half, with the tab bar and the figures over and under
  * the card, its time axis was cut off. The body in sight at half is the
- * card's body less the Drawer's own snap offset (--sheet-offset, CardStack:
- * the card is laid out at its full height and slid by it); none from `md`
- * up, whose side panel has no half. From where the graph starts in the
+ * card's body, whose scroller ends at the screen's foot at rest
+ * (CardStack's END_AT_HALF), the Drawer's snap offset already taken off
+ * it. From where the graph starts in the
  * body, not from guessed heights of what is above it, which change with the
  * text size; all the way up the room all the way up. Measured by a
  * ResizeObserver on the body and the card and as the card's size changes
@@ -284,9 +284,8 @@ function useHalfFit(box: RefObject<HTMLDivElement | null>): number | null {
     const card = el.closest<HTMLElement>("[data-panel]");
     const fit = () => {
       if (card?.dataset.panel === "peek") return;
-      const offset = Math.abs(parseFloat(getComputedStyle(el).getPropertyValue("--sheet-offset")) || 0);
       const bodyBox = body.getBoundingClientRect();
-      const half = bodyBox.height - offset;
+      const half = bodyBox.height;
       if (!(half > 0)) return setHeight(null);
       const top = el.getBoundingClientRect().top - bodyBox.top + body.scrollTop;
       setHeight(Math.round(Math.min(CHART_MAX, Math.max(CHART_MIN, half - top - UNDER_CHART))));
