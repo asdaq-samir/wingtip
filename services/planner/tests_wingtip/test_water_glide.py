@@ -40,3 +40,39 @@ def test_the_glide_to_shore_is_the_engines_by_height():
     assert water.glide_nm(2500.0, 110.0, 9.0) == pytest.approx(2.5 * 9000.0 / ft_per_nm)
     assert water.glide_nm(400.0, 110.0, 9.0) == 0.0
     assert water.glide_nm(4000.0, 110.0, None) == 0.0
+
+
+def test_the_land_is_asked_from_many_threads_at_once(monkeypatch):
+    # Two route options asked at once each read the shared, prepared land
+    # (is_water), whose point index GEOS builds unguarded on the first
+    # query: unguarded, two threads built and freed it twice and the
+    # planner died ("double free or corruption", 2026-12-03). Sixteen
+    # threads released together on a fresh many-sided shape each round;
+    # a crash here kills the run.
+    import threading
+
+    import shapely
+
+    def coast():
+        t = np.linspace(0.0, 2.0 * np.pi, 4000, endpoint=False)
+        ring = 1.0 + 0.1 * np.sin(17.0 * t)
+        shape = shapely.MultiPolygon([shapely.Polygon(np.c_[3.0 * k + ring * np.cos(t), ring * np.sin(t)]) for k in range(20)])
+        shapely.prepare(shape)
+        return shape
+
+    rng = np.random.default_rng(1)
+    lats, lons = rng.uniform(-2.0, 2.0, 2000), rng.uniform(-2.0, 60.0, 2000)
+    for _ in range(20):
+        monkeypatch.setattr(water, "_HELD", {"land": coast(), "lakes": coast()})
+        go, answers = threading.Barrier(16), []
+
+        def ask(go=go, answers=answers):
+            go.wait()
+            answers.append(water.is_water(lats, lons))
+
+        threads = [threading.Thread(target=ask) for _ in range(16)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+        assert len(answers) == 16 and all((a == answers[0]).all() for a in answers)
