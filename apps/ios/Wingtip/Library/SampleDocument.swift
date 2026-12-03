@@ -10,10 +10,25 @@ enum SampleDocument {
     static let argument = "-sample-document"
     static let headings = ["7-1-1. National Weather Service", "7-1-5. Preflight Briefings", "7-1-9. Inflight Weather Advisories"]
 
-    /// Added once as the pilot's own, where the launch asks for it.
+    static let name = "Sample Briefing Guide"
+    /// Whether this launch has put its sample in yet.
+    @MainActor private static var done = false
+
+    /// Put in new as the pilot's own, once a launch where the launch asks
+    /// for it, so each test starts from one sample with no bookmark and no
+    /// last page: the library on disk outlives the app, and a test run
+    /// again (`-test-iterations`) found the last run's bookmark there,
+    /// which its own tap then took off ("no bookmarks listed"), and a
+    /// second sample, added while the device's list was still unread,
+    /// pushing Add a PDF off the iPhone's half sheet (sweep run
+    /// 47180544264's iPhone 3). So the list is read first (`load`), then
+    /// every earlier sample deleted with its places, then one added.
     @MainActor
     static func addIfAsked(to library: DocumentLibrary) async {
-        guard CommandLine.arguments.contains(argument), !library.own.contains(where: { $0.name == "Sample Briefing Guide" }) else { return }
+        guard CommandLine.arguments.contains(argument), !done else { return }
+        done = true
+        await library.load()
+        for doc in library.own where doc.name == name { library.remove(doc.id, undo: nil) }
         guard let file = make() else { return }
         await library.add([file])
     }
@@ -36,7 +51,7 @@ enum SampleDocument {
             }
             CGPDFContextSetOutline(context.cgContext, ["Children": children] as CFDictionary)
         }
-        let url = FileManager.default.temporaryDirectory.appending(path: "Sample Briefing Guide.pdf")
+        let url = FileManager.default.temporaryDirectory.appending(path: "\(name).pdf")
         do {
             try data.write(to: url, options: .atomic)
             return url

@@ -9,9 +9,10 @@ import XCTest
 /// page says and these steps do not need. Run on the iPad at night with
 /// every UI class; the keyboard's steps skipped on an iPhone.
 // @ipad: Contents in the inspector beside the page and a hardware keyboard's keys
-/// Each test its own launch, terminated at its end (LaunchReuse): the
-/// sample is added to the pilot's library on disk and its bookmark kept
-/// there, more than a reset puts back.
+/// Each test its own launch, ended at its end (LaunchReuse): the sample
+/// is put in the pilot's library on disk new by each launch, the last
+/// run's copy and its bookmark deleted (SampleDocument), more than a
+/// reset puts back.
 final class DocumentsIPadTests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
