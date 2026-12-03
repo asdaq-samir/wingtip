@@ -44,4 +44,16 @@ extension XCUIElement {
             || XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: self)],
                                 timeout: timeout) == .completed
     }
+
+    /// Whether the element comes to be in reach, or out of it, in time:
+    /// looked at four times a second on the main actor, as XCUIElement is.
+    @MainActor
+    func waitForHittable(_ hittable: Bool, timeout: TimeInterval) -> Bool {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end {
+            if (exists && isHittable) == hittable { return true }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+        }
+        return (exists && isHittable) == hittable
+    }
 }
