@@ -23,13 +23,15 @@ struct DownloadsView: View {
                     Toggle(kind.label, isOn: Binding(get: { model.picked.contains(kind.key) },
                                                      set: { on in if on { model.picked.insert(kind.key) } else { model.picked.remove(kind.key) } }))
                 }
-                // A discrete setting of two, so a segmented control
-                // (docs/decisions/0017).
+                // A discrete setting, so a menu (docs/decisions/0017): the
+                // stock menu row grows with Dynamic Type, where the
+                // segmented control's fixed-size titles failed the iPad's
+                // audit (run 47009646688; the owner, 2026-12-03).
                 Picker("Detail", selection: $model.scale) {
                     Text("Sharp").tag(2)
                     Text("Smaller").tag(1)
                 }
-                .pickerStyle(.segmented)
+                .pickerStyle(.menu)
                 NavigationLink("Pick on the Map") { DownloadsMapView(model: model) }
             }
             regionSection("Sectional Sheets", group: "sheet")
