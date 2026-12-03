@@ -1,5 +1,7 @@
+import type { Route } from "@playwright/test";
 import { test, expect, type Page, NOON } from "./test";
 import { closeCard, grabberTo, openMapSettings, settle, slow } from "./helpers";
+import { unlessLetGo } from "./outside";
 
 // The nearest airports from a recording (e2e/recorded), not the stack's.
 test.beforeEach(({ planner }) => planner.nearest());
@@ -15,49 +17,57 @@ test.beforeEach(({ planner }) => planner.nearest());
 
 const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64");
 
-/** The tile servers stubbed; the requests made to each, by host. */
+/** The tile servers stubbed; the requests made to each, by host. Kept
+ *  until the page closes, never taken off after the test: the map goes on
+ *  asking once the body's last check has passed -- the satellite's
+ *  viewport, asked 10 ms after an afterEach took these off, went to
+ *  e2e/outside.ts, which refuses Google's host and failed the test that
+ *  had passed (run 47039327654). One asked as the test ends is let go
+ *  (unlessLetGo). */
 async function servers(page: Page, key: string | null) {
   const asked: string[] = [];
   await page.route(
     (url) => url.pathname.endsWith("/api/planner/map/google"),
     (route) =>
-      key
-        ? route.fulfill({ json: { key } })
-        : route.fulfill({ status: 404, json: { detail: "No Google Maps key is set for this deployment." } }),
+      unlessLetGo(() =>
+        key
+          ? route.fulfill({ json: { key } })
+          : route.fulfill({ status: 404, json: { detail: "No Google Maps key is set for this deployment." } }),
+      ),
   );
   await page.route(
     (url) => url.hostname === "basemap.nationalmap.gov",
     (route) => {
       asked.push(route.request().url());
-      return route.fulfill({ body: PIXEL, contentType: "image/png" });
+      return unlessLetGo(() => route.fulfill({ body: PIXEL, contentType: "image/png" }));
     },
   );
   await page.route(
     (url) => url.hostname === "tile.googleapis.com",
-    (route) => {
-      const url = new URL(route.request().url());
-      asked.push(url.toString());
-      if (url.pathname === "/v1/createSession") {
-        return route.fulfill({
-          json: {
-            session: "test-session",
-            expiry: String(Math.round(NOON.getTime() / 1000) + 14 * 86400),
-            tileWidth: 256,
-            tileHeight: 256,
-            imageFormat: "png",
-          },
-        });
-      }
-      if (url.pathname === "/tile/v1/viewport") return route.fulfill({ json: { copyright: "Map data ©2026 Google", maxZoomRects: [] } });
-      return route.fulfill({ body: PIXEL, contentType: "image/png" });
-    },
+    (route) => unlessLetGo(() => google(route, asked)),
   );
   return asked;
 }
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
+/** Google's Map Tiles API as the page asks it: a session, the view's
+ *  copyright, and a pixel for each tile. */
+function google(route: Route, asked: string[]) {
+  const url = new URL(route.request().url());
+  asked.push(url.toString());
+  if (url.pathname === "/v1/createSession") {
+    return route.fulfill({
+      json: {
+        session: "test-session",
+        expiry: String(Math.round(NOON.getTime() / 1000) + 14 * 86400),
+        tileWidth: 256,
+        tileHeight: 256,
+        imageFormat: "png",
+      },
+    });
+  }
+  if (url.pathname === "/tile/v1/viewport") return route.fulfill({ json: { copyright: "Map data ©2026 Google", maxZoomRects: [] } });
+  return route.fulfill({ body: PIXEL, contentType: "image/png" });
+}
 
 test(
   "the USGS's imagery over the chart, credited, at the strength picked; no Google where there is no key",
@@ -151,7 +161,7 @@ test(
     // The key refused for the satellite: the settings say so, beside the choice.
     await page.route(
       (url) => url.hostname === "tile.googleapis.com",
-      (route) => route.fulfill({ status: 403, json: {} }),
+      (route) => unlessLetGo(() => route.fulfill({ status: 403, json: {} })),
     );
     await page.getByTestId("overlay-select").getByRole("button", { name: "Google Satellite" }).click();
     await expect(page.getByTestId("google-problem")).toBeVisible({ timeout: slow(30000) });

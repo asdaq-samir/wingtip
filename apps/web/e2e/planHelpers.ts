@@ -157,7 +157,8 @@ export async function openSection(page: Page, title: string) {
   }
   await openBrief(page);
   await panelFull(page); // its page cards are past the half card's foot, as in openTab
-  const here = cardHost(page).locator(`[role="tabpanel"]:not([inert]) [data-title="${title}"]`).first();
+  const on = (pages: string) => cardHost(page).locator(`${pages}:not([inert]) [data-title="${title}"]`).first();
+  let here = on('[role="tabpanel"]');
   if (!(await here.isVisible().catch(() => false))) {
     await briefPage(page, "Preflight");
     // Round the phases again until it is on one: a section drawn once the
@@ -169,13 +170,23 @@ export async function openSection(page: Page, title: string) {
       for (const phase of PHASES) {
         const tab = panelTabs(page).getByRole("tab", { name: phase, exact: true });
         if ((await tab.getAttribute("aria-selected")) !== "true") await tab.click();
+        await expect(tab).toHaveAttribute("aria-selected", "true");
+        // Looked for on this phase's own page: the click is done before the
+        // page it leaves is put away (a busy main thread held that 1.4 s on
+        // CI), and a section drawn there in the meantime -- the Fuel on
+        // Preflight once the plan came in -- was found on it, the round
+        // ended on the next phase, and its page never showed it (run
+        // 47039327654, ifr.spec.ts:279).
+        const mine = on(`[data-testid="panel-${PAGE_OF[phase]}"]`);
         if (
-          await here.waitFor({ timeout: 3000 }).then(
+          await mine.waitFor({ timeout: 3000 }).then(
             () => true,
             () => false,
           )
-        )
+        ) {
+          here = mine;
           return;
+        }
       }
       throw new Error(`no "${title}" section on any of the Brief's pages yet`);
     }).toPass({ timeout: slow(60_000) });
