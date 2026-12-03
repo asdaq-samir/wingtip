@@ -1,4 +1,6 @@
-import { expect, request, type APIRequestContext, type Page } from "@playwright/test";
+import { mkdirSync, rmSync } from "node:fs";
+import { join } from "node:path";
+import { expect, request, test, type APIRequestContext, type Page } from "@playwright/test";
 import { consolePage, openConsole } from "./helpers";
 
 /**
@@ -45,15 +47,54 @@ async function linkIn(id: string): Promise<URL> {
   return new URL(link);
 }
 
+/** Takes the run's one hold on `address`'s inbox, false while another
+ *  worker has it: making a directory is atomic, so two workers can never
+ *  both make it. Kept in the run's results, which Playwright empties as
+ *  each run starts. */
+function hold(lock: string): boolean {
+  try {
+    mkdirSync(lock);
+    return true;
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === "EEXIST") return false;
+    throw e;
+  }
+}
+
+/**
+ * The link `ask` has the gateway email to `address`, and no other: the
+ * one message that came in while this worker alone, of the run's, could
+ * ask for one. Two workers signing the same address in at once (Playwright's
+ * repeatEach running the setup on several, sweep run 47180544264) each
+ * took the inbox's newest message as theirs, so both spent the one token
+ * and the second's verify was a 400. The gateway keeps every unspent link
+ * good (MagicLinkController), so it is only which mail is read that must be
+ * this worker's.
+ */
+async function linkAskedBy(address: string, ask: () => Promise<void>): Promise<URL> {
+  const results = test.info().project.outputDir;
+  mkdirSync(results, { recursive: true });
+  const lock = join(results, `.inbox-${address}`);
+  await expect.poll(() => hold(lock), { message: `${address}'s inbox free of another worker's sign-in` }).toBe(true);
+  try {
+    const before = new Set(await messagesTo(address));
+    await ask();
+    let id: string | undefined;
+    await expect
+      .poll(async () => (id = (await messagesTo(address)).find((m) => !before.has(m))), { message: `a sign-in email to ${address}` })
+      .toBeTruthy();
+    return await linkIn(id!);
+  } finally {
+    rmSync(lock, { recursive: true, force: true });
+  }
+}
+
 /**
  * Asks for a link for `address` from the pilot console, opening it
  * first if it is not already, then opens the link from the inbox and
  * presses Sign in in the planner's dialog it lands on. The link
  * points at APP_PUBLIC_BASE_URL; it is opened at the address this run
  * is testing instead, so the session lands in this browser.
- *
- * One test at a time per address: two asking at once would each read
- * whichever link came in first.
  */
 export async function signInByEmail(page: Page, address: string) {
   await openLinkFor(page, address);
@@ -80,14 +121,11 @@ async function xsrf(api: APIRequestContext): Promise<Record<string, string>> {
  * pilot does it is signin.spec's.
  */
 export async function signInByApi(api: APIRequestContext, address: string) {
-  const before = new Set(await messagesTo(address));
-  const asked = await api.post("/api/auth/magic-link", { data: { email: address }, headers: await xsrf(api) });
-  expect(asked.status(), "a sign-in link asked for").toBeLessThan(300);
-  let id: string | undefined;
-  await expect
-    .poll(async () => (id = (await messagesTo(address)).find((m) => !before.has(m))), { message: `a sign-in email to ${address}` })
-    .toBeTruthy();
-  const token = (await linkIn(id!)).searchParams.get("token") ?? "";
+  const link = await linkAskedBy(address, async () => {
+    const asked = await api.post("/api/auth/magic-link", { data: { email: address }, headers: await xsrf(api) });
+    expect(asked.status(), "a sign-in link asked for").toBeLessThan(300);
+  });
+  const token = link.searchParams.get("token") ?? "";
   // Where the server sends a signed-in browser (the dev page, for a
   // developer) is not followed: the session's cookie is what is wanted.
   const verified = await api.post("/api/auth/magic-link/verify", { form: { token }, headers: await xsrf(api), maxRedirects: 0 });
@@ -106,22 +144,17 @@ export async function blankHomeBase(api: APIRequestContext) {
  *  sign-in dialog up. Answers the link, to open again. */
 export async function openLinkFor(page: Page, address: string): Promise<string> {
   const console = page.getByTestId("console-sheet");
-  const before = new Set(await messagesTo(address));
   if (!(await console.isVisible())) await openConsole(page);
   // Signed out, Sign In is You's head's large line, under the avatar (YouHead).
   await consolePage(console, "Account");
   await console.getByRole("button", { name: "Sign In", exact: true }).click();
   await page.getByLabel("Email Address").fill(address);
-  await page.getByRole("button", { name: "Send Link" }).click();
-  // The dialog's own status line: a toast is a status too (Base UI's),
-  // and on the plan page the planner's progress toast is often up.
-  await expect(page.getByRole("dialog").getByRole("status")).toContainText(`Check ${address}`);
-
-  let id: string | undefined;
-  await expect
-    .poll(async () => (id = (await messagesTo(address)).find((m) => !before.has(m))), { message: `a sign-in email to ${address}` })
-    .toBeTruthy();
-  const link = await linkIn(id!);
+  const link = await linkAskedBy(address, async () => {
+    await page.getByRole("button", { name: "Send Link" }).click();
+    // The dialog's own status line: a toast is a status too (Base UI's),
+    // and on the plan page the planner's progress toast is often up.
+    await expect(page.getByRole("dialog").getByRole("status")).toContainText(`Check ${address}`);
+  });
   const path = link.pathname + link.search;
   await page.goto(path);
   await expect(page.getByRole("dialog").getByRole("button", { name: "Sign In", exact: true })).toBeVisible();
