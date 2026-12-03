@@ -19,6 +19,7 @@ import {
 } from "./helpers";
 import { drawnMarks } from "./marks";
 import { zoomTo } from "./mapZoom";
+import { offMiddle } from "./offMiddle";
 import { pickAirplane } from "./startState";
 import { steady } from "./pacing";
 
@@ -194,24 +195,11 @@ test(
     await expect(pickCard).toContainText(`Checkpoint ${mark.text}`);
     const selectedRow = table.locator('[role="row"][data-selected]');
     await expect(selectedRow).toHaveCount(1);
-    // The middle of the log as seen at its detent (revealRow), from its
-    // card's own top: the pick's card over it lowers it further.
-    const middle = () =>
-      scroller.evaluate((box) => {
-        const view = box.getBoundingClientRect();
-        const card = box.closest<HTMLElement>("[data-sheet-card]");
-        const offset = card ? parseFloat(getComputedStyle(card).getPropertyValue("--drawer-snap-point-offset")) || 0 : 0;
-        const cardTop = card?.getBoundingClientRect().top ?? 0;
-        const room = getComputedStyle(box);
-        const top = view.top + (parseFloat(room.scrollPaddingTop) || 0);
-        const bottom = Math.min(view.bottom, cardTop + window.innerHeight - offset) - (parseFloat(room.scrollPaddingBottom) || 0);
-        const row = box.querySelector('[role="row"][data-selected]')!.getBoundingClientRect();
-        return Math.abs((row.top + row.bottom) / 2 - (top + bottom) / 2) / (bottom - top);
-      });
+    const middle = () => offMiddle(scroller);
     // Its row brought to within a quarter of the scroller's height of its
     // middle, where it used to come to rest at the bottom edge
     // (scrollIntoView "nearest"), the last line in sight.
-    await expect.poll(middle, { timeout: slow(10000) }).toBeLessThan(0.25);
+    await expect.poll(middle, { timeout: slow(10000) }).toBe("middle");
     // The card's close: the pick put away, its row's selection with it.
     await pickCard.getByTestId("sheet-card-close").click();
     await expect(selectedRow).toHaveCount(0);
