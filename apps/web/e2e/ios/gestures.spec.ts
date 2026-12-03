@@ -129,18 +129,23 @@ test("a pinch brings in the airports of each level it passes, before the fingers
   await expect.poll(async () => (await idents()).size, { timeout: slow(15_000) }).toBeGreaterThan(0);
   const before = await idents();
   // Two fingers spreading from 60 to 180 points apart: three times as
-  // close, a level and a half in. Each 6 points out at a step, so the
-  // second step is past the ruler's 10 (lib/map/ruler/ruler's STILL_PX): at 3 a
-  // step, on a busy runner the fourth came after the ruler's 400 ms hold,
-  // the ruler came up and took the pinch (MapRuler), and the map stayed
-  // at 7 (run 41014180625; here, the fourth move at 476 ms).
+  // close, a level and a half in, each 6 points out at a step. The first
+  // move, sent straight after the fingers come down with no beat between,
+  // is already 12 out, past the ruler's 10 (lib/map/ruler/ruler's
+  // STILL_PX), so it is a pinch from its first move whatever the runner's
+  // pace. Fingers within 10 points for the ruler's 400 ms are the ruler's
+  // hold, as on an iPad, and the ruler rightly took the pinch (MapRuler)
+  // where a beat ran long: at 3 a step the fourth move came at 476 ms
+  // (run 41014180625), and at 6 a step from the first the first beat
+  // (hold 30) took 515 ms, the second move after the hold (main's full
+  // run 47024045721, ipad-pro-13).
   const at = await chartMiddle(page);
   const touch = await fingers(page);
   await touch("touchStart", [
     [at.x - 30, at.y],
     [at.x + 30, at.y],
   ]);
-  for (let i = 1; i <= 10; i++) {
+  for (let i = 2; i <= 10; i++) {
     await touch("touchMove", [
       [at.x - 30 - i * 6, at.y],
       [at.x + 30 + i * 6, at.y],
