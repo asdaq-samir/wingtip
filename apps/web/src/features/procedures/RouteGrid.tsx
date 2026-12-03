@@ -59,7 +59,15 @@ export function RouteGrid(props: RouteGridProps) {
       if (at.matches("input, textarea, [contenteditable]") || !at.dataset.testid) return null;
       return `[data-testid="${at.dataset.testid}"]${at.dataset.ident ? `[data-ident="${CSS.escape(at.dataset.ident)}"]` : ""}`;
     };
+    // Nor while a finger or the mouse is down on them: the swap drew a
+    // new button under a press begun on the old one, the release then
+    // landed on another element than the press, and the tap was lost (the
+    // night's iOS audit on WebKit: the Departure's "Now" pressed as the
+    // chunk came in, its picker never opened). Looked at again once the
+    // press is over, after the click it makes has run.
+    let pressed = false;
     const take = () => {
+      if (pressed) return;
       const list = loaded;
       const at = list && box.current ? held(box.current) : null;
       if (at === null) return;
@@ -70,7 +78,18 @@ export function RouteGrid(props: RouteGridProps) {
     // The focus gone from the rows, or moved anywhere once a menu of
     // theirs has closed: looked at once it has landed.
     const left = () => window.setTimeout(take, 0);
+    const press = () => {
+      pressed = true;
+    };
+    const release = () => {
+      if (!pressed) return;
+      pressed = false;
+      left();
+    };
     rows?.addEventListener("focusout", left);
+    rows?.addEventListener("pointerdown", press, true);
+    document.addEventListener("pointerup", release, true);
+    document.addEventListener("pointercancel", release, true);
     document.addEventListener("focusin", left);
     told.add(take);
     const later = afterRouteDrawn(() => void fetchList().catch(() => {}), AFTER_MS);
@@ -78,6 +97,9 @@ export function RouteGrid(props: RouteGridProps) {
     return () => {
       told.delete(take);
       rows?.removeEventListener("focusout", left);
+      rows?.removeEventListener("pointerdown", press, true);
+      document.removeEventListener("pointerup", release, true);
+      document.removeEventListener("pointercancel", release, true);
       document.removeEventListener("focusin", left);
       later();
     };
