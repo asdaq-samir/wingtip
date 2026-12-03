@@ -9,13 +9,19 @@ import WingtipKit
 enum SampleDocument {
     static let argument = "-sample-document"
     static let headings = ["7-1-1. National Weather Service", "7-1-5. Preflight Briefings", "7-1-9. Inflight Weather Advisories"]
+    /// Its id, the same on every launch, so a test opens the reader by
+    /// its link (`doc=own:sample`) with no tap on its row: a tap gives
+    /// the app the keyboard's focus before the app has told the system
+    /// its keys, and the ⌘F after it is SpringBoard's (DocumentsIPadTests).
+    static let id = "sample"
 
-    /// Added once as the pilot's own, where the launch asks for it.
+    /// Added once as the pilot's own, where the launch asks for it, under
+    /// its own id rather than a new one, as DocumentLibrary.add gives.
     @MainActor
     static func addIfAsked(to library: DocumentLibrary) async {
-        guard CommandLine.arguments.contains(argument), !library.own.contains(where: { $0.name == "Sample Briefing Guide" }) else { return }
-        guard let file = make() else { return }
-        await library.add([file])
+        guard CommandLine.arguments.contains(argument), !library.own.contains(where: { $0.id == id }) else { return }
+        guard let file = make(), (try? library.store.addOwn(from: file, id: id)) != nil else { return }
+        library.reloadDevice()
     }
 
     /// The outline is written with the pages, CoreGraphics' own

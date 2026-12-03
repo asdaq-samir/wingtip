@@ -73,24 +73,28 @@ final class DocumentsIPadTests: XCTestCase {
 
     /// ⌘F puts the search up and finds in the document; ⌘[ goes back to
     /// where the match was jumped from and ⌘] forward again.
+    ///
+    /// The reader opened by the sample's link (`doc=own:sample`,
+    /// SampleDocument.id), not by a tap on its row as openReader's: a tap
+    /// gives the app the keyboard's focus, and an app launched after
+    /// XCTest's keyboard first went has told the system none of its keys
+    /// until a key brings that keyboard back, so the ⌘F after a tap was
+    /// SpringBoard's (IPadLayoutTests' keys test, run 47028837943). With
+    /// no tap, SpringBoard keeps the focus and passes ⌘F on to the app,
+    /// whose menu answers it, so one ⌘F is enough. On the 13-inch iPad the
+    /// field is in the bar from the start; on an 11-inch or a mini the bar
+    /// folds it into a Search button until ⌘F puts it up
+    /// (ReaderSearchOpener).
     @MainActor
     func testTheKeyboardsFindBackAndForward() throws {
         if !CardTests.split { throw XCTSkip("A hardware keyboard's keys: the iPad's") }
-        let app = openReader()
-        // ⌘F a few times at most: the tap on the document gave the app the
-        // keyboard's focus, and an app launched after XCTest's keyboard
-        // first went has told the system none of its keys until a key
-        // brings that keyboard back, so its first ⌘F can be SpringBoard's
-        // (IPadLayoutTests' keys test, run 47028837943). On the
-        // 13-inch iPad the field is in the bar from the start, which hid it;
-        // on an 11-inch or a mini the bar folds it into a Search button
-        // until ⌘F or a tap puts it up (ReaderSearchOpener).
+        let app = CardTests.launch(["-screen", "documents", "-sample-document"], size: [])
+        XCTAssertTrue(app.buttons["own-document"].firstMatch.appears(timeout: 20), "the sample document is not among Your Documents")
+        app.open(try XCTUnwrap(URL(string: "wingtipmaps://plan?doc=own:sample")))
+        XCTAssertTrue(app.descendants(matching: .any)["reader-pdf"].appears(timeout: 15), "the sample's link did not open the reader")
         let search = app.searchFields["Search This Document"].firstMatch
-        for _ in 0..<3 where !search.exists {
-            app.typeKey("f", modifierFlags: .command)
-            _ = search.appears(timeout: 3)
-        }
-        XCTAssertTrue(search.exists, "⌘F did not put the reader's search up")
+        app.typeKey("f", modifierFlags: .command)
+        XCTAssertTrue(search.appears(timeout: 10), "⌘F did not put the reader's search up")
         search.typeText("Inflight")
         let matches = app.staticTexts["reader-matches"].firstMatch
         XCTAssertTrue(matches.appears(timeout: 10), "no matches counted")
