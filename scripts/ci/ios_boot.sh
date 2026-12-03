@@ -86,8 +86,8 @@ case ${1:-} in
     # iPad-1: the task from 10:41:32 to 10:43:30, the terminate asked at
     # 10:41:40 and reaching xcodebuild at 10:43:19; run 46775583747 iPad-2
     # the same, the task from 00:15:41 to 00:18:26). On this Mac it ran at
-    # boot in 50 s. dasd's own COMPLETED line is the condition; ten minutes
-    # is its task's runtime limit (600 s).
+    # boot in 50 s. dasd's own COMPLETED line is the condition, given 900 s:
+    # its task's runtime limit (600 s) and the 100 s dasd held it on CI.
     until xcrun simctl spawn "$sim" log show --last 15m --style compact \
       --predicate 'process == "dasd" AND eventMessage CONTAINS "COMPLETED" AND eventMessage CONTAINS "posterboardupdate.prewarm"' |
       grep COMPLETED > /dev/null; do
