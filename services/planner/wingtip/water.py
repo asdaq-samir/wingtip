@@ -44,6 +44,14 @@ STEP_DEG = 0.05
 
 _LOCK = threading.Lock()
 _HELD: dict = {}
+#: One point query on the shared land and lakes at a time. A prepared
+#: shape builds its point index on its first query, with the GIL let go,
+#: and GEOS builds it unguarded: two routes' options asked at once built
+#: it twice over and freed it twice, which killed the planner with glibc's
+#: "double free or corruption" (2026-12-03, two browser specs' route
+#: options; GEOS's IndexedPointInAreaLocator in the dump). A query is a
+#: few milliseconds, so taking turns costs next to nothing.
+_ASKING = threading.Lock()
 
 
 class WaterUnavailable(RuntimeError):
@@ -82,7 +90,8 @@ def preload() -> None:
 def is_water(lats: np.ndarray, lons: np.ndarray) -> np.ndarray:
     """Whether each point is on water: off the land, or on a large lake."""
     land, lakes = _shapes()
-    return ~shapely.contains_xy(land, lons, lats) | shapely.contains_xy(lakes, lons, lats)
+    with _ASKING:
+        return ~shapely.contains_xy(land, lons, lats) | shapely.contains_xy(lakes, lons, lats)
 
 
 def glide_nm(height_ft: float, speed_kt: float, glide_ratio: float | None) -> float:
