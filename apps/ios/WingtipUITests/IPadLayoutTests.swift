@@ -33,15 +33,28 @@ final class IPadLayoutTests: XCTestCase {
     }
 
     /// ⌘B opens the Brief and ⌘F the one search, the sidebar brought back
-    /// for it: the menu bar's commands (WingtipCommands) by their keys.
+    /// for it: the menu bar's commands (WingtipCommands) by their keys, the
+    /// sidebar put away by its own, ⌃⌘S (SidebarCommands), as Hide
+    /// Sidebar's tap is testAHiddenSidebarComesBack's.
+    ///
+    /// Keys alone, no tap between them: XCTest's keyboard is there only
+    /// while it types a key, and an app launched after it first went has
+    /// told the system none of its keys. While SpringBoard holds the
+    /// keyboard's focus, a key it does not take goes on to the app, whose
+    /// menu answers it; a tap gives the app the focus itself, and then a ⌘
+    /// key the app has not told the system of is SpringBoard's. Run
+    /// 47028837943's iPad-1: ⌘2 turned the plan to FPL, Hide Sidebar's tap
+    /// gave the app the focus, and backboardd matched ⌘F in SpringBoard,
+    /// 74 ms before the app's first key commands came; ⌘F did nothing.
     @MainActor
     func testTheMenuBarsKeysOpenTheBriefAndTheSearch() throws {
         let app = CardTests.launch(["-screen", "search"], size: [])
         let search = app.searchFields[CardTests.searchPrompt]
         XCTAssertTrue(search.appears(timeout: 20), "no search in the sidebar")
-        XCTAssertTrue(Self.keyboardAttached(app), "⌘2 never turned the plan to FPL: no menu bar keys at all")
-        app.buttons["Hide Sidebar"].firstMatch.tap()
-        XCTAssertTrue(search.waitForHittable(false, timeout: 10), "the sidebar did not go")
+        app.typeKey("2", modifierFlags: .command)
+        XCTAssertTrue(app.textFields["To"].appears(timeout: 10), "⌘2 did not turn the plan to FPL")
+        app.typeKey("s", modifierFlags: [.control, .command])
+        XCTAssertTrue(search.waitForHittable(false, timeout: 10), "⌃⌘S did not put the sidebar away")
         app.typeKey("f", modifierFlags: .command)
         XCTAssertTrue(search.waitForHittable(true, timeout: 10), "⌘F did not bring the sidebar and its search back")
         app.typeKey("b", modifierFlags: .command)
@@ -65,25 +78,6 @@ final class IPadLayoutTests: XCTestCase {
         CardTests.close(app).tap()
         XCTAssertTrue(card.disappears(timeout: 10), "the close did not put the card away")
         XCTAssertTrue(search.waitForHittable(true, timeout: 10), "the sidebar did not come back with the card closed")
-    }
-}
-
-extension IPadLayoutTests {
-    /// The simulator's hardware keyboard made known to the app before a
-    /// key is asked of it: a simulator booted fresh (CI's, every run) has
-    /// none until the first key is typed, and iPadOS builds the menu bar,
-    /// and with it every ⌘ key, only then, so that first key does nothing
-    /// (the app's log: the main menu built just after the ⌘F typed, run of
-    /// 2026-11-22). ⌘2 (View > FPL) until the plan shows FPL, a few
-    /// times at most: the keys' own menu, which the test then asks.
-    @MainActor
-    static func keyboardAttached(_ app: XCUIApplication) -> Bool {
-        let fpl = app.textFields["To"]
-        for _ in 0..<3 {
-            app.typeKey("2", modifierFlags: .command)
-            if fpl.appears(timeout: 3) { return true }
-        }
-        return false
     }
 }
 
