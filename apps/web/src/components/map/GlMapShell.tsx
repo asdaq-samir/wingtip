@@ -14,6 +14,7 @@ import { useIsMobile } from "../../hooks/use-mobile";
 import { useOwnShip } from "../../lib/map/position/ownShip";
 import { sameSpot, useTappedInSight } from "./cardRoom";
 import { useSheetSlide } from "./useSheetSlide";
+import { useRoomFollow } from "./useRoomFollow";
 import { REVEAL_EVENT, loaded, makeMap, overlaysOf, padOf, picturesDrawn, picturesReady } from "./makeMap";
 import type { Course } from "../../lib/api/types";
 import { engineLoaded } from "../../lib/engine/engine";
@@ -85,6 +86,8 @@ export default function GlMapShell({ course, focus, focusZoom, place, children, 
   const [revealed, setRevealed] = useState(() => !!parked && "revealed" in parked.holder.dataset);
   const insets = useMapInsets();
   const insetsRef = useRef(insets);
+  // The room the map was last given, as it loads and as it follows (useRoomFollow).
+  const givenRef = useRef<MapInsets | null>(null);
   // Read as the map is made, once (a map lives on from tree to tree).
   const ringsRef = useRef(ringsByField);
   // What a tap opened a card for, brought into sight once the card is up if it hides it.
@@ -140,6 +143,7 @@ export default function GlMapShell({ course, focus, focusZoom, place, children, 
       // the sheet as it was, and the pilot's position off the middle --
       // below the loading mark (MapLoading), which keeps to the sheet.
       m.setPadding(padOf(insetsRef.current));
+      givenRef.current = insetsRef.current;
       // The camera's one owner (lib/map/gl/camera), made with the map so it
       // hears the pilot's first drag.
       cameraOf(m);
@@ -283,11 +287,8 @@ export default function GlMapShell({ course, focus, focusZoom, place, children, 
   // second move.
   const sliding = useSheetSlide(map, insetsRef);
   const onPhone = useIsMobile();
-  const follow = useCallback(
-    (to: MapInsets) => {
-      const was = insetsRef.current;
-      insetsRef.current = to;
-      if (!map || (was.top === to.top && was.bottom === to.bottom && was.left === to.left && was.right === to.right)) return;
+  const move = useCallback(
+    (m: maplibregl.Map, was: MapInsets, to: MapInsets) => {
       // The sheet moving slides the map with it, frame by frame, and sets
       // this room once it has settled (useSheetSlide).
       if (sliding() && !to.card && !was.card) return;
@@ -305,16 +306,11 @@ export default function GlMapShell({ course, focus, focusZoom, place, children, 
       const card = !!(to.card || was.card);
       const still = card || (!onPhone && !(own.enabled && own.follow));
       const how = still ? "still" : to.up !== was.up && to.out === was.out ? "set" : "ease";
-      cameraOf(map).room(padOf(to), how, { duration: DRAWER_MS, easing: drawerEasing }, card);
+      cameraOf(m).room(padOf(to), how, { duration: DRAWER_MS, easing: drawerEasing }, card);
     },
-    [map, sliding, onPhone],
+    [sliding, onPhone],
   );
-  // Told as the room changes, in the store's own call, not a render and an
-  // effect later.
-  useEffect(() => {
-    follow(useMapInsets.getState());
-    return useMapInsets.subscribe(follow);
-  }, [follow]);
+  useRoomFollow(map, insetsRef, givenRef, move);
 
   // A thing picked -- an airport's card, a route point's or a checkpoint's,
   // the Nav Log's row -- centred in the room above the card's detent as the
