@@ -83,6 +83,4 @@ test("a plan whose winds are past their forecast's period marks the route box's 
   await openBriefMenu(page);
   await page.getByRole("menu").getByTestId("brief-refresh").click();
   await expect.poll(() => asked).toBeGreaterThan(before);
-  // The plan asked again is still streaming as the test ends.
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });

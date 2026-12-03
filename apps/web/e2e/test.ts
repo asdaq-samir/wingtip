@@ -209,6 +209,17 @@ export const test = base.extend<Start & { planner: Planner; closed: void; stackl
       },
     );
     await provide(page);
+    // The test's routes let go as it ends, once for every spec: a handler
+    // still on its way to the live stack (a route.fetch: the Recents and
+    // Saved planned ahead at idle, a card's real answer, a stream asked
+    // again) found the page closed and failed a test that had passed, or
+    // the job with no red test ("1 error was not a part of any test",
+    // navlog-fit.spec, CI, 2026-10-28). With no stack there is no live
+    // half, and the recordings answer until the page closes: taken off,
+    // what the page asked after was refused as unrecorded though recorded
+    // (stops-box.spec, the night's stress run, job 144607674643; behavior
+    // "wait" waits only for a handler already running, not an ask after).
+    if (!NO_STACK) await page.unrouteAll({ behavior: "ignoreErrors" });
   },
   planner: async ({ page }, provide) => {
     await provide(new Planner(page));

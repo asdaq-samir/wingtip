@@ -16,10 +16,6 @@ test.beforeEach(({ planner }) => planner.nearest());
  * FAA_LIBRARY_REFRESH=0).
  */
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 const SHELF = {
   documents: [
     {

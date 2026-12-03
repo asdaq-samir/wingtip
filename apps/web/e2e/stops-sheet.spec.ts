@@ -121,10 +121,6 @@ async function nearMe(page: Page, context: BrowserContext) {
   await settle(page);
 }
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test(
   "with a course drawn, the Stops along it, each with a line for each kind it has, its pin's tap picking it, and Add Stop",
   { tag: "@layout" },

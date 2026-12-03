@@ -76,5 +76,4 @@ test("each field's pattern for the runway into the wind, and its calls in order"
   const leaving = phases.nth(0).getByTestId("radio-call");
   await expect(leaving.filter({ hasText: "taxiing to runway" })).toContainText("[your registration]");
   await expect(phases.nth(1).getByTestId("radio-call").filter({ hasText: "Duluth Tower," })).toContainText("landing.");
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });

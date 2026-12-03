@@ -61,10 +61,6 @@ async function showTraffic(page: Page, on: boolean) {
   return asks;
 }
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 // The journey's one @smoke (the credit riding the sheet's top went with the
 // map's credits row, the owner 2026-11-11).
 test(

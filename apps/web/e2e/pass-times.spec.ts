@@ -91,5 +91,4 @@ test("a TFR in force when the flight gets there is flagged, one that starts late
   await expect(passes.nth(1)).toContainText("before it starts");
   await expect(sideDrawer(page).getByTestId("sua-pass")).toContainText("scheduled in use then");
   await expect(sideDrawer(page).getByTestId("special-use-area")).toContainText("8,000 ft to FL180");
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });

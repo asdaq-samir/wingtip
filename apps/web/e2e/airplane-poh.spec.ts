@@ -41,10 +41,6 @@ async function stubbed(page: Page) {
   );
 }
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test("an airplane's POH is added from the device, opens in the reader, and is unlinked", async ({ page }) => {
   await stubbed(page);
   await page.goto("/app/plan?airplane=N654FL");

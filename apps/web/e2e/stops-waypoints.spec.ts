@@ -16,10 +16,6 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
  * 4 nm south-west of Campbell (C81), is in the suite's overlay tiles.
  */
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test("a stop may be a VFR waypoint, offered after the airports as it is typed and flown through", { tag: "@layout" }, async ({ page }) => {
   // Nothing of the route through it is asked of the planner past its
   // course: its two hops' chart would be read on CI's runner.

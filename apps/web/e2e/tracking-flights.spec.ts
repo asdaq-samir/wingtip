@@ -3,10 +3,6 @@ import { closeCard, drawn, grabberTo, settle, slow, withFoot } from "./helpers";
 import { sky } from "./trackingSky";
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test(
   "an airplane's past flights are listed on its card, and one is drawn on the map, replayed and logged",
   { tag: "@layout" },

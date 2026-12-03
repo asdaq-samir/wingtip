@@ -26,10 +26,6 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 /** A field's line opened by a tap on it, off its ident. */
 async function openLine(page: Page, ident: string) {
   const line = timelineLine(page, ident);

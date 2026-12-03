@@ -169,9 +169,6 @@ test("a retrain confirmed from the panel's More opens Perf, to follow it", { tag
   await expect(page.getByTestId("tab-perf")).toHaveAttribute("aria-selected", "true");
   await expect(sideDrawer(page).getByTestId("retrain-row")).toContainText("Retrain");
   await expect(consoleSheet(page)).toHaveCount(0);
-  // The snapshot is polled: a fetch of one still in flight as the page
-  // closes is not this test's failure.
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test(
@@ -222,7 +219,6 @@ test(
     await expect(sheet.getByText("Chart model", { exact: true })).toBeVisible();
     await expect(sheet.getByText("Beats the palette", { exact: true })).toBeVisible();
     await expect(sheet.getByText("Palette constants", { exact: true })).toBeVisible();
-    await page.unrouteAll({ behavior: "ignoreErrors" });
   },
 );
 
@@ -251,5 +247,4 @@ test("dev page: a detection the chart model has scored says so in its row, besid
   await expect(rows.filter({ hasText: "model 0.4" }).first()).toBeVisible({ timeout: slow(30000) });
   // Not the endpoints, which the model does not score.
   await expect(rows.first()).not.toContainText("model");
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });

@@ -6,14 +6,6 @@ import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 // The planner's answers from recordings (e2e/recorded), not the stack's; the @e2e journey walks the stack.
 test.beforeEach(({ planner }, info) => (info.tags.includes("@e2e") ? undefined : planner.routes()));
 
-// A route's handler still running as the test ends -- the Recents and
-// Saved planned ahead at idle ask the planner then -- found the page
-// closed and failed the test (navlog-fit.spec, CI, 2026-10-28): the
-// handlers taken off, their errors let go, as each test ends.
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 /**
  * The airspace over a point (AirspaceCard): a right-click on the chart,
  * which a phone raises for a finger held on it, opens the card, held in

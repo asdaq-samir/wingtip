@@ -18,10 +18,6 @@ test.beforeEach(async ({ planner }) => {
  * to depend on.
  */
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 const PDF_URL = "https://aeronav.faa.gov/d-tpp/2611/00125AD.PDF";
 const PDF = readFileSync(new URL("./fixtures/kdlh-diagram-2611.pdf", import.meta.url));
 /** A page of the diagram's shape, drawn white: what is drawn is not under test. */

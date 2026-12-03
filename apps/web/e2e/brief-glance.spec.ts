@@ -124,7 +124,6 @@ test(
     await expect(enroute).toContainText("Most Headwind");
     await expect(enroute).not.toContainText("Wind aloft");
     await expect(glance.getByTestId("brief-glance-preflight")).toContainText("Beyond Reserve");
-    await page.unrouteAll({ behavior: "ignoreErrors" });
   },
 );
 
@@ -155,7 +154,6 @@ test("while the briefing timed to the flight is out, the verdict reads still che
   await expect(verdict).not.toContainText(/No problems found|Nothing found/);
   release();
   await expect(verdict).not.toContainText("Still checking", { timeout: slow(30_000) });
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test(

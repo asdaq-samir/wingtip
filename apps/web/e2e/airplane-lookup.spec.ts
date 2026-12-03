@@ -91,10 +91,6 @@ async function stubbed(page: Page) {
   return (json: object) => answer(json);
 }
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test("an N-number's FAA record shows at once, whether it is in the air when the live find answers, and its card's flights replay", async ({
   page,
 }) => {

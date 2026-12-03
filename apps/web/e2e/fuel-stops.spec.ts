@@ -71,10 +71,6 @@ async function suggested(page: Page, departure = "C81", reason: "fuel" | "break"
   ]);
 }
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test("a fuel stop the planner suggests is dashed in the route's box and pinned on the map", async ({ page }) => {
   // No checkpoints: the route's own marks are placed first and a stop's pin
   // gives way to them (StopMarksGl), and C81-KDLH's checkpoint 18 stands

@@ -39,13 +39,6 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
  * planner's, and so is the chart's edition, so the tiles still draw.
  */
 
-// A recorded route's course is asked for as soon as the route goes in
-// (PlanWorkspace's setRoute), and a test that has what it came for can
-// end with its live half still on the way: it is let go, not failed on.
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test(
   "a stop added in the panel lands the route there: the capsule, the nav log and a fuel check for each flight",
   { tag: "@layout" },

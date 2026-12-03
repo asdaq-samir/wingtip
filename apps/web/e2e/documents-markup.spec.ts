@@ -35,10 +35,6 @@ const SHELF = {
 };
 const NOTE = "Read before engine start";
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test.beforeEach(async ({ page }) => {
   await page.addInitScript(noTips);
   // The page saved as a download, not offered to a share sheet the

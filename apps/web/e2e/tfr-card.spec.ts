@@ -8,12 +8,6 @@ test.beforeEach(({ planner }) => planner.routes());
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 test.beforeEach(({ page }) => extrasOn(page, "threeD"));
 
-// A route's handler still running as the test ends found the page closed
-// and failed the test (devconsole.spec): taken off, errors let go.
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 /** One security TFR over the whole country, so a tap anywhere on the
  *  chart's open ground is inside it; into next year, as 6/4116 runs. */
 async function stubTfr(page: Page) {

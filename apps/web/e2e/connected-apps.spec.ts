@@ -61,5 +61,4 @@ test("a connected app is listed and disconnected after asking", async ({ page })
   await expect.poll(() => ended).toEqual(["a1"]);
   await expect(list.getByText("Claude")).toHaveCount(0);
   await expect(list.getByText("ChatGPT")).toBeVisible();
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });

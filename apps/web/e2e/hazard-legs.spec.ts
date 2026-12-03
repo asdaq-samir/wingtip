@@ -80,7 +80,6 @@ test("a SIGMET says its legs and times, and a tap shows the legs on the map", { 
   await inSheet(page, row);
   await row.click();
   await expect.poll(highlighted).toBe(0);
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("the map's settings say when the METARs and TFRs were fetched", async ({ page }) => {
@@ -95,5 +94,4 @@ test("the map's settings say when the METARs and TFRs were fetched", async ({ pa
   await expect(page.getByTestId("metars-age")).toHaveText(/^METARs\s*aviationweather\.gov · \d+m ago$/);
   // Not fetched yet: the source alone, no age made up.
   await expect(page.getByTestId("tfrs-age")).toHaveText(/TFRs\s*tfr\.faa\.gov$/);
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });

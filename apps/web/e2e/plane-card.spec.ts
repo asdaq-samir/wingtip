@@ -57,10 +57,6 @@ async function notHeard(page: Page) {
   );
 }
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test(
   "an airplane not heard now has its registration and type from the FAA's record, its owner beside its label, its status slide as wide as the card and its record's rows reachable",
   { tag: "@layout" },

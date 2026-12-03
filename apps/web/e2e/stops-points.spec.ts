@@ -8,13 +8,6 @@ test.beforeEach(({ planner }) => planner.routes());
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
-// A recorded route's course is asked for as soon as the route goes in
-// (PlanWorkspace's setRoute), and a test that has what it came for can
-// end with its live half still on the way: it is let go, not failed on.
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test(
   "every point's row ends in its time over its altitude and a menu: an airport's elevation until set, Direct to skipping the route before it, and Cancel giving it back",
   { tag: "@layout" },
