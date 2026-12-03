@@ -1,5 +1,6 @@
 import { test, expect } from "./test";
 import { controlsInSight, openPanel, settle, sideDrawer, sheetFoot, slow, openRoute, typeRoute, openBriefMenu } from "./helpers";
+import { NO_STACK } from "./noStack";
 import { stopsAre } from "./stopsParam";
 import { pickAirplane } from "./startState";
 
@@ -11,8 +12,13 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
 // A recorded route's course is asked for as soon as the route goes in
 // (PlanWorkspace's setRoute), and a test that has what it came for can
 // end with its live half still on the way: it is let go, not failed on.
+// With no stack there is no live half, and the recordings answer until the
+// page closes: the Recents planned ahead once the page is idle
+// (usePlanAhead) came, on a busy runner, as the test ended, and asked after
+// the unroute were refused as unrecorded (the night's stress run, job
+// 144607674643; behavior "wait" waits only for an ask already in hand).
 test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
+  if (!NO_STACK) await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test(
