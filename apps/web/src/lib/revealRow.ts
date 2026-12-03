@@ -79,11 +79,15 @@ function toMiddle(row: HTMLElement) {
   scroller.scrollTop += (box.top + box.bottom) / 2 - (top + bottom) / 2;
 }
 
-/** The nearest ancestor of `el` that scrolls up and down. */
+/** The nearest ancestor of `el` that scrolls up and down: one with more
+ *  to show than its height, not merely overflow-y auto -- the table's own
+ *  container scrolls sideways only, and its overflow-x makes its computed
+ *  overflow-y auto too (CSS Overflow 3), so the scroll went to it and
+ *  moved nothing (checkpoints.spec:153 in the pull request's first run). */
 function scrollerOf(el: HTMLElement): HTMLElement | null {
   for (let node = el.parentElement; node; node = node.parentElement) {
     const overflow = getComputedStyle(node).overflowY;
-    if (overflow === "auto" || overflow === "scroll") return node;
+    if ((overflow === "auto" || overflow === "scroll") && node.scrollHeight > node.clientHeight) return node;
   }
   return null;
 }

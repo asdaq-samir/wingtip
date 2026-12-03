@@ -20,9 +20,19 @@ describe("a row revealed", () => {
     scroller.style.overflowY = "auto";
     scroller.style.scrollPaddingTop = "70px";
     const row = document.createElement("div");
-    scroller.append(row);
+    const sideways = document.createElement("div");
+    sideways.style.overflowX = "auto";
+    sideways.style.overflowY = "auto";
+    sideways.append(row);
+    scroller.append(sideways);
     document.body.append(scroller);
     scroller.getBoundingClientRect = () => rect(468, 1304);
+    // Taller inside than its box, and a sideways-only container round the
+    // row, as the nav log's table has, that is not.
+    Object.defineProperty(scroller, "scrollHeight", { get: () => 4000 });
+    Object.defineProperty(scroller, "clientHeight", { get: () => 836 });
+    // The table, as tall as its rows, moved by the scroller.
+    sideways.getBoundingClientRect = () => rect(100 - scroller.scrollTop, 4000 - scroller.scrollTop);
     row.getBoundingClientRect = () => rect(900 - scroller.scrollTop, 950 - scroller.scrollTop);
     scroller.scrollTop = 0;
     let top = 0;
