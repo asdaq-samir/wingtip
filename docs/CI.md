@@ -84,8 +84,10 @@ fix, never a retry to raise:
 - The iPhone and iPad (ios.yml) run each plan in XCTest's random order: its
   `Random` configuration (`testExecutionOrdering`), picked by xcodebuild's
   `-only-test-configuration` (ios:test's `CONFIG`; by day the plan's first).
-  Not twice over (`-test-iterations 2`): the plans already fill their 30
-  minutes, and more plans would only queue on the five macOS runners.
+  Not twice over (`-test-iterations 2`): a plan's tests take 8 to 12
+  minutes after a 5-minute boot on a quiet day and up to 37 on a busy one,
+  so twice would pass the job's 30, and more plans would only queue on the
+  five macOS runners.
 
 A pull request, a push and a plain full dispatch run as before.
 

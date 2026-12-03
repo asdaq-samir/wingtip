@@ -127,9 +127,11 @@ jobs:
           TESTS: ${{ inputs.tests }}
           # The night's flake hunt: XCTest's random order, its seed in the
           # log, so a test leaning on another's state fails (the sample
-          # PDF's, 2026-12-03). Not twice over (-test-iterations 2): the
-          # plans already fill their 30 minutes, and five runners are all
-          # the macOS there is.
+          # PDF's, 2026-12-03). Not twice over (-test-iterations 2): a plan
+          # takes 8 to 12 minutes after a 5-minute boot on a quiet day (run
+          # 47204988723) and 26 to 37 on a busy one (run 47180544264), so
+          # twice would pass the job's 30, and five runners are all the
+          # macOS there is.
           CONFIG: ${{ inputs.stress && 'Random' || '' }}
           PRODUCTS: ${{ runner.temp }}/Wingtip.xctestproducts
           RESULT: ${{ runner.temp }}/Wingtip.xcresult
