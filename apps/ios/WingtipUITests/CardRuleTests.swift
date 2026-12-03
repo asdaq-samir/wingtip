@@ -171,7 +171,7 @@ final class CardRuleTests: XCTestCase {
         if card.id == "card-map" {
             XCTAssertTrue(app.navigationBars[card.name].exists, "\(context): the title left the bar")
         } else {
-            XCTAssertTrue(app.buttons["settings-gear"].isHittable, "\(context): the gear left the bar")
+            XCTAssertTrue(app.buttons["settings-gear"].becomesHittable(timeout: 10), "\(context): the gear left the bar")
         }
     }
 

@@ -51,7 +51,7 @@ final class MapButtonsTests: XCTestCase {
     @MainActor
     private func assertBesideTheSidebar(_ map: XCUIElement, in app: XCUIApplication, at context: String) {
         CardTests.settled(map)
-        XCTAssertTrue(map.isHittable, "the map button is out of reach at \(context)")
+        XCTAssertTrue(map.becomesHittable(timeout: 20), "the map button is out of reach at \(context)")
         XCTAssertLessThan(map.frame.minY, app.frame.height / 4, "the map button is not at the map's top at \(context)")
         XCTAssertEqual(map.frame.maxX, app.frame.maxX, accuracy: 24, "the map button is not at the right edge at \(context)")
         XCTAssertGreaterThanOrEqual(map.frame.height, 44, "the map button's tap is under 44 points at \(context)")
@@ -61,7 +61,7 @@ final class MapButtonsTests: XCTestCase {
     /// a 44-point tap at least, and tappable.
     @MainActor
     private func assertOverTheSheet(_ map: XCUIElement, search: XCUIElement, in app: XCUIApplication, at context: String) {
-        let hittable = map.isHittable
+        let hittable = map.becomesHittable(timeout: 20)
         XCTAssertTrue(hittable, "the map button is out of reach at \(context)")
         if !hittable { attachWhatCovers(map, in: app, at: context) }
         XCTAssertLessThanOrEqual(map.frame.maxY, search.frame.minY, "the map button is not above the search at \(context)")

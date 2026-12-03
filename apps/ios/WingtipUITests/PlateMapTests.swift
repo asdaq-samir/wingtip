@@ -44,7 +44,7 @@ final class PlateMapTests: XCTestCase {
         let approach = app.buttons["add-approach-KOSH"].firstMatch
         for _ in 0..<10 where !(approach.appears(timeout: 2) && approach.isHittable) { app.swipeUp() }
         XCTAssertTrue(approach.exists, "no + APCH on KOSH's line")
-        XCTAssertTrue(approach.isHittable, "no + APCH on KOSH's line")
+        XCTAssertTrue(approach.becomesHittable(timeout: 10), "no + APCH on KOSH's line")
         approach.tap()
         let ils = app.buttons["ILS RWY 36"].firstMatch
         XCTAssertTrue(ils.appears(timeout: 10), "no ILS RWY 36 in the menu")

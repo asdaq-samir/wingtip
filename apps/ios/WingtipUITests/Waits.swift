@@ -18,4 +18,17 @@ extension XCUIElement {
     func disappears(timeout: TimeInterval) -> Bool {
         !exists || waitForNonExistence(timeout: timeout)
     }
+
+    /// Hittable within the timeout, by XCTest's own wait on `isHittable`,
+    /// answered at once when it already is. A single read right after a
+    /// screen settles could say no for a moment though the element was in
+    /// reach: MapButtonsTests' Map button, CI runs 46989096139 and
+    /// 46995866344, where XCTest's own hit test at its centre, read just
+    /// after, gave the button and a tap there opened its card. Covered for
+    /// real, it never becomes hittable and still fails.
+    @MainActor
+    func becomesHittable(timeout: TimeInterval) -> Bool {
+        isHittable || XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: self)],
+                                       timeout: timeout) == .completed
+    }
 }
