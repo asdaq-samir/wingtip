@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { frontSheet, showTabs, grabberTo, inSheet } from "./sheetHelpers";
+import { escapeAway, frontSheet, showTabs, grabberTo, inSheet } from "./sheetHelpers";
 import { showPage } from "./oneSearch";
 
 /** The account button in sight: at the end of the search's row (the
@@ -98,14 +98,10 @@ export async function roleMenu(page: Page) {
   return { pilot: page.getByRole("menuitemradio", { name: "Pilot" }), developer: page.getByRole("menuitemradio", { name: "Developer" }) };
 }
 
-/** Escape until the console is away: a menu open in it takes the first. */
+/** The console put away by Escape, as a keyboard puts it away, wherever
+ *  the focus is: a menu open in it takes the first press (escapeAway). */
 export async function closeConsole(page: Page) {
-  const sheet = page.getByTestId("console-sheet");
-  await expect(async () => {
-    // Escape, as a keyboard puts it away, wherever the focus is.
-    if (await sheet.count()) await page.keyboard.press("Escape");
-    await expect(sheet).toHaveCount(0, { timeout: 1000 });
-  }).toPass({ timeout: 10000 });
+  await escapeAway(page, "console-sheet");
 }
 /** The console: a stock Sheet from the top from `md` up, a sheet up from
  *  the bottom edge on a phone (shadcn's Drawer). */

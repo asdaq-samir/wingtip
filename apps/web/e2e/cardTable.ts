@@ -3,6 +3,7 @@ import {
   consolePage,
   grabberTo,
   inSheet,
+  mapAtRest,
   openBrief,
   openConsole,
   openMapSettings,
@@ -96,10 +97,10 @@ export const CARDS: CardRow[] = [
           // The departure's mark, the route's own, tapped at its point: a
           // route's fields are drawn by it, not among the chart's airports,
           // and a tap beside it can take a neighbour (KARR's mark, round C81).
-          await expect(async () => {
-            await tapMark(p, "route-marks", "C81");
-            await expect(p).toHaveURL(/[?&]place=C81(&|$)/, { timeout: 2_000 });
-          }).toPass({ timeout: slow(20_000) });
+          // Once, with the route fitted and the map at rest (mapAtRest).
+          await mapAtRest(p);
+          await tapMark(p, "route-marks", "C81");
+          await expect(p).toHaveURL(/[?&]place=C81(&|$)/);
           // The pointer off what came up under it: the card's head lands where
           // the chip was, and a hover there opens its Add to Favorites tooltip,
           // which an Escape closes first. A finger leaves nothing hovering.

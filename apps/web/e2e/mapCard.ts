@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
-import { frontSheet, grabberTo, inSheet, openMapSettings, settle, slow } from "./helpers";
+import { frontSheet, grabberTo, inSheet, openMapSettings, settle } from "./helpers";
+import { escapeAway } from "./sheetHelpers";
 
 /* The Map card, the Settings its gear opens, and the map's 3D button
    (features/map-settings, features/settings, ThreeDButton; the owner's
@@ -18,13 +19,9 @@ export async function openSettingsPage(page: Page, sub?: "alerts" | "atc" | "hel
 }
 
 /** The Map card and Settings over it put away: Escape goes back a page at
- *  a time, as each close does, then puts each card away. */
+ *  a time, as each close does, then puts each card away (escapeAway). */
 export async function closeMapSettings(page: Page) {
-  await expect(async () => {
-    await page.keyboard.press("Escape");
-    await expect(page.getByTestId("map-settings")).toHaveCount(0, { timeout: 1000 });
-    await expect(page.getByTestId("console-sheet")).toHaveCount(0, { timeout: 1000 });
-  }).toPass({ timeout: slow(10000) });
+  await escapeAway(page, "map-settings", "console-sheet");
 }
 
 /** The map's round 3D button (ThreeDButton) set on or off on the planner,

@@ -102,21 +102,70 @@ export async function grabberTo(page: Page, state: "peek" | "half" | "full") {
   for (let steps = 0; steps < 6; steps++) {
     const now = await size();
     if (now === state) break;
-    // Pressed again if it did not take: a layer opening in the panel (the
-    // console's) takes the focus as it comes, and an arrow pressed just
-    // then went to it (the iOS audit's iPad).
-    // Not pressed again once it has moved: a press that took long to land
-    // on a busy page, pressed twice, went on past the size asked for.
-    await expect(async () => {
-      if ((await size()) !== now) return;
-      await grabber.focus();
-      await page.keyboard.press(RANK[state] > RANK[now] ? "ArrowUp" : "ArrowDown");
-      await expect.poll(size, { timeout: 4000 }).not.toBe(now);
-    }).toPass({ timeout: 15_000 });
+    // One press a step, once the sheet is at rest and the grabber holds
+    // the focus: a layer opening in the panel (the console's) takes the
+    // focus as it comes, and an arrow pressed just then went to it (the
+    // iOS audit's iPad); and a press pressed again on a busy page, the
+    // first late to land, went on past the size asked for.
+    await settled(panel);
+    await grabber.focus();
+    await expect(grabber).toBeFocused();
+    await page.keyboard.press(RANK[state] > RANK[now] ? "ArrowUp" : "ArrowDown");
+    await expect.poll(size, { message: `the sheet moved from ${now} by its arrow` }).not.toBe(now);
   }
   await expect(panel).toHaveAttribute("data-panel", state);
   // And come to rest there, its layout the size's own.
   await settled(panel);
+}
+
+/** What Escape takes away, a layer a press: the menus, lists and dialogs
+ *  open, the cards up and the page each is on (its first heading), a
+ *  console's page, and the panel's size, which Escape lowers with no card
+ *  over it (SheetDrawer). */
+const escapeLayers = (page: Page) =>
+  page.evaluate(() => {
+    const seen = (q: string) => [...document.querySelectorAll(q)].filter((e) => e.checkVisibility()).length;
+    const cards = [...document.querySelectorAll("[data-sheet-card][data-open]")].map(
+      (c) => c.querySelector('[role="heading"], h1, h2')?.textContent ?? "",
+    );
+    const popups = seen('[role="menu"], [role="listbox"], [role="dialog"], [role="alertdialog"], [data-slot="console-page"]');
+    return JSON.stringify([popups, cards, document.querySelector('[data-slot="map-panel"]')?.getAttribute("data-panel")]);
+  });
+
+/** Escape, one press a layer, until nothing with these test ids is up (in
+ *  an open card, or in sight outside one): each press once the top layer
+ *  hears it -- a popup just opened holding the focus, not its trigger
+ *  (ConsoleLayer leaves the key to the popup there), the card on top done
+ *  moving -- and each seen to take a layer away (escapeLayers), never
+ *  pressed again on the chance it lands. */
+export async function escapeAway(page: Page, ...testIds: string[]) {
+  const up = () =>
+    page.evaluate(
+      (ids) =>
+        ids.some((id) =>
+          [...document.querySelectorAll(`[data-testid="${id}"]`)].some((el) => {
+            const card = el.closest("[data-sheet-card]");
+            return card ? card.hasAttribute("data-open") : el.checkVisibility();
+          }),
+        ),
+      testIds,
+    );
+  // ConsoleLayer's OPEN_POPUP_TRIGGER: a menu's or a list's, open.
+  const onTrigger = () =>
+    page.evaluate(
+      () =>
+        !!document.activeElement?.matches(
+          '[aria-expanded="true"]:is([aria-haspopup="menu"], [aria-haspopup="listbox"], [aria-haspopup="true"])',
+        ),
+    );
+  for (let layer = 0; layer < 6 && (await up()); layer++) {
+    await expect.poll(onTrigger, { message: "the popup open holding the focus" }).toBe(false);
+    await settled(frontSheet(page));
+    const before = await escapeLayers(page);
+    await page.keyboard.press("Escape");
+    await expect.poll(() => escapeLayers(page), { message: "a layer taken away by the Escape" }).not.toBe(before);
+  }
+  for (const id of testIds) await expect(page.getByTestId(id)).toHaveCount(0);
 }
 
 /** The sheet half way from the pill, as a pilot pulls it up to type: typing

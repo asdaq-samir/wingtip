@@ -66,4 +66,15 @@ export {
   stripShows,
   airportSearch,
 } from "./planHelpers";
-export { mapStill, mapLayersOn, tapTheChart, tapNear, airportMarks, waypointMarks, airportMark, drawn, chartZoom } from "./mapHelpers";
+export {
+  mapStill,
+  mapAtRest,
+  mapLayersOn,
+  tapTheChart,
+  tapNear,
+  airportMarks,
+  waypointMarks,
+  airportMark,
+  drawn,
+  chartZoom,
+} from "./mapHelpers";
