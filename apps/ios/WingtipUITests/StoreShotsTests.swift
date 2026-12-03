@@ -44,9 +44,11 @@ final class StoreShotsTests: XCTestCase {
         let from = app.textFields["From"]
         XCTAssertTrue(from.appears(timeout: 30))
         from.tap()
+        XCTAssertTrue(from.takesFocus(timeout: 10), "from took no focus")
         from.typeText("C81")
         let to = app.textFields["To"]
         to.tap()
+        XCTAssertTrue(to.takesFocus(timeout: 10), "to took no focus")
         to.typeText("KDLH")
         app.buttons["Plan"].tap()
         XCTAssertTrue(app.buttons["More"].appears(timeout: Self.planner), "the route did not come")
@@ -61,6 +63,7 @@ final class StoreShotsTests: XCTestCase {
         let tail = app.textFields["N-number"]
         XCTAssertTrue(tail.appears(timeout: 30))
         tail.tap()
+        XCTAssertTrue(tail.takesFocus(timeout: 10), "tail took no focus")
         tail.typeText("N3429J\n")
         // The registry lookup's answer has no element of its own to wait for, so a fixed wait before leaving the page.
         Thread.sleep(forTimeInterval: 8)
@@ -103,6 +106,7 @@ final class StoreShotsTests: XCTestCase {
         let search = app.searchFields["Search"]
         XCTAssertTrue(search.appears(timeout: 30))
         search.tap()
+        XCTAssertTrue(search.takesFocus(timeout: 10), "search took no focus")
         search.typeText("KORD")
         let result = app.buttons["airport-result-KORD"].firstMatch
         XCTAssertTrue(result.appears(timeout: Self.planner))

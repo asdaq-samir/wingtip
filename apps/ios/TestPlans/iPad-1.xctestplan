@@ -12,11 +12,11 @@
   "testTargets": [
     {
       "selectedTests": [
-        "CardRuleTests/testTheAskPlateAndEmergencyCardsOpenAndCloseTheSameWayFromEveryWayIn()",
-        "CardSmokeTests",
+        "AccessibilityAuditTests/testThePlanAndTheSearchPassTheAudit()",
+        "CardRuleTests/testTheAirplaneYouAndDownloadsCardsOpenAndCloseTheSameWayFromEveryWayIn()",
         "DocumentsIPadTests",
         "IPadLayoutTests",
-        "SheetPageToggleTests/testTheToggleTurnsThePagesAndSaysWhereItGoes()"
+        "MapButtonsTests/testTheMapsButtonsRideTheSheetsTop()"
       ],
       "target": {
         "containerPath": "container:Wingtip.xcodeproj",

@@ -11,20 +11,13 @@
   },
   "testTargets": [
     {
-      "target": {
-        "containerPath": "container:Wingtip.xcodeproj",
-        "identifier": "F27C250B7EED0860516C6887",
-        "name": "WingtipTests"
-      }
-    },
-    {
       "selectedTests": [
+        "AccessibilityAuditTests/testTheLargestTextPassesTheAudit()",
+        "AccessibilityAuditTests/testTheNativeLookPassesTheAudit()",
         "CardRuleTests/testAPageOpenedInACardGoesBackToTheCard()",
-        "CardRuleTests/testTheAirplaneYouAndDownloadsCardsOpenAndCloseTheSameWayAtAccessibilityXXL()",
-        "CardRuleTests/testTheAskPlateAndEmergencyCardsOpenAndCloseTheSameWayAtAccessibilityXXL()",
-        "CardRuleTests/testTheBriefNavLogAndProfileCardsOpenAndCloseTheSameWayAtAccessibilityXXL()",
-        "CardRuleTests/testTheMapAirportAndNearestCardsOpenAndCloseTheSameWayAtAccessibilityXXL()",
-        "CardScrollTests"
+        "CardRuleTests/testTheAirplaneYouAndDownloadsCardsOpenAndCloseTheSameWayFromEveryWayIn()",
+        "CardRuleTests/testTheBriefNavLogAndProfileCardsOpenAndCloseTheSameWayFromEveryWayIn()",
+        "SheetPageToggleTests"
       ],
       "target": {
         "containerPath": "container:Wingtip.xcodeproj",

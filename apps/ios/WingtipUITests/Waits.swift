@@ -31,4 +31,17 @@ extension XCUIElement {
         isHittable || XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isHittable == true"), object: self)],
                                        timeout: timeout) == .completed
     }
+
+    /// Holding the keyboard's focus within the timeout, by XCTest's own wait
+    /// on `hasKeyboardFocus`, answered at once when it already does: a field
+    /// tapped while its card was still settling took no focus, and typing at
+    /// once failed "Neither element nor any descendant has keyboard focus"
+    /// (CardScrollTests, run 47017001027 iPhone-1). A field that cannot take
+    /// focus never does and still fails.
+    @MainActor
+    func takesFocus(timeout: TimeInterval) -> Bool {
+        (value(forKey: "hasKeyboardFocus") as? Bool) == true
+            || XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: self)],
+                                timeout: timeout) == .completed
+    }
 }
