@@ -12,7 +12,7 @@ import { drawerEasing } from "./drawerEasing";
 import { useRouteFit } from "./useRouteFit";
 import { useIsMobile } from "../../hooks/use-mobile";
 import { useOwnShip } from "../../lib/map/position/ownShip";
-import { useTappedInSight } from "./cardRoom";
+import { sameSpot, useTappedInSight } from "./cardRoom";
 import { useSheetSlide } from "./useSheetSlide";
 import { REVEAL_EVENT, loaded, makeMap, overlaysOf, padOf, picturesDrawn, picturesReady } from "./makeMap";
 import type { Course } from "../../lib/api/types";
@@ -335,7 +335,11 @@ export default function GlMapShell({ course, focus, focusZoom, place, children, 
     (point: { lat: number; lon: number } | null, zoom: number) => {
       if (!map || !point) return;
       const at: [number, number] = [point.lon, point.lat];
-      const tapped = takeTap();
+      const tap = takeTap();
+      // The place tapped, its card up and the map seen to before the place
+      // was known: one move for one tap, so none now (useTappedInSight).
+      if (tap?.settled && sameSpot(map, tap.at, at)) return;
+      const tapped = tap && !tap.settled ? tap.at : null;
       const pad = roomAsCardOpens(padOf(insetsRef.current));
       const p = map.project(at),
         box = map.getContainer();
