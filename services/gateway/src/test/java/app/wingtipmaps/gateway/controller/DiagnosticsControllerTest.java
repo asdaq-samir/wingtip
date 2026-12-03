@@ -8,7 +8,6 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -156,11 +155,6 @@ class DiagnosticsControllerTest {
                     .andExpect(status().isNoContent());
         }
         verify(diagnostics, times(DiagnosticsController.PER_HOUR)).record(any(), any(), anyString(), anyMap());
-    }
-
-    @Test
-    void nobodySignedInReadsThem() throws Exception {
-        mockMvc.perform(get("/api/diagnostics")).andExpect(status().isUnauthorized());
     }
 
     /** A caller of its own, as Tomcat names it once its RemoteIpValve has

@@ -31,4 +31,15 @@ class SignInOptionsTest {
         assertThat(config.signInOptions().providers()).isEmpty();
         assertThat(config.signInOptions().access()).isEqualTo(SignInOptions.Access.SIGN_IN);
     }
+
+    /** With no sign-in, open writes say OPEN, and nothing said is CLOSED
+     *  (SecurityRulesTest reads it from /api/auth/capabilities). */
+    @Test
+    void withNoSignInOpenWritesAreOpenAndNothingSaidIsClosed() {
+        var open = new SecurityConfig(Optional.empty(), TestAppProperties.with("app.open-writes", "true"));
+        assertThat(open.signInOptions().access()).isEqualTo(SignInOptions.Access.OPEN);
+        assertThat(open.signInOptions().providers()).isEmpty();
+        var closed = new SecurityConfig(Optional.empty(), TestAppProperties.with());
+        assertThat(closed.signInOptions().access()).isEqualTo(SignInOptions.Access.CLOSED);
+    }
 }

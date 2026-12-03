@@ -7,7 +7,6 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.wingtipmaps.gateway.controller.PilotController;
@@ -38,7 +37,8 @@ import org.springframework.test.web.servlet.ResultMatcher;
  * <p>Each planner route's access, CSRF and HEAD rules for a signed-out
  * caller and a plain pilot are UpstreamSecurityRulesTest's, route by
  * route; this class keeps what that one does not ask: sign-out, the
- * saved request, the developer role and the capabilities.
+ * saved request and the developer role (the capabilities it answers are
+ * SignInOptionsTest's).
  *
  * <p>The planner proxy is not in this slice, so a request security lets
  * through ends in a 404 here. What each case checks is only whether
@@ -115,15 +115,5 @@ class SecurityRulesWithSignInTest {
 
     private static ResultMatcher notRefused() {
         return result -> assertThat(result.getResponse().getStatus()).isNotIn(401, 403);
-    }
-
-    @Test
-    void theCapabilitiesSayHowThisDeploymentIsReached() throws Exception {
-        mockMvc.perform(get("/api/auth/capabilities"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.access").value("SIGN_IN"))
-                // Signed in by the emailed link alone: no Google or Apple
-                // button, which would open a blank 401.
-                .andExpect(jsonPath("$.providers").isEmpty());
     }
 }

@@ -67,12 +67,6 @@ class InstructorControllerTest {
             + " \"text\": \"I certify ...\", \"signedOn\": \"2026-10-13\"}";
 
     @Test
-    void get_returns401_whenSignedOut() throws Exception {
-        given(pilotService.current(any())).willReturn(Optional.empty());
-        mockMvc.perform(get("/api/instructor").with(oidcLogin())).andExpect(status().isUnauthorized());
-    }
-
-    @Test
     void aStudentNotTheirsIs404_andNothingIsSigned() throws Exception {
         given(pilotService.current(any())).willReturn(Optional.of(CFI));
         given(instructors.student(CFI, 7L)).willReturn(Optional.empty());

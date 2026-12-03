@@ -188,26 +188,8 @@ final class AccessibilityAuditTests: XCTestCase {
     /// clipped at larger sizes").
     static let atDefaultSize = XCUIAccessibilityAuditType.all.subtracting(.textClipped)
 
-    /// The system's question for the position answered, where a screen
-    /// asked it: the emergency assistant asks the first time it opens
-    /// (OwnShip.askLocation), and on a fresh simulator SpringBoard's alert
-    /// then stands over the app. The audit cannot read an app under a
-    /// system alert ("Invalid target app", code -902, run 42867578624), and
-    /// the alert outlived the app's relaunch into the next test. The
-    /// answer is a pilot's, While Using; iOS asks once, so later screens
-    /// find no alert and this returns at once.
-    @MainActor
-    private func answerTheSystemsQuestion() {
-        let alert = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts.firstMatch
-        guard alert.appears(timeout: 2) else { return }
-        let allow = alert.buttons["Allow While Using App"]
-        (allow.exists ? allow : alert.buttons.firstMatch).tap()
-        XCTAssertTrue(alert.disappears(timeout: 5), "the system's alert stayed up")
-    }
-
     @MainActor
     func audit(_ app: XCUIApplication, _ screen: String, _ types: XCUIAccessibilityAuditType = atDefaultSize) throws {
-        answerTheSystemsQuestion()
         let height = app.frame.height
         let keyboard = app.keyboards.firstMatch.exists ? app.keyboards.firstMatch.frame : .null
         // A check a call: more in one overran the audit's time on CI ("Audit

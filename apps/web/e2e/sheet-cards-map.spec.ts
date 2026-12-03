@@ -9,7 +9,7 @@ test.beforeEach(({ planner }) => planner.routes());
 
 /**
  * The map's sheet with a card over it, from sheet-cards.spec (split at 400
- * lines, as scripts/ci/file_sizes.py asks): which card the map's buttons
+ * lines, as mise-tasks/guards/sizes asks): which card the map's buttons
  * ride, and a card tapped open on the chart coming up at the sheet's top.
  * Drawn once as there (drawnOnce).
  */

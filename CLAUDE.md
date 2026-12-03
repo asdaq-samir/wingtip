@@ -83,9 +83,10 @@ Hard rules, checked as you write (the edit-time hook), at the push and in
   layer with one title, no browser test walking another's path (or `//
   unique: <what it alone checks>`), no engine fixture's cases run again
   outside the one wiring test a platform keeps (`test_dupes.py`).
-- **New files ≤300 lines**, old ones ≤400 (`file_sizes.py`).
+- **New files ≤300 lines**, old ones ≤400 (`mise run guards:sizes`).
 - **The ratchet only goes down**: `scripts/ci/simplicity_ratchet.py`'s
-  counts (`.shared`, root-screen lines, gateway HTTP clients …) never rise.
+  counts (`.shared`, root-screen lines, gateway HTTP clients …) never rise,
+  nor do Semgrep's (`scripts/ci/semgrep/counts.yml`).
 - **Never raise a baseline or an allow list to pass**: fix the code. The
   size, copy-paste and ratchet checks count main's tree live (no baseline
   file); the rest's `--write` only lowers one, and CI fails one raised

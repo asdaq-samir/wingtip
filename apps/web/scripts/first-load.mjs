@@ -49,10 +49,10 @@ console.log(`first load: ${mb(total)} of JavaScript in ${seen.size} chunks` + (b
 console.log(`first load bytes: ${total}`);
 // The shared engine's WebAssembly (lib/engine), which index.html preloads;
 // the first render does not wait for it (main.tsx, EngineGate), so it is said
-// here but budgeted by scripts/ci/wasm_size.py, not in this JavaScript budget.
+// here but budgeted by mise-tasks/engine/generated, not in this JavaScript budget.
 const wasm = [...html.matchAll(/<link[^>]*rel="preload"[^>]*href="[^"]*\/assets\/([^"/]+\.wasm)"/g)].map((m) => m[1]);
 const wasmBytes = wasm.reduce((sum, file) => sum + statSync(join(assets, file)).size, 0);
-if (wasm.length) console.log(`plus ${mb(wasmBytes)} of WebAssembly, preloaded (budgeted by wasm_size.py) (${wasm.join(", ")})`);
+if (wasm.length) console.log(`plus ${mb(wasmBytes)} of WebAssembly, preloaded (budgeted in mise-tasks/engine) (${wasm.join(", ")})`);
 if (budget && total > budget) {
   console.error(
     `::error title=First load over budget::${mb(total)} of JavaScript, over the ${mb(budget)} budget. Find what grew with this script's list against main's, and see the measure-speed skill.`,
