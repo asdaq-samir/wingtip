@@ -150,9 +150,8 @@ export async function openSection(page: Page, title: string) {
   // The legs, FPL's own: the nav log all the way up.
   if (title === "Legs") {
     await openTab(page, "Nav Log");
-    await expect(async () => {
-      await panel.locator('[data-title="Legs"]').first().scrollIntoViewIfNeeded({ timeout: 2000 });
-    }).toPass({ timeout: 10000 });
+    // Playwright's scroll finds the section again where it is drawn anew.
+    await panel.locator('[data-title="Legs"]').first().scrollIntoViewIfNeeded();
     return;
   }
   await openBrief(page);
@@ -191,11 +190,10 @@ export async function openSection(page: Page, title: string) {
       throw new Error(`no "${title}" section on any of the Brief's pages yet`);
     }).toPass({ timeout: slow(60_000) });
   }
-  // A section drawn again as its tab's content arrives can be detached
-  // between finding it and scrolling to it: tried until it holds still.
-  await expect(async () => {
-    await here.scrollIntoViewIfNeeded({ timeout: 2000 });
-  }).toPass({ timeout: 10000 });
+  // A section drawn again as its tab's content arrives, detached between
+  // finding it and scrolling to it, is found again by Playwright's own
+  // scroll, which waits for it to be attached and stable.
+  await here.scrollIntoViewIfNeeded();
   // A folded one -- Preflight's under its checks -- opened; one laid open in a tab has no fold.
   if ((await here.getAttribute("data-slot")) !== "open-section" && (await here.getAttribute("data-open")) === null) {
     await here.locator('[data-slot="accordion-trigger"]').first().click();

@@ -109,12 +109,14 @@ export async function routeOptionsItem(page: Page): Promise<Locator> {
 /** The suggested routes' chips, put out in the foot's figures' place by
  *  the bar's Routes where they are not out already. */
 export async function suggestedRoutes(page: Page): Promise<Locator> {
-  await expect(async () => {
-    const item = await routeOptionsItem(page);
-    await expect(item).toBeVisible({ timeout: 2000 });
-    if ((await item.getAttribute("aria-pressed")) !== "true") await item.click();
-    await expect(item).toHaveAttribute("aria-pressed", "true", { timeout: 2000 });
-  }).toPass({ timeout: slow(30_000) });
+  const item = await routeOptionsItem(page);
+  // Read once the routes are offered: it is enabled then, and only then
+  // says whether they are out (FplTabBar: pressed is offered and shown).
+  // Read before, it said not pressed whatever the chips would be, and a
+  // tap landing as they came could put them away.
+  await expect(item).toBeEnabled({ timeout: slow(30_000) });
+  if ((await item.getAttribute("aria-pressed")) !== "true") await item.click();
+  await expect(item).toHaveAttribute("aria-pressed", "true");
   // In the foot's strip, which on a phone's sheet is the foot bar beside the sheet's popup.
   return sheetFoot(page).getByTestId("route-line");
 }

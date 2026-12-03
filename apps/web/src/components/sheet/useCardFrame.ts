@@ -52,6 +52,7 @@ export function useCardFrame(frame: CardFrame & { fullScreen?: boolean; title?: 
         dismiss: latest.current.dismiss && ((details) => latest.current.dismiss?.(details)),
         initialFocus: latest.current.initialFocus,
         finalFocus: latest.current.finalFocus,
+        focusHome: latest.current.focusHome,
       } satisfies CardFrame,
     };
     // One opened again while its last drawer still closes takes its place.

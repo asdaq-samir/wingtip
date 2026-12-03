@@ -1,4 +1,5 @@
 import { useRef, type ComponentType, type ReactNode } from "react";
+import { useFocusHome } from "../../lib/focusHome";
 import {
   DropdownMenuGroup,
   DropdownMenuItem,
@@ -34,11 +35,15 @@ export const DROPDOWN: MenuKit = {
  * project); and with the focus back there as it opens, the sheet gives it
  * back there as it closes, where VoiceOver was left on the page. `keep`, the focus left where the opened thing puts it (the
  * route box's search, which takes it itself). `finalFocus` is Base UI's
- * menu popup's: true gives the focus back, false leaves it.
+ * menu popup's: true gives the focus back, false leaves it; `home` goes
+ * on that popup.
  */
 export function useAfterMenu() {
   const pending = useRef<{ go: () => void; keep: boolean } | null>(null);
+  const focus = useFocusHome();
   return {
+    /** On the menu's popup, for `finalFocus`'s check (useFocusHome). */
+    home: focus.home,
     later:
       (go: () => void, keep = false) =>
       () => {
@@ -46,7 +51,9 @@ export function useAfterMenu() {
       },
     finalFocus: () => {
       const next = pending.current;
-      if (!next) return true;
+      // Closed without a pick: back only while the focus is still the
+      // menu's, not taken by a menu opened as this one faded.
+      if (!next) return focus.stayed();
       pending.current = null;
       window.setTimeout(next.go);
       return !next.keep;

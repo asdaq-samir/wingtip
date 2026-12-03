@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { mapStill, searchAirports, settle, sheetUpToType, showTabs, sideDrawer, slow } from "./helpers";
+import { mapAtRest, searchAirports, settle, sheetUpToType, showTabs, sideDrawer, slow } from "./helpers";
 import type { Back } from "./cardTable";
 import { noCheckpoints } from "./startState";
 
@@ -150,13 +150,13 @@ export async function tapLeg(page: Page) {
       }
       return out;
     });
+  // Measured once the route is fitted and the map at rest (mapAtRest), and
+  // tapped once: a spot measured in the fit missed the leg.
+  await mapAtRest(page);
   await expect.poll(async () => (await spots()).length, { timeout: slow(30_000) }).toBeGreaterThan(0);
-  await expect(async () => {
-    await mapStill(page);
-    const at = (await spots())[0]!;
-    await page.mouse.click(at.x, at.y);
-    await expect(page.getByTestId("route-leg-card")).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: slow(20_000) });
+  const at = (await spots())[0]!;
+  await page.mouse.click(at.x, at.y);
+  await expect(page.getByTestId("route-leg-card")).toBeVisible();
 }
 
 /** A card's close back where it came from. */

@@ -52,6 +52,7 @@ export function SheetCard({
   returnFocus,
   initialFocus,
   finalFocus,
+  focusHome,
   children,
 }: {
   /** Its head row drawn here from its name, Cancel, Save and close; false
@@ -95,6 +96,8 @@ export function SheetCard({
    *  dialog takes them; by default its name, and back to `returnFocus`. */
   initialFocus?: Drawer.Popup.Props["initialFocus"];
   finalFocus?: Drawer.Popup.Props["finalFocus"];
+  /** On its drawer's popup, for `finalFocus`'s check (lib/focusHome). */
+  focusHome?: string;
   children: ReactNode;
 }) {
   const ownId = useId();
@@ -182,10 +185,10 @@ export function SheetCard({
   };
   const target = useCardFrame(
     head
-      ? { fullScreen, title, testId, labelledBy: headingId, dismiss, initialFocus: opening, finalFocus: finalFocus ?? toOpener }
+      ? { fullScreen, title, testId, labelledBy: headingId, dismiss, initialFocus: opening, finalFocus: finalFocus ?? toOpener, focusHome }
       : // Its content's head names it; the focus left where it is unless
         // it came from the chart (fromMarker), the drawer's own Escape.
-        { fullScreen, title, dismiss: ownDismiss, initialFocus, finalFocus },
+        { fullScreen, title, dismiss: ownDismiss, initialFocus, finalFocus, focusHome },
     id,
   );
   const fromMarker = useFromMarker();

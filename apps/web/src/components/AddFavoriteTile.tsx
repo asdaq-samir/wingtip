@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { Plus } from "lucide-react";
+import { useFocusHome } from "../lib/focusHome";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "./ui/dropdown-menu";
 import { SmallMark, SmallTile } from "./Favorites";
 
@@ -22,6 +23,8 @@ export default function AddFavoriteTile({
   // Whether the menu closed on a choice, which has put the focus where it
   // wants it; closed without one, the focus comes back to the tile.
   const chose = useRef(false);
+  // Given back only while the focus is still the menu's (useFocusHome).
+  const focus = useFocusHome();
   const [open, setOpen] = useState(false);
   return (
     <DropdownMenu
@@ -42,7 +45,7 @@ export default function AddFavoriteTile({
           />
         }
       />
-      <DropdownMenuContent align="start" className="w-auto min-w-40" finalFocus={() => !chose.current}>
+      <DropdownMenuContent align="start" className="w-auto min-w-40" finalFocus={() => !chose.current && focus.stayed()} {...focus.home}>
         {choices.map((c) => (
           <DropdownMenuItem
             key={c.value}

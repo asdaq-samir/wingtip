@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { airportMarks, cardHost, searchAirports, sideDrawer, slow } from "./helpers";
+import { airportMarks, cardHost, mapAtRest, searchAirports, sideDrawer, slow } from "./helpers";
 export { showPage } from "./oneSearch";
 
 /**
@@ -71,24 +71,23 @@ export async function openAirport(page: Page, ident: string, touch = false) {
 }
 
 /** The airport `ident` drawn on the chart tapped by a finger where
- *  nothing covers it (the sheet, a control, a marker), until its card
- *  opens: the map moves as it settles, so measured and tapped again. */
+ *  nothing covers it (the sheet, a control, a marker): the map moves as
+ *  it settles, so measured once it is at rest (mapAtRest), and tapped once. */
 export async function tapAirportOnMap(page: Page, ident: string) {
-  await expect(async () => {
-    const mark = (await airportMarks(page)).find((m) => m.ident === ident);
-    expect(mark, `${ident} drawn`).toBeDefined();
-    const clear = await page.evaluate(
-      ({ x, y }) => {
-        const hit = document.elementFromPoint(x, y);
-        return (
-          !!hit?.closest(".maplibregl-map") &&
-          !hit.closest(".maplibregl-marker, .maplibregl-ctrl, [data-slot=map-panel], [data-map-controls]")
-        );
-      },
-      { x: mark!.x, y: mark!.y },
-    );
-    expect(clear, `${ident} on the chart with nothing over it`).toBe(true);
-    await page.touchscreen.tap(mark!.x, mark!.y);
-    await expect(page).toHaveURL(new RegExp(`[?&]place=${ident}`), { timeout: 2000 });
-  }).toPass({ timeout: slow(20_000) });
+  await mapAtRest(page);
+  const mark = (await airportMarks(page)).find((m) => m.ident === ident);
+  expect(mark, `${ident} drawn`).toBeDefined();
+  const clear = await page.evaluate(
+    ({ x, y }) => {
+      const hit = document.elementFromPoint(x, y);
+      return (
+        !!hit?.closest(".maplibregl-map") &&
+        !hit.closest(".maplibregl-marker, .maplibregl-ctrl, [data-slot=map-panel], [data-map-controls]")
+      );
+    },
+    { x: mark!.x, y: mark!.y },
+  );
+  expect(clear, `${ident} on the chart with nothing over it`).toBe(true);
+  await page.touchscreen.tap(mark!.x, mark!.y);
+  await expect(page).toHaveURL(new RegExp(`[?&]place=${ident}`));
 }

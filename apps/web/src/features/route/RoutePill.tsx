@@ -66,7 +66,7 @@ export default function RoutePill({
   altitude: PointAltitude;
   actions: PillActions;
 }) {
-  const { later, finalFocus } = useAfterMenu();
+  const { later, finalFocus, home } = useAfterMenu();
   const field = !waypoint && !isPosition(ident) && !unknown;
   // Its card, shared with the timeline's (RouteTimeline asks the same):
   // whether NASR lists it closed, the engine's field_status as the planner
@@ -138,7 +138,7 @@ export default function RoutePill({
           </span>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-56" finalFocus={finalFocus}>
+      <DropdownMenuContent align="start" className="min-w-56" finalFocus={finalFocus} {...home}>
         <PointMenuItems
           kit={DROPDOWN}
           later={later}

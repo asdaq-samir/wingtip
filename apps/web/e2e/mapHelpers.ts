@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { slow } from "./sheetHelpers";
+import { frontSheet, settled, sideDrawer, slow } from "./sheetHelpers";
 import { steady } from "./pacing";
 
 /** Once the map has stopped moving: not moving now nor 300 ms before
@@ -22,6 +22,35 @@ export async function mapStill(page: Page) {
  *  probe (useGlProbe's picked-ring) is put on the map as it mounts. */
 export async function mapLayersOn(page: Page) {
   await expect(page.locator('[data-gl-probe="picked-ring"]').first()).toBeAttached({ timeout: slow(30_000) });
+}
+
+/** The map at rest for a tap measured on it to land where it was
+ *  measured: its layers on, the taps' listeners among them (mapLayersOn);
+ *  the route drawn where the address asks for one, its first fit made as
+ *  its course comes (useRouteFit); the panel and the card on top done
+ *  moving, since their room eases the map and a fit just made is aimed
+ *  again at it (lib/map/gl/camera's room); a card's pick landed; then
+ *  still. Measured in a move or before the route's fit, a tap missed what
+ *  it was aimed at (PR #682's audit of the suite's taps). */
+export async function mapAtRest(page: Page) {
+  await mapLayersOn(page);
+  const asked = new URL(page.url()).searchParams;
+  if (["dep", "dest", "route"].some((p) => asked.has(p)))
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            () =>
+              (
+                JSON.parse(document.querySelector("[data-route-legs]")?.getAttribute("data-route-legs") ?? "[]") as { legs: unknown[] }[]
+              ).flatMap((row) => row.legs).length,
+          ),
+        { message: "the route drawn", timeout: slow(30_000) },
+      )
+      .toBeGreaterThan(0);
+  await settled(sideDrawer(page));
+  await settled(frontSheet(page));
+  await mapStill(page);
 }
 
 /** A tap on the chart itself, somewhere nothing else is: not a marker,
@@ -86,53 +115,51 @@ export async function tapTheChart(page: Page) {
 /** A tap on the chart a little off a mark: 16 points from its middle,
  *  inside a near miss's 22 (AirportsLayer) and clear of the mark's own 26,
  *  on a side with nothing else under the finger. Not to the right, where
- *  an airport's ident is. Measured and tapped again until the address is
- *  `opens`: a card opening flies the map to its field and moves it again
- *  as the panel settles, and on CI's runners the mark moved from under a
- *  tap measured between the two (PR #238, three tries of three). */
+ *  an airport's ident is. Measured once the map is at rest (mapAtRest): a
+ *  card opening flies the map to its field and moves it again as the
+ *  panel settles, and on CI's runners the mark moved from under a tap
+ *  measured between the two (PR #238, three tries of three). */
 export async function tapNear(page: Page, mark: Locator | (() => Promise<{ x: number; y: number } | null>), opens: RegExp) {
-  await expect(async () => {
-    await mapStill(page);
-    // A drawn airport's point (airportMark), or a marker's middle.
-    let middle: { x: number; y: number };
-    if (typeof mark === "function") {
-      const point = await mark();
-      expect(point, "the mark drawn").not.toBeNull();
-      middle = point!;
-    } else {
-      const box = (await mark.boundingBox())!;
-      middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
-    }
-    const at = await page.evaluate(
-      ([x, y]) => {
-        // Then a ring of points 14 and 18 out: what is drawn round a route's
-        // field -- its traffic pattern, from the first plan since the planner
-        // picks its runway -- covered all seven fixed ones round C81 on CI's
-        // runners (places.spec, both projects, three tries of three).
-        const ring: number[][] = [
-          [0, 16],
-          [-16, 0],
-          [0, -16],
-          [-11, 11],
-          [-11, -11],
-          [11, 11],
-          [11, -11],
-        ];
-        for (const r of [14, 18])
-          for (let a = 0; a < 360; a += 30)
-            ring.push([Math.round(r * Math.sin((a * Math.PI) / 180)), Math.round(r * Math.cos((a * Math.PI) / 180))]);
-        for (const [dx, dy] of ring) {
-          const hit = document.elementFromPoint(x! + dx!, y! + dy!);
-          if (hit?.matches("canvas.maplibregl-canvas")) return { x: x! + dx!, y: y! + dy! };
-        }
-        return null;
-      },
-      [middle.x, middle.y],
-    );
-    expect(at, "the chart beside the mark, nothing else there").not.toBeNull();
-    await page.mouse.click(at!.x, at!.y);
-    await expect(page).toHaveURL(opens, { timeout: 2000 });
-  }).toPass({ timeout: slow(20_000) });
+  await mapAtRest(page);
+  // A drawn airport's point (airportMark), or a marker's middle.
+  let middle: { x: number; y: number };
+  if (typeof mark === "function") {
+    const point = await mark();
+    expect(point, "the mark drawn").not.toBeNull();
+    middle = point!;
+  } else {
+    const box = (await mark.boundingBox())!;
+    middle = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  }
+  const at = await page.evaluate(
+    ([x, y]) => {
+      // Then a ring of points 14 and 18 out: what is drawn round a route's
+      // field -- its traffic pattern, from the first plan since the planner
+      // picks its runway -- covered all seven fixed ones round C81 on CI's
+      // runners (places.spec, both projects, three tries of three).
+      const ring: number[][] = [
+        [0, 16],
+        [-16, 0],
+        [0, -16],
+        [-11, 11],
+        [-11, -11],
+        [11, 11],
+        [11, -11],
+      ];
+      for (const r of [14, 18])
+        for (let a = 0; a < 360; a += 30)
+          ring.push([Math.round(r * Math.sin((a * Math.PI) / 180)), Math.round(r * Math.cos((a * Math.PI) / 180))]);
+      for (const [dx, dy] of ring) {
+        const hit = document.elementFromPoint(x! + dx!, y! + dy!);
+        if (hit?.matches("canvas.maplibregl-canvas")) return { x: x! + dx!, y: y! + dy! };
+      }
+      return null;
+    },
+    [middle.x, middle.y],
+  );
+  expect(at, "the chart beside the mark, nothing else there").not.toBeNull();
+  await page.mouse.click(at!.x, at!.y);
+  await expect(page).toHaveURL(opens);
 }
 
 /** A chart airport as the map drew it (AirportsGl's probe,
