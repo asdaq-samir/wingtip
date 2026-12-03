@@ -1,5 +1,5 @@
 import { test, expect, NOON } from "./test";
-import { drawn, grabberTo, mapStill, openMapSettings, settle, slow } from "./helpers";
+import { drawn, grabberTo, mapAtRest, openMapSettings, settle, slow } from "./helpers";
 
 /**
  * The weather on the map, at the owner's pick (the canvas's map weather,
@@ -125,66 +125,64 @@ test(
     // altitude. The tap is where the area itself is the top element and as
     // high on the screen as it can be, clear of the sheet, the map's buttons
     // and the airports' marks (which cover its middle; CI's run 42214657620
-    // its corner too), and made once the map is still and again if a move
-    // took the spot away -- a spot found in a move had a mark slide over it
-    // (run 42219044827). A real pointer's click, as a finger's.
+    // its corner too), measured once with the route fitted and the map at
+    // rest (mapAtRest): a spot found in a move had a mark slide over it
+    // (run 42219044827). A real pointer's click, as a finger's, once.
     const card = page.getByTestId("weather-area-card");
-    await expect(async () => {
-      await mapStill(page);
-      const [first] = await areas();
-      const spot =
-        first &&
-        (await page.evaluate(([x0, y0, x1, y1]) => {
-          const map = document.querySelector(".maplibregl-map")!.getBoundingClientRect();
-          const width = window.innerWidth;
-          // Clear of the marks on the canvas (their probes) by a finger's
-          // reach: the chart's, and the weather's and the route's own.
-          const marks: { x: number; y: number }[] = [];
-          for (const probe of document.querySelectorAll<HTMLElement>(
-            "[data-airport-marks], [data-navaid-marks], [data-wx-marks], [data-route-marks]",
-          )) {
-            for (const m of JSON.parse(probe.getAttribute(`data-${probe.dataset.glProbe}`) ?? "[]") as { x: number; y: number }[])
-              marks.push({ x: map.left + m.x, y: map.top + m.y });
+    await mapAtRest(page);
+    const [first] = await areas();
+    const spot =
+      first &&
+      (await page.evaluate(([x0, y0, x1, y1]) => {
+        const map = document.querySelector(".maplibregl-map")!.getBoundingClientRect();
+        const width = window.innerWidth;
+        // Clear of the marks on the canvas (their probes) by a finger's
+        // reach: the chart's, and the weather's and the route's own.
+        const marks: { x: number; y: number }[] = [];
+        for (const probe of document.querySelectorAll<HTMLElement>(
+          "[data-airport-marks], [data-navaid-marks], [data-wx-marks], [data-route-marks]",
+        )) {
+          for (const m of JSON.parse(probe.getAttribute(`data-${probe.dataset.glProbe}`) ?? "[]") as { x: number; y: number }[])
+            marks.push({ x: map.left + m.x, y: map.top + m.y });
+        }
+        // And clear of the route's own line, from C81 through its
+        // numbered checkpoints to Duluth: a line within a finger's reach
+        // takes the tap before an area under it (the map's tap ranks), and
+        // the click opened the Route Leg's card in place of the area's.
+        const route = document.querySelector<HTMLElement>("[data-route-marks]");
+        const points = (
+          JSON.parse(route?.getAttribute("data-route-marks") ?? "[]") as { kind: string; text: string; x: number; y: number }[]
+        )
+          .filter((m) => m.kind === "field" || m.kind === "checkpoint")
+          .map((m) => ({
+            at: m.kind === "checkpoint" ? Number(m.text) : m.text === "C81" ? 0 : Infinity,
+            x: map.left + m.x,
+            y: map.top + m.y,
+          }))
+          .sort((a, b) => a.at - b.at);
+        const offLine = (x: number, y: number) =>
+          points.every((a, i) => {
+            const b = points[i + 1];
+            if (!b) return true;
+            const dx = b.x - a.x,
+              dy = b.y - a.y;
+            const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
+            return Math.hypot(x - (a.x + t * dx), y - (a.y + t * dy)) > 34;
+          });
+        const clear = (x: number, y: number) => offLine(x, y) && marks.every((m) => Math.abs(m.x - x) > 34 || Math.abs(m.y - y) > 34);
+        for (let fy = 0.05; fy < 1; fy += 0.05) {
+          for (let fx = 0.1; fx < 1; fx += 0.1) {
+            const x = map.left + x0! + (x1! - x0!) * fx,
+              y = map.top + y0! + (y1! - y0!) * fy;
+            if (y < 80 || x < 20 || x > width - 64) continue;
+            if (clear(x, y) && document.elementFromPoint(x, y)?.matches("canvas.maplibregl-canvas")) return { x, y };
           }
-          // And clear of the route's own line, from C81 through its
-          // numbered checkpoints to Duluth: a line within a finger's reach
-          // takes the tap before an area under it (the map's tap ranks), and
-          // the click opened the Route Leg's card in place of the area's.
-          const route = document.querySelector<HTMLElement>("[data-route-marks]");
-          const points = (
-            JSON.parse(route?.getAttribute("data-route-marks") ?? "[]") as { kind: string; text: string; x: number; y: number }[]
-          )
-            .filter((m) => m.kind === "field" || m.kind === "checkpoint")
-            .map((m) => ({
-              at: m.kind === "checkpoint" ? Number(m.text) : m.text === "C81" ? 0 : Infinity,
-              x: map.left + m.x,
-              y: map.top + m.y,
-            }))
-            .sort((a, b) => a.at - b.at);
-          const offLine = (x: number, y: number) =>
-            points.every((a, i) => {
-              const b = points[i + 1];
-              if (!b) return true;
-              const dx = b.x - a.x,
-                dy = b.y - a.y;
-              const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
-              return Math.hypot(x - (a.x + t * dx), y - (a.y + t * dy)) > 34;
-            });
-          const clear = (x: number, y: number) => offLine(x, y) && marks.every((m) => Math.abs(m.x - x) > 34 || Math.abs(m.y - y) > 34);
-          for (let fy = 0.05; fy < 1; fy += 0.05) {
-            for (let fx = 0.1; fx < 1; fx += 0.1) {
-              const x = map.left + x0! + (x1! - x0!) * fx,
-                y = map.top + y0! + (y1! - y0!) * fy;
-              if (y < 80 || x < 20 || x > width - 64) continue;
-              if (clear(x, y) && document.elementFromPoint(x, y)?.matches("canvas.maplibregl-canvas")) return { x, y };
-            }
-          }
-          return null;
-        }, first.box as number[]));
-      expect(spot, "a part of the area with nothing over it").not.toBeNull();
-      await page.mouse.click(spot!.x, spot!.y);
-      await expect(card).toBeVisible({ timeout: 3000 });
-    }).toPass({ timeout: slow(30000) });
+        }
+        return null;
+      }, first.box as number[]));
+    expect(spot, "a part of the area with nothing over it").not.toBeNull();
+    await page.mouse.click(spot!.x, spot!.y);
+    await expect(card).toBeVisible({ timeout: slow(5000) });
     await expect(card.getByTestId("weather-area-route")).toContainText(/Your route crosses it for \d+ nm/);
     // Its edge lit in the selection's yellow while its card is up, and dark
     // again once its ✕ puts it away (the owner, 2026-11-18).
