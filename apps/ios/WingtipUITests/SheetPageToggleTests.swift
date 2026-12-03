@@ -45,7 +45,7 @@ final class SheetPageToggleTests: XCTestCase {
         if CardTests.split {
             // The iPad's sidebar has the height for both: the one search
             // stays at its top over FPL (PlanSheet; docs/design/ios.md §16).
-            XCTAssertTrue(search.isHittable, "the sidebar's search left the FPL page")
+            XCTAssertTrue(search.becomesHittable(timeout: 10), "the sidebar's search left the FPL page")
         } else {
             XCTAssertFalse(search.exists && search.isHittable, "the search's row is still on the FPL page")
         }
@@ -111,7 +111,7 @@ final class SheetPageToggleTests: XCTestCase {
         let toggle = toggle(app)
         XCTAssertTrue(toggle.appears(timeout: 10), "no page toggle over the card")
         CardTests.settled(toggle)
-        XCTAssertTrue(toggle.isHittable, "the toggle is out of reach over the card")
+        XCTAssertTrue(toggle.becomesHittable(timeout: 10), "the toggle is out of reach over the card")
         XCTAssertEqual(toggle.label, "Show flight plan")
         toggle.tap()
         XCTAssertTrue(card.disappears(timeout: 10), "the toggle did not close the card")
@@ -138,7 +138,7 @@ final class SheetPageToggleTests: XCTestCase {
             CardTests.dragDown(grabber, in: app)
             CardTests.settled(toggle)
             XCTAssertGreaterThan(toggle.frame.minY, half + 100, "the sheet did not come down on \(page)")
-            XCTAssertTrue(toggle.isHittable, "the toggle is gone at the pill on \(page)")
+            XCTAssertTrue(toggle.becomesHittable(timeout: 10), "the toggle is gone at the pill on \(page)")
             // Back up to half: the grabber dragged to where the top was.
             let halfway = CGVector(dx: 0.5, dy: app.frame.height > 0 ? top / app.frame.height : 0.5)
             CardTests.drag(grabber, in: app, to: halfway)

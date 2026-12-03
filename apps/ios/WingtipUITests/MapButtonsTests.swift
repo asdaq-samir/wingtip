@@ -51,7 +51,7 @@ final class MapButtonsTests: XCTestCase {
     @MainActor
     private func assertBesideTheSidebar(_ map: XCUIElement, in app: XCUIApplication, at context: String) {
         CardTests.settled(map)
-        XCTAssertTrue(map.isHittable, "the map button is out of reach at \(context)")
+        XCTAssertTrue(map.becomesHittable(timeout: 20), "the map button is out of reach at \(context)")
         XCTAssertLessThan(map.frame.minY, app.frame.height / 4, "the map button is not at the map's top at \(context)")
         XCTAssertEqual(map.frame.maxX, app.frame.maxX, accuracy: 24, "the map button is not at the right edge at \(context)")
         XCTAssertGreaterThanOrEqual(map.frame.height, 44, "the map button's tap is under 44 points at \(context)")
@@ -61,7 +61,7 @@ final class MapButtonsTests: XCTestCase {
     /// a 44-point tap at least, and tappable.
     @MainActor
     private func assertOverTheSheet(_ map: XCUIElement, search: XCUIElement, in app: XCUIApplication, at context: String) {
-        let hittable = map.isHittable
+        let hittable = map.becomesHittable(timeout: 20)
         XCTAssertTrue(hittable, "the map button is out of reach at \(context)")
         if !hittable { attachWhatCovers(map, in: app, at: context) }
         XCTAssertLessThanOrEqual(map.frame.maxY, search.frame.minY, "the map button is not above the search at \(context)")
@@ -70,6 +70,17 @@ final class MapButtonsTests: XCTestCase {
         XCTAssertGreaterThan(map.frame.minY, search.frame.minY - 260, "the map button is not riding the sheet at \(context)")
         XCTAssertEqual(map.frame.maxX, app.frame.maxX, accuracy: 24, "the map button is not at the right edge at \(context)")
         XCTAssertGreaterThanOrEqual(map.frame.height, 44, "the map button's tap is under 44 points at \(context)")
+    }
+
+    /// SpringBoard's alerts, read first: a system alert (the location
+    /// question on a fresh simulator) stands over the app, out of its tree.
+    @MainActor
+    private static func springBoardAlerts() -> String {
+        let alerts = XCUIApplication(bundleIdentifier: "com.apple.springboard").alerts
+        guard alerts.count > 0 else { return "SpringBoard: no alert" }
+        return alerts.allElementsBoundByIndex.map { alert in
+            "SpringBoard alert '\(alert.label)' \(alert.frame), buttons: " + alert.buttons.allElementsBoundByIndex.map(\.label).joined(separator: ", ")
+        }.joined(separator: "\n")
     }
 
     /// What the screen and the accessibility tree held when the button was
@@ -83,7 +94,12 @@ final class MapButtonsTests: XCTestCase {
     /// a point, so the tree and the screenshot are what there is.
     @MainActor
     private func attachWhatCovers(_ map: XCUIElement, in app: XCUIApplication, at context: String) {
-        let tree = XCTAttachment(string: "The map button: \(map.frame)\n\n" + app.debugDescription)
+        // XCTest's own reasons: the button's hit point as its snapshot
+        // computes it, and the element its accessibility hit test gives at
+        // the button's centre (XCTestHitTest), named in the app's tree.
+        let centre = CGPoint(x: map.frame.midX, y: map.frame.midY)
+        let reasons = Self.springBoardAlerts() + "\n" + XCTestHitTest.hitPoint(of: map) + "\n" + XCTestHitTest.element(at: centre, in: app)
+        let tree = XCTAttachment(string: "The map button: \(map.frame)\n\(reasons)\n\n" + app.debugDescription)
         tree.name = "Accessibility tree, the map button out of reach at \(context)"
         tree.lifetime = .keepAlways
         add(tree)

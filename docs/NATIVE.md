@@ -1020,7 +1020,11 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   objects, no coverage or index, Xcode's compilation cache; the test
   products bundle uploaded, and the tests run as Xcode test plans side by
   side (`apps/ios/TestPlans`), each its own runner (`test (<plan>)`,
-  `mise run ios:test`): `test-without-building -testPlan`. The iPhone
+  `mise run ios:test`): `test-without-building -testPlan`, on the
+  simulator booted first, the app installed with its use of the position
+  granted (`simctl privacy … grant location`) and launched once
+  (`scripts/ci/ios_boot.sh warm`), so the system's question never stands
+  over the app on a fresh simulator. The iPhone
   runs every test, in three plans; the iPad, in two, the tests whose
   screen differs on the iPad (marked `// @ipad: <why>` above their class
   or method and listed by name in the iPad plans: the sidebar, the
