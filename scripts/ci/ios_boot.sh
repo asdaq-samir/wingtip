@@ -54,6 +54,11 @@ case ${1:-} in
     # DIAG (temporary): each command's time.
     t() { local s; s=$(date +%s); "$@"; echo "ios_boot.sh: TIME $(( $(date +%s) - s )) s: $*" >&2; }
     t0=$(date +%s)
+    echo "DIAG: ncpu $(sysctl -n hw.ncpu) mem $(( $(sysctl -n hw.memsize) / 1073741824 )) GB" >&2
+    ls -laR /Library/Developer/CoreSimulator/Caches/dyld >&2 2>&1 || true
+    xcrun simctl runtime list -v >&2 2>&1 | grep -i 'ios\|dyld\|state' >&2 || true
+    ( while sleep 10; do echo "DIAG ps $(date +%T) load $(sysctl -n vm.loadavg)"; ps -Arco pcpu,rss,comm | sed -n 1,8p; done ) >&2 &
+    sampler=$!
     sim=$(t udid)
     t xcrun simctl bootstatus "$sim" -b
     bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
@@ -81,6 +86,7 @@ case ${1:-} in
     t xcrun simctl terminate "$sim" "$bundle"
     echo "ios_boot.sh: $name ($sim) booted; $bundle installed, granted the position and launched once in $((SECONDS - start)) s"
     echo "ios_boot.sh: TIME $(( $(date +%s) - t0 )) s: warm in all" >&2
+    kill $sampler || true
     ;;
   *) echo "usage: ios_boot.sh name|udid|warm <Wingtip.app>" >&2 && exit 64 ;;
 esac
