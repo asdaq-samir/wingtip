@@ -77,10 +77,11 @@ final class DocumentsIPadTests: XCTestCase {
     func testTheKeyboardsFindBackAndForward() throws {
         if !CardTests.split { throw XCTSkip("A hardware keyboard's keys: the iPad's") }
         let app = openReader()
-        // ⌘F a few times at most: a simulator booted fresh (CI's, every
-        // run) has no hardware keyboard until a first key is typed, and
-        // iPadOS builds the menu bar, and with it ⌘F, only then, so that
-        // first ⌘F does nothing (IPadLayoutTests.keyboardAttached). On the
+        // ⌘F a few times at most: the tap on the document gave the app the
+        // keyboard's focus, and an app launched after XCTest's keyboard
+        // first went has told the system none of its keys until a key
+        // brings that keyboard back, so its first ⌘F can be SpringBoard's
+        // (IPadLayoutTests' keys test, run 47028837943). On the
         // 13-inch iPad the field is in the bar from the start, which hid it;
         // on an 11-inch or a mini the bar folds it into a Search button
         // until ⌘F or a tap puts it up (ReaderSearchOpener).
