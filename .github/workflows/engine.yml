@@ -28,11 +28,11 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
-      # rust-toolchain.toml's channel, with the components its minimal profile leaves out.
       - id: rust
         run: echo "channel=$(sed -n 's/^channel = "\(.*\)"/\1/p' engine/rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
-      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc  # master
-        with: { toolchain: "${{ steps.rust.outputs.channel }}", components: "clippy, rustfmt" }
+      # rustup, preinstalled on the runner, installs rust-toolchain.toml's channel and components.
+      - run: rustup toolchain install
+        working-directory: engine
       # One key whichever workflow runs the job, by the toolchain's channel and
       # the lockfiles alone: the runner image's other Rusts (1.100.1 on some
       # images, not others) changed the environment hash and missed it.
@@ -54,8 +54,9 @@ jobs:
         with: { persist-credentials: false }
       - id: rust
         run: echo "channel=$(sed -n 's/^channel = "\(.*\)"/\1/p' engine/rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
-      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc  # master
-        with: { toolchain: "${{ steps.rust.outputs.channel }}" }
+      # rustup, preinstalled on the runner, installs rust-toolchain.toml's channel and components.
+      - run: rustup toolchain install
+        working-directory: engine
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
         with: { workspaces: engine, shared-key: engine-test, key: "${{ steps.rust.outputs.channel }}", add-rust-environment-hash-key: false, save-if: "${{ github.ref == 'refs/heads/main' }}" }
       - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a  # v2.90.12
@@ -79,8 +80,9 @@ jobs:
         with: { persist-credentials: false }
       - id: rust
         run: echo "channel=$(sed -n 's/^channel = "\(.*\)"/\1/p' engine/rust-toolchain.toml)" >> "$GITHUB_OUTPUT"
-      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc  # master
-        with: { toolchain: "${{ steps.rust.outputs.channel }}" }
+      # rustup, preinstalled on the runner, installs rust-toolchain.toml's channel and components.
+      - run: rustup toolchain install
+        working-directory: engine
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
         with: { install: false, cache: false }
       - run: mise run engine:generated

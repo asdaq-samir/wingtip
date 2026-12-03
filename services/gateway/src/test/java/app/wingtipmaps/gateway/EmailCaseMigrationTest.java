@@ -6,7 +6,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.List;
 import java.util.Map;
 import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.dao.DuplicateKeyException;
@@ -24,19 +23,14 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 class EmailCaseMigrationTest {
 
-    static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18");
+    // A database of its own, empty, on the shared server: the migrations run on it from V1.
+    static PostgreSQLContainer postgres = SharedPostgres.database();
     static JdbcTemplate jdbc;
 
     @BeforeAll
     static void start() {
-        postgres.start();
         jdbc = new JdbcTemplate(
                 new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword()));
-    }
-
-    @AfterAll
-    static void stop() {
-        postgres.stop();
     }
 
     private static Flyway flyway(String target) {

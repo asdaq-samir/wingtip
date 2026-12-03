@@ -35,9 +35,6 @@ jobs:
       - run: npm ci --no-audit --no-fund
         working-directory: apps/web
       - run: mise run web:check
-      # The page as built, for the browser suite to serve rather than build again.
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
-        with: { name: web-dist, path: apps/web/dist, include-hidden-files: true, retention-days: 1 }
 
   test:
     runs-on: ubuntu-latest

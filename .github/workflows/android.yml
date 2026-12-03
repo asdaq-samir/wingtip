@@ -39,7 +39,7 @@ jobs:
       # keys and missed (runs 47071861303, 47046279861, 47006288163). The
       # toolchain we build with still keys it, through rust-toolchain.toml
       # among the lockfiles rust-cache hashes.
-      - uses: Swatinem/rust-cache@2201cc584a476d1b508be977bbe4b7d1c7a52e9c  # v2.9.3
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
         with: { workspaces: engine, shared-key: android, add-rust-environment-hash-key: false, save-if: "${{ github.ref == 'refs/heads/main' }}" }
       - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a  # v2.90.12
         with: { tool: cargo-ndk }

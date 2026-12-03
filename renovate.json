@@ -35,6 +35,10 @@
   "separateMajorMinor": true,
   "separateMultipleMajor": true,
   "semanticCommits": "disabled",
+  "github-actions": {
+    "description": "A new Action release waits three days before it is proposed, so a hijacked one is pulled before it reaches a pull request.",
+    "minimumReleaseAge": "3 days"
+  },
   "pip_requirements": {
     "description": "Every requirements file, requirements-dev-wingtip.txt among them (the default pattern takes one suffix).",
     "managerFilePatterns": [
