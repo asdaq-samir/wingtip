@@ -37,8 +37,48 @@ udid() {
 }
 
 DEVELOPER_DIR=${DEVELOPER_DIR:-$(scripts/ci/select-xcode.sh)} && export DEVELOPER_DIR
+# Each command's time in the log, so a slow warm says which step it was.
+t() {
+  local s
+  s=$(date +%s)
+  "$@"
+  echo "ios_boot.sh: $(($(date +%s) - s)) s: $*" >&2
+}
 case ${1:-} in
   udid) udid ;;
+  # The simulator's first boot done once and kept (ios.yml's simulator job
+  # saves its data in GitHub's cache, each test job restores it before its
+  # boot). A first boot on CI's 3-core runner starts a few hundred daemons,
+  # widget and poster extensions and first-run migrations, which held the
+  # runner at a load of 500 for minutes after bootstatus returned: the
+  # install took 135 to 156 s, the location grant 47 to 59 s and spawning
+  # defaults 21 s (runs 47114499564 iPhone and 47120022852 iPad), and the
+  # tests after them ran slow under it. Not the runtime's dyld cache: it
+  # ships prebuilt (simctl runtime dyld_shared_cache update: "obsolete").
+  # Here the device is booted, left until the runner's load falls under
+  # twice its cores (or 15 minutes), and shut down clean.
+  settle)
+    sim=$(udid)
+    t xcrun simctl bootstatus "$sim" -b
+    cores=$(sysctl -n hw.ncpu)
+    end=$((SECONDS + 900))
+    until [ "$(sysctl -n vm.loadavg | awk '{print int($2)}')" -lt $((2 * cores)) ] || [ $SECONDS -ge $end ]; do
+      echo "ios_boot.sh: load $(sysctl -n vm.loadavg) at $SECONDS s" >&2
+      sleep 30
+    done
+    echo "ios_boot.sh: settled at $SECONDS s, load $(sysctl -n vm.loadavg)" >&2
+    t xcrun simctl shutdown "$sim"
+    ;;
+  # The boot begun, not waited for, while the job fetches the app; warm
+  # waits for its end.
+  # The runtime's dyld shared cache asked for first (simctl's own update,
+  # at once where one is built; the runtimes now ship theirs prebuilt).
+  boot)
+    sim=$(udid)
+    rt=$(xcrun simctl list devices -j | jq -r --arg u "$sim" '.devices | to_entries[] | select(any(.value[]; .udid == $u)) | .key')
+    t xcrun simctl runtime dyld_shared_cache update "$rt"
+    t xcrun simctl boot "$sim"
+    ;;
   # The simulator booted to the end and the app launched once and put away,
   # before xcodebuild, so no test's launch is the simulator's first. Left to
   # xcodebuild, the job's first test launched the app on a simulator booted
@@ -51,18 +91,14 @@ case ${1:-} in
   # 2026-12-01 (26f33b042; run 46542019024's iPad shard before it).
   warm)
     app=${2:?usage: ios_boot.sh warm <Wingtip.app>}
-    # DIAG (temporary): each command's time.
-    t() { local s; s=$(date +%s); "$@"; echo "ios_boot.sh: TIME $(( $(date +%s) - s )) s: $*" >&2; }
     t0=$(date +%s)
-    echo "DIAG: ncpu $(sysctl -n hw.ncpu) mem $(( $(sysctl -n hw.memsize) / 1073741824 )) GB" >&2
-    ls -laR /Library/Developer/CoreSimulator/Caches/dyld >&2 2>&1 || true
-    xcrun simctl runtime list -v >&2 2>&1 | grep -i 'ios\|dyld\|state' >&2 || true
-    ( while sleep 10; do echo "DIAG ps $(date +%T) load $(sysctl -n vm.loadavg)"; ps -Arco pcpu,rss,comm | sed -n 1,8p; done ) >&2 &
-    sampler=$!
-    sim=$(t udid)
+    sim=$(udid)
     t xcrun simctl bootstatus "$sim" -b
     bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
     start=$SECONDS
+    # The accessibility default (below) written while the app installs.
+    t xcrun simctl spawn "$sim" defaults write com.apple.Accessibility ApplicationAccessibilityEnabled -bool true &
+    a11y=$!
     t xcrun simctl install "$sim" "$app"
     # The app's use of the position granted before any test launches it: on
     # a fresh simulator the system's question otherwise stood over the app,
@@ -81,12 +117,11 @@ case ${1:-} in
     # boot, outlasted it: XCTest aborted the runner at
     # -[XCTWaiter(StallHandling) handleStalledWait:] (run 47024045721
     # iPad-1, its crash log and session log in the result bundle).
-    t xcrun simctl spawn "$sim" defaults write com.apple.Accessibility ApplicationAccessibilityEnabled -bool true
+    wait "$a11y"
     t xcrun simctl launch "$sim" "$bundle" -uitest-no-motion > /dev/null
     t xcrun simctl terminate "$sim" "$bundle"
     echo "ios_boot.sh: $name ($sim) booted; $bundle installed, granted the position and launched once in $((SECONDS - start)) s"
-    echo "ios_boot.sh: TIME $(( $(date +%s) - t0 )) s: warm in all" >&2
-    kill $sampler || true
+    echo "ios_boot.sh: warm in $(($(date +%s) - t0)) s" >&2
     ;;
-  *) echo "usage: ios_boot.sh name|udid|warm <Wingtip.app>" >&2 && exit 64 ;;
+  *) echo "usage: ios_boot.sh name|udid|settle|boot|warm <Wingtip.app>" >&2 && exit 64 ;;
 esac

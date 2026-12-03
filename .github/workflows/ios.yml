@@ -83,8 +83,45 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: "${{ runner.temp }}/cas", key: "${{ steps.cas.outputs.cache-primary-key }}" }
 
+  # Each device's first boot, done once and kept in GitHub's cache by the
+  # runner image, Xcode and device (ios_boot.sh settle: a first boot held
+  # the runner at a load of 500 for minutes). On a hit this job only looks.
+  simulator:
+    if: inputs.full || inputs.tests != '' || contains(github.workflow_ref, '/ios.yml@')
+    name: simulator (${{ matrix.device }})
+    runs-on: xcode-27
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        device: ${{ fromJSON(inputs.tests != '' && format('["{0}"]', inputs.device) || '["iPhone","iPad"]') }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90  # v1.7.0
+        with: { xcode-version: latest-stable }
+      - id: sim
+        run: |
+          udid=$(scripts/ci/ios_boot.sh udid)
+          echo "udid=$udid" | tee -a "$GITHUB_OUTPUT"
+          echo "key=ios-sim-$ImageVersion-$(xcodebuild -version | sed -n 's/^Build version //p')-$udid" | tee -a "$GITHUB_OUTPUT"
+        env: { DEVICE: "${{ matrix.device }}" }
+      - id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/Library/Developer/CoreSimulator/Devices/${{ steps.sim.outputs.udid }}/data
+          key: ${{ steps.sim.outputs.key }}
+          lookup-only: true
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: scripts/ci/ios_boot.sh settle
+        env: { DEVICE: "${{ matrix.device }}" }
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/Library/Developer/CoreSimulator/Devices/${{ steps.sim.outputs.udid }}/data
+          key: ${{ steps.cache.outputs.cache-primary-key }}
+
   test:
-    needs: build
+    needs: [build, simulator]
     if: ${{ !cancelled() && needs.build.outputs.built == 'true' }}
     name: test (${{ matrix.plan }})
     runs-on: xcode-27
@@ -101,6 +138,21 @@ jobs:
         with: { persist-credentials: false }
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90  # v1.7.0
         with: { xcode-version: latest-stable }
+      # The device's first boot as the simulator job kept it, then its boot
+      # begun while the app is fetched (ios_boot.sh boot); warm waits for
+      # its end. On a miss the boot is a first boot, slower but the same.
+      - id: sim
+        run: |
+          udid=$(scripts/ci/ios_boot.sh udid)
+          echo "udid=$udid" | tee -a "$GITHUB_OUTPUT"
+          echo "key=ios-sim-$ImageVersion-$(xcodebuild -version | sed -n 's/^Build version //p')-$udid" | tee -a "$GITHUB_OUTPUT"
+        env: { DEVICE: "${{ matrix.device }}" }
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: ~/Library/Developer/CoreSimulator/Devices/${{ steps.sim.outputs.udid }}/data
+          key: ${{ steps.sim.outputs.key }}
+      - run: scripts/ci/ios_boot.sh boot
+        env: { DEVICE: "${{ matrix.device }}" }
       - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
         with: { install: false, cache: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
