@@ -51,11 +51,14 @@ case ${1:-} in
   # 2026-12-01 (26f33b042; run 46542019024's iPad shard before it).
   warm)
     app=${2:?usage: ios_boot.sh warm <Wingtip.app>}
-    sim=$(udid)
-    xcrun simctl bootstatus "$sim" -b
+    # DIAG (temporary): each command's time.
+    t() { local s; s=$(date +%s); "$@"; echo "ios_boot.sh: TIME $(( $(date +%s) - s )) s: $*" >&2; }
+    t0=$(date +%s)
+    sim=$(t udid)
+    t xcrun simctl bootstatus "$sim" -b
     bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Info.plist")
     start=$SECONDS
-    xcrun simctl install "$sim" "$app"
+    t xcrun simctl install "$sim" "$app"
     # The app's use of the position granted before any test launches it: on
     # a fresh simulator the system's question otherwise stood over the app,
     # out of its accessibility tree, once a screen asked (OwnShip), and an
@@ -63,7 +66,7 @@ case ${1:-} in
     # -902, runs 42867578624 and 47000816480). Granted after the install:
     # simctl privacy accepts a grant for an app not yet there but keeps
     # none, while one made here outlives xcodebuild's install over it.
-    xcrun simctl privacy "$sim" grant location "$bundle"
+    t xcrun simctl privacy "$sim" grant location "$bundle"
     # Accessibility on for every app before any starts, so the app's warm
     # launch here and the test runner's own launch each load UIKit's
     # accessibility bundles as they start. Left off, XCTest turned it on
@@ -73,10 +76,11 @@ case ${1:-} in
     # boot, outlasted it: XCTest aborted the runner at
     # -[XCTWaiter(StallHandling) handleStalledWait:] (run 47024045721
     # iPad-1, its crash log and session log in the result bundle).
-    xcrun simctl spawn "$sim" defaults write com.apple.Accessibility ApplicationAccessibilityEnabled -bool true
-    xcrun simctl launch "$sim" "$bundle" -uitest-no-motion > /dev/null
-    xcrun simctl terminate "$sim" "$bundle"
+    t xcrun simctl spawn "$sim" defaults write com.apple.Accessibility ApplicationAccessibilityEnabled -bool true
+    t xcrun simctl launch "$sim" "$bundle" -uitest-no-motion > /dev/null
+    t xcrun simctl terminate "$sim" "$bundle"
     echo "ios_boot.sh: $name ($sim) booted; $bundle installed, granted the position and launched once in $((SECONDS - start)) s"
+    echo "ios_boot.sh: TIME $(( $(date +%s) - t0 )) s: warm in all" >&2
     ;;
   *) echo "usage: ios_boot.sh name|udid|warm <Wingtip.app>" >&2 && exit 64 ;;
 esac
