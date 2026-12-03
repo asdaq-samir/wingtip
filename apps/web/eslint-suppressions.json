@@ -21,7 +21,7 @@
   },
   "src/features/plan/usePlan.test.ts": {
     "no-restricted-syntax": {
-      "count": 2
+      "count": 1
     }
   },
   "src/features/shell/firstDraw.test.tsx": {

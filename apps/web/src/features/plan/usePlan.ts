@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { ApiError, api, plannerUnreachable, unknownPlaceIn } from "../../lib/api/client";
+import { ApiError, api, isUnknownPlace, plannerUnreachable, unknownPlaceIn } from "../../lib/api/client";
 import { chartQuery, checkpointsQuery, courseQuery } from "../../lib/queryClient";
 import { identOf, routeOf } from "../../lib/identSchema";
 import type { Candidate, Leg, NavLogAltitude, NavLogMessage, Totals } from "../../lib/api/types";
@@ -156,19 +156,22 @@ export function usePlan({
   // the route is still to be read, not at all where it is -- the wait
   // was 0.6 s on every new route, and a planned one asked for both all
   // the same when the course came after it (measured at a phone's speed,
-  // 2026-10-07).
+  // 2026-10-07). The course's answer decides, not the moment: KUGN-KZZZ
+  // was asked as entered 0.6 s on while the course and the checkpoints'
+  // log were both still to say KZZZ is no place (sweep run 47180544264),
+  // a wasted plan of the pilot's typo. A place the course does not know is
+  // asked as entered never; only a course failed for another reason (the
+  // planner's own) leaves it to the moment.
   const routeId = planKey.join("|");
   const [slowFor, setSlowFor] = useState<string | null>(null);
   useEffect(() => {
-    if (!routeKnown || !withCheckpoints || fullIn) return;
+    if (!routeKnown || !withCheckpoints || fullIn || !course.isError) return;
     const timer = window.setTimeout(() => setSlowFor(routeId), AS_ENTERED_AFTER_MS);
     return () => window.clearTimeout(timer);
-  }, [routeId, routeKnown, withCheckpoints, fullIn]);
+  }, [routeId, routeKnown, withCheckpoints, fullIn, course.isError]);
   const ready = course.isPlaceholderData ? undefined : course.data?.checkpoints_ready;
-  const asEntered = useQuery({
-    ...navlogQuery(plan, false),
-    enabled: routeKnown && withCheckpoints && !fullIn && (ready === undefined ? slowFor === routeId : !ready),
-  });
+  const courseSays = ready !== undefined ? !ready : course.isError && !isUnknownPlace(course.error) && slowFor === routeId;
+  const asEntered = useQuery({ ...navlogQuery(plan, false), enabled: routeKnown && withCheckpoints && !fullIn && courseSays });
   const pointToPoint = withCheckpoints && !fullIn && !!asEntered.data?.some((m) => m.type === "leg");
   // A Direct To worked out on the device while the planner cannot be had (directOnDevice).
   const here = useDirectHere(dep, course, navlog, asEntered);

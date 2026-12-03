@@ -59,6 +59,7 @@ afterEach(() => {
   // The chart kept from a test's answer is not the next test's first visit's.
   keptStore("wingtip.chart", null).setState({ value: null });
   vi.clearAllMocks();
+  vi.useRealTimers();
 });
 
 describe("checkpoint notes", () => {
@@ -261,13 +262,28 @@ describe("the route as entered", () => {
     expect(result.current.legs).toHaveLength(1);
   });
 
-  test("is not asked for where the course says the chart is read", async () => {
-    vi.mocked(api.course).mockResolvedValue({ ...courseFixture(), checkpoints_ready: true });
+  // Neither the chart read already, nor KZZZ (the course's 404), nor a
+  // course still on its way: the route as entered was asked 0.6 s on in the
+  // last two all the same (sweep run 47180544264); the course decides.
+  test.each([
+    ["the course has not answered yet", () => vi.mocked(api.course).mockReturnValue(new Promise(() => {}))],
+    ["the course says the chart is read", () => vi.mocked(api.course).mockResolvedValue({ ...courseFixture(), checkpoints_ready: true })],
+    ["the planner does not know a place", () => vi.mocked(api.course).mockRejectedValue(new ApiError("No airport goes by 'KZZZ'.", 404))],
+  ])("is not asked for where %s", async (_, course) => {
+    course();
     vi.mocked(api.navlog).mockImplementation(waiting);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     renderHook(() => usePlan(params), { wrapper });
     await waitFor(() => expect(api.navlog).toHaveBeenCalled());
-    await new Promise((done) => setTimeout(done, 800));
+    await act(() => vi.advanceTimersByTimeAsync(2000));
     expect(asEntered()).toHaveLength(0);
+  });
+
+  test("is asked for a moment on where the course failed for another reason", async () => {
+    vi.mocked(api.course).mockRejectedValue(new ApiError("the course could not be drawn", 422));
+    vi.mocked(api.navlog).mockImplementation(waiting);
+    renderHook(() => usePlan(params), { wrapper });
+    await waitFor(() => expect(asEntered()).toHaveLength(1), { timeout: 1500 });
   });
 });
 
