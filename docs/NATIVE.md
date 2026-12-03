@@ -1066,7 +1066,9 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   simulator's application accessibility on first, so each app loads it as
   it starts rather than inside XCTest's 70 s "loading Accessibility" wait,
   which a busy first boot outlasted (run 47024045721 iPad-1);
-- a red shard keeps its result bundle (`ios-<device>-<i>`, 14 days)
+- a test past 6 minutes fails by name (xcodebuild's per-test allowance,
+  a spindump of what it waited on in the bundle) and the plan goes on;
+  a red shard, or one cut off at its time, keeps its result bundle (`ios-<plan>`, 14 days)
   beside the run's tests as built (`ios-products.tgz`, a week), and
   `scripts/dev/repro-ios.sh <run> <Class/method> [--device iPhone-1|iPad-2]`
   runs that one test on the Mac's simulator of the same name, on the
