@@ -49,7 +49,17 @@ export async function workerSession(request: APIRequest, index: number, baseURL:
     const kept = await request.newContext({ baseURL, storageState: file });
     const who = await me(kept).catch(() => null);
     await kept.dispose();
-    if (who?.email === address && who.developer) return file;
+    if (who?.email === address && who.developer) {
+      // Its session kept, its page storage the setup's of this run: the
+      // kept file's is for the origin of the run that wrote it, and
+      // branch-specs.sh serves each run on a port of its own, so its pages
+      // started with nothing kept and the first flight's welcome over
+      // the map (2 of 8 runs of a spec on worker 1, 2026-12-03).
+      const setup = JSON.parse(readFileSync(DEVELOPER_STATE, "utf8")) as Saved;
+      const kept = JSON.parse(readFileSync(file, "utf8")) as Saved;
+      writeFileSync(file, JSON.stringify({ ...kept, origins: setup.origins }));
+      return file;
+    }
   }
   // A stack from before the list is not asked again for an hour: each
   // try is a link, of the 200 an hour the gateway takes from this caller.

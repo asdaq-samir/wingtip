@@ -58,11 +58,21 @@ export function NearestStrip({
   // over it, and the title lost its foot to the button (iPad landscape,
   // the iOS audit's P1).
   if (!located && !nearMap) return <div className="mt-2.5 flex flex-col">{showPosition}</div>;
+  // While the fields come, the room of the strip they come into, a tile's
+  // height held by an unseen tile with the words over it: a one-line note
+  // there grew by 74 px as a slow answer came in, pushing Find Nearby,
+  // the Favorites and the Recents down beside a card just opened (CI's
+  // run 47199479902, emergency.spec's layout shift of 0.013).
   if (!fields)
     return (
-      <p className={cn("py-1 text-center text-foreground/65", TEXT.note)} role="status">
-        {WORDING.fetchingNearestFields}
-      </p>
+      <div className="grid" data-testid="nearest-strip-fetching">
+        <div className="invisible col-start-1 row-start-1" aria-hidden="true">
+          <SmallTile mark={<TileChartMark>{null}</TileChartMark>} title={" "} detail={" "} onClick={() => {}} />
+        </div>
+        <p className={cn("col-start-1 row-start-1 self-center py-1 text-center text-foreground/65", TEXT.note)} role="status">
+          {WORDING.fetchingNearestFields}
+        </p>
+      </div>
     );
   const strip = (
     <PillStrip testId="nearest-strip">
