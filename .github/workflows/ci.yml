@@ -8,6 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       full: { description: Every area, type: boolean, default: true }
+      red: { description: TEMPORARY alert proof, type: boolean, default: false }
   # An odd minute: GitHub delays runs set on the hour.
   schedule:
     - cron: "47 8 * * *"
@@ -27,7 +28,7 @@ jobs:
       # all: every area runs (a full run, or CI itself changed); full: the
       # heavy suites too, the browser and the phones' UI (the night and a
       # full dispatch alone, decision 0068).
-      all: ${{ steps.all.outputs.all }}
+      all: ${{ github.ref != 'refs/heads/claude/ci-guard' && steps.all.outputs.all || 'false' }}
       full: ${{ steps.all.outputs.full }}
       web: ${{ steps.f.outputs.web }}
       e2e: ${{ steps.f.outputs.e2e }}
@@ -135,15 +136,21 @@ jobs:
             docker buildx imagetools create -t "$REGISTRY/$t:latest" "$REGISTRY/$t:sha-$SHA"
           done
 
+  force-red:  # TEMPORARY alert proof
+    if: inputs.red
+    runs-on: ubuntu-latest
+    steps:
+      - run: exit 1
+
   passed:
     name: CI passed
-    needs: [changes, guards, web, engine, python, gateway, android, ios, e2e, images]
+    needs: [changes, guards, web, engine, python, gateway, android, ios, e2e, images, force-red]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35  # v1.3.0
         with:
-          allowed-skips: web, engine, python, gateway, android, ios, e2e, images
+          allowed-skips: web, engine, python, gateway, android, ios, e2e, images, force-red
           jobs: ${{ toJSON(needs) }}
 
   branch-prune:
@@ -163,7 +170,7 @@ jobs:
   # gate waits for it (ci_gates.py).
   alert:
     needs: [changes, passed]
-    if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'push' || needs.changes.outputs.full == 'true') && contains(fromJSON('["success", "failure"]'), needs.passed.result)
+    if: always() && (github.ref == 'refs/heads/claude/ci-guard' || github.ref == 'refs/heads/main') && (github.event_name == 'schedule' || github.event_name == 'push' || needs.changes.outputs.full == 'true' || github.ref == 'refs/heads/claude/ci-guard') && contains(fromJSON('["success", "failure"]'), needs.passed.result)
     runs-on: ubuntu-latest
     permissions: { issues: write, actions: read }
     env: { GH_TOKEN: "${{ github.token }}", GH_REPO: "${{ github.repository }}", RESULT: "${{ needs.passed.result }}", RUN: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}" }
