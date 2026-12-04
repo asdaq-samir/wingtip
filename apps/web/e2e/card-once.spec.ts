@@ -18,7 +18,7 @@ import {
   slow,
 } from "./helpers";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
-import { cardRecorded } from "./fixtures/routes";
+import { cardRecorded, courseRecorded } from "./fixtures/routes";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
 test.beforeEach(({ planner }) => planner.routes());
@@ -37,7 +37,8 @@ test.beforeEach(({ planner }) => planner.routes());
  * closed so from half, brought to half from all the way up (the card
  * rule's 10).
  */
-test.use({ hasTouch: true, geolocation: { latitude: 42.3246, longitude: -88.0741 }, permissions: ["geolocation"] });
+const HERE = { latitude: 42.3246, longitude: -88.0741 };
+test.use({ hasTouch: true, geolocation: HERE, permissions: ["geolocation"] });
 
 // Every frame of each card's opening and closing, read as the pilot sees it (drawnOnce).
 test.beforeEach(({ page }) => installFrameRecorder(page));
@@ -226,7 +227,10 @@ test("the Map card's gear opens Settings on top of it, and its close goes back t
  *  middle whose card the recordings answer: where the map comes to rest
  *  round the airplane's position varies a little from run to run (KPWK
  *  nearest on the Mac, 1C5 30 nm south at a CI runner's pace, 1C8 at the
- *  desktop's width), and a field none of them answers failed the test. */
+ *  desktop's width), and a field none of them answers failed the test.
+ *  Its course from the airplane recorded too: the card asks for it as it
+ *  opens, Fly Here's read ahead (useFlyHere), and 04WI, nearest at a CI
+ *  runner's desktop, had its card recorded but not that (PR #733's run). */
 async function otherField(page: Page, not: string) {
   // The chart at rest first, as a pilot picks a field they can see: a
   // place opened by its link comes up while the map is still flying there
@@ -235,7 +239,9 @@ async function otherField(page: Page, not: string) {
   await mapStill(page);
   const marks = page.getByRole("navigation", { name: "Airports on the map" }).getByRole("button");
   await expect(marks.first()).toBeAttached({ timeout: slow(30_000) });
-  const ident = (await marks.allTextContents()).map((words) => words.split(",")[0]!).find((id) => id !== not && cardRecorded(id));
+  const ident = (await marks.allTextContents())
+    .map((words) => words.split(",")[0]!)
+    .find((id) => id !== not && cardRecorded(id) && courseRecorded(`@${HERE.latitude},${HERE.longitude}`, id));
   if (!ident) throw new Error("no field in sight has its card recorded (scripts/dev/record-stackless.py)");
   const field = marks.filter({ hasText: new RegExp(`^${ident},`) }).first();
   return {

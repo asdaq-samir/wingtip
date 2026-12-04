@@ -2,7 +2,6 @@ import { Fragment, useId, type ReactNode } from "react";
 import { PlaneLanding, PlaneTakeoff } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "../../components/ui/button";
-import { Collapsible, CollapsibleTrigger } from "../../components/ui/collapsible";
 import { approachRunway } from "../../lib/procedures";
 import { TEXT } from "../../lib/text";
 import { landingRunway, type NavLogRow, type ProcedureAirport } from "../plan";
@@ -29,7 +28,8 @@ const NONE: readonly never[] = [];
  * after a hairline from the text on -- iOS's inset grouped list -- its ident
  * (a tap changes it where the list edits the route, else opens its card),
  * the fuel in the tanks there, and its time.
- * A field's line is a stock Collapsible: a tap on it off the ident opens
+ * A field's line is a disclosure, a stock Button with aria-expanded: a tap
+ * on it off the ident opens
  * two rows under it, its wind at the left and its elevation at the right,
  * then its runway and procedure chips (the owner, 2026-11-17: "exactly
  * three rows, always"); My Location and a waypoint have none. A field it
@@ -100,9 +100,9 @@ export function TimelineLine({
   // arrival, approach and missed approach under its row, Takeoff's
   // departure under its.
   const editing = opens && open;
-  // What the line's toggle opens, its Landing and Takeoff: Base UI's
-  // trigger points aria-controls at a CollapsibleContent this line does
-  // not have, an id in no element (axe's aria-valid-attr-value, critical).
+  // What the line's toggle opens, its Landing and Takeoff, for its
+  // aria-controls: an id in no element fails axe's aria-valid-attr-value
+  // (critical).
   const partsId = useId();
   const partOf = (role: "Arrive" | "Depart") => (editing ? parts.find((p) => p.part.role === role) : undefined);
   const landingPart = partOf("Arrive");
@@ -230,22 +230,21 @@ export function TimelineLine({
   ) : (
     takeoffRows
   );
+  // Not a Base UI Collapsible: what it opens is not under it but the
+  // Landing and Takeoff sections around it, and a Collapsible with no Panel
+  // never ends its close (only the Panel does), its root and trigger left
+  // with data-ending-style after the first close (PR #732's procedures-route
+  // and fpl-one-layout, the specs' settled).
   const line = (
-    <Collapsible
-      open={opens && open}
-      onOpenChange={onOpen}
-      render={
-        <div
-          // The marks' column 16 from the words (gap-4): at 12 a short
-          // name's 44-point square, centred on it, reached over the mark's
-          // area ("C81: open the airport" 25 wide), where at 16 the two
-          // meet (TIMELINE_GAP, the rows' too).
-          className={cn("relative flex", TIMELINE_GAP)}
-          data-testid="timeline-line"
-          data-ident={point.ident}
-          data-open={opens && open ? "" : undefined}
-        />
-      }
+    <div
+      // The marks' column 16 from the words (gap-4): at 12 a short
+      // name's 44-point square, centred on it, reached over the mark's
+      // area ("C81: open the airport" 25 wide), where at 16 the two
+      // meet (TIMELINE_GAP, the rows' too).
+      className={cn("relative flex", TIMELINE_GAP)}
+      data-testid="timeline-line"
+      data-ident={point.ident}
+      data-open={editing ? "" : undefined}
     >
       {/* The mark, and the route's magenta, one solid line, from
           under it into the next line, centred under the marks. */}
@@ -260,22 +259,20 @@ export function TimelineLine({
             "−26 gal" and "21:48 MST" (the HIG review, 2026-11-21). */}
         <div className="relative flex min-h-11 min-w-0 flex-wrap items-center gap-x-2 py-0.5">
           {opens && (
-            <CollapsibleTrigger
+            <Button
+              variant="ghost"
+              size="inline"
+              type="button"
+              data-testid="timeline-toggle"
+              aria-label={`${point.ident}: runways and procedures`}
+              aria-expanded={editing}
               aria-controls={editing ? partsId : undefined}
-              render={
-                <Button
-                  variant="ghost"
-                  size="inline"
-                  type="button"
-                  data-testid="timeline-toggle"
-                  aria-label={`${point.ident}: runways and procedures`}
-                  // Greyed under a finger as iOS's rows are, under the line's words,
-                  // and under a mouse's
-                  // press, lighter as it points, as every other row answers a
-                  // pointer.
-                  className="absolute inset-0 rounded-lg outline-none hover:bg-muted/50 aria-expanded:bg-transparent dark:hover:bg-muted/50 active:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
-                />
-              }
+              onClick={() => onOpen(!editing)}
+              // Greyed under a finger as iOS's rows are, under the line's words,
+              // and under a mouse's
+              // press, lighter as it points, as every other row answers a
+              // pointer.
+              className="absolute inset-0 rounded-lg outline-none hover:bg-muted/50 aria-expanded:bg-transparent dark:hover:bg-muted/50 active:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
             />
           )}
           {/* As wide as its name, the fuel right after it (the owner,
@@ -323,7 +320,7 @@ export function TimelineLine({
         </div>
         <LineNotes point={point} refused={refused} />
       </div>
-    </Collapsible>
+    </div>
   );
   // A field's line, with its procedures' rows, a region named as the list
   // read in flight names its step ("KDLH · Arrive"), so VoiceOver goes

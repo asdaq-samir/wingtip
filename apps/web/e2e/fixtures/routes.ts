@@ -79,6 +79,11 @@ const table = <T>(name: string) => {
 };
 const fields = () => table<Field>("airports.json");
 
+/** Whether a course from `dep` to `dest` is recorded: what a field's card
+ *  asks, from the airplane's position, as Fly Here's read ahead
+ *  (useFlyHere). */
+export const courseRecorded = (dep: string, dest: string) => bundle(routeOf(dep, null, dest))?.course !== undefined;
+
 /** Whether a field's card is recorded whole: the field and what its card asks beside it. */
 export const cardRecorded = (ident: string) => {
   const field = fields()[ident];

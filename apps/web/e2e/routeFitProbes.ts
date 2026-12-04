@@ -75,13 +75,16 @@ const mapAt = (page: Page) => page.getByTestId("gl-map").getAttribute("data-offs
 export const mapZoom = async (page: Page) => (await mapStill(page), page.getByTestId("gl-map").getAttribute("data-zoom"));
 
 /** A drag on the chart, from a point clear of the panel and the map's
- *  buttons, by `dx`, `dy`. */
+ *  buttons, by `dx`, `dy`, let go on the screen: a button let go past its
+ *  edge left MapLibre's pan in progress (its handlers' drag), the map never
+ *  at rest again (makeMap's data-idle), as no finger can on a phone. */
 export async function drag(page: Page, dx: number, dy: number) {
   const viewport = page.viewportSize()!;
   const from = { x: viewport.width / 2, y: viewport.width < 660 ? 150 : viewport.height / 2 };
+  const on = (v: number, max: number) => Math.min(max - 1, Math.max(0, v));
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  await page.mouse.move(from.x + dx, from.y + dy, { steps: 10 });
+  await page.mouse.move(on(from.x + dx, viewport.width), on(from.y + dy, viewport.height), { steps: 10 });
   await page.mouse.up();
   // Until the map has stopped: it carries a drag on a little.
   await steady(() => mapAt(page), { gap: 250, timeout: 5_000 });
