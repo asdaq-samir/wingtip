@@ -269,7 +269,7 @@ test("a pinch out fills the chart's edges with tiles before the fingers lift, un
   page.on("request", (r) => {
     if (r.url().includes("/api/planner/chart-tile/")) asked += 1;
   });
-  await expect.poll(() => page.getByTestId("gl-map").getAttribute("data-chart-zoom"), { timeout: slow(15_000) }).not.toBeNull();
+  await expect(page.getByTestId("gl-map")).toHaveAttribute("data-chart-zoom", /.*/, { timeout: slow(15_000) });
   // In close, where a tile is a few miles across: the map now opens on the
   // last position at the region's zoom (MapLibre's 7), whose tiles, a
   // state across, already reach past every edge a half-level pinch bares,

@@ -27,7 +27,7 @@ test("Print offers the kneeboard card, and prints it alone on half-letter paper"
   const card = page.getByTestId("kneeboard");
   await expect(card).toBeHidden();
   // Drawn just after the log itself (PlanWorkspace's offscreen parts).
-  await expect.poll(() => card.locator("tbody tr").count()).toBeGreaterThan(5);
+  await expect(card.locator("tbody tr").nth(5)).toBeAttached();
   await expect(card).toContainText("KDLH · Duluth");
 
   // From the nav log's own Share, at the owner's ask ("printing navlog

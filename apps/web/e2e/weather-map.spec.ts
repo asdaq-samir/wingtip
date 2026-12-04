@@ -83,6 +83,9 @@ test(
     await page.getByTestId("weather-pireps-toggle").click();
     await page.getByTestId("weather-more").click();
     await page.getByTestId("weather-winds").click();
+    const winds9000 = page.waitForRequest(
+      (r) => r.url().includes("/weather/map") && new URL(r.url()).searchParams.get("altitude_ft") === "9000",
+    );
     await page.getByTestId("weather-winds-9000").click();
     // Put away, and gone before the map's button is tapped again: the
     // winds' menu shut on the pick, then the card by one Escape. One pressed
@@ -101,7 +104,7 @@ test(
     expect((await areas())[0]!.label).toBe("Convective SIGMET to FL450");
     // The marks on the canvas too, as their probe says (WeatherGl's wx-marks).
     await expect.poll(async () => (await drawn(page, "wx-marks")).filter((m) => m.kind === "pirep" && m.text === "065").length).toBe(1);
-    await expect.poll(() => asked.some((u) => u.searchParams.get("altitude_ft") === "9000")).toBe(true);
+    await winds9000;
     await expect
       .poll(async () => (await drawn(page, "wx-marks")).filter((m) => String(m.title).startsWith("MSN: 265° true at 34 kt")).length)
       .toBe(1);

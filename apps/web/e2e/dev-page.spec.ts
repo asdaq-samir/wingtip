@@ -101,7 +101,7 @@ test(
     const rows = list.locator("[data-waypoint-row]");
     // Detections stream in: far more rows than the two endpoints, the
     // unrated ones included -- the old list showed only rated points.
-    await expect.poll(() => rows.count(), { timeout: slow(30000) }).toBeGreaterThan(10);
+    await expect(rows.nth(10)).toBeAttached({ timeout: slow(30000) });
     // And then wait for the stream to *stop*. The walk below steps from
     // whichever row is selected, and rows arriving between the click and
     // the keypress shift what nth(3) refers to -- which is what made this

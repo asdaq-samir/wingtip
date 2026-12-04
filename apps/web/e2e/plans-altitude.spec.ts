@@ -83,18 +83,8 @@ test("plan page: no legal altitude's own altitude field takes a tap", { tag: "@l
   await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/no legal altitude/, { timeout: slow(30000) });
   const field = page.getByTestId("altitude-input");
   await expect(field).toBeVisible();
-  await expect
-    .poll(
-      async () => {
-        const box = (await field.boundingBox())!;
-        return page.evaluate(([x, y]) => (document.elementFromPoint(x, y) as HTMLElement | null)?.dataset.testid ?? null, [
-          box.x + box.width / 2,
-          box.y + box.height / 2,
-        ] as [number, number]);
-      },
-      { timeout: 5000 },
-    )
-    .toBe("altitude-input");
+  // A trial click stops where a real tap would be met by another element.
+  await field.click({ trial: true, timeout: 5000 });
   await field.click();
   await expect(field).toBeFocused();
 });

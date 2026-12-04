@@ -36,12 +36,12 @@ test("Sunlight On: the page is marked bright, the figure strip is solid white wi
 
   const strip = page.locator('[data-slot="section-summary"]').first();
   await expect(strip).toBeVisible();
-  expect(await strip.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
-  expect(await strip.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(0, 0, 0)");
+  await expect(strip).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(strip).toHaveCSS("color", "rgb(0, 0, 0)");
 
   // The tiles at more contrast, by the map's own raster paint (ChartGl's
   // data-chart-look).
-  await expect.poll(() => page.getByTestId("gl-map").getAttribute("data-chart-look"), { timeout: slow(15_000) }).toBe("bright");
+  await expect(page.getByTestId("gl-map")).toHaveAttribute("data-chart-look", "bright", { timeout: slow(15_000) });
 
   // Off, from the Map card's Sunlight row: the page as it was, and kept so.
   await openMapSettings(page);
@@ -50,7 +50,7 @@ test("Sunlight On: the page is marked bright, the figure strip is solid white wi
   await expect(html).toHaveAttribute("data-chart-light", "normal");
   await expect(page.getByTestId("map-look").getByTestId("sunlight-select")).toHaveAttribute("aria-label", "Sunlight: Off");
   await page.keyboard.press("Escape");
-  expect(await strip.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(255, 255, 255)");
+  await expect(strip).not.toHaveCSS("background-color", "rgb(255, 255, 255)");
   await page.reload();
   await settle(page);
   await expect(html).toHaveAttribute("data-chart-light", "normal");
@@ -68,6 +68,6 @@ test("Sunlight at night keeps the dark sheets: no white page in a dark cockpit (
   const strip = page.locator('[data-slot="section-summary"]').first();
   await expect(strip).toBeVisible();
   // The night's own ground, never sunlight's white; its words light.
-  expect(await strip.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(255, 255, 255)");
-  expect(await strip.evaluate((el) => getComputedStyle(el).color)).not.toBe("rgb(0, 0, 0)");
+  await expect(strip).not.toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(strip).not.toHaveCSS("color", "rgb(0, 0, 0)");
 });

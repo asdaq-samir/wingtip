@@ -250,13 +250,13 @@ test("FPL's Add a Stop row has the fuel glyph's Add Stops, and once they are in,
   await inSheet(page, pill);
   await page.screenshot({ path: "test-results/fuel-pill-add.png" });
   await pill.click();
-  await expect.poll(() => new URL(page.url()).searchParams.get("fuel")).toBe("KRPD");
+  await expect(page).toHaveURL((u) => u.searchParams.get("fuel") === "KRPD");
   await expect(pill).toHaveText("Remove Stops", { timeout: slow(60_000) });
   await expect(pill).toHaveAccessibleName("Remove Stops for fuel");
   await inSheet(page, pill);
   await page.screenshot({ path: "test-results/fuel-pill-remove.png" });
   await pill.click();
-  await expect.poll(() => new URL(page.url()).searchParams.get("stops")).toBeNull();
+  await expect(page).toHaveURL((u) => u.searchParams.get("stops") === null);
 });
 
 test("Add Stops puts in every flight's suggested stops, a later flight's too", async ({ page }) => {
@@ -280,7 +280,7 @@ test("Add Stops puts in every flight's suggested stops, a later flight's too", a
   await inSheet(page, pill);
   await pill.click();
   await expect(page).toHaveURL(stopsAre("KJVL,KMSN,KRPD"));
-  await expect.poll(() => new URL(page.url()).searchParams.get("fuel")).toBe("KJVL,KRPD");
+  await expect(page).toHaveURL((u) => u.searchParams.get("fuel") === "KJVL,KRPD");
   await expect(pill).toHaveText("Remove Stops", { timeout: slow(60_000) });
 });
 

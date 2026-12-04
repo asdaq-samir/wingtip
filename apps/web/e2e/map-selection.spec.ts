@@ -74,7 +74,7 @@ test("a new pick puts the last card away: a field tapped closes a VOR's card and
   await page.mouse.click(field.x, field.y);
   await expect(page.getByTestId("place-card").filter({ visible: true })).toBeVisible({ timeout: slow(15000) });
   // The VOR's card, its key and its ring gone; the field's ring alone.
-  await expect.poll(() => new URL(page.url()).searchParams.get("navaid")).toBeNull();
+  await expect(page).toHaveURL((u) => u.searchParams.get("navaid") === null);
   await expect(page.getByRole("heading", { name: "OBK" })).toHaveCount(0);
   await expect.poll(() => rings(page), { timeout: slow(10000) }).toBe(0);
   await expect.poll(async () => (await drawn(page, "selected-airport")).length, { timeout: slow(10000) }).toBe(1);

@@ -33,7 +33,7 @@ test("in the dark theme the page is the night's navy and only the chart's tiles 
     return { background: s.getPropertyValue("--background").trim(), card: s.getPropertyValue("--card").trim() };
   });
   expect(tokens).toEqual({ background: "#0b1422", card: "#17283a" });
-  expect(await page.locator("body").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(11, 20, 34)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(11, 20, 34)");
 
   // The chart's tiles dimmed, by the map's paint.
   await expect.poll(() => lookOf(page), { timeout: slow(15000) }).toBe("dimmed");

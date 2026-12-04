@@ -30,7 +30,7 @@ test(
     await expect(log.locator('[role="row"][data-kind="destination"]')).toBeVisible({ timeout: slow(60_000) });
     await expect(navLogSheet(page).getByTestId("navlog-list")).toHaveCount(0);
     // The heading held at the top as the rows scroll under it.
-    expect(await log.locator("thead").evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+    await expect(log.locator("thead")).toHaveCSS("position", "sticky");
     // The desk's columns, the airplane's among them; the leg's other
     // figures stay in its grid under the row picked.
     for (const column of ["waypoint", "alt", "dist", "tc", "wind", "mh", "gs", "ete", "fuel"])

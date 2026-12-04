@@ -64,8 +64,10 @@ test("a saved flight is named and noted in its row: Return saves, Escape leaves 
   await sheet.getByTestId("saved-flight-rename").click();
   await sheet.getByTestId("saved-flight-notes").fill("Fuel at KHYR");
   await name.fill("Lake Superior run");
+  const sent = page.waitForResponse((r) => r.request().method() === "PATCH" && r.url().endsWith("/api/flights/9"));
   await name.press("Enter");
-  await expect.poll(() => patched).toEqual([{ name: "Lake Superior run", notes: "Fuel at KHYR" }]);
+  expect((await sent).request().postDataJSON()).toEqual({ name: "Lake Superior run", notes: "Fuel at KHYR" });
+  expect(patched).toEqual([{ name: "Lake Superior run", notes: "Fuel at KHYR" }]);
   // The row named, the route under the name, and the notes.
   await expect(sheet.getByText("Lake Superior run")).toBeVisible();
   await expect(sheet.getByTestId("saved-flight-notes-shown")).toHaveText("Fuel at KHYR");

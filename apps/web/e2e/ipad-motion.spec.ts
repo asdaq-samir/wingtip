@@ -62,7 +62,7 @@ test(
     // Its fade on the Drawer's time (WebKit names no transitionrun for the
     // move from the edge, which eases with it on the same time).
     await expect.poll(() => motion(page)).toEqual(expect.arrayContaining(["card:opacity:0.45s"]));
-    await expect.poll(() => card.evaluate((c) => getComputedStyle(c).opacity)).toBe("1");
+    await expect(card).toHaveCSS("opacity", "1");
     await page.evaluate(() => ((window as unknown as { motion: string[] }).motion.length = 0));
     await card.focus();
     await page.keyboard.press("Escape");

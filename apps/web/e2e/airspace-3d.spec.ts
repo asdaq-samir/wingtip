@@ -71,9 +71,9 @@ test(
     await settle(page);
     await tapMap3d(page, true);
     await expect(map(page)).toHaveAttribute("data-terrain", "3d", { timeout: slow(20_000) });
-    await expect.poll(() => map(page).getAttribute("data-layers"), { timeout: slow(20_000) }).toContain("airspace-3d-labels");
+    await expect(map(page)).toHaveAttribute("data-layers", /airspace-3d-labels/, { timeout: slow(20_000) });
     // Each shelf's altitudes at its top, as the sectional writes them ("100" over "SFC").
-    await expect.poll(() => map(page).getAttribute("data-layers")).toContain("airspace-3d-shelves");
+    await expect(map(page)).toHaveAttribute("data-layers", /airspace-3d-shelves/);
     await expect
       .poll(async () => Number((await map(page).getAttribute("data-airspace3d")) ?? 0), { timeout: slow(60_000) })
       .toBeGreaterThan(0);
@@ -100,7 +100,7 @@ test(
 
     // Flat again by the same button, on the same page.
     await tapMap3d(page, false);
-    await expect.poll(() => map(page).getAttribute("data-layers")).not.toContain("airspace-3d-labels");
+    await expect(map(page)).not.toHaveAttribute("data-layers", /airspace-3d-labels/);
     await expect(map(page)).not.toHaveAttribute("data-airspace3d");
   },
 );

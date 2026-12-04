@@ -29,9 +29,10 @@ test(
     // Save, in the Brief's Share menu.
     await openBriefMenu(page);
     await expect(save).toBeEnabled({ timeout: slow(30000) });
+    const posted = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/api/flights"));
     await save.click();
-
-    await expect.poll(() => filed.length).toBe(1);
+    await posted;
+    expect(filed).toHaveLength(1);
     expect(filed[0]!.stops).toEqual(["KMSN"]);
     // With the altitude the pilot set there, to be planned at again.
     expect(filed[0]!.altitudes).toBe("KMSN:2400");

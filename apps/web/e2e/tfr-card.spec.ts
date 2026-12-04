@@ -142,7 +142,7 @@ test("in 3D a tap on a TFR's volume opens its card by its address", { tag: "@lay
   await settled(sideDrawer(page));
   const gl = page.getByTestId("gl-map").first();
   await expect(gl).toHaveAttribute("data-terrain", "3d", { timeout: slow(20_000) });
-  await expect.poll(async () => Number((await gl.getAttribute("data-tfr3d")) ?? 0), { timeout: slow(60_000) }).toBeGreaterThan(0);
+  await expect(gl).toHaveAttribute("data-tfr3d", /^0*[1-9]/, { timeout: slow(60_000) });
   await mapStill(page);
   const map = (await gl.boundingBox())!;
   // Inside the stub's box, which stands over most of the country in the

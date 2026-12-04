@@ -42,7 +42,7 @@ test(
     const table = page.getByRole("table", { name: /Navigation log from/i });
     // The rows arrive with the scored checkpoints; wait for more than
     // the departure and the destination.
-    await expect.poll(async () => table.locator('[role="row"][data-kind]').count(), { timeout: slow(15000) }).toBeGreaterThan(4);
+    await expect(table.locator('[role="row"][data-kind]').nth(4)).toBeAttached({ timeout: slow(15000) });
     // And the legs: their tops of climb and descent are rows of their own,
     // put in as the legs arrive, and a row counted before them moves.
     // FPL's figure strip has its fuel once they are in, under the Nav Log's
@@ -310,9 +310,9 @@ test(
     // that row is selected.
     await openNavLog(page);
     const rows = navLogSheet(page).locator('[role="row"][data-kind="checkpoint"]');
-    await expect.poll(() => rows.count(), { timeout: slow(15000) }).toBeGreaterThan(0);
+    await expect(rows.first()).toBeAttached({ timeout: slow(15000) });
     await rows.first().click();
-    await expect.poll(() => page.locator("textarea").count(), { timeout: slow(15000) }).toBeGreaterThan(0);
+    await expect(page.locator("textarea").first()).toBeAttached({ timeout: slow(15000) });
     const small = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>("input, textarea, select")]
         .filter((el) => !el.closest('[data-testid="navlog-list"]'))

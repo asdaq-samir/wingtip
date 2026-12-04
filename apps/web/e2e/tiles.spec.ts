@@ -97,13 +97,13 @@ for (const path of ["/app/dev"] as const) {
     await page.goto(`${path}?dep=C81&dest=KDLH`);
     await settle(page);
     const map = page.getByTestId("gl-map");
-    await expect.poll(() => map.getAttribute("data-chart-kinds"), { timeout: slow(15000) }).toBe("sec tac");
+    await expect(map).toHaveAttribute("data-chart-kinds", "sec tac", { timeout: slow(15000) });
 
     await openMapSettings(page);
     await grabberTo(page, "full");
     await page.getByTestId("base-chart-select").getByRole("button", { name: "None" }).click();
     await page.keyboard.press("Escape");
-    await expect.poll(() => map.getAttribute("data-chart-kinds")).toBe("");
+    await expect(map).toHaveAttribute("data-chart-kinds", "");
     await expect(map).toHaveAttribute("data-ground", "plain");
 
     let chartAsked = 0;

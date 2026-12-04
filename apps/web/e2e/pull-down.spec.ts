@@ -28,7 +28,7 @@ test("a pick-one is the pull-down: a list of the choices, the picked one's tick 
   // The app's menu look, the same as every action menu's (ui/menuLook), on
   // the popup the listbox sits in (Base UI's Select.List inside its Popup).
   const popup = page.locator("[data-slot=select-content]").filter({ has: menu });
-  expect(await popup.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("14px");
+  await expect(popup).toHaveCSS("border-top-left-radius", "14px");
   // The one picked ticked, its tick at the row's left and its words after.
   const picked = menu.getByRole("option", { name: "1h", exact: true });
   await expect(picked).toHaveAttribute("aria-selected", "true");

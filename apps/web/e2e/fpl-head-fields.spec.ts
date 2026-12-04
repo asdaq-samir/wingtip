@@ -39,7 +39,7 @@ for (const size of ["half", "full"] as const)
     const after = (await steady(() => title.boundingBox()))!;
     expect(Math.abs(after.y - before.y), "the title row stays put").toBeLessThan(2);
     expect(await page.evaluate(() => document.scrollingElement!.scrollTop)).toBe(0);
-    expect(await scroller.evaluate((el) => getComputedStyle(el).overscrollBehaviorY)).toBe("contain");
+    await expect(scroller).toHaveCSS("overscroll-behavior-y", "contain");
   });
 
 test(

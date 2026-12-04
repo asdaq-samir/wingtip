@@ -204,7 +204,7 @@ test(
     await openNavLog(page);
     const rows = navLogSheet(page).locator('[role="row"][data-kind]');
     // The rows first: a count of none is true before the log has drawn any.
-    await expect.poll(() => rows.count(), { timeout: slow(30000) }).toBeGreaterThan(0);
+    await expect(rows.first()).toBeAttached({ timeout: slow(30000) });
     await expect(navLogSheet(page).locator('[role="row"][data-kind="checkpoint"]')).toHaveCount(0);
     expect(asked).not.toContain("checkpoints");
   },

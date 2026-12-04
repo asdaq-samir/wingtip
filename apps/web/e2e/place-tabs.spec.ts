@@ -142,7 +142,7 @@ test(
     // that slides to the next (the design review of 2026-11-23, M6): filled,
     // and once its slide has run, under Info and, picked, under Runways.
     const pill = withFoot(card(page)).locator("[data-slot=tabs-indicator]");
-    expect(await pill.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgba(0, 0, 0, 0)");
+    await expect(pill).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
     const under = (testId: string) =>
       Promise.all(
         [pill, withFoot(card(page)).getByTestId(testId)].map((l) => l.evaluate((el) => Math.round(el.getBoundingClientRect().left))),
@@ -153,18 +153,11 @@ test(
     // what a tap finds at its top and foot is the trigger.
     for (const id of ["place-tab-radio", "place-tab-weather", "place-tab-runways", "place-tab-diagrams"]) {
       const trigger = withFoot(card(page)).getByTestId(id);
-      const hits = await trigger.evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        const x = r.left + r.width / 2;
-        const at = (y: number) => {
-          const hit = document.elementFromPoint(x, y);
-          return !!hit && (hit === el || el.contains(hit));
-        };
-        return { height: r.height, top: at(r.top + 1), foot: at(r.bottom - 1) };
-      });
-      expect(hits.height, id).toBeGreaterThanOrEqual(44);
-      expect(hits.top, `${id} top`).toBe(true);
-      expect(hits.foot, `${id} foot`).toBe(true);
+      const { width, height } = (await trigger.boundingBox())!;
+      expect(height, id).toBeGreaterThanOrEqual(44);
+      // A trial click fails where another element would take the tap.
+      await trigger.click({ trial: true, position: { x: width / 2, y: 1 } });
+      await trigger.click({ trial: true, position: { x: width / 2, y: height - 1 } });
     }
 
     // All the way up, still at the foot; a tab picked keeps the sheet where it is.
