@@ -175,7 +175,11 @@ export default function FigureStrip({
               key={f.name}
               inert={dropped(i) || undefined}
               aria-hidden={dropped(i) || undefined}
-              className={cn("min-w-0 text-center", dropped(i) && "invisible absolute")}
+              // A button's column 44 wide at the least, a dash's too, so
+              // its 44-point area (TripFigures' AREA_44) stays inside it
+              // whatever the figure, loading or in: the area never reaches
+              // a neighbour's over the gap. The button itself never grows.
+              className={cn("min-w-0 text-center", button && "min-w-(--tap-target)", dropped(i) && "invisible absolute")}
             >
               {/* Its names and units a grey that reads on the pill's glass
                   over any chart (WCAG's 4.5:1), where the muted one did not;
