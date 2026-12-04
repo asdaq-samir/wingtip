@@ -151,7 +151,7 @@ public class DiagnosticsController {
     })
     @PostMapping
     public ResponseEntity<Void> report(@Valid @RequestBody DiagnosticsReport report, HttpServletRequest request) {
-        if (recent.allow("diagnostics:" + SlidingWindowLimiter.clientOf(request), PER_HOUR, Instant.now())) {
+        if (recent.allow("diagnostics:" + SlidingWindowLimiter.clientOf(request), PER_HOUR)) {
             List<FaultReport> allFaults = report.faults() == null ? List.of() : report.faults();
             List<FaultReport> sent =
                     allFaults.stream().filter(f -> KINDS.contains(f.kind())).toList();

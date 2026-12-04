@@ -66,7 +66,7 @@ public class MagicLinkAccountController {
     @PostMapping(consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<LinkAccount> account(@RequestParam String token, HttpServletRequest request) {
         Instant now = Instant.now();
-        if (!recent.allow("client:" + SlidingWindowLimiter.clientOf(request), perClientPerHour, now)) {
+        if (!recent.allow("client:" + SlidingWindowLimiter.clientOf(request), perClientPerHour)) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
         }
         if (!MagicLinkController.isLinkToken(token)) {

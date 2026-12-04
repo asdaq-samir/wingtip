@@ -8,17 +8,16 @@ import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.interfaces.RSAPrivateCrtKey;
 import java.security.interfaces.RSAPublicKey;
-import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.RSAPublicKeySpec;
-import java.util.Base64;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.boot.ssl.pem.PemContent;
 
 /**
  * The RSA key the connector's tokens are signed with (RS256), and its
  * public half at /oauth2/jwks for the planner to check them against.
  *
- * <p>From app.mcp.signing-key, a PKCS#8 PEM, so every gateway behind the
+ * <p>From app.mcp.signing-key, a PKCS#8 PEM (read by Boot's PemContent), so every gateway behind the
  * load balancer signs alike and a token outlives a restart. Without one, a
  * key is made at start: right for a machine of one's own, where a restart
  * only makes each connected client refresh (its refresh token is in
@@ -58,12 +57,12 @@ final class SigningKey {
     }
 
     private static KeyPair fromPem(String pem) throws GeneralSecurityException {
-        String body = pem.replaceAll("-----(BEGIN|END) PRIVATE KEY-----", "").replaceAll("\\s", "");
-        KeyFactory factory = KeyFactory.getInstance("RSA");
-        RSAPrivateCrtKey privateKey = (RSAPrivateCrtKey) factory.generatePrivate(
-                new PKCS8EncodedKeySpec(Base64.getDecoder().decode(body)));
-        RSAPublicKey publicKey = (RSAPublicKey)
-                factory.generatePublic(new RSAPublicKeySpec(privateKey.getModulus(), privateKey.getPublicExponent()));
+        PemContent content = PemContent.of(pem);
+        if (content == null || !(content.getPrivateKey() instanceof RSAPrivateCrtKey privateKey)) {
+            throw new IllegalArgumentException("not an RSA private key in PEM");
+        }
+        RSAPublicKey publicKey = (RSAPublicKey) KeyFactory.getInstance("RSA")
+                .generatePublic(new RSAPublicKeySpec(privateKey.getModulus(), privateKey.getPublicExponent()));
         return new KeyPair(publicKey, privateKey);
     }
 }

@@ -6,7 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Duration;
-import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
 
@@ -43,25 +42,31 @@ class SlidingWindowLimiterTest {
     @Test
     void anIpv6SprayFromOneSlash64IsOneCaller() {
         SlidingWindowLimiter limiter = new SlidingWindowLimiter(Duration.ofHours(1));
-        Instant now = Instant.parse("2026-11-23T12:00:00Z");
         for (int i = 0; i < 20; i++) {
-            assertTrue(limiter.allow(
-                    SlidingWindowLimiter.clientOf(from("2001:db8::" + Integer.toHexString(i + 1))), 20, now));
+            assertTrue(
+                    limiter.allow(SlidingWindowLimiter.clientOf(from("2001:db8::" + Integer.toHexString(i + 1))), 20));
         }
-        assertFalse(limiter.allow(SlidingWindowLimiter.clientOf(from("2001:db8::ffff")), 20, now));
+        assertFalse(limiter.allow(SlidingWindowLimiter.clientOf(from("2001:db8::ffff")), 20));
     }
 
     @Test
-    void theKeysPastTheWindowAreLetGoAtMostOnceAMinuteNotOnEveryRequest() {
-        SlidingWindowLimiter limiter = new SlidingWindowLimiter(Duration.ofSeconds(10));
-        Instant start = Instant.parse("2026-11-21T12:00:00Z");
-        for (int i = 0; i <= SlidingWindowLimiter.MOST_KEYS + 1; i++) {
-            limiter.allow("caller-" + i, 5, start);
+    void aKeyGetsItsLimitAWindowAndOthersAreUnaffected() {
+        SlidingWindowLimiter limiter = new SlidingWindowLimiter(Duration.ofHours(1));
+        for (int i = 0; i < 3; i++) {
+            assertTrue(limiter.allow("a", 3));
         }
-        // Every key now past its window, but the last scan was just now.
-        limiter.allow("late", 5, start.plusSeconds(30));
-        assertEquals(SlidingWindowLimiter.MOST_KEYS + 3, limiter.keys());
-        limiter.allow("later", 5, start.plus(SlidingWindowLimiter.PRUNE_EVERY));
-        assertTrue(limiter.keys() <= 3, "the old keys let go: " + limiter.keys());
+        assertFalse(limiter.allow("a", 3));
+        assertTrue(limiter.allow("b", 3));
+    }
+
+    @Test
+    void anAddressFromManyCallersIsHeldAtItsShareTimesCallers() {
+        SlidingWindowLimiter limiter = new SlidingWindowLimiter(Duration.ofHours(1));
+        // 2 an address per caller, 3 callers' worth in all: the 7th ask from 4 callers is refused.
+        for (int caller = 0; caller < 3; caller++) {
+            assertTrue(limiter.allowLink("email:x", "c" + caller, 10, 2, 3));
+            assertTrue(limiter.allowLink("email:x", "c" + caller, 10, 2, 3));
+        }
+        assertFalse(limiter.allowLink("email:x", "c3", 10, 2, 3));
     }
 }

@@ -235,7 +235,7 @@ class PlannerClientContractTest {
             for (Call call : CALLS) {
                 String who = call.method().contains(".") ? call.method() : "PlannerClient." + call.method();
                 List<Stub.Asked> asked = new ArrayList<>();
-                plannerStub.asked.clear();
+                plannerStub.forget();
                 try {
                     call.make().accept(clients);
                 } catch (PlannerUnavailableException | AccountService.AccountNotDeletedException refused) {
@@ -246,7 +246,7 @@ class PlannerClientContractTest {
                         problems.add(who + ": " + refused.getMessage() + " (" + refused.getCause() + ")");
                     }
                 }
-                asked.addAll(plannerStub.asked);
+                asked.addAll(plannerStub.asked());
                 if (asked.isEmpty()) {
                     problems.add(who + ": asked nothing of the planner");
                 }

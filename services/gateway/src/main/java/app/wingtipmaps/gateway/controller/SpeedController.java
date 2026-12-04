@@ -16,7 +16,6 @@ import jakarta.validation.constraints.Size;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -123,7 +122,7 @@ public class SpeedController {
     })
     @PostMapping("/field")
     public ResponseEntity<Void> field(@Valid @RequestBody FieldReport report, HttpServletRequest request) {
-        if (recent.allow("speed:" + SlidingWindowLimiter.clientOf(request), PER_HOUR, Instant.now())) {
+        if (recent.allow("speed:" + SlidingWindowLimiter.clientOf(request), PER_HOUR)) {
             speed.record("field", report.page(), report.device(), report.version(), report.metrics());
         }
         return ResponseEntity.noContent().build();

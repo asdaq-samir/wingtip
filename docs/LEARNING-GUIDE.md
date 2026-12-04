@@ -894,6 +894,13 @@ flown in it behind (`ON DELETE SET NULL`). An in-memory H2 would happily pass wh
 Postgres rejected the same SQL — which would make the test worse than
 useless, since it would produce false confidence.
 
+The services the gateway calls (the planner, Apple) are stood up the same
+way, as [WireMock](https://wiremock.org/docs/spring-boot/) servers
+(`@EnableWireMock`) on a real socket, not hand-made `HttpServer` stubs: the
+test sets a stub's status, headers and body, and reads what was asked from
+the server's request log, with no sleeps. A delayed answer is
+`withFixedDelay`, a dropped connection a `Fault`.
+
 That middle claim is the valuable one. Entity/schema drift is a classic
 production failure: someone adds a field to a JPA entity, forgets the
 migration, and it only surfaces at deploy. Having `validate` run against

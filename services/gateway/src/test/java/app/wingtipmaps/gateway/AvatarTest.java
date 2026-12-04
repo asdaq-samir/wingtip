@@ -1,6 +1,7 @@
 package app.wingtipmaps.gateway;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
@@ -17,7 +18,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import app.wingtipmaps.gateway.domain.Pilot;
 import app.wingtipmaps.gateway.security.MagicLinkAuthenticationToken;
 import com.jayway.jsonpath.JsonPath;
+import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
 import org.springframework.mock.web.MockMultipartFile;
@@ -72,10 +75,14 @@ class AvatarTest extends AccountTestBase {
                 .andExpect(header().string("Cache-Control", containsString("private")));
 
         // Another photo, at another address: a cached first one is never shown for it.
-        Thread.sleep(5);
-        mockMvc.perform(upload("image/jpeg", JPEG).with(as(pilot))).andExpect(status().isNoContent());
-        String second = avatarUrl(pilot);
-        assertThat(second).startsWith("/api/me/avatar?v=").isNotEqualTo(first);
+        // (the version is the save's millisecond, so it is saved again until the clock has moved on)
+        AtomicReference<String> next = new AtomicReference<>();
+        await().atMost(Duration.ofSeconds(5)).untilAsserted(() -> {
+            mockMvc.perform(upload("image/jpeg", JPEG).with(as(pilot))).andExpect(status().isNoContent());
+            next.set(avatarUrl(pilot));
+            assertThat(next.get()).startsWith("/api/me/avatar?v=").isNotEqualTo(first);
+        });
+        String second = next.get();
         mockMvc.perform(get(second).with(as(pilot))).andExpect(content().contentType("image/jpeg"));
 
         mockMvc.perform(delete("/api/me/avatar").with(csrf()).with(as(pilot))).andExpect(status().isNoContent());
