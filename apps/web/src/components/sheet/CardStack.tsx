@@ -158,7 +158,13 @@ function CardDrawer({
   // 2026-11-26). From all the way up a swipe brings it to half, the
   // Drawer's next snap point, and it stays open (the owner, 2026-11-14).
   const swipeCloses = at !== "full";
-  const swipeClose = () => void closeTopCard();
+  // Swiped away, it goes on down off the screen as it closes (RISE): told
+  // here, as the close is the page's (closeTopCard), not the Drawer's own.
+  const [swiped, setSwiped] = useState(false);
+  const swipeClose = () => {
+    setSwiped(true);
+    closeTopCard();
+  };
   // A drag let go (letGo): the top card's alone; a card under it refuses a close.
   const snapped = (point: Drawer.Root.SnapPoint | null, details: Drawer.Root.SnapPointChangeEventDetails) => {
     if (top) letGo(point, details, { fromBottom, at, ask, park: "half", close: swipeCloses ? swipeClose : undefined });
@@ -185,6 +191,7 @@ function CardDrawer({
       // Up or down: what waits for a card at rest hears it (useCardUp).
       onOpenChangeComplete={(open) => {
         cardSettled(id, open);
+        if (!open) setSwiped(false);
         if (!open && entry.state === "leaving") dropCard(id);
       }}
       onOpenChange={(open, details) => {
@@ -234,6 +241,7 @@ function CardDrawer({
               data-testid={frame.testId}
               data-focus-home={frame.focusHome}
               data-sheet-card=""
+              data-swiped={swiped ? "" : undefined}
               data-panel={at}
               // The side panel's card does not swipe: no sizes to swipe
               // between. Nor does a card under the top one: the top card's

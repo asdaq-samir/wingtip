@@ -21,7 +21,7 @@ export const EASE = `transition-[transform,opacity] duration-(--motion-drawer) e
  * figure read by hand: the card's popup is drawn inside the sheet's, at
  * its top, so no move at all (translateY(0)) is the sheet's top. So the
  * map's buttons ride its top from its first frame (sheetTopSlot). Swiped
- * away (Base UI's data-swipe-dismiss) it carries on down off the screen,
+ * away (data-swiped, CardStack's) it carries on down off the screen,
  * as the stock PhoneSheet does, rather than going back up as it fades.
  * It once read the front sheet's and the sheet under it's snap offsets
  * off their popups to come from and go to (frontOffset, frontUnder).
@@ -35,7 +35,7 @@ export const EASE = `transition-[transform,opacity] duration-(--motion-drawer) e
 export const RISE = cn(
   "data-starting-style:[transform:translateY(0)] data-starting-style:opacity-0",
   "data-ending-style:[transform:translateY(0)] data-ending-style:opacity-0",
-  "data-swipe-dismiss:data-ending-style:[transform:translateY(100%)]",
+  "data-swiped:data-ending-style:[transform:translateY(100%)]",
 );
 
 /** A card whose caller has gone (an airport's ✕, a card swiped away):

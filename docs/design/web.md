@@ -415,7 +415,7 @@ is picked on the map at a time, in one yellow (rules.md, 14;
   own `[data-starting-style]` and `[data-ending-style]` (`cardMotion`'s
   `RISE`: no move at all is the sheet's top, the card being drawn in the
   sheet's popup, so nothing is read off the page); swiped away
-  (`[data-swipe-dismiss]`) it carries on down off the screen; its content is the caller's, drawn into the
+  (`[data-swiped]`) it carries on down off the screen; its content is the caller's, drawn into the
   drawer by a React portal (`useCardFrame`), so a card whose caller goes
   with its close (an airport's ✕, a card swiped away) is gone at once
   (`GONE`), the sheet or card under it fading back in, where it once left
