@@ -1,5 +1,5 @@
-import { test, expect, type Page } from "./test";
-import { clearTheRoute, openPanel, settle, sideDrawer, typeRoute } from "./helpers";
+import { test, expect } from "./test";
+import { clearTheRoute, openPanel, settle, sideDrawer, typeRoute, undoFromToast, undoToast } from "./helpers";
 import { pastSettling } from "./planHelpers";
 import { stopsAre } from "./stopsParam";
 
@@ -21,8 +21,6 @@ test.beforeEach(async ({ page }) => {
   );
 });
 
-const undoToast = (page: Page, words: string) => page.locator("[data-slot=toast]").filter({ hasText: words });
-
 test("a cleared route comes back from the toast's Undo, and again from the keyboard", async ({ page }) => {
   await page.goto("/app/plan?dep=C81&dest=KDLH&stops=KMSN");
   await settle(page);
@@ -31,13 +29,11 @@ test("a cleared route comes back from the toast's Undo, and again from the keybo
 
   await clearTheRoute(page);
   await expect(page).not.toHaveURL(/[?&]dep=/);
-  const bar = undoToast(page, "Route Cleared");
-  await expect(bar).toBeVisible();
-  await bar.getByRole("button", { name: "Undo" }).click();
+  await undoFromToast(page, "Route Cleared");
   await expect(page).toHaveURL(/[?&]dep=C81(&|$)/);
   await expect(page).toHaveURL(/[?&]dest=KDLH(&|$)/);
   await expect(page).toHaveURL(stopsAre("KMSN"));
-  await expect(bar).toHaveCount(0);
+  await expect(undoToast(page, "Route Cleared")).toHaveCount(0);
 
   // Redone and undone by the keys, away from any field.
   await page.locator("body").focus();
@@ -58,7 +54,7 @@ test("a cleared route comes back from the toast's Undo, the empty route's card n
   // checks wait for the second clear, which no Undo follows.
   await clearTheRoute(page);
   await expect(page).not.toHaveURL(/[?&]dep=/);
-  await undoToast(page, "Route Cleared").getByRole("button", { name: "Undo" }).click();
+  await undoFromToast(page, "Route Cleared");
   await expect(page).toHaveURL(/[?&]dep=C81(&|$)/);
   await expect(page).toHaveURL(/[?&]dest=KDLH(&|$)/);
 
@@ -92,9 +88,7 @@ test("a stop taken out comes back from the Undo toast that names it", async ({ p
   await lines.getByRole("button", { name: "Stop 2 KMSN" }).focus();
   await page.keyboard.press("Delete");
   await expect(page).toHaveURL(stopsAre("KRYV"));
-  const bar = undoToast(page, "KMSN Removed");
-  await expect(bar).toBeVisible();
-  await bar.getByRole("button", { name: "Undo" }).click();
+  await undoFromToast(page, "KMSN Removed");
   await expect(page).toHaveURL(stopsAre("KRYV,KMSN"));
   await expect(lines.getByRole("button", { name: "Stop 2 KMSN" })).toBeVisible();
 });
