@@ -49,9 +49,8 @@ test("a cleared route comes back from the toast's Undo, the empty route's card n
   await openPanel(page);
   await pastSettling(page);
 
-  // The toast's Undo reached for at once, as a pilot would: it goes by
-  // itself after lib/toast's UNDO_MS (Base UI's own 5 s), so the card's
-  // checks wait for the second clear, which no Undo follows.
+  // The toast's Undo taken (undoFromToast holds it); the card's checks
+  // wait for the second clear, which no Undo follows.
   await clearTheRoute(page);
   await expect(page).not.toHaveURL(/[?&]dep=/);
   await undoFromToast(page, "Route Cleared");

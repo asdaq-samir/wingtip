@@ -18,9 +18,9 @@ async function planIn(strip: Locator) {
   await expect(strip.getByTestId("navlog-ete")).toBeVisible();
 }
 
-/** FPL's foot bar (sheet/FootBar): the figures strip over the tab bar, one
- *  fixed bar beside the sliding sheet (option B of the sheet-motion audit,
- *  2026-11-23). */
+/** FPL's foot bar (sheet/FootBar): the tab bar over the figures strip, the
+ *  screen's last line (the owner, 2026-12-01), one fixed bar beside the
+ *  sliding sheet (option B of the sheet-motion audit, 2026-11-23). */
 const bar = (page: Page) => page.getByTestId("foot-bar");
 const strip = (page: Page) => page.locator("[data-foot-strip]").first();
 
@@ -39,7 +39,7 @@ test("a long route scrolled at full: the bar stays still at the screen's foot an
   const room = await scroller.evaluate((el) => el.scrollHeight - el.clientHeight);
   expect(room, "the route is longer than the sheet").toBeGreaterThan(40);
   const rest = (await bar(page).boundingBox())!;
-  // On the screen's foot, the figures over the tab bar.
+  // On the screen's foot, the tab bar over the figures.
   expect(rest.y + rest.height).toBeGreaterThan(page.viewportSize()!.height - 40);
   for (const at of [0, 0.5, 1]) {
     await scroller.evaluate((el, y) => el.scrollTo(0, y), Math.round(room * at));
@@ -47,7 +47,7 @@ test("a long route scrolled at full: the bar stays still at the screen's foot an
     expect(box.y, `the bar still at scroll ${at}`).toBeCloseTo(rest.y, 0);
     const s = (await strip(page).boundingBox())!;
     const tabs = (await page.getByTestId("fpl-actions").boundingBox())!;
-    expect(s.y + s.height, "the figures over the tabs").toBeLessThanOrEqual(tabs.y + 1);
+    expect(tabs.y + tabs.height, "the tabs over the figures").toBeLessThanOrEqual(s.y + 1);
   }
   // Scrolled to its end, the route's last row sits clear above the bar
   // (the page's end room, the bar's height), nothing tappable behind it.
@@ -57,7 +57,7 @@ test("a long route scrolled at full: the bar stays still at the screen's foot an
   }).toPass({ timeout: 10_000 });
 });
 
-test("thin on the tab bar at half and all the way up, the figures alone at the pill's size at the pill", async ({ page }) => {
+test("thin under the tab bar at half and all the way up, the figures alone at the pill's size at the pill", async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 768, "a phone's sheet");
   await page.goto("/app/plan?dep=C81&dest=KATW&stops=KUGN,KENW,BAE,OSH,KMKE,KRAC,KJVL,KMSN,KDLL");
   await settle(page);
@@ -65,9 +65,9 @@ test("thin on the tab bar at half and all the way up, the figures alone at the p
   await planIn(strip(page));
   const tabs = page.getByTestId("fpl-actions");
   const [s, b] = [(await strip(page).boundingBox())!, (await tabs.boundingBox())!];
-  // The tabs at the very foot, the figures wholly over them, in sight.
-  expect(b.y + b.height).toBeGreaterThan(page.viewportSize()!.height - 60);
-  expect(s.y + s.height).toBeLessThanOrEqual(b.y + 1);
+  // The figures at the very foot, the tabs wholly over them, in sight.
+  expect(s.y + s.height).toBeGreaterThan(page.viewportSize()!.height - 40);
+  expect(b.y + b.height).toBeLessThanOrEqual(s.y + 1);
   // Opaque, nothing faded (the owner, 2026-11-23: "the strip fades the route buttons above it").
   expect(await bar(page).evaluate((el) => getComputedStyle(el, "::before").content)).toMatch(/none|normal/);
   // One thin line (the owner, 2026-11-22: "make the figures strip very thin"), each name short and in sight:
@@ -157,7 +157,7 @@ test("stepped from the pill to half, the strip changes size once, as the step is
   await expect(page.locator('[data-testid="fpl-actions"][data-probe]')).toHaveCount(1);
 });
 
-test("with the box turned into the route's field, typed in, the figures stay thin on the tab bar at half and full", async ({ page }) => {
+test("with the box turned into the route's field, typed in, the figures stay thin under the tab bar at half and full", async ({ page }) => {
   // The owner, 2026-11-22: "Route box still shows figures full size."
   test.skip((page.viewportSize()?.width ?? 0) >= 768, "a phone's sheet");
   await page.goto("/app/plan?dep=C81&dest=KDLH");
@@ -178,7 +178,7 @@ test("with the box turned into the route's field, typed in, the figures stay thi
       const figures = (await strip(page).getByTestId("flight-line").boundingBox())!;
       expect(figures.height, `thin at ${size}`).toBeLessThanOrEqual(32);
       const tabs = (await page.getByTestId("fpl-actions").boundingBox())!;
-      expect(box.y + box.height, `on the tabs at ${size}`).toBeLessThanOrEqual(tabs.y + 1);
+      expect(tabs.y + tabs.height, `under the tabs at ${size}`).toBeLessThanOrEqual(box.y + 1);
     }).toPass({ timeout: 10_000 });
   }
 });

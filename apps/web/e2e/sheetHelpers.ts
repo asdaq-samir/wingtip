@@ -204,7 +204,7 @@ export async function inSheet(page: Page, locator: Locator) {
     // A bottom sheet's edge is the screen's foot; a top sheet's, its own;
     // either way above the route's figures pinned at its foot, and above
     // A phone's bottom sheet's foot bar beside the sheet (sheet/FootBar, FPL's
-    // figures over its tabs; in flight and a dry run SheetFoot's BesideSheet).
+    // tabs over its figures; in flight and a dry run SheetFoot's BesideSheet).
     const foot = (
       sheet.querySelector("[data-testid=panel-foot]") ?? document.querySelector("[data-foot-bar]:not(.invisible)")
     )?.getBoundingClientRect();

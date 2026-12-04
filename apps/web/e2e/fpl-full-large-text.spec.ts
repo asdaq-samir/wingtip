@@ -45,12 +45,12 @@ async function ownsPoint(target: Locator) {
  * the figure strip's names showed and its values did not, held on the
  * foot's edge behind FPL's actions' bar, and scrolled to the route's end
  * the head (Search, the title, the pills, the ✕) went up off the sheet's
- * top. The figures now sit over the tab bar in one fixed bar beside the
+ * top. The figures now sit under the tab bar in one fixed bar beside the
  * sheet (sheet/FootBar), and the head's row sticks at the sheet's top
  * while the route scrolls under it.
  */
 for (const size of ["full", "half"] as const) {
-  test(`a long route at ${size} at 19.65 px: the figures' values in sight over the bar, the head in sight at every scroll`, async ({
+  test(`a long route at ${size} at 19.65 px: the figures' values in sight under the bar, the head in sight at every scroll`, async ({
     page,
   }) => {
     test.skip((page.viewportSize()?.width ?? 0) >= 660, "a phone's sheet");

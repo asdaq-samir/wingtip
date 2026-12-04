@@ -184,7 +184,7 @@ test.describe("on a phone", () => {
   test.use({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true });
   test("Routes swaps the foot's figures for the routes' chips in the same place, and back", async ({ page, planner }) => {
     // The owner, 2026-11-23: "When routes is tapped, show the routes instead
-    // of the figures strip." One slot over the tab bar (FlightFoot's
+    // of the figures strip." One slot under the tab bar (FlightFoot's
     // GroundFoot): the tabs do not move, a chip picked keeps them out.
     await ways(page);
     await planner.direct();
@@ -197,10 +197,10 @@ test.describe("on a phone", () => {
     const before = (await tabs.boundingBox())!;
     const line = await suggestedRoutes(page);
     await expect(foot.getByTestId("route-line")).toBeVisible();
-    await expect(foot.getByTestId("flight-line")).toHaveCount(0);
+    await expect(foot.getByTestId("flight-line")).toBeHidden();
     expect((await tabs.boundingBox())!.y, "the tabs stay put").toBeCloseTo(before.y, 0);
     const strip = (await foot.locator("[data-foot-strip]").boundingBox())!;
-    expect(strip.y + strip.height, "the chips over the tabs").toBeLessThanOrEqual(before.y + 1);
+    expect(strip.y, "the chips under the tabs").toBeGreaterThanOrEqual(before.y + before.height - 1);
     await line.getByTestId("route-line-chip").filter({ hasText: "Fastest" }).click({ timeout: 30_000 });
     await expect(line.getByTestId("route-line-chip").filter({ hasText: "Fastest" })).toHaveAttribute("data-pressed", "");
     await expect(page.getByTestId("routes-toggle")).toHaveAttribute("aria-pressed", "true");

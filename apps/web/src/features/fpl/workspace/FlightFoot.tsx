@@ -79,7 +79,7 @@ export function FlightFigures({
 
 /** What is pinned at FPL's foot (PlanWorkspace's `foot`): the dry run's
  *  figures while it plays; in flight the flight's figures and Done flying;
- *  on the ground the figures over the actions' floating bar (GroundFoot). */
+ *  on the ground the actions' floating bar over the figures (GroundFoot). */
 export default function FlightFoot({
   vm,
   more,
@@ -120,7 +120,7 @@ export default function FlightFoot({
     </div>
   );
   // On the ground, on FPL's page (not at the Profile card's foot, no
-  // `more`), the figures over the actions' bar.
+  // `more`), the actions' bar over the figures.
   if (more && !dryRunning && !flying) return <GroundFoot vm={vm} more={more} fileable={fileable} onFile={onFile} routes={routes} />;
   return (
     <div className="flex min-h-0 w-full flex-col">
@@ -154,7 +154,7 @@ function useTabsWidth() {
 }
 
 /**
- * FPL's foot on the ground: the figures strip on its tab bar, one stack
+ * FPL's foot on the ground: its tab bar over the figures strip, one stack
  * (iOS 26's tab bar with its bottom accessory), on a phone the fixed bar
  * beside the sliding sheet (sheet/FootBar), beside the side panel its foot.
  * Always the figures, the owner's rule (2026-11-16: "calculations should
@@ -162,7 +162,7 @@ function useTabsWidth() {
  * the size the sheet is going to (useFootRest), changed once as a drag
  * is let go or a tap sets it, never with the finger: at the pill the figures alone at the pill's size, the tabs folded
  * away; at half and all the way up the thin line (the owner, 2026-11-22:
- * "make the figures strip very thin when fpl is half or full") over the
+ * "make the figures strip very thin when fpl is half or full") under the
  * tabs. The tabs are kept laid out while folded, not built again at each
  * rest: React built the bar afresh (its toolbar, its menu, its two panes
  * of glass) each time the sheet reached or left the pill. The figures go while the route's field is open
@@ -192,6 +192,12 @@ function GroundFoot({
   const tabs = useTabsWidth();
   return (
     <div ref={tabs} className="flex w-full flex-col" style={{ "--strip-full": pill ? 1 : 0 } as CSSProperties}>
+      {/* The tab bar over the figures, so the figures are the screen's
+          last line (the owner, 2026-12-01: "Actually put it above the
+          figures"); folded away at the pill, the figures alone. */}
+      <div className={cn(pill && "hidden")}>
+        <FplTabBar vm={vm} more={more} fileable={fileable} onFile={onFile} routes={routes} />
+      </div>
       {!figuresAway(vm) && (
         <div
           data-foot-strip=""
@@ -199,34 +205,41 @@ function GroundFoot({
           // centred, as the sheet's own face did, one row of all that fit
           // (TripFigures' `pill`); the room its least, so a larger text
           // size grows the bar rather than spilling over the map, and the
-          // bar's measured height, the map's room, follows. From half up a thin line just over the tabs.
-          // From half up as wide as the tab bar's capsule under it, the
+          // bar's measured height, the map's room, follows. From half up a thin line just under the tabs.
+          // From half up as wide as the tab bar's capsule over it, the
           // figures spread over it, the first over Brief and the last over
           // More (the owner, 2026-11-26: "for small size, span the width
           // of tabs bar"); at the pill the bar's whole width, and the
           // suggested routes' chips, when they take its place, the whole
           // width too.
-          className={cn("flex flex-col px-1", pill ? "justify-center" : cn("pt-2", !line && "mx-auto w-full max-w-(--tabs-width,100%)"))}
+          // The figures and the routes' chips share one grid cell, the
+          // figures kept laid out but unseen while the chips show, so the
+          // slot is always the taller one's height at any text size and
+          // swapping them with Routes moves neither the tabs over them nor
+          // the route above; from half up at least the chips' row (h-7,
+          // under pt-2) before Routes is first pressed.
+          className={cn(
+            "grid grid-cols-1 px-1 *:[grid-area:1/1]",
+            pill ? "content-center" : cn("min-h-9 content-center pt-2", !line && "mx-auto w-full max-w-(--tabs-width,100%)"),
+          )}
           style={pill ? { minHeight: `calc(${FOOT_BAR_PILL} - ${EDGE_ROOM})` } : undefined}
         >
-          {line ? (
+          <div className={cn(line && "invisible")} inert={!!line}>
+            <FlightFigures vm={vm} grow={false} thin pill={pill} />
+          </div>
+          {line && (
             // Only the chips take touches (RouteLine's `grouped`): the rest
             // of the row passes them to the sheet as the bar's ground does
             // (sheet/FootBar), so at the pill a tap or an upward drag there
             // still opens the sheet.
-            <section aria-label="Suggested routes" className="pointer-events-none" data-testid="route-group">
+            <section aria-label="Suggested routes" className="pointer-events-none self-center" data-testid="route-group">
               <Suspense fallback={<div className="h-7" />}>
                 <RouteLine line={line} grouped />
               </Suspense>
             </section>
-          ) : (
-            <FlightFigures vm={vm} grow={false} thin pill={pill} />
           )}
         </div>
       )}
-      <div className={cn(pill && "hidden")}>
-        <FplTabBar vm={vm} more={more} fileable={fileable} onFile={onFile} routes={routes} />
-      </div>
     </div>
   );
 }

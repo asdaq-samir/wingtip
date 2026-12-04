@@ -65,10 +65,8 @@ const EDGE = "4px";
  * own inset, never less. Low, as iOS 26's tab bar sits, so FPL's figures at
  * half clear its top with a stop or a stops' row in the route (the owner's
  * check, 2026-11-18: they ran 5 to 6 points under it at 12 points of room).
- * FLOATING_BAR_FOOT_ROOM from a scroller that runs to the screen's foot (a
- * card's, CardTabBar); FLOATING_BAR_SHEET_ROOM inside a sheet whose
- * viewport already ends over the indicator (SheetDrawer), none while the
- * keyboard is up, as the sheet's own edge room (sheet/insets' EDGE_ROOM).
+ * From a scroller that runs to the screen's foot (a card's, CardTabBar);
+ * FPL's bar stands over its figures (FlightFoot), which take the foot's
+ * own edge room.
  */
 export const FLOATING_BAR_FOOT_ROOM = `max(${EDGE}, env(safe-area-inset-bottom))`;
-export const FLOATING_BAR_SHEET_ROOM = `max(0px, calc(${EDGE} - env(safe-area-inset-bottom) - var(--drawer-keyboard-inset, 0px) * 1000))`;
