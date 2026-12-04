@@ -1,5 +1,9 @@
 package app.wingtipmaps.gateway.security.mcp;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.any;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -11,22 +15,19 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import app.wingtipmaps.gateway.PlannerBatches;
 import app.wingtipmaps.gateway.SharedPostgres;
 import app.wingtipmaps.gateway.domain.Aircraft;
 import app.wingtipmaps.gateway.domain.Pilot;
 import app.wingtipmaps.gateway.repository.AircraftRepository;
 import app.wingtipmaps.gateway.repository.PilotRepository;
-import com.sun.net.httpserver.HttpServer;
-import java.io.IOException;
-import java.net.InetSocketAddress;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.client.WireMock;
 import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
-import java.util.concurrent.CopyOnWriteArrayList;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -41,12 +42,13 @@ import org.springframework.security.oauth2.server.authorization.OAuth2Authorizat
 import org.springframework.security.oauth2.server.authorization.OAuth2ClientRegistration;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClient;
 import org.springframework.security.oauth2.server.authorization.client.RegisteredClientRepository;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.wiremock.spring.ConfigureWireMock;
+import org.wiremock.spring.EnableWireMock;
+import org.wiremock.spring.InjectWireMock;
 
 /**
  * The connector's other two halves: /mcp passed on to the planner as it
@@ -55,6 +57,11 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 @SpringBootTest(properties = {"app.mcp.enabled=true", "app.mcp.internal-token=" + ConnectorRecordsTest.TOKEN})
 @AutoConfigureMockMvc
+@EnableWireMock(
+        @ConfigureWireMock(
+                name = "planner",
+                baseUrlProperties = "app.planner.base-url",
+                extensions = PlannerBatches.class))
 class ConnectorRecordsTest {
 
     static final String TOKEN = "planner-and-gateway-share-this-long-key";
@@ -66,9 +73,8 @@ class ConnectorRecordsTest {
     static PostgreSQLContainer postgres = SharedPostgres.database();
 
     /** The planner: its MCP server, and the inspections an airplane's card asks it for. */
-    private static HttpServer planner;
-
-    private static final List<String> asked = new CopyOnWriteArrayList<>();
+    @InjectWireMock("planner")
+    private WireMockServer planner;
 
     @Autowired
     private MockMvc mvc;
@@ -79,59 +85,36 @@ class ConnectorRecordsTest {
     @Autowired
     private AircraftRepository aircraft;
 
-    @BeforeAll
-    static void startPlanner() throws IOException {
-        planner = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        planner.createContext("/", exchange -> {
-            String path = exchange.getRequestURI().getPath();
-            String sent = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            asked.add(exchange.getRequestMethod() + " " + path + " auth="
-                    + exchange.getRequestHeaders().getFirst("Authorization") + " session="
-                    + exchange.getRequestHeaders().getFirst("Mcp-Session-Id") + " body="
-                    + sent);
-            byte[] body;
-            if (path.equals("/mcp")) {
-                exchange.getResponseHeaders().add("Content-Type", "text/event-stream");
-                exchange.getResponseHeaders().add("Mcp-Session-Id", "s-1");
-                exchange.getResponseHeaders()
-                        .add("WWW-Authenticate", "Bearer resource_metadata=\"http://localhost/x\"");
-                body = "event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}\n\n"
-                        .getBytes(StandardCharsets.UTF_8);
-            } else if (path.equals("/.well-known/oauth-protected-resource/mcp")) {
-                exchange.getResponseHeaders().add("Content-Type", "application/json");
-                body = "{\"resource\":\"http://localhost/mcp\"}".getBytes(StandardCharsets.UTF_8);
-            } else if (path.equals("/api/aircraft/inspections-batch")) {
-                // One airplane's answer an ask, nothing due (the inspections batch).
-                exchange.getResponseHeaders().add("Content-Type", "application/json");
-                String none = "{\"annualUntil\":null,\"eltUntil\":null,\"staticCheckUntil\":null,"
-                        + "\"transponderCheckUntil\":null,\"hundredHourDueAtHours\":null,\"vorCheck\":null,\"due\":[]}";
-                int asks = tools.jackson.databind.json.JsonMapper.builder()
-                        .build()
-                        .readTree(sent)
-                        .size();
-                body = ("[" + String.join(",", java.util.Collections.nCopies(asks, none)) + "]")
-                        .getBytes(StandardCharsets.UTF_8);
-            } else {
-                exchange.getResponseHeaders().add("Content-Type", "application/json");
-                body = "{}".getBytes(StandardCharsets.UTF_8);
-            }
-            exchange.sendResponseHeaders(200, body.length);
-            exchange.getResponseBody().write(body);
-            exchange.close();
-        });
-        planner.start();
+    @BeforeEach
+    void plannerAnswers() {
+        planner.stubFor(any(anyUrl())
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("{}")));
+        planner.stubFor(WireMock.post("/mcp")
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "text/event-stream")
+                        .withHeader("Mcp-Session-Id", "s-1")
+                        .withHeader("WWW-Authenticate", "Bearer resource_metadata=\"http://localhost/x\"")
+                        .withBody("event: message\ndata: {\"jsonrpc\":\"2.0\",\"id\":1,\"result\":{}}\n\n")));
+        planner.stubFor(WireMock.get("/.well-known/oauth-protected-resource/mcp")
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("{\"resource\":\"http://localhost/mcp\"}")));
+        // One airplane's answer an ask, nothing due (the inspections batch).
+        planner.stubFor(WireMock.post("/api/aircraft/inspections-batch")
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withTransformers(PlannerBatches.NAME)));
     }
 
-    @AfterAll
-    static void stopPlanner() {
-        planner.stop(0);
-    }
-
-    @DynamicPropertySource
-    static void plannerUrl(DynamicPropertyRegistry registry) {
-        registry.add(
-                "app.planner.base-url",
-                () -> "http://127.0.0.1:" + planner.getAddress().getPort());
+    /** What the planner was asked, in order. */
+    private List<String> asked() {
+        return planner.findAll(anyRequestedFor(anyUrl())).stream()
+                .map(r -> r.getMethod() + " " + URI.create(r.getUrl()).getPath() + " auth="
+                        + r.getHeader("Authorization") + " session=" + r.getHeader("Mcp-Session-Id") + " body="
+                        + r.getBodyAsString())
+                .toList();
     }
 
     @Test
@@ -151,7 +134,7 @@ class ConnectorRecordsTest {
                 .andExpect(header().exists("WWW-Authenticate"))
                 .andExpect(result ->
                         assertThat(result.getResponse().getContentAsString()).contains("event: message"));
-        assertThat(asked)
+        assertThat(asked())
                 .contains(
                         "POST /mcp auth=Bearer abc session=s-0 body={\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/list\"}");
         assertThat(started.getRequest().getSession(false)).isNull();

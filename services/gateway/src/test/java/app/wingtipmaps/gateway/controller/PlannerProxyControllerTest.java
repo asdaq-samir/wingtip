@@ -39,7 +39,7 @@ class PlannerProxyControllerTest extends PlannerProxyTestBase {
 
         // /api/planner/course upstream is /api/course -- the planner
         // knows nothing about the prefix this app reaches it behind.
-        assertThat(received).contains("GET /api/course?dep=C81&dest=KDLH");
+        assertThat(received()).contains("GET /api/course?dep=C81&dest=KDLH");
     }
 
     @Test
@@ -61,7 +61,7 @@ class PlannerProxyControllerTest extends PlannerProxyTestBase {
                         .content("{}"))
                 .andExpect(request().asyncStarted())
                 .andReturn());
-        assertThat(received).contains("POST /api/checkpoint-notes");
+        assertThat(received()).contains("POST /api/checkpoint-notes");
         assertThat(forwarded("GET", "/api/assistant")).isFalse();
     }
 
@@ -74,8 +74,8 @@ class PlannerProxyControllerTest extends PlannerProxyTestBase {
                 .andReturn();
         finish(started);
 
-        assertThat(received).contains("POST /api/picks");
-        assertThat(received).contains("body={\"lat\":42.0,\"lon\":-88.0}");
+        assertThat(received()).contains("POST /api/picks");
+        assertThat(received()).contains("body={\"lat\":42.0,\"lon\":-88.0}");
     }
 
     @Test
@@ -85,7 +85,7 @@ class PlannerProxyControllerTest extends PlannerProxyTestBase {
                 .andReturn();
         finish(started);
 
-        assertThat(received).contains("DELETE /api/picks?dep=C81&dest=KDLH&lat=45&lon=-90");
+        assertThat(received()).contains("DELETE /api/picks?dep=C81&dest=KDLH&lat=45&lon=-90");
     }
 
     /** Only the planner's own browser-facing routes are forwarded. Its
@@ -103,7 +103,7 @@ class PlannerProxyControllerTest extends PlannerProxyTestBase {
         }
         mockMvc.perform(post("/api/planner/course")).andExpect(status().isNotFound());
         mockMvc.perform(delete("/api/planner/build")).andExpect(status().isNotFound());
-        assertThat(received).isEmpty();
+        assertThat(received()).isEmpty();
     }
 
     @Test
@@ -203,9 +203,9 @@ class PlannerProxyControllerTest extends PlannerProxyTestBase {
 
     @Test
     void theUpstreamStatusBodyAndContentTypeCome() throws Exception {
-        responseStatus = 422;
-        responseBody.put("body", "{\"detail\":\"no such airport\"}");
-        responseHeaders.put("Content-Type", "application/json");
+        answerStatus(422);
+        answerBody("{\"detail\":\"no such airport\"}");
+        answerHeader("Content-Type", "application/json");
 
         MvcResult started = mockMvc.perform(get("/api/planner/course?dep=XXXX&dest=KDLH"))
                 .andExpect(request().asyncStarted())
@@ -257,7 +257,7 @@ class PlannerProxyControllerTest extends PlannerProxyTestBase {
                 .andExpect(request().asyncStarted())
                 .andReturn());
 
-        assertThat(received).contains("pilot=42").doesNotContain("pilot=7");
+        assertThat(received()).contains("pilot=42").doesNotContain("pilot=7");
     }
 
     /** Signed in with no pilot to be found (an account deleted under its
@@ -277,7 +277,7 @@ class PlannerProxyControllerTest extends PlannerProxyTestBase {
         } finally {
             SecurityContextHolder.clearContext();
         }
-        assertThat(received).isEmpty();
+        assertThat(received()).isEmpty();
     }
 
     @Test
@@ -286,7 +286,7 @@ class PlannerProxyControllerTest extends PlannerProxyTestBase {
                 .andExpect(request().asyncStarted())
                 .andReturn());
 
-        assertThat(received).noneMatch(line -> line.startsWith("pilot="));
+        assertThat(received()).noneMatch(line -> line.startsWith("pilot="));
     }
 
     /** A second MockMvc whose planner points at a port nothing is on. */

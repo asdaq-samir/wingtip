@@ -1,27 +1,29 @@
 package app.wingtipmaps.gateway.controller;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.any;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
+import static java.nio.charset.StandardCharsets.UTF_8;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 
 import app.wingtipmaps.gateway.service.PilotService;
-import com.sun.net.httpserver.HttpServer;
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
-import java.util.ArrayList;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.verification.LoggedRequest;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.wiremock.spring.ConfigureWireMock;
+import org.wiremock.spring.EnableWireMock;
+import org.wiremock.spring.InjectWireMock;
 
 /**
  * The front door, against a real upstream: the fake planner and the
@@ -33,24 +35,25 @@ import org.springframework.test.web.servlet.MvcResult;
  * same for every pilot and nothing else, the streamed body, and the error
  * shape for an upstream that is not answering.
  *
- * <p>The upstream is a real HTTP server on a real socket rather than a
- * mock, because what is being tested is HTTP: a header carried or not
- * carried, a status passed through, a body piped. A mocked client would
- * only assert that this class calls the method it calls.
+ * <p>The upstream is a WireMock server on a real socket (@EnableWireMock)
+ * rather than a mock, because what is being tested is HTTP: a header
+ * carried or not carried, a status passed through, a body piped. A mocked
+ * client would only assert that this class calls the method it calls.
  */
 @WebMvcTest(PlannerProxyController.class)
 @Import(StreamingProxy.class)
 @AutoConfigureMockMvc(addFilters = false)
+@EnableWireMock(@ConfigureWireMock(name = "planner", baseUrlProperties = "app.planner.base-url"))
 abstract class PlannerProxyTestBase {
 
-    private static HttpServer upstream;
+    @InjectWireMock("planner")
+    WireMockServer planner;
 
-    /** What the fake planner answers with next, and what it was asked. */
-    static final Map<String, String> responseBody = new ConcurrentHashMap<>();
+    /** What the fake planner answers with next: set by answerStatus, answerHeader and answerBody. */
+    private int responseStatus;
 
-    static final Map<String, String> responseHeaders = new ConcurrentHashMap<>();
-    static final List<String> received = new ArrayList<>();
-    static volatile int responseStatus = 200;
+    private final Map<String, String> responseHeaders = new LinkedHashMap<>();
+    private String responseBody;
 
     @Autowired
     MockMvc mockMvc;
@@ -58,53 +61,56 @@ abstract class PlannerProxyTestBase {
     @MockitoBean
     PilotService pilotService;
 
-    /** Started once for every class that extends this, which share one
-     *  Spring context (the same @DynamicPropertySource method is the same
-     *  cache key): stopped after the first class, the second class's
-     *  context would ask a closed port. The forked test JVM's exit stops it. */
-    @BeforeAll
-    static synchronized void startUpstream() throws IOException {
-        if (upstream != null) {
-            return;
-        }
-        upstream = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        upstream.createContext("/", exchange -> {
-            String query = exchange.getRequestURI().getQuery();
-            received.add(exchange.getRequestMethod() + " "
-                    + exchange.getRequestURI().getPath() + (query == null ? "" : "?" + query));
-            received.add("body=" + new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            String pilotHeader = exchange.getRequestHeaders().getFirst("X-Pilot-Id");
-            if (pilotHeader != null) {
-                received.add("pilot=" + pilotHeader);
-            }
-            String rangeHeader = exchange.getRequestHeaders().getFirst("Range");
-            if (rangeHeader != null) {
-                received.add("range=" + rangeHeader);
-            }
-
-            responseHeaders.forEach(
-                    (name, value) -> exchange.getResponseHeaders().add(name, value));
-            byte[] body = responseBody.getOrDefault("body", "{}").getBytes(StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(responseStatus, body.length);
-            exchange.getResponseBody().write(body);
-            exchange.close();
-        });
-        upstream.start();
-    }
-
-    @DynamicPropertySource
-    static void plannerUrl(DynamicPropertyRegistry registry) {
-        registry.add(
-                "app.planner.base-url",
-                () -> "http://127.0.0.1:" + upstream.getAddress().getPort());
-    }
-
+    /** WireMock forgets its stubs and requests before each test; a plain 200 and {} until a test says more. */
     @BeforeEach
     void reset() {
-        received.clear();
-        responseBody.clear();
-        responseHeaders.clear();
         responseStatus = 200;
+        responseHeaders.clear();
+        responseBody = "{}";
+        answer();
+    }
+
+    void answerStatus(int status) {
+        responseStatus = status;
+        answer();
+    }
+
+    void answerHeader(String name, String value) {
+        responseHeaders.put(name, value);
+        answer();
+    }
+
+    void answerBody(String body) {
+        responseBody = body;
+        answer();
+    }
+
+    private void answer() {
+        // Content-Length stated, as the planner's uvicorn sends it: WireMock otherwise chunks the body.
+        var response = aResponse()
+                .withStatus(responseStatus)
+                .withBody(responseBody)
+                .withHeader("Content-Length", Integer.toString(responseBody.getBytes(UTF_8).length));
+        responseHeaders.forEach(response::withHeader);
+        planner.stubFor(any(anyUrl()).willReturn(response));
+    }
+
+    /** What the fake planner was asked, in order: each request's line
+     *  ("GET /api/course?dep=C81"), its body, and the pilot and range
+     *  headers where it had them. */
+    List<String> received() {
+        List<String> lines = new java.util.ArrayList<>();
+        for (LoggedRequest request : planner.findAll(anyRequestedFor(anyUrl()))) {
+            lines.add(request.getMethod() + " " + request.getUrl());
+            lines.add("body=" + request.getBodyAsString());
+            if (request.getHeader("X-Pilot-Id") != null) {
+                lines.add("pilot=" + request.getHeader("X-Pilot-Id"));
+            }
+            if (request.getHeader("Range") != null) {
+                lines.add("range=" + request.getHeader("Range"));
+            }
+        }
+        return lines;
     }
 
     /** Runs the async dispatch a StreamingResponseBody requires, and

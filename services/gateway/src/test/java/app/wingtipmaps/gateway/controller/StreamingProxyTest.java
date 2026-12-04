@@ -1,21 +1,23 @@
 package app.wingtipmaps.gateway.controller;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.any;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import com.sun.net.httpserver.HttpServer;
+import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.ErrorResponseException;
 import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
@@ -29,31 +31,15 @@ class StreamingProxyTest {
     private static final StreamingProxy.Upstream PLANNER =
             new StreamingProxy.Upstream("planner service", "planner service unreachable", "planner service timed out");
 
-    private HttpServer slow;
-
-    @AfterEach
-    void stop() {
-        if (slow != null) {
-            slow.stop(0);
-        }
-    }
+    /** An upstream that holds every answer back a full second. */
+    @RegisterExtension
+    final WireMockExtension slow = WireMockExtension.newInstance().build();
 
     @Test
     void anUpstreamThatTakesTooLongIsA504() throws Exception {
-        slow = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        slow.createContext("/", exchange -> {
-            try {
-                Thread.sleep(2000);
-            } catch (InterruptedException ignored) {
-                Thread.currentThread().interrupt();
-            }
-            exchange.sendResponseHeaders(200, -1);
-            exchange.close();
-        });
-        slow.start();
-        HttpRequest request = HttpRequest.newBuilder(
-                        URI.create("http://127.0.0.1:" + slow.getAddress().getPort() + "/api/course"))
-                .timeout(Duration.ofMillis(200))
+        slow.stubFor(any(anyUrl()).willReturn(aResponse().withStatus(200).withFixedDelay(1000)));
+        HttpRequest request = HttpRequest.newBuilder(URI.create(slow.url("/api/course")))
+                .timeout(Duration.ofMillis(100))
                 .build();
 
         assertThatThrownBy(() -> new StreamingProxy()

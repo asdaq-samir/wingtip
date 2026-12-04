@@ -1,5 +1,12 @@
 package app.wingtipmaps.gateway;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.any;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
+import static com.github.tomakehurst.wiremock.client.WireMock.get;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
+
 import app.wingtipmaps.gateway.domain.Aircraft;
 import app.wingtipmaps.gateway.domain.DeferredFor;
 import app.wingtipmaps.gateway.domain.Endorsement;
@@ -19,12 +26,12 @@ import app.wingtipmaps.gateway.repository.MagicLinkRepository;
 import app.wingtipmaps.gateway.repository.PilotRepository;
 import app.wingtipmaps.gateway.repository.SquawkRepository;
 import app.wingtipmaps.gateway.security.MagicLinkAuthenticationToken;
-import java.io.IOException;
+import com.github.tomakehurst.wiremock.WireMockServer;
+import java.net.URI;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -36,10 +43,11 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
 import org.springframework.session.FindByIndexNameSessionRepository;
 import org.springframework.session.Session;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.wiremock.spring.ConfigureWireMock;
+import org.wiremock.spring.EnableWireMock;
+import org.wiremock.spring.InjectWireMock;
 
 /**
  * What the account tests share, against a real Postgres: a pilot with one
@@ -51,6 +59,11 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@EnableWireMock(
+        @ConfigureWireMock(
+                name = "planner",
+                baseUrlProperties = "app.planner.base-url",
+                extensions = PlannerBatches.class))
 abstract class AccountTestBase {
 
     /** One database for every class that extends this, on the shared server
@@ -96,21 +109,47 @@ abstract class AccountTestBase {
     @Autowired
     JdbcTemplate jdbc;
 
-    /** Started once for every class that extends this, as the database
-     *  is: the cached context keeps the first one's address. */
-    @BeforeAll
-    static void startPlanner() throws IOException {
-        FakePlanner.start();
-    }
+    /** The stand-in planner: it keeps the pilot's own checkpoint notes, writes
+     *  down each request it is asked (plannerAsked) and answers with the status
+     *  a test sets (plannerStatus). */
+    @InjectWireMock("planner")
+    WireMockServer planner;
 
-    @DynamicPropertySource
-    static void plannerUrl(DynamicPropertyRegistry registry) {
-        registry.add("app.planner.base-url", FakePlanner::baseUrl);
-    }
+    /** The pilot's own note, as the planner answers GET /api/checkpoint-notes/mine. */
+    private static final String NOTES =
+            "{\"notes\":[{\"route\":\"C81->KDLH\",\"lat\":45.0,\"lon\":-90.0,\"description\":\"Water tower\",\"created_at\":\"2026-10-01T00:00:00+00:00\"}]}";
 
     @BeforeEach
-    void reset() {
-        FakePlanner.reset();
+    void plannerAnswers() {
+        plannerStatus(200);
+    }
+
+    /** The planner answers everything with this status from now on. Every field the document
+     *  requires goes in JSON, as the planner answers: Jackson 3 leaves a missing list null, and
+     *  Spring reads an unlabelled body as octet-stream. */
+    void plannerStatus(int status) {
+        planner.resetMappings();
+        planner.stubFor(any(anyUrl()).willReturn(json(status, "{\"removed\":1}")));
+        planner.stubFor(get("/api/checkpoint-notes/mine").willReturn(json(status, NOTES)));
+        for (String batch :
+                List.of("/api/pilot/endorsements", "/api/pilot/records-batch", "/api/aircraft/inspections-batch")) {
+            planner.stubFor(post(batch).willReturn(json(status, "[]").withTransformers(PlannerBatches.NAME)));
+        }
+    }
+
+    private static com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder json(int status, String body) {
+        return aResponse()
+                .withStatus(status)
+                .withHeader("Content-Type", "application/json")
+                .withBody(body);
+    }
+
+    /** What the planner was asked, in order: "DELETE /api/checkpoint-notes/mine pilot=7". */
+    List<String> plannerAsked() {
+        return planner.findAll(anyRequestedFor(anyUrl())).stream()
+                .map(r ->
+                        r.getMethod() + " " + URI.create(r.getUrl()).getPath() + " pilot=" + r.getHeader("X-Pilot-Id"))
+                .toList();
     }
 
     /** A pilot with one of everything a pilot can have, and a session. */

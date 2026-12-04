@@ -105,7 +105,7 @@ class HousekeepingTest extends AccountTestBase {
                 leaving.getId(),
                 leaving.getEmail(),
                 Timestamp.from(Instant.now().minus(Duration.ofDays(1))));
-        FakePlanner.asked.clear();
+        planner.resetRequests();
 
         assertThat(deletions.reapply()).isEqualTo(1);
 
@@ -114,7 +114,7 @@ class HousekeepingTest extends AccountTestBase {
         assertThat(count("SELECT count(*) FROM pilots WHERE id = ?", staying.getId()))
                 .isEqualTo(1);
         // The planner was asked again to forget the notes the restore brought back.
-        assertThat(FakePlanner.asked).containsExactly("DELETE /api/checkpoint-notes/mine pilot=" + leaving.getId());
+        assertThat(plannerAsked()).containsExactly("DELETE /api/checkpoint-notes/mine pilot=" + leaving.getId());
         // And again finds nothing to do.
         assertThat(deletions.reapply()).isZero();
     }
