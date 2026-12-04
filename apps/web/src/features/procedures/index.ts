@@ -10,7 +10,7 @@ export { drawnOnly, useProcedurePicks } from "./useProcedurePicks";
 export { useRunwayPicks } from "./useRunwayPicks";
 // The empty route's rows, drawn on the first screen (FPL's new plan).
 export { EndRow, TIMELINE_CARD, TypeRouteButton } from "./TimelineRows";
-// The route list's chunk, asked for at app start (main.tsx).
+// The route list's chunk, asked for ahead (usePrefetchWhenIdle).
 export { loadRouteGrid } from "./routeListChunk";
 
 /** AssignedLesson, on a chunk of its own, as its importer loads it. */

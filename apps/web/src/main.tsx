@@ -27,7 +27,6 @@ import MapPage from "./features/shell/MapPage";
 import { prefetchRouteMap } from "./features/plan-map/routeMapChunk";
 import { prefetchRouteBox } from "./features/route/routeBoxChunk";
 import { prefetchTripFigures } from "./features/navlog";
-import { loadRouteGrid } from "./features/procedures";
 import { prefetchShareMenu } from "./features/share/shareMenuChunk";
 import { loadPopups } from "./components/popupsChunk";
 import { TooltipProvider } from "./components/ui/tooltip-provider";
@@ -72,8 +71,6 @@ prefetchRouteMap();
 prefetchRouteBox();
 // The figures strip at FPL's foot (TripFigures), drawn once the engine is in.
 prefetchTripFigures();
-// FPL's route list (routeListChunk), so the first route finds its rows in hand.
-loadRouteGrid();
 // The menus, popovers and tooltips (popupsChunk), and the route's menu.
 void loadPopups().catch(() => {});
 prefetchShareMenu();
