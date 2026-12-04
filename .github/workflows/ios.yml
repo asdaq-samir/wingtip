@@ -114,6 +114,10 @@ jobs:
       # and 46965137204).
       - run: scripts/ci/ios_boot.sh warm "$RUNNER_TEMP/Wingtip.xctestproducts/Binaries/0/Debug-iphonesimulator/Wingtip.app"
         env: { DEVICE: "${{ matrix.device }}" }
+      # The device's name from the one place that has it, not a second copy
+      # here for xcodebuild's -destination.
+      - run: echo "SIMULATOR=$(scripts/ci/ios_boot.sh name)" >> "$GITHUB_ENV"
+        env: { DEVICE: "${{ matrix.device }}" }
       # The device each kind runs on, by name. The iPad is the mini: XCTest's
       # accessibility audit ran out of its time on CI's runner on the
       # 13-inch (run 46684514796); on the mini it does not. The report as
@@ -129,7 +133,6 @@ jobs:
         shell: bash
         env:
           PLAN: ${{ matrix.plan }}
-          SIMULATOR: ${{ matrix.device == 'iPad' && 'iPad mini (A20 Pro)' || 'iPhone 18 Pro' }}
           TESTS: ${{ inputs.tests }}
           # The night's flake hunt: XCTest's random order, its seed in the
           # log, so a test leaning on another's state fails (the sample
