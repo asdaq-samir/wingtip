@@ -7,6 +7,7 @@ import json
 from datetime import datetime, timezone
 
 import numpy as np
+import pytest
 from wingtip import weather_store
 
 from app import main, replay
@@ -120,3 +121,12 @@ def test_record_cuts_glmps_grids_to_the_corridor(tmp_path):
     assert values[0, 0] == j * 60 + i
     assert cut["x0"] <= replay.CORRIDOR[1] and cut["x0"] + cut["nx"] >= replay.CORRIDOR[3]
     assert json.loads((out / "recorded.json").read_text()) == {"recorded_at": RECORDED}
+
+
+def test_record_on_the_command_line_and_usage_otherwise(monkeypatch, tmp_path):
+    asked = []
+    monkeypatch.setattr(replay, "record", lambda store, out: asked.append((store, out)))
+    replay.main(["record", str(tmp_path / "store"), str(tmp_path / "out")])
+    assert asked == [(tmp_path / "store", tmp_path / "out")]
+    with pytest.raises(SystemExit):
+        replay.main(["record", str(tmp_path / "store")])

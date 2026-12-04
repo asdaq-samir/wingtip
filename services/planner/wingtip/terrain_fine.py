@@ -44,8 +44,8 @@ these, or a margin of 300 ft, would make the two agree.
 
 from __future__ import annotations
 
+import argparse
 import io
-import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -213,5 +213,12 @@ def size() -> None:
         print(f"{name}: {len(tiles):,} tiles, about {len(tiles) * MEAN_TILE_KB / 1e6:.1f} GB")
 
 
+def main(argv: list[str] | None = None) -> None:
+    """`python -m wingtip.terrain_fine [build|size]`, size by default."""
+    parser = argparse.ArgumentParser(prog="python -m wingtip.terrain_fine", description="The zoom-13 terrain tiles built ahead.")
+    parser.add_argument("command", nargs="?", choices=("build", "size"), default="size")
+    {"build": build, "size": size}[parser.parse_args(argv).command]()
+
+
 if __name__ == "__main__":
-    {"build": build, "size": size}[sys.argv[1] if len(sys.argv) > 1 else "size"]()
+    main()

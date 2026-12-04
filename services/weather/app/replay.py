@@ -21,11 +21,11 @@ model layer) and never these.
 
 from __future__ import annotations
 
+import argparse
 import calendar
 import gzip
 import json
 import re
-import sys
 import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -219,8 +219,16 @@ def seed(recording: Path, now: float | None = None) -> set[str]:
     return written
 
 
+def main(argv: list[str] | None = None) -> None:
+    """`python -m app.replay record STORE OUT`."""
+    parser = argparse.ArgumentParser(prog="python -m app.replay", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    recording = commands.add_parser("record", help="a live store's products into OUT")
+    recording.add_argument("store", type=Path, help="the live weather store")
+    recording.add_argument("out", type=Path, help="the recording's folder")
+    args = parser.parse_args(argv)
+    record(args.store, args.out)
+
+
 if __name__ == "__main__":
-    if sys.argv[1:2] == ["record"] and len(sys.argv) == 4:
-        record(Path(sys.argv[2]), Path(sys.argv[3]))
-    else:
-        sys.exit(__doc__)
+    main()
