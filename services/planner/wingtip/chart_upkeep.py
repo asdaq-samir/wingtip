@@ -30,6 +30,11 @@ from .chart_kinds import KINDS
 log = logging.getLogger(__name__)
 
 _REFRESH_LOCK = "refresh.lock"
+#: How long a run that waits (an unmask, a publish) waits for the running
+#: refresh: a whole cycle's tiles take hours, and the charts job starts
+#: once a day, so a holder still at it a day on is stuck, and the waiter
+#: fails (filelock.Timeout) instead of queueing behind it for ever.
+REFRESH_WAIT_S = 24 * 3600.0
 
 
 @contextlib.contextmanager
@@ -37,7 +42,7 @@ def refresh_lock(wait: bool = False):
     """The lock every run that renders the cycle's tiles holds for its
     whole life -- `refresh`, `pyramid` and `unmask`, from the charts job's
     container or a shell in another one -- yielding whether it
-    got it. `wait` blocks until it is free; otherwise it yields False at
+    got it. `wait` blocks until it is free, up to REFRESH_WAIT_S; otherwise it yields False at
     once when another run holds it. The kernel lets go when the process
     ends, however it ends.
 
@@ -47,7 +52,7 @@ def refresh_lock(wait: bool = False):
     restarted), and failing that a pyramid status file touched in the
     last ten minutes, which missed a shell refresh's hours of preparing
     and a sheet slower than ten minutes."""
-    with held(config.CHART_TILE_CACHE_DIR / _REFRESH_LOCK, wait=wait) as got:
+    with held(config.CHART_TILE_CACHE_DIR / _REFRESH_LOCK, timeout=REFRESH_WAIT_S if wait else 0) as got:
         yield got
 
 
