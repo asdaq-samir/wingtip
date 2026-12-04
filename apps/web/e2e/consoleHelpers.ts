@@ -89,8 +89,11 @@ export async function roleMenu(page: Page, { menu = true }: { menu?: boolean } =
   // In Pilot Details (AccountGroup), You's first row.
   await openAccount(page);
   const trigger = sheet.getByTestId("role-menu");
-  // The menu comes with who is signed in, or dev mode, once known; a caller
-  // that is neither says so ({ menu: false }) and the title stays plain.
+  // The menu is drawn for whoever is signed in or may use dev mode
+  // (AccountGroup's own rule, `pilot || devMode.allowed`), and openAccount
+  // has waited out "Checking your sign-in…", so the pilot is known here:
+  // the caller says which it is ({ menu: false } for nobody signed in on a
+  // deployment that is not open, whose title stays plain).
   if (menu) {
     await expect(trigger).toBeVisible({ timeout: slow(15_000) });
     await trigger.click();
