@@ -20,8 +20,9 @@ import threading
 
 class Gate:
     """One source's manners: `last` (when it was last asked), `until`
-    (when a hold ends) and `left` (its own count of what is left, and the
-    UTC day it said so)."""
+    (when a hold ends), `left` (its own count of what is left, and the
+    UTC day it said so) and `failures` (in a row, for a back-off that
+    doubles)."""
 
     def __init__(self, *, gap_s: float = 0.0, hold_most_s: float = math.inf, reserve: int = 0):
         self.gap_s = gap_s
@@ -30,6 +31,7 @@ class Gate:
         self.last = -math.inf
         self.until = -math.inf
         self.left: tuple[int, dt.date] | None = None
+        self.failures = 0
         self._lock = threading.Lock()
 
     def held(self, now: float) -> bool:
@@ -41,6 +43,20 @@ class Gate:
         hold already running is kept."""
         with self._lock:
             self.until = max(self.until, now + min(seconds, self.hold_most_s))
+
+    def failed(self, base_s: float, now: float) -> None:
+        """A failure: held `base_s`, doubled for each failure in a row
+        since the last answer, to `hold_most_s`. Counted under the lock,
+        so failures on several threads at once each count."""
+        with self._lock:
+            self.failures += 1
+            seconds = base_s * 2 ** min(self.failures - 1, 64)
+        self.hold(seconds, now)
+
+    def answered(self) -> None:
+        """An answer: the next failure is held `base_s` again."""
+        with self._lock:
+            self.failures = 0
 
     def spaced(self, now: float) -> bool:
         """Whether `gap_s` has gone by since the last ask."""

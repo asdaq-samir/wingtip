@@ -12,34 +12,48 @@ failure -- which is all a library would add (`safer`, one maintainer, and
 
 from __future__ import annotations
 
-import fcntl
 import os
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
 
+from filelock import FileLock, Timeout
+
 
 @contextmanager
-def held(path: str | os.PathLike, *, wait: bool = True) -> Iterator[bool]:
+def held(path: str | os.PathLike, *, timeout: float) -> Iterator[bool]:
     """An advisory lock on `path` (made, with its folder, if it is not
     there), held across processes until the block ends; the kernel lets it
-    go when the process does, however it ends. It waits for another holder
-    by default; with wait=False it does not and yields False, the block
+    go when the process does, however it ends. Yields True once it holds
+    it.
+
+    It waits up to `timeout` seconds for another holder, then raises
+    filelock.Timeout (a TimeoutError): a holder stuck that long is a fault
+    to see, not a queue to join for ever, as the bare flock that was here
+    did. Each caller names its own bound, past the longest its holders
+    take. With timeout=0 it does not wait and yields False, the block
     running without the lock, where a caller would rather skip than queue.
-    Yields True once it holds it."""
+
+    filelock's FileLock is flock on Linux and macOS, one per thread, so two
+    threads of one process exclude each other as two processes do and no
+    lock of the process's own is needed beside it. preserve_lock_file
+    keeps it to the kernel's lock: filelock's fallback where a file system
+    has no flock is a marker file, which a killed holder leaves behind."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a") as handle:
-        try:
-            fcntl.flock(handle, fcntl.LOCK_EX if wait else fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+    lock = FileLock(path, timeout=timeout, preserve_lock_file=True)
+    try:
+        lock.acquire()
+    except Timeout:
+        if timeout == 0:
             yield False
             return
-        try:
-            yield True
-        finally:
-            fcntl.flock(handle, fcntl.LOCK_UN)
+        raise
+    try:
+        yield True
+    finally:
+        lock.release()
 
 
 @contextmanager

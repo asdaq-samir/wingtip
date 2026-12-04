@@ -142,7 +142,7 @@ def run(status_path: Path | None = None, branches: list | None = None) -> dict:
     }
     by_name = {stage["name"]: stage for stage in status["stages"]}
     status_path.parent.mkdir(parents=True, exist_ok=True)
-    with held(status_path.with_name(f".{status_path.name}.lock"), wait=False) as got:
+    with held(status_path.with_name(f".{status_path.name}.lock"), timeout=0) as got:
         if not got:
             raise RunGoing("A training run is going already.")
         for branch in branches:

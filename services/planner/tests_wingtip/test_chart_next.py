@@ -93,7 +93,7 @@ def test_what_the_planners_check_asks_for():
 def disk(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "CHART_TILE_CACHE_DIR", tmp_path / "tiles")
     monkeypatch.setattr(config, "CHARTS_DIR", tmp_path / "charts")
-    monkeypatch.setattr(chart_serving, "_serving_cache", {"value": None, "at": 0.0})
+    chart_serving.forget_serving()
     monkeypatch.setattr(chart_serving, "_kind_serving", {})
     monkeypatch.setattr(chart_cycle, "current_cycle", lambda *a, **k: "10-29-2026")
     return tmp_path
@@ -123,7 +123,7 @@ def test_a_staged_cycle_is_not_served_before_its_date(disk, monkeypatch):
     assert data_cycles._charts_edition() == "10-29-2026"
     # On its date, at 0901Z: the map goes over at its next look.
     monkeypatch.setattr(data_cycles, "now", lambda: utc("2026-12-24T09:01"))
-    monkeypatch.setattr(chart_serving, "_serving_cache", {"value": None, "at": 0.0})
+    chart_serving.forget_serving()
     monkeypatch.setattr(chart_serving, "_kind_serving", {})
     assert chart_serving.serving_cycle() == "12-24-2026"
     assert chart_serving.serving_cycle_of("ifr_low") == "12-24-2026"

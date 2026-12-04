@@ -61,7 +61,7 @@ from pathlib import Path
 import numpy as np
 from cachetools import TTLCache
 
-from . import congested, elevation, faa_data, geo, geo_boxes, ground_grid
+from . import congested, elevation, faa_data, geo, geo_boxes, ground_grid, single_flight
 from .engine import ask as engine
 from .units import M_TO_FT
 
@@ -91,12 +91,10 @@ def _route_sample_points(route_start: tuple, route_end: tuple, interval_nm: floa
 # the planner reads it ahead as a route is entered (app.prefetch) and its
 # altitude selection may ask while that read is still going -- each one
 # reading every point from USGS's EPQS, a few seconds a point, was two
-# full reads at once. A second caller waits for the first and is answered
-# from the disk cache it filled (wingtip.elevation).
-_READING: dict[tuple, threading.Event] = {}
-_READING_LOCK = threading.Lock()
-# Longer than any one read takes, so a stuck one is not waited on forever.
-_READ_WAIT_S = 120
+# full reads at once. A second caller waits for the first
+# (single_flight.one_at_a_time, the gate the chart sheets and tiles use)
+# and is answered from the disk cache it filled (wingtip.elevation). The
+# first's wait is bounded by its fetches' own timeouts.
 
 # Each line's floors, held by the line and the obstacle file's edition: the
 # ground, the obstacles and the towns under a leg are the same whatever the
@@ -113,20 +111,9 @@ _FLOORS_LOCK = threading.Lock()
 
 
 def _elevations_m(points: list) -> dict:
-    key = tuple((round(lat, 5), round(lon, 5)) for lat, lon in points)
-    with _READING_LOCK:
-        running = _READING.get(key)
-        if running is None:
-            done = _READING[key] = threading.Event()
-    if running is not None:
-        running.wait(_READ_WAIT_S)
+    key = ("terrain", tuple((round(lat, 5), round(lon, 5)) for lat, lon in points))
+    with single_flight.one_at_a_time(key):
         return elevation.get_elevations_m(points)
-    try:
-        return elevation.get_elevations_m(points)
-    finally:
-        with _READING_LOCK:
-            del _READING[key]
-        done.set()
 
 
 def floor_profile(

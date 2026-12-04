@@ -18,7 +18,7 @@ from pathlib import Path
 import numpy as np
 from cachetools import LRUCache
 
-from . import atomic, elevation_sources, outside, units
+from . import atomic, elevation_sources, outside, reread, units
 from .config import REQUEST_HEADERS
 from .engine import ask as engine
 from .geo import destination_point, tile_xy
@@ -30,11 +30,14 @@ RING_RADIUS_NM = 1.0
 RING_BEARINGS_DEG = (0, 90, 180, 270)  # N, E, S, W
 
 
+# The file's points held in memory, by path, as of its last change: every
+# lookup read the whole file (21,000 points, 0.7 MB, for every route) and
+# every one that fetched wrote it whole again. Read again only when the
+# file has changed since (another process's points, or this one's).
+@reread.when_changed(maxsize=4)
 def _load_cache(cache_path: Path) -> dict:
     """The file's points. A line another process is still writing at its
     end is left for the next read."""
-    if not cache_path.exists():
-        return {}
     cache = {}
     with cache_path.open() as f:
         for r in csv.DictReader(f):
@@ -45,27 +48,8 @@ def _load_cache(cache_path: Path) -> dict:
     return cache
 
 
-# The file's points held in memory, by path, as of its last change: every
-# lookup read the whole file (21,000 points, 0.7 MB, for every route) and
-# every one that fetched wrote it whole again. Read again only when the
-# file has changed since (another process's points).
-_HELD: dict = {}
-_HELD_LOCK = threading.Lock()
-
-
 def _cache_of(cache_path: Path) -> dict:
-    try:
-        stamp = cache_path.stat().st_mtime_ns
-    except OSError:
-        stamp = None
-    with _HELD_LOCK:
-        held = _HELD.get(str(cache_path))
-        if held is not None and held[0] == stamp:
-            return held[1]
-    cache = _load_cache(cache_path)
-    with _HELD_LOCK:
-        _HELD[str(cache_path)] = (stamp, cache)
-    return cache
+    return _load_cache(cache_path) or {}
 
 
 def _save_cache(fetched: dict, cache_path: Path) -> None:
@@ -81,11 +65,6 @@ def _save_cache(fetched: dict, cache_path: Path) -> None:
             if new:
                 writer.writerow(["lat", "lon", "elevation_m"])
             writer.writerows([lat, lon, elev] for (lat, lon), elev in fetched.items())
-        with _HELD_LOCK:
-            held = _HELD.get(str(cache_path))
-            if held is not None:
-                held[1].update(fetched)
-                _HELD[str(cache_path)] = (cache_path.stat().st_mtime_ns, held[1])
 
 
 def _from_terrain_tiles(keys: list) -> dict:

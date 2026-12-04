@@ -18,10 +18,10 @@ Run by ingest's history jobs (ingest.history), or by hand:
 
 from __future__ import annotations
 
+import argparse
 import datetime as dt
 import json
 import logging
-import sys
 import tempfile
 from pathlib import Path
 
@@ -74,6 +74,14 @@ def refresh(force: bool = False, today: dt.date | None = None) -> str | None:
     return None
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> None:
+    """`python -m ingest.airmen [--force]`."""
+    parser = argparse.ArgumentParser(prog="python -m ingest.airmen", description="The FAA's flight instructors, into the store.")
+    parser.add_argument("--force", action="store_true", help="build it again even where this month's is built")
+    args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO)
-    refresh(force="--force" in sys.argv)
+    refresh(force=args.force)
+
+
+if __name__ == "__main__":
+    main()

@@ -43,3 +43,48 @@ def test_a_suffix_for_a_writer_that_reads_the_name(tmp_path):
         assert part.suffix == ".sqlite"
         part.write_bytes(b"db")
     assert (tmp_path / "registry.sqlite").read_bytes() == b"db"
+
+
+def test_a_stuck_holder_fails_the_waiter_at_its_timeout(tmp_path):
+    # flock with no timeout queued a waiter for ever behind a hung holder;
+    # it now raises, a TimeoutError, after the caller's own bound.
+    import time
+
+    from filelock import Timeout
+    from wingtip.atomic import held
+
+    lock = tmp_path / "rows.csv.lock"
+    with held(lock, timeout=1) as got:
+        assert got
+        started = time.monotonic()
+        with pytest.raises(Timeout), held(lock, timeout=0.2):
+            pass
+        assert 0.2 <= time.monotonic() - started < 2
+        with held(lock, timeout=0) as again:
+            assert again is False
+    with held(lock, timeout=0) as free:
+        assert free is True
+
+
+def test_two_threads_take_the_lock_in_turn(tmp_path):
+    # One process's request threads exclude each other by the file lock
+    # alone (routecsv kept a thread lock per path beside it).
+    import threading
+
+    from wingtip import routecsv
+
+    path, inside, overlaps = tmp_path / "notes.csv", [], []
+
+    def write():
+        with routecsv.locked(path):
+            inside.append(1)
+            overlaps.append(len(inside))
+            threading.Event().wait(0.05)
+            inside.pop()
+
+    threads = [threading.Thread(target=write) for _ in range(4)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(5)
+    assert overlaps == [1, 1, 1, 1]

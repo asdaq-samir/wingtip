@@ -193,7 +193,7 @@ def test_the_published_archive_is_read_by_range_requests(cache, monkeypatch):
     chart_archives.pack_complete(CYCLE)
     body = (cache / CYCLE / "sec.pmtiles").read_bytes()
     monkeypatch.setattr(config, "CHART_TILES_URL", "https://d123.cloudfront.net/tiles")
-    monkeypatch.setattr(chart_serving, "_serving_cache", {"value": None, "at": 0.0})
+    chart_serving.forget_serving()
     monkeypatch.setattr(tile_archive, "_remote", {})
     pointer = {"cycle": CYCLE, "revision": 3, "archives": {"sec": {"1": "sec-abc.pmtiles"}}}
     asked = []

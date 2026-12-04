@@ -36,7 +36,7 @@ def test_each_kind_goes_over_to_a_new_cycle_as_its_own_pass_finishes(tmp_path, m
     monkeypatch.setattr(config, "CHART_TILE_CACHE_DIR", tmp_path / "tiles")
     monkeypatch.setattr(config, "CHARTS_DIR", tmp_path / "charts")
     monkeypatch.setattr(chart_cycle, "current_cycle", lambda *a, **k: "10-29-2026")
-    monkeypatch.setattr(chart_serving, "_serving_cache", {"value": None, "at": 0.0})
+    chart_serving.forget_serving()
     monkeypatch.setattr(chart_serving, "_kind_serving", {})
     done = {"zooms": [3], "started_at": "t", "finished_at": "t", "rasters_total": 1, "rasters_done": 1, "tiles_written": 1, "current": None}
     for kind in chart_kinds.KINDS:
@@ -63,7 +63,7 @@ def test_published_pointer_decides_the_served_cycle_in_the_cloud(tmp_path, monke
     monkeypatch.setattr(config, "CHART_TILE_CACHE_DIR", tmp_path / "tiles")
     monkeypatch.setattr(config, "CHART_TILES_URL", "https://d123.cloudfront.net/tiles")
     monkeypatch.setattr(chart_cycle, "current_cycle", lambda *a, **k: "10-29-2026")
-    monkeypatch.setattr(chart_serving, "_serving_cache", {"value": None, "at": 0.0})
+    chart_serving.forget_serving()
 
     class Response:
         ok = True
@@ -77,7 +77,7 @@ def test_published_pointer_decides_the_served_cycle_in_the_cloud(tmp_path, monke
     assert calls == ["https://d123.cloudfront.net/tiles/serving.json", "https://d123.cloudfront.net/tiles/next.json"]
 
     # Unreachable, the planner falls back to its own disk and the FAA's cycle.
-    monkeypatch.setattr(chart_serving, "_serving_cache", {"value": None, "at": 0.0})
+    chart_serving.forget_serving()
     monkeypatch.setattr(chart_serving.requests, "get", lambda url, **kw: (_ for _ in ()).throw(chart_serving.requests.ConnectionError()))
     assert chart_serving.serving_cycle() == "10-29-2026"
 
@@ -140,14 +140,14 @@ def test_a_cycle_staged_ahead_is_served_from_0901z_on_its_date(tmp_path, monkeyp
 
     monkeypatch.setattr(chart_serving.requests, "get", lambda url, **kw: Response(pointers.get(url.rsplit("/", 1)[-1])))
     for in_force, served in ((False, "09-03-2026"), (True, "10-29-2026")):
-        monkeypatch.setattr(chart_serving, "_serving_cache", {"value": None, "at": 0.0})
+        chart_serving.forget_serving()
         monkeypatch.setattr(chart_cycle, "in_force", lambda cycle, now=None, on=in_force: on)
         assert chart_serving.serving_cycle() == served
     assert chart_serving.serving_pointer()["archives"] == {"sec": {"1": "sec-a"}}
     # Promoted (serving.json moved on), a next.json left naming the same or an older cycle changes nothing.
     pointers["serving.json"] = {"cycle": "10-29-2026"}
     pointers["next.json"] = {"cycle": "09-03-2026"}
-    monkeypatch.setattr(chart_serving, "_serving_cache", {"value": None, "at": 0.0})
+    chart_serving.forget_serving()
     assert chart_serving.serving_cycle() == "10-29-2026"
 
 

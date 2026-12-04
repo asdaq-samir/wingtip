@@ -18,7 +18,6 @@ both files would eventually stop being equal.
 from __future__ import annotations
 
 import csv
-import threading
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -51,8 +50,11 @@ def read_rows(path: Path, *, route: str | None = None, floats: tuple = (), ints:
     return [row for row in rows if route is None or row["route"] == route]
 
 
-_THREAD_LOCKS: dict = {}
-_THREAD_LOCKS_GUARD = threading.Lock()
+#: How long a write waits for another to finish before it fails. A change
+#: here rewrites a file of a few thousand rows, or adds a few lines to
+#: elevation's cache, in milliseconds; a holder still at it after this is
+#: stuck, and a pilot's save fails with an error instead of hanging.
+LOCK_TIMEOUT_S = 30.0
 
 
 @contextmanager
@@ -62,14 +64,13 @@ def locked(path: Path):
     Every change here is read the whole file, change one row, write the
     whole file. Two at once -- two ratings a keystroke apart, a note
     saved while generation streams -- each wrote its own copy, and the
-    later one silently dropped the other's row. A lock per file inside
-    this process (the service's request threads), and an advisory file
-    lock beside it for another process on the same files.
+    later one silently dropped the other's row. The advisory file lock
+    beside it (wingtip.atomic.held) holds off another thread of this
+    process (the service's request threads) as it does another process;
+    past LOCK_TIMEOUT_S it raises filelock.Timeout.
     """
     path = Path(path)
-    with _THREAD_LOCKS_GUARD:
-        lock = _THREAD_LOCKS.setdefault(str(path.resolve()), threading.Lock())
-    with lock, held(path.with_name(path.name + ".lock")):
+    with held(path.with_name(path.name + ".lock"), timeout=LOCK_TIMEOUT_S):
         yield
 
 

@@ -12,7 +12,7 @@ carries, is kept here too.
 from __future__ import annotations
 
 import json
-import time
+import threading
 
 import requests
 from cachetools import TTLCache
@@ -98,8 +98,13 @@ def pyramid_due(cycle: str, kinds: tuple = tuple(KINDS)) -> tuple:
     return tuple(k for k in kinds if not pyramid_complete(cycle, (k,)) or progress[k].get("renderer", 1) != chart_render.RENDERER_VERSION)
 
 
-_serving_cache: dict = {"value": None, "at": 0.0, "pointer": None}
 _SERVING_TTL_S = 60
+#: serving_cycle's answer and the published pointer beside it, for a minute.
+_served: TTLCache = TTLCache(maxsize=1, ttl=_SERVING_TTL_S)
+#: Each kind's (serving_cycle_of), for as long.
+_kind_serving: TTLCache = TTLCache(maxsize=8, ttl=_SERVING_TTL_S)
+#: TTLCache is not thread-safe, and tiles are served on many threads.
+_SERVED_LOCK = threading.Lock()
 
 
 def serving_cycle() -> str:
@@ -111,8 +116,10 @@ def serving_cycle() -> str:
     FAA's current cycle, rendered on demand. Where the tiles live in
     the cloud (CHART_TILES_URL) it is whatever the published pointer
     there says. Held for a minute: this is asked once per tile."""
-    if _serving_cache["value"] and time.time() - _serving_cache["at"] < _SERVING_TTL_S:
-        return _serving_cache["value"]
+    with _SERVED_LOCK:
+        held = _served.get("serving")
+    if held:
+        return held[0]
     pointer = _published_pointer() if config.CHART_TILES_URL else None
     value = pointer and pointer["cycle"]
     value = value or next(
@@ -120,11 +127,9 @@ def serving_cycle() -> str:
         None,
     )
     value = value or chart_cycle.current_cycle()
-    _serving_cache.update(value=value, at=time.time(), pointer=pointer)
+    with _SERVED_LOCK:
+        _served["serving"] = (value, pointer)
     return value
-
-
-_kind_serving: TTLCache = TTLCache(maxsize=8, ttl=_SERVING_TTL_S)
 
 
 def serving_cycle_of(kind: str) -> str:
@@ -140,7 +145,8 @@ def serving_cycle_of(kind: str) -> str:
     serving_cycle's too. Held for a minute, as that is."""
     if kind == "sec" or config.CHART_TILES_URL:
         return serving_cycle()
-    held = _kind_serving.get(kind)
+    with _SERVED_LOCK:
+        held = _kind_serving.get(kind)
     if held:
         return held
     value = (
@@ -154,7 +160,8 @@ def serving_cycle_of(kind: str) -> str:
         )
         or serving_cycle()
     )
-    _kind_serving[kind] = value
+    with _SERVED_LOCK:
+        _kind_serving[kind] = value
     return value
 
 
@@ -162,20 +169,25 @@ def serving_pointer() -> dict:
     """The published pointer serving_cycle holds beside the cycle it
     names: {} where the tiles are not published or it cannot be read."""
     serving_cycle()
-    return _serving_cache.get("pointer") or {}
+    with _SERVED_LOCK:
+        held = _served.get("serving")
+    return (held and held[1]) or {}
 
 
 def held_serving_cycle() -> str | None:
-    """The cycle serving_cycle last answered, without asking again (it
-    can fetch the pointer): None before it has."""
-    return _serving_cache["value"]
+    """The cycle serving_cycle answered in the last minute, without
+    asking again (it can fetch the pointer): None where it has not."""
+    with _SERVED_LOCK:
+        held = _served.get("serving")
+    return held and held[0]
 
 
 def forget_serving() -> None:
     """What is served decided again at the next ask: a pass just began or
     ended, or a cycle was pruned."""
-    _serving_cache["at"] = 0.0
-    _kind_serving.clear()
+    with _SERVED_LOCK:
+        _served.clear()
+        _kind_serving.clear()
 
 
 def _pointer_at(name: str) -> dict | None:

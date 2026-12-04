@@ -36,6 +36,7 @@ Run by ingest's history jobs (ingest.history), or by hand:
 
 from __future__ import annotations
 
+import argparse
 import csv
 import datetime as dt
 import io
@@ -200,6 +201,14 @@ def refresh(force: bool = False) -> dict:
     return {"built": built, "deltas": applied}
 
 
-if __name__ == "__main__":
+def main(argv: list[str] | None = None) -> None:
+    """`python -m ingest.ntsb [--force]`."""
+    parser = argparse.ArgumentParser(prog="python -m ingest.ntsb", description="Build the NTSB's store and apply its deltas.")
+    parser.add_argument("--force", action="store_true", help="build it again from the full set")
+    args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO)
-    print(refresh(force="--force" in sys.argv))
+    print(refresh(force=args.force))
+
+
+if __name__ == "__main__":
+    main()

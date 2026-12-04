@@ -113,3 +113,11 @@ def test_a_refresh_builds_then_applies_each_delta_once(monkeypatch, tmp_path):
     assert ntsb.refresh() == {"built": None, "deltas": []}
     assert read == ["avall.zip", "up08NOV.zip"]
     assert json.loads(store.with_suffix(".json").read_text())["applied"][0]["name"] == "up08NOV.zip"
+
+
+def test_ntsb_force_on_the_command_line_builds_again(monkeypatch, capsys):
+    asked = []
+    monkeypatch.setattr(ntsb, "refresh", lambda force=False: asked.append(force) or {"built": None, "deltas": []})
+    ntsb.main(["--force"])
+    ntsb.main([])
+    assert asked == [True, False] and "'deltas': []" in capsys.readouterr().out

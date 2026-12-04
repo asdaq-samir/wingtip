@@ -19,7 +19,7 @@ LEVELS = {"wind": [{"id": "060", "ft": 6000.0, "isa_hpa": 812.0}], "temperature_
 
 @pytest.fixture(autouse=True)
 def _fresh(monkeypatch):
-    monkeypatch.setattr(flow_parts, "_failed", {})
+    monkeypatch.setattr(flow_parts, "_GATES", flow_parts.gates())
     monkeypatch.setattr(flow_parts, "_ALOFT_MADE", flow_parts.LRUCache(maxsize=2))
     monkeypatch.setattr(flow_nomads, "NOT_UP", {})
 
