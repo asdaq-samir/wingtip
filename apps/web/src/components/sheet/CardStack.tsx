@@ -1,21 +1,21 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Drawer } from "@base-ui/react/drawer";
 import { cn } from "cn";
 import { PILL_RADIUS, type PanelState } from "../../lib/mapChrome";
 import { closeTopCard } from "../../lib/openCards";
 import { cardOpening, dropCard, openedFrom, setCard, useSheetCards, type CardEntry } from "../../lib/sheetCards";
 import { AT_PILL, letGo, snapsOf } from "./insets";
-import { EASE, FROM_BELOW, FROM_EDGE, RISE, SIDE_EASE } from "./cardMotion";
+import { EASE, FROM_BELOW, FROM_EDGE, GONE, RISE, SIDE_EASE } from "./cardMotion";
 import { UNDER_INDICATOR } from "./SheetDrawer";
 import { GRABBER_FOOT_ROOM } from "./SheetGrabber";
-import { cardSettled, frontOffset, frontUnder, sheetTopRef, useRidingCard } from "./sheetTopSlot";
+import { cardSettled, sheetTopRef, useRidingCard } from "./sheetTopSlot";
 import { SheetViewport } from "./SheetViewport";
 import { PointerTapDiv } from "./PointerTapDiv";
 import { tapOpens } from "./sheetLayout";
 import { useCardScrollRoom } from "./cardScrollRoom";
 import { CardFootSlot } from "./CardFoot";
 import { inCardFoot, useCardFootHeight } from "./cardFeet";
-import { usePopupStill } from "./sheetMotion";
 import { escapeIsTheBoxs } from "../ui/dismiss";
 
 export interface StackProps {
@@ -65,49 +65,43 @@ export interface StackProps {
  * parent how many are open over it by setting, not adding (useDialogRoot's
  * onNestedDialogOpen; @base-ui/react 1.9.0), so the last card to speak
  * would win -- so their Drawer, open while any card is, is what the sheet
- * hears: one nested drawer up. Raised, a card's portal is put last in the
- * sheet's popup, over the rest (useStackOrder).
+ * hears: one nested drawer up. Each card's portal goes into a place of
+ * its own in the host, one keyed element a card in the stack's order, so
+ * React itself puts a raised card's last, over the rest and what the page
+ * finds last (the browser tests' front sheet).
  */
 export function CardStack(p: StackProps & { host: HTMLElement | null }) {
   const stack = useSheetCards((s) => s.stack);
   const riding = useRidingCard();
-  useStackOrder(
-    p.host,
-    stack.map((entry) => entry.id),
+  const [places, setPlaces] = useState<Record<string, HTMLElement | null>>({});
+  const placed = useCallback(
+    (id: string, node: HTMLElement | null) => setPlaces((was) => (was[id] === node ? was : { ...was, [id]: node })),
+    [],
   );
   if (!p.host) return null;
-  const host = p.host;
   const top = [...stack].reverse().find((entry) => entry.state === "open")?.id;
   return (
-    <Cards open={top !== undefined}>
-      {stack.map((entry) => (
-        <CardDrawer key={entry.id} entry={entry} top={entry.id === top} riding={entry.id === riding} {...p} host={host} />
-      ))}
-    </Cards>
+    <>
+      {createPortal(
+        stack.map((entry) => <CardPlace key={entry.id} id={entry.id} placed={placed} />),
+        p.host,
+      )}
+      <Cards open={top !== undefined}>
+        {stack.map((entry) => {
+          const place = places[entry.id];
+          return place ? (
+            <CardDrawer key={entry.id} entry={entry} top={entry.id === top} riding={entry.id === riding} {...p} host={place} />
+          ) : null;
+        })}
+      </Cards>
+    </>
   );
 }
 
-/**
- * The cards' portals in the sheet's popup in the stack's order, the top
- * card's last, so it is drawn over the rest and is what the page finds
- * last (the browser tests' front sheet): a portal stays where its drawer
- * first put it, and a card raised -- You opened again from the Map card's
- * gear -- came up under the cards opened after it. The portal's element
- * moved, not its drawer: React draws nothing anew.
- */
-function useStackOrder(host: HTMLElement | null, ids: string[]) {
-  const order = ids.join("\n");
-  useLayoutEffect(() => {
-    if (!host) return;
-    const portals = order.split("\n").map((id) => {
-      let node = [...host.querySelectorAll("[data-card-viewport]")].find((n) => n.getAttribute("data-card-viewport") === id) ?? null;
-      while (node && node.parentElement !== host) node = node.parentElement;
-      return node;
-    });
-    const placed = portals.filter((node): node is Element => !!node);
-    const now = [...host.children].filter((node) => placed.includes(node));
-    if (now.some((node, i) => node !== placed[i])) for (const node of placed) host.appendChild(node);
-  }, [host, order]);
+/** A card's place in the host, where its drawer's portal goes. */
+function CardPlace({ id, placed }: { id: string; placed: (id: string, node: HTMLElement | null) => void }) {
+  const ref = useCallback((node: HTMLDivElement | null) => placed(id, node), [id, placed]);
+  return <div ref={ref} className="contents" />;
 }
 
 /**
@@ -140,17 +134,8 @@ function CardDrawer({
   ...p
 }: StackProps & { entry: CardEntry; top: boolean; riding: boolean; host: HTMLElement }) {
   const { id, frame } = entry;
-  // Its popup, for where it goes back down to as it closes.
-  const [popup, setPopup] = useState<HTMLElement | null>(null);
-  // The card's own content box taken into this drawer's scroller (useCardFrame).
-  const content = entry.host;
-  const slot = useCallback(
-    (node: HTMLElement | null) => {
-      if (node && content.parentElement !== node) node.append(content);
-      setCard(id, { slot: node });
-    },
-    [id, content],
-  );
+  // Its scroller, the target of the caller's portal (useCardFrame).
+  const slot = useCallback((node: HTMLElement | null) => setCard(id, { slot: node }), [id]);
   const { onPhone, fromBottom } = p;
   // The sheet's own snap points, the same constant values (sheet/insets).
   const snaps = snapsOf(fromBottom);
@@ -160,23 +145,10 @@ function CardDrawer({
   const unset = entry.at === undefined && entry.state === "open";
   const from = useSheetCards((s) => (unset ? openedFrom(s.stack, id) : undefined));
   const at = entry.at ?? cardOpening(entry, from);
-  // With where the front sheet's top is as it opens, where it comes up (RISE).
+  // Its size set before it opens, so it comes up to it (RISE).
   useLayoutEffect(() => {
-    if (unset) setCard(id, { at, from: frontOffset() });
+    if (unset) setCard(id, { at });
   }, [unset, id, at]);
-  // Closing (put away, or its caller gone), where it goes back down to
-  // (RISE): the top of the sheet that will be in front once it is gone;
-  // swiped away, the screen's foot, on down from where the finger let go.
-  const closing = entry.state !== "open";
-  const swiped = useRef(false);
-  useLayoutEffect(() => {
-    if (!closing || !popup) return;
-    popup.style.setProperty(
-      "--card-to",
-      swiped.current ? `calc(${popup.offsetHeight}px + var(--sheet-base, 0px))` : (frontUnder(id) ?? ""),
-    );
-    swiped.current = false;
-  }, [closing, popup, id]);
   const ask = useCallback((size: PanelState) => setCard(id, { at: size }), [id]);
   // Gone, it is no longer up (useCardUp).
   useEffect(() => () => cardSettled(id, false), [id]);
@@ -186,10 +158,7 @@ function CardDrawer({
   // 2026-11-26). From all the way up a swipe brings it to half, the
   // Drawer's next snap point, and it stays open (the owner, 2026-11-14).
   const swipeCloses = at !== "full";
-  const swipeClose = () => {
-    swiped.current = true;
-    closeTopCard();
-  };
+  const swipeClose = () => void closeTopCard();
   // A drag let go (letGo): the top card's alone; a card under it refuses a close.
   const snapped = (point: Drawer.Root.SnapPoint | null, details: Drawer.Root.SnapPointChangeEventDetails) => {
     if (top) letGo(point, details, { fromBottom, at, ask, park: "half", close: swipeCloses ? swipeClose : undefined });
@@ -198,10 +167,8 @@ function CardDrawer({
   const topSlot = onPhone && fromBottom && riding;
   // Its tab bar's slot at the screen's foot, in sight while it is the top
   // card and open, through every drag and slide, as FPL's foot bar is
-  // (sheet/FootBar): out of sight only once the card rests at the pill
-  // (usePopupStill), so a drag or a size tap never blinks it.
-  const restsAtPill = usePopupStill(popup, at === "peek");
-  const footShown = top && entry.state === "open" && entry.at !== undefined && !restsAtPill;
+  // (sheet/FootBar): out of sight from the moment its size is the pill.
+  const footShown = top && entry.state === "open" && entry.at !== undefined && at !== "peek";
   const footPx = useCardFootHeight(id);
   return (
     <Drawer.Root
@@ -254,12 +221,10 @@ function CardDrawer({
           {/* Over the sheet's whole popup, above the keyboard while it is up,
               no target itself: the card is. */}
           <SheetViewport
-            data-card-viewport={id}
             className="pointer-events-none absolute inset-x-0 top-0 z-40 print:static"
             style={{ bottom: "var(--drawer-keyboard-inset, 0px)" }}
           >
             <Drawer.Popup
-              ref={setPopup}
               role="region"
               aria-label={frame.label}
               aria-labelledby={frame.label ? undefined : frame.labelledBy}
@@ -275,11 +240,7 @@ function CardDrawer({
               // nested drawers took that from it once (CardStack).
               data-base-ui-swipe-ignore={onPhone && top ? undefined : ""}
               // Its corners the sheet's: drawn outside the sheet's clip, so it can stand over it.
-              style={
-                onPhone
-                  ? ({ borderRadius: `${PILL_RADIUS}px ${PILL_RADIUS}px 0 0`, "--card-from": entry.from } as CSSProperties)
-                  : undefined
-              }
+              style={onPhone ? ({ borderRadius: `${PILL_RADIUS}px ${PILL_RADIUS}px 0 0` } as CSSProperties) : undefined}
               className={cn(
                 "group/sheet pointer-events-auto absolute inset-0 flex flex-col text-foreground outline-none print:static",
                 p.look,
@@ -290,11 +251,12 @@ function CardDrawer({
                 onPhone &&
                   "[transform:translateY(calc(var(--drawer-snap-point-offset)-var(--sheet-base,0px)+var(--drawer-swipe-movement-y)))] [--sheet-offset:var(--drawer-snap-point-offset)]",
                 onPhone && p.ready && EASE,
-                // Its content kept in sight as it goes, its caller gone too
-                // (useCardFrame's keepFace), so it closes as any card does.
+                // Up from the screen's foot and back down to it, the Drawer's own.
                 onPhone && RISE,
                 !onPhone && p.ready && cn(SIDE_EASE, p.inspector ? FROM_EDGE : FROM_BELOW),
                 onPhone && fromBottom && UNDER_INDICATOR,
+                // Its caller gone, its content went with it: gone at once.
+                entry.state === "leaving" && GONE,
               )}
             >
               {/* The map's buttons ride its top, as the sheet's (OnSheetTop), from its first frame. */}

@@ -81,7 +81,7 @@ export default function ConsoleLayer({
           className={cn(
             // Drawn while its drawer closes too, so it fades out with its
             // content, not an empty card; kept, the drawer is hidden
-            // (index.css, the kept cards).
+            // (CardLayer's Activity).
             "flex shrink-0 flex-col print:hidden [&:has([data-slot=console-page])>[data-slot=layer-head]]:hidden",
             "[&>[data-slot=layer-head]]:bg-transparent! [&>[data-slot=layer-head]]:backdrop-blur-none!",
           )}

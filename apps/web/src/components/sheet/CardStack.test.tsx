@@ -18,14 +18,7 @@ import { afterEach, expect, test } from "vitest";
 import { useSheetCards, type CardEntry } from "../../lib/sheetCards";
 import { CardStack } from "./CardStack";
 
-const card = (id: string): CardEntry => ({
-  id,
-  at: "half",
-  state: "open",
-  frame: { testId: id },
-  slot: null,
-  host: document.createElement("div"),
-});
+const card = (id: string): CardEntry => ({ id, at: "half", state: "open", frame: { testId: id }, slot: null });
 
 function Sheet() {
   const [host, setHost] = useState<HTMLElement | null>(null);
@@ -90,6 +83,8 @@ test("a card's drawer is never drawn anew as the cards around it open, close, ar
   await waitFor(() => expect(screen.getByTestId("airport")).toHaveProperty("hidden", false));
   expect(screen.getByTestId("airport")).toBe(airport);
   expect(screen.getByTestId("notam")).toBe(notam);
+  // React's own keyed order puts the raised card last on the page, over the other.
+  expect(notam.compareDocumentPosition(airport) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
   // A third over them, then the one under all of them leaving: still the same.
   act(() => useSheetCards.setState((s) => ({ stack: [...s.stack, card("traffic")] })));

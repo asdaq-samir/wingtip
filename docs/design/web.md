@@ -407,40 +407,43 @@ is picked on the map at a time, in one yellow (rules.md, 14;
   `features/plan/panelNow`); otherwise it keeps the size the pilot
   left it at, never lowered and never taken all the way up, a page put
   away leaving it where it is (`e2e/sheet-size.spec.ts`). They are put inside the sheet's popup
-  (`Drawer.Portal`'s `container`), outside its corners' clip, placed from
-  the sheet's snap offset to their own. A card comes up where the front
-  sheet's top is (the sheet's, or the card's under it that the map's
-  buttons ride), as Apple Maps' place card takes over its sheet, and
-  eases to its own size: its popup placed at the front's snap offset
-  under `[data-starting-style]` (`--card-from`, `sheetTopSlot`'s
-  `frontOffset`) and faded in; it goes the way it came, back down to the
-  top of the sheet in front once it is gone (`--card-to`, `frontUnder`)
-  and faded out under `[data-ending-style]`, with its content still on
-  it: a card whose caller goes with its close (an airport's ✕) leaves a
-  still, inert copy of its face for the close (`useCardFrame`'s
-  `keepFace`). Swiped away (a settings card at half,
-  `[data-swipe-dismiss]`) it carries on down off the screen at the throw's
-  speed, as the stock PhoneSheet does. From `md` up a card fades in with a
+  (`Drawer.Portal`'s `container`, each in a keyed place of its own in the
+  stack's order, so React puts a raised card last), outside its corners'
+  clip, placed from the sheet's snap offset to their own. A card comes up
+  where the sheet's top is and eases to its own size, as Apple Maps' place
+  card takes over its sheet, and goes back there, faded, under Base UI's
+  own `[data-starting-style]` and `[data-ending-style]` (`cardMotion`'s
+  `RISE`: no move at all is the sheet's top, the card being drawn in the
+  sheet's popup, so nothing is read off the page); swiped away
+  (`[data-swipe-dismiss]`) it carries on down off the screen; its content is the caller's, drawn into the
+  drawer by a React portal (`useCardFrame`), so a card whose caller goes
+  with its close (an airport's ✕, a card swiped away) is gone at once
+  (`GONE`), the sheet or card under it fading back in, where it once left
+  a cloned copy of its face to slide down. The kept cards (`CardLayer`'s
+  `open`) go down with their face on them and are then kept in React's
+  `<Activity mode="hidden">`. From `md` up a card fades in with a
   short move, from the right edge in the inspector's column and up over
-  the side panel, the column's ground fading with it; the side panel's
-  edge glides between its head and the window's height by a clip
-  (`useSideGlide`). Nothing inside a sliding popup is moved against its
+  the side panel, the column's ground fading with it; the side panel is
+  put in and out with a cut, as a panel beside the map, where a hand-made
+  clip glide once ran. Nothing inside a sliding popup is moved against its
   slide: what stays still at the screen's foot -- FPL's foot bar, the
   figures in flight and in a dry run, a card's tab bar -- stands beside the
   popup in the Drawer's viewport (`sheet/FootBar`, `SheetFoot`'s
   BesideSheet, `sheet/CardFoot`), so a drag restyles nothing in the sheet
   and nothing there can drift from it (the sheet-motion audit of
   2026-11-23; wave 2 of the speed work, 2026-11-27). The map's
-  buttons move onto its top in the commit it opens in, and glide (Web
-  Animations, on the Drawer's time and curve) only when handed to a top
-  at another height (Base UI writes the snap offset as 0 until it has
-  measured, so without a starting place a card slid from full to half). What the sheet
+  buttons move onto a card's top in the commit it opens in, where the
+  sheet's top was (`useRidingCard`), and back onto the sheet's the moment
+  it goes. A card's drawer
+  opens the render after its size is set: Base UI writes the snap offset
+  as 0 until it has measured, so a card mounted open slid from full to
+  half. What the sheet
   holds fades under a card as Base UI's nested drawers demo has it:
   opacity 0 under `[data-nested-drawer-open]`, back under
   `[data-nested-drawer-swiping]`, hidden once faded; its ground, edge and
   shadow the same on the Drawer's curve (`SheetDrawer`). A card's content stays drawn where
-  its caller is (its providers) and is put in its drawer's scroller
-  (`useCardFrame`), its dialogs under a Root of their own that never
+  its caller is (its providers) and is drawn into its drawer's scroller
+  by a React portal (`useCardFrame`), its dialogs under a Root of their own that never
   opens (`CardDialogs`): in the sheet's React tree they told the sheet,
   closing, that nothing was open over it, Base UI setting the nested
   count rather than adding to it, and its ground came back as a grey
@@ -881,9 +884,7 @@ address (`/airport/<ID>/<Name>`) ([SkyVector airport][skyvector-airport]).
    buttons: on a phone's bottom sheet in the card's foot slot, a fixed
    slot at the screen's foot beside the sliding cards (`sheet/CardFoot`),
    so the card slides behind it at every height; in sight while the card
-   is the top one, above the pill and at rest (`usePopupStill`: Base UI's
-   data-swiping and the popup's own transform transition, two frames
-   after both end), fading in on opacity alone (`@starting-style`, the
+   is the top one and its size is above the pill, fading in on opacity alone (`@starting-style`, the
    motion's `fade`) once the card has come up under it, never ahead of
    it, and gone at once as a finger takes the card; the slot's height,
    kept while it is out of sight, the card's end room and scroll
@@ -1252,9 +1253,9 @@ and the traffic are Search); the toggle picks it as a place is picked
 row (the route's figures on FPL, FPL's bar with no route); the route's
 figures sit at the foot on FPL alone. The Brief, the Nav Log, the Profile and the Stops are cards over
 FPL (`PlanCards`, `CardLayer`), the last three kept between their
-openings: built at the first, their drawers closed and skipped by
-`content-visibility` after (index.css's kept cards), as a tab put away
-is, so the Nav Log is not built again (0.6 s). They are mounted beside
+openings: built at the first, their drawers closed and their content
+kept in React's `<Activity mode="hidden">` after (`CardLayer`), its
+state held, so the Nav Log is not built again (0.6 s). They are mounted beside
 the sheet's pages, not in FPL's (`PlanPage`): in flight the sheet draws no
 pages, and the Profile card, with a dry run's controls and its figures
 and Done flying at its foot, stays up while the airplane flies.
