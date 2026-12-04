@@ -11,7 +11,7 @@ import sqlite3
 import threading
 from pathlib import Path
 
-from . import stores
+from . import reread, stores
 
 #: The file's shape: user_version, so a copy of an older shape is read
 #: again from the FAA's download rather than asked for columns it lacks
@@ -30,8 +30,6 @@ _READERS: dict[str, object] = {"file": None, "idle": []}
 _READERS_LOCK = threading.Lock()
 #: Idle connections kept at most: a few threads read at once.
 READERS_KEPT = 8
-#: Whether the file on disk (its path, inode and mtime) is of SCHEMA's shape, asked once a file.
-_SHAPED: dict[str, object] = {"file": None, "ready": False}
 
 
 def _file(db_path: Path) -> tuple | None:
@@ -48,16 +46,13 @@ def ready(db_path: Path) -> bool:
     until ingest builds it again (wingtip.registry.refresh), where it was
     asked for columns it lacks, a 500 on every card and an error on each
     radar track's LADD check: how a deploy heals."""
-    file = _file(db_path)
-    if file is None:
-        return False
-    with _READERS_LOCK:
-        if _SHAPED["file"] == file:
-            return bool(_SHAPED["ready"])
-    shaped = stores.version(db_path) == SCHEMA
-    with _READERS_LOCK:
-        _SHAPED["file"], _SHAPED["ready"] = file, shaped
-    return shaped
+    return bool(_shaped(db_path))
+
+
+@reread.when_changed(maxsize=4)
+def _shaped(db_path: Path) -> bool:
+    """Whether the file on disk is of SCHEMA's shape, asked once a file (wingtip.reread)."""
+    return stores.version(db_path) == SCHEMA
 
 
 @contextlib.contextmanager

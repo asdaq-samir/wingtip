@@ -6,7 +6,7 @@ files through the scorer's own loading and inference code.
 
 conftest's autouse fixture stubs `score_detections` for every other
 test, so the real one is taken here at import, before any fixture runs.
-`_cache` is kept at module scope while the files are unchanged, which
+The read model is kept at module scope while the files are unchanged, which
 would leak one test's model into the next: cleared before each."""
 
 import json
@@ -25,7 +25,7 @@ score_detections = chart_scorer.score_detections
 
 @pytest.fixture(autouse=True)
 def _chart_dir(tmp_path, monkeypatch):
-    chart_scorer._cache.clear()
+    chart_scorer._read_chart_model.cache_clear()
     monkeypatch.setattr(chart_scorer, "CHART_MODEL_DIR", tmp_path / "chart")
     return tmp_path / "chart"
 
