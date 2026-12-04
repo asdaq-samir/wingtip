@@ -20,9 +20,6 @@ test.beforeEach(async ({ page }) => {
     (route) => route.abort(),
   );
 });
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
 
 const undoToast = (page: Page, words: string) => page.locator("[data-slot=toast]").filter({ hasText: words });
 

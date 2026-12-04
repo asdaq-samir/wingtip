@@ -4,12 +4,6 @@ import { pickAirplane } from "./startState";
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
-// A route's handler still running as the test ends -- the Recents and Saved planned ahead at idle ask the planner then -- found the page
-// closed and failed the test (navlog-fit.spec, CI, 2026-10-28): the handlers taken off, their errors let go, as each test ends.
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test("under IFR a leg in cloud at or above the freezing level is icing possible, in the Go / No-Go and the adverse conditions", async ({
   page,
 }) => {

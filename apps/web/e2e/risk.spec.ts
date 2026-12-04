@@ -88,5 +88,4 @@ test("a quiet day is low, what the pilot ticks raises it, and Save files it with
   // in the Brief's Preflight where the risk is.
   await openSection(page, "Risk Assessment");
   await drawer.getByTestId("risk-check-alcohol").click();
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });

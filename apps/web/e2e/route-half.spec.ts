@@ -22,10 +22,6 @@ async function ownersText(page: Page) {
   });
 }
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test(
   "the route's field is under FPL's bar and the route's cards, the airplane's strip over it and not in it, at the owner's text size",
   { tag: "@layout" },

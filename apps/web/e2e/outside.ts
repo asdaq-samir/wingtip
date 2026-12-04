@@ -65,10 +65,11 @@ const LET_GO = ["Route is already handled", "Test ended"];
  * A context route's answer, given up when Playwright has already let its
  * request go on. A request the page's routes could match is the page's to
  * answer first; when the spec takes the page's routes off
- * (page.unrouteAll, as places.spec does between its two fields and after
- * each test) while a context route is still answering one of them,
- * Playwright continues the request itself, and the context route's
- * fulfill then fails a test that had passed ("Route is already handled!",
+ * (page.unrouteAll, as places.spec does between its two fields, and
+ * test.ts's page fixture after each test on the stack) while a context
+ * route is still answering one of them, Playwright continues the request
+ * itself, and the context route's fulfill then fails a test that had
+ * passed ("Route is already handled!",
  * places.spec in run 46763129554). And a route still answering when its
  * test ends, a route.fetch to the stack in flight as the body's last step
  * passed, finds the test over ("route.fetch: Test ended.", test.ts's chart

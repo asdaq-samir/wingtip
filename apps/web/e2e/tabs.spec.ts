@@ -65,7 +65,6 @@ test(
     await drawer.getByTestId("verdict-runways").click();
     await expect(panelTabs(page).getByRole("tab", { name: "Depart", exact: true })).toHaveAttribute("aria-selected", "true");
     await expect(drawer.locator('[data-tab="depart"] [data-title="Takeoff"]')).toBeInViewport();
-    await page.unrouteAll({ behavior: "ignoreErrors" });
   },
 );
 
@@ -170,7 +169,6 @@ test("the weather goes place by place, each TAF read for when the flight is ther
   await expect(destination).toContainText(/Forecast, \d\d:\d\d/);
   await expect(destination).toContainText("800 ft · 2 sm");
   await expect(destination).toContainText("IFR");
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("Depart has the takeoff's runway check: a runway too short is red, on the tab and in Preflight's Go / No-Go", async ({
@@ -209,7 +207,6 @@ test("Depart has the takeoff's runway check: a runway too short is red, on the t
     .toEqual(["Weather", "Takeoff", "C81 · Departure"]);
   await openTab(page, "Preflight");
   await expect(drawer.getByTestId("verdict-runways")).toContainText("Too short at C81");
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test(

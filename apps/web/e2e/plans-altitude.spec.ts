@@ -57,7 +57,6 @@ test("plan page: Class B is always planned through, said with its clearance, wit
   await expect(page.getByTestId("class-b-accepted")).toContainText("Through Chicago Class B: clearance needed");
   await expect(page.getByTestId("avoid-class-b")).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Class B/ })).toHaveCount(0);
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("plan page: no legal altitude's own altitude field takes a tap", { tag: "@layout" }, async ({ page }) => {

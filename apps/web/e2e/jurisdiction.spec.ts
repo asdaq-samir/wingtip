@@ -15,9 +15,6 @@ test.beforeEach(({ planner }) => planner.routes());
  */
 
 test.beforeEach(({ page }) => pickAirplane(page));
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
 
 // An iPhone 16 Pro, touch.
 test.use({ viewport: { width: 402, height: 874 }, hasTouch: true, isMobile: true, deviceScaleFactor: 3 });

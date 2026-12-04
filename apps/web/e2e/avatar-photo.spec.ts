@@ -80,7 +80,6 @@ test("a photo chosen in Pilot Details is every avatar's, and Remove Photo brings
   await expect.poll(() => sent.at(-1)?.method).toBe("DELETE");
   await expect(photo.getByTestId("avatar-photo")).toHaveCount(0);
   await expect(photo.getByTestId("remove-photo")).toHaveCount(0);
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("a photo the gateway refuses is said under the buttons, and the initials stay", async ({ page }) => {
@@ -91,5 +90,4 @@ test("a photo the gateway refuses is said under the buttons, and the initials st
   await (await chooser).setFiles({ name: "me.png", mimeType: "image/png", buffer: PNG });
   await expect(photo.getByText("A photo is a JPEG, PNG or WebP image.")).toBeVisible();
   await expect(photo.getByTestId("avatar-photo")).toHaveCount(0);
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });

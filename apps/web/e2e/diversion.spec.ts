@@ -108,5 +108,4 @@ test("a diversion over a checkpoint: the clock, a field picked, and the estimate
   await expect(sheet.getByTestId("diversion-nearest")).toContainText("The best by runway, weather and time was KAAA, 9 nm");
   // Not typed, not marked.
   await expect(sheet.getByTestId("diversion-fuel")).not.toContainText("Not quite");
-  await page.unrouteAll({ behavior: "ignoreErrors" });
 });

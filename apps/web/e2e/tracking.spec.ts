@@ -14,10 +14,6 @@ import { steady } from "./pacing";
  * suite's.
  */
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test(
   "the one search finds an airplane the map hears by its callsign, and a tap on one tracks it: its card, its path, the map on it",
   { tag: "@layout" },

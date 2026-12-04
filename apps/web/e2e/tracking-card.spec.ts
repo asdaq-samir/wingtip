@@ -3,10 +3,6 @@ import { closeCard, frontSheet, grabberTo, inSheet, settle, settled, showSearch,
 import { DETAIL, sky } from "./trackingSky";
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test("an airplane opened is in the Aircraft card's Recents, and one starred on its card is in its Favorites, as airports are", async ({
   page,
 }) => {

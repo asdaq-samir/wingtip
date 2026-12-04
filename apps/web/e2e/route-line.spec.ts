@@ -106,10 +106,6 @@ async function ways(page: Page) {
   );
 }
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test(
   "FPL's Routes are one row of chips, As typed at first, and a chip tapped is the route at once",
   { tag: "@layout" },

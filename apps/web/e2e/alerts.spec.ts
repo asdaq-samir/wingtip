@@ -110,10 +110,6 @@ async function ahead(page: Page, answer: (route: Route) => Promise<void>) {
 
 const banner = (page: Page) => page.locator("[data-alerts-banner]");
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 test("in the air, what is ahead is said over the map, a warning first, and drawn where it is", async ({ page }) => {
   await flying(page);
   const asks = await ahead(page, (route) => route.fulfill({ json: { alerts: [CLASS_B, TOWER], unavailable: [] } }));

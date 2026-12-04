@@ -46,10 +46,6 @@ async function holdCourse(page: Page) {
   );
 }
 
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 /** The problems' words: the one, or each of several, opened to them. */
 async function problemTitles(page: Page): Promise<string[]> {
   const title = page.getByTestId("problem-banner-title");

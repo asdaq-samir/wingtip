@@ -4,12 +4,6 @@ import { mapLook, openMapSettings, pickControl, settle, slow } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's.
 test.beforeEach(({ planner }) => planner.routes());
 
-// A route's handler still running as a test ends found the page closed and
-// failed it ("Response has been disposed"): taken off, errors let go.
-test.afterEach(async ({ page }) => {
-  await page.unrouteAll({ behavior: "ignoreErrors" });
-});
-
 /**
  * The chart's Dimmer and Contrast (the Map card's Look, under its tiles;
  * the owner, 2026-11-18: "can we have a dimmer and contrast sliders under
