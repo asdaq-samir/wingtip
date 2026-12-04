@@ -33,13 +33,16 @@ export const slow = (ms: number) => ms * (process.env.CI ? 2 : 1);
 export const boxOf = async (l: Locator) => (await l.boundingBox())!;
 
 export async function settle(page: Page) {
-  // The map's first layout pass: its first chart tile drawn (ChartGl), which is
-  // after the container has been measured and the chart asked for --
-  // these tests assert on structure and position, not on the route's
-  // data arriving. Capped at the flat 1.5 s this used to sleep every
-  // time (44 times a run, 66 s summed), for a page with no map to wait
-  // on; usually it is a few hundred milliseconds.
-  await page.waitForFunction(() => performance.getEntriesByName("chart-drawn").length > 0, null, { timeout: 1500 }).catch(() => {});
+  // The map drawn: its first rest once loaded (makeMap's data-drawn, from
+  // MapLibre's own load and idle), after the container has been measured
+  // and the chart asked for -- these tests assert on structure and
+  // position, not on the route's data arriving. A page with no map (no
+  // GlMapShell host once the app has drawn) has nothing to wait on. One
+  // assertion, which fails where a map is never drawn rather than giving
+  // up after a guessed time.
+  const drawn = page.locator("[data-map-host]:has([data-drawn])");
+  const noMap = page.locator("#root:has(*):not(:has([data-map-host]))");
+  await expect(drawn.or(noMap).first()).toBeAttached({ timeout: slow(30_000) });
 }
 
 /** The panel over the map (MapPanel): a phone's sheet, else a side panel.
@@ -243,7 +246,11 @@ export async function expectDrawerClosed(page: Page) {
   // height, over what a tap next would be aimed at. The panel's own
   // easing, not what is in it: a button's easing in the body, put out of
   // sight on the way, can stay unfinished (settled).
-  await sideDrawer(page).evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => undefined))));
+  await expect
+    .poll(() => sideDrawer(page).evaluate((el) => el.getAnimations().filter((a) => a.playState === "running").length), {
+      message: "the panel's own easing run out",
+    })
+    .toBe(0);
 }
 
 /** Out: all the way up. */
@@ -266,41 +273,40 @@ export async function closeSidebarWithTheStockKey(page: Page) {
   await page.keyboard.press("Escape");
 }
 
-/** Every finite animation on and under an element run out -- a
- *  sheet's slide, the panel's width easing in. A spinner's spin is
- *  endless and left alone: waited on, it never finished. And one
- *  cancelled on the way is as done as one that ran out: its `finished`
- *  rejects, with an AbortError, and Promise.all used to take that for
- *  the whole wait failing (the Model Training drawer, its table drawn
- *  at once from the planner's kept read, three times running on CI).
- *  Nor one out of sight in a tab not up (PanelTabs' data-hidden page,
+/** A sheet, a card or a panel come to rest: Base UI's own marks of a
+ *  popup entering or leaving (data-starting-style, data-ending-style)
+ *  gone from it and from what it holds, it in sight, and no finite
+ *  animation left running on or under it -- a sheet's slide, the panel's
+ *  width easing in, a snap to a detent -- the same Web Animations Base UI
+ *  itself waits on before it calls a popup open or closed
+ *  (useAnimationsFinished). A spinner's spin is endless and left out; so
+ *  is one out of sight in a tab not up (PanelTabs' data-hidden page,
  *  content-visibility: hidden) or scrolled out of sight under
- *  content-visibility: auto: the browser stops updating it there, and
- *  its `finished` never comes -- the nav log's rows, arriving as the
- *  Weather tab opened, held this for two minutes on CI, and the
- *  briefing's Write button, its visibility easing as the sheet came
- *  down to the pill, for a minute. */
+ *  content-visibility: auto, which the browser stops updating. Each a
+ *  web-first assertion, retried until it holds and failing with its
+ *  name when it never does, rather than given up on after a few
+ *  seconds as it once was. */
 export async function settled(locator: Locator) {
-  // And never past a few seconds: an animation the browser stops updating
-  // in a way the filters above do not see never finishes, and held CI's
-  // iPad audit of "no legal altitude, opened" to its six-minute timeout
-  // three times running on PR #238. Waited out, the test goes on with the
-  // page as it is, as it would a moment later.
-  await locator.evaluate((el) =>
-    Promise.race([
-      Promise.all(
-        el
-          .getAnimations({ subtree: true })
-          .filter((a) => a.effect?.getTiming().iterations !== Infinity)
-          .filter((a) => {
-            const target = a.effect instanceof KeyframeEffect ? a.effect.target : null;
-            return !target || target.checkVisibility({ contentVisibilityAuto: true });
-          })
-          .map((a) => a.finished.catch(() => undefined)),
-      ),
-      new Promise((done) => window.setTimeout(done, 5000)),
-    ]),
-  );
+  await expect(
+    locator.locator(":scope[data-starting-style], :scope[data-ending-style], [data-starting-style], [data-ending-style]"),
+  ).toHaveCount(0);
+  await expect(locator).toBeInViewport();
+  await expect
+    .poll(
+      () =>
+        locator.evaluate(
+          (el) =>
+            el
+              .getAnimations({ subtree: true })
+              .filter((a) => a.playState === "running" && a.effect?.getTiming().iterations !== Infinity)
+              .filter((a) => {
+                const target = a.effect instanceof KeyframeEffect ? a.effect.target : null;
+                return !target || target.checkVisibility({ contentVisibilityAuto: true });
+              }).length,
+        ),
+      { message: "no finite animation running on or under it" },
+    )
+    .toBe(0);
 }
 
 /** The panel's box once it is out and done moving: measured 300 ms
