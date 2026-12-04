@@ -85,6 +85,12 @@ fun Engine.airportNotamsNone(private: Boolean? = null, military: String? = null,
     rule("airport_notams_none", EngineContract.AirportNotamsNoneInput(private = private, military = military, notamId = notamId))
 
 /**
+ * The one search box's airports: which of the fields given answer what a pilot types, and the best `limit` of them in order. An ident (any of a field's `keys`) typed whole first, then the idents that start with it, then the fields with a word of their name or town that starts with it; within each, an open field before a closed one, the bigger field first (`size`), one whose name starts with it, the nearest to any of `near` (the pilot, or the route's ends; nm on the mean sphere, a ranking measure), then by ident, then by place in `fields`. A field NASR APT_BASE's ARPT_STATUS lists as closed (`closed`, the engine's field_status label) is found by its ident and labelled, never put before an open one of its rank nor offered as the ident typed whole (decision 0043). The planner's search_airports and the web's own copy of the index (lib/airportIndex) both ask it, each with the fields its own index narrows to.
+ */
+fun Engine.airportSearch(query: String, limit: Int? = null, near: List<EngineContract.AirportSearchInputNearItem>? = null, fields: List<EngineContract.AirportSearchInputFieldsItem>): Result<EngineContract.AirportSearchAnswer> =
+    rule("airport_search", EngineContract.AirportSearchInput(query = query, limit = limit, near = near, fields = fields))
+
+/**
  * Who may use a field and the airport card's line for it, the owner's words (2026-11-13), one for the web, the iPhone and Android: "Private: permission required" (NASR FACILITY_USE_CODE PR: non-public use, the sectional's circled R, FAA Aeronautical Chart User's Guide) and "Military: prior permission required" (a field the armed services own, not open to the public); none for a public or a joint-use field, where a civil pilot lands as at any public field.
  */
 fun Engine.airportUseWords(private: Boolean? = null, military: String? = null): Result<EngineContract.AirportUseWordsAnswer> =
