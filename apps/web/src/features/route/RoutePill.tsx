@@ -3,7 +3,7 @@ import { TriangleAlert } from "lucide-react";
 import { cn } from "cn";
 import { Button } from "../../components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "../../components/ui/dropdown-menu";
-import { isPosition, pointName } from "../../lib/identSchema";
+import { identOf, isPosition, pointName } from "../../lib/identSchema";
 import { feet, flightLevel } from "../../lib/format";
 import { airportQuery } from "../../lib/queryClient";
 import { TEXT } from "../../lib/text";
@@ -67,7 +67,12 @@ export default function RoutePill({
   actions: PillActions;
 }) {
   const { later, finalFocus, home } = useAfterMenu();
-  const field = !waypoint && !isPosition(ident) && !unknown;
+  // A field only by an airport's form (identOf, as RouteTimeline asks):
+  // until the course says which stops are waypoints, the pilot's own point
+  // (VPBNG/090/30) or a named fix was asked of the planner as an airport,
+  // a request for a card that cannot be (stops-points.spec, run
+  // 47277037047). A present position (@lat,lon) is none either.
+  const field = !waypoint && !unknown && !!identOf(ident);
   // Its card, shared with the timeline's (RouteTimeline asks the same):
   // whether NASR lists it closed, the engine's field_status as the planner
   // labels it (decision 0043; never a status code compared here), and which

@@ -23,6 +23,12 @@ Live traffic opts out (`live_get`, one kept-alive session that does not
 retry): a position a few seconds late is a wrong one. Calls to our own services
 keep their own clients.
 
+A host that cannot be reached at all -- no name for it, no connection
+in time, after those tries -- is held a minute for every session
+(`_HeldHosts`, SourceUnreached at once), so with no way out a plan's
+hundreds of points and tiles fail together, fast, rather than each
+waiting out its own tries.
+
 A source signed in with OAuth 2.0's client credentials (RFC 6749 4.4: the
 OpenSky Network, the FAA's NMS) asks through `client_credentials`, an
 Authlib OAuth2Session on the same adapters, which asks for its token and
@@ -32,11 +38,16 @@ from __future__ import annotations
 
 import functools
 import threading
+import time
+from urllib.parse import urlsplit
 
 import requests
 from authlib.integrations.requests_client import OAuth2Session
 from requests.adapters import HTTPAdapter
+from urllib3.exceptions import ConnectTimeoutError, NewConnectionError
 from urllib3.util.retry import Retry
+
+from . import ratelimit
 
 # The answers worth asking again: too many requests, and a gateway or
 # server that is down for the moment (RFC 9110 15.6.3-5, RFC 6585 4).
@@ -59,8 +70,63 @@ RETRY = Retry(
 )
 
 
+#: How long a host that could not be reached at all is not asked, s
+#: (_HeldHosts): long enough for one plan's points and tiles to fail at
+#: once rather than each wait out its own tries, short enough that a
+#: connection come back is used within the minute.
+UNREACHED_HOLD_S = 60.0
+
+
+class SourceUnreached(requests.ConnectionError):
+    """A source whose host could not be reached, held (UNREACHED_HOLD_S):
+    raised at once and tried no more (wingtip.retry), so what waits on it
+    fails fast and says so. A requests ConnectionError, so every caller
+    that already takes a failed request as no answer takes this as one."""
+
+
+def unreached(err: requests.ConnectionError) -> bool:
+    """Whether a failed request never reached its host at all: no name for
+    it (urllib3's NameResolutionError, a NewConnectionError) or no
+    connection to it in time, after the session's own retries. A
+    connection dropped mid-answer is not this: the host was there."""
+    reason = getattr(err.args[0], "reason", None) if err.args else None
+    return isinstance(reason, (NewConnectionError, ConnectTimeoutError))
+
+
+class _HeldHosts(HTTPAdapter):
+    """requests' HTTPAdapter, a host that could not be reached held for
+    every session of the process (a ratelimit.Gate a host): asked again
+    within UNREACHED_HOLD_S, SourceUnreached at once. With no way out
+    (CI's stack, a pilot's laptop offline) a route's checkpoints asked
+    the terrain tiles' bucket 139 times and EPQS again for every point,
+    three tries each, and the FAA's chart PDFs held the planner's threads
+    and the browser's connections 3.5 s an ask: the checkpoints and the
+    emergency's fields never answered (run 47277037047)."""
+
+    _gates: dict[str, ratelimit.Gate] = {}
+    _lock = threading.Lock()
+
+    @classmethod
+    def gate(cls, host: str) -> ratelimit.Gate:
+        with cls._lock:
+            return cls._gates.setdefault(host, ratelimit.Gate())
+
+    def send(self, request, *args, **kwargs):
+        host = urlsplit(request.url).hostname or ""
+        gate = self.gate(host)
+        if gate.held(time.monotonic()):
+            raise SourceUnreached(f"{host} could not be reached a moment ago; not asked again yet", request=request)
+        try:
+            return super().send(request, *args, **kwargs)
+        except requests.ConnectionError as err:
+            if not unreached(err):
+                raise
+            gate.hold(UNREACHED_HOLD_S, time.monotonic())
+            raise SourceUnreached(f"{host} could not be reached: {err}", request=request) from err
+
+
 def _mounted(shared: requests.Session, retries: bool, pool: int) -> requests.Session:
-    adapter = HTTPAdapter(pool_connections=pool, pool_maxsize=pool, max_retries=RETRY if retries else 0)
+    adapter = _HeldHosts(pool_connections=pool, pool_maxsize=pool, max_retries=RETRY if retries else 0)
     shared.mount("https://", adapter)
     shared.mount("http://", adapter)
     return shared
