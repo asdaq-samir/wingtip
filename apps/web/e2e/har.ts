@@ -135,6 +135,19 @@ export function asRecorded(asked: string, method: string, har: ReturnType<typeof
     );
     return like?.raw ?? now;
   }
+  // A feed asked where the airplane is (the dry run's or a flight's
+  // airspace ahead, copilot around): where it is when the page asks moves
+  // with the run's own seconds, so it is the recorded one of its feed
+  // nearest it (PR #739: terrain.spec asked lat=42.410000000000004).
+  const lat = Number(url.searchParams.get("lat"));
+  const lon = Number(url.searchParams.get("lon"));
+  if (url.searchParams.has("lat") && url.searchParams.has("lon")) {
+    const near = best(
+      har.gets.filter((g) => g.url.pathname === url.pathname && g.url.searchParams.has("lat") && g.url.searchParams.has("lon")),
+      (g) => -Math.hypot(Number(g.url.searchParams.get("lat")) - lat, Number(g.url.searchParams.get("lon")) - lon),
+    );
+    if (near) return near.raw;
+  }
   const fuller = best(
     har.gets.filter((g) => g.url.pathname === url.pathname && [...url.searchParams].every(([k, v]) => g.url.searchParams.get(k) === v)),
     (g) => -[...g.url.searchParams].length,

@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Ajv2020 } from "ajv/dist/2020.js";
 import { describe, expect, test } from "vitest";
-import { BODIES, HAR_DIR, SECRET_HEADER, type Har } from "./har";
+import { asRecorded, BODIES, HAR_DIR, SECRET_HEADER, type Har } from "./har";
 
 /*
  * The committed HARs (e2e/har.ts; docs/CI.md, "HAR specs"), checked on every
@@ -94,5 +94,33 @@ describe("the committed HARs", () => {
       return validate(body) ? [] : [`${name}: ${request.method} ${request.url}: ${ajv.errorsText(validate.errors, { dataVar: "answer" })}`];
     });
     expect([...new Set(wrong)]).toEqual([]);
+  });
+});
+
+describe("an ask as its HARs key it", () => {
+  const recorded = (...urls: string[]) => ({
+    asks: new Set(urls.map((u) => `GET ${u}`)),
+    gets: urls.map((raw) => ({ raw, url: new URL(raw) })),
+    entries: [],
+  });
+  const AHEAD = "http://localhost/api/planner/airspace/ahead";
+
+  test("a feed asked where the airplane is, the recorded one of its feed nearest it", () => {
+    const har = recorded(
+      `${AHEAD}?lat=42.4&lon=-88.1&track=315`,
+      `${AHEAD}?lat=42.6&lon=-88.3&track=315`,
+      "http://localhost/api/planner/copilot/around?lat=42.41&lon=-88.14",
+    );
+    expect(asRecorded(`${AHEAD}?lat=42.410000000000004&lon=-88.14&track=315&gs=130`, "GET", har)).toBe(
+      `${AHEAD}?lat=42.4&lon=-88.1&track=315`,
+    );
+    expect(asRecorded(`${AHEAD}?lat=42.59&lon=-88.29&track=316`, "GET", har)).toBe(`${AHEAD}?lat=42.6&lon=-88.3&track=315`);
+  });
+
+  test("one asked exactly as recorded stays, and a feed with none recorded fails as unrecorded", () => {
+    const har = recorded(`${AHEAD}?lat=42.4&lon=-88.1`);
+    expect(asRecorded(`${AHEAD}?lat=42.4&lon=-88.1`, "GET", har)).toBe(`${AHEAD}?lat=42.4&lon=-88.1`);
+    const around = "http://localhost/api/planner/copilot/around?lat=42.4&lon=-88.1";
+    expect(asRecorded(around, "GET", har)).toBe(around);
   });
 });
