@@ -4,6 +4,7 @@ import { api } from "./api/client";
 import { searchIndex, useAirportIndex, type AirportSearchRow, type LocalSearchRow } from "./airportIndex";
 import { useOwnShipNear } from "./map/position/ownShip";
 import { useDebounced } from "./useDebounced";
+import { useEngineReady } from "./engine/useEngineReady";
 
 /** Where the route is, as its ends' "lat,lon;lat,lon", for a stop's
  *  search (PlanWorkspace provides it round the route's box): of an
@@ -44,7 +45,10 @@ export function useAirportSearch(text: string, enabled = true, fixes = false) {
   const route = useContext(SearchNear);
   const own = useOwnShipNear();
   const by = route || (own ? `${own.lat.toFixed(2)},${own.lon.toFixed(2)}` : "");
-  const index = useAirportIndex(enabled, typed.length > 0);
+  const copy = useAirportIndex(enabled, typed.length > 0);
+  // The copy's order is the engine's (airport_search): the planner answers
+  // until the engine is there too.
+  const index = useEngineReady() ? copy : null;
   // Once per typed value: the scan covers every row, and the panel
   // re-renders for much besides typing (map moves, weather, sheet drags).
   const local = useMemo(() => {

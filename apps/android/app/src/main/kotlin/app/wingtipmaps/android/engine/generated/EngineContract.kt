@@ -309,6 +309,77 @@ object EngineContract {
     )
 
     @Serializable
+    data class AirportSearchAnswer(
+        /**
+         * How many of the fields answer the query, all of them.
+         */
+        val matched: Int,
+        val picks: List<EngineContract.AirportSearchAnswerPicksItem>,
+    )
+
+    @Serializable
+    data class AirportSearchAnswerPicksItem(
+        /**
+         * The field's place in `fields`.
+         */
+        val at: Int,
+        /**
+         * An open field whose ident is what was typed whole.
+         */
+        val whole: Boolean,
+    )
+
+    @Serializable
+    data class AirportSearchInput(
+        /**
+         * What is typed; trimmed and upper-cased here.
+         */
+        val query: String,
+        /**
+         * How many to answer; 8 where not given.
+         */
+        val limit: Int? = null,
+        /**
+         * The points the nearest is ranked first to, among fields alike.
+         */
+        val near: List<EngineContract.AirportSearchInputNearItem>? = null,
+        /**
+         * The fields to search, as the host's index holds them; each pick names one by its place here.
+         */
+        val fields: List<EngineContract.AirportSearchInputFieldsItem>,
+    )
+
+    @Serializable
+    data class AirportSearchInputFieldsItem(
+        /**
+         * The ident pilots use, shown.
+         */
+        val ident: String,
+        /**
+         * The other idents it is found by (OurAirports' KC81 for C81).
+         */
+        val keys: List<String>? = null,
+        val name: String? = null,
+        val town: String? = null,
+        /**
+         * 0 large, 1 medium, 2 small airport, 3 other (OurAirports' type); 3 where not given.
+         */
+        val size: Double? = null,
+        /**
+         * field_status's label where NASR lists the field as closed; null where open.
+         */
+        val closed: String? = null,
+        val lat: Double? = null,
+        val lon: Double? = null,
+    )
+
+    @Serializable
+    data class AirportSearchInputNearItem(
+        val lat: Double,
+        val lon: Double,
+    )
+
+    @Serializable
     data class AirportUseWordsAnswer(
         val use: String,
         /**

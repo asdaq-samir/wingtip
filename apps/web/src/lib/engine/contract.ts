@@ -1323,6 +1323,13 @@ export interface EngineContract {
     answer: AirportNotamsNoneAnswer;
   };
   /**
+   * The one search box's airports: which of the fields given answer what a pilot types, and the best `limit` of them in order. An ident (any of a field's `keys`) typed whole first, then the idents that start with it, then the fields with a word of their name or town that starts with it; within each, an open field before a closed one, the bigger field first (`size`), one whose name starts with it, the nearest to any of `near` (the pilot, or the route's ends; nm on the mean sphere, a ranking measure), then by ident, then by place in `fields`. A field NASR APT_BASE's ARPT_STATUS lists as closed (`closed`, the engine's field_status label) is found by its ident and labelled, never put before an open one of its rank nor offered as the ident typed whole (decision 0043). The planner's search_airports and the web's own copy of the index (lib/airportIndex) both ask it, each with the fields its own index narrows to.
+   */
+  airport_search: {
+    input: AirportSearchInput;
+    answer: AirportSearchAnswer;
+  };
+  /**
    * Who may use a field and the airport card's line for it, the owner's words (2026-11-13), one for the web, the iPhone and Android: "Private: permission required" (NASR FACILITY_USE_CODE PR: non-public use, the sectional's circled R, FAA Aeronautical Chart User's Guide) and "Military: prior permission required" (a field the armed services own, not open to the public); none for a public or a joint-use field, where a civil pilot lands as at any public field.
    */
   airport_use_words: {
@@ -4612,6 +4619,65 @@ export interface AirportNotamsNoneInput {
    * NASR APT_BASE's NOTAM_ID: null or empty where it lists none.
    */
   notam_id?: string | null;
+}
+export interface AirportSearchInput {
+  /**
+   * What is typed; trimmed and upper-cased here.
+   */
+  query: string;
+  /**
+   * How many to answer; 8 where not given.
+   */
+  limit?: number;
+  /**
+   * The points the nearest is ranked first to, among fields alike.
+   */
+  near?: {
+    lat: number;
+    lon: number;
+  }[];
+  /**
+   * The fields to search, as the host's index holds them; each pick names one by its place here.
+   */
+  fields: AirportSearchField[];
+}
+export interface AirportSearchField {
+  /**
+   * The ident pilots use, shown.
+   */
+  ident: string;
+  /**
+   * The other idents it is found by (OurAirports' KC81 for C81).
+   */
+  keys?: string[];
+  name?: string;
+  town?: string;
+  /**
+   * 0 large, 1 medium, 2 small airport, 3 other (OurAirports' type); 3 where not given.
+   */
+  size?: number;
+  /**
+   * field_status's label where NASR lists the field as closed; null where open.
+   */
+  closed?: string | null;
+  lat?: number | null;
+  lon?: number | null;
+}
+export interface AirportSearchAnswer {
+  /**
+   * How many of the fields answer the query, all of them.
+   */
+  matched: number;
+  picks: {
+    /**
+     * The field's place in `fields`.
+     */
+    at: number;
+    /**
+     * An open field whose ident is what was typed whole.
+     */
+    whole: boolean;
+  }[];
 }
 export interface AirportUseWordsInput {
   /**

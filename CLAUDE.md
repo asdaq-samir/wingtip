@@ -276,7 +276,10 @@ then `mise run e2e:down`.
   be fixed at once.
 - **Pre-push hook** (`scripts/dev/install-hooks.sh` once per clone): the
   guards and the generated files, held against the branch's base, in
-  seconds; the tests are the pull request's. Don't skip it (decision 0044): `SKIP_HOOKS=1` is for a hook that
+  seconds; the tests are the pull request's. ESLint and Prettier are not
+  in it: run them on the web files a push changes (Prettier from the
+  repo's root, where `.prettierrc.yaml` is), or CI's `web / check` refuses
+  them minutes later (PR #738, twice). Don't skip it (decision 0044): `SKIP_HOOKS=1` is for a hook that
   is itself broken, and the push's report says so.
 - **An API that changes changes its document:** `python -m app.openapi`
   (the planner; then `scripts/build/planner-calls.sh` for the MCP connector's calls) or `WRITE_OPENAPI=1 mvn -B test` (the

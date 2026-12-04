@@ -1,36 +1,8 @@
 import { describe, expect, it } from "vitest";
 import c172Json from "../../../../../data/aircraft/c172.json?raw";
-import type { AircraftProfile, Runway, ShortField } from "../../lib/api/types";
+import type { AircraftProfile, Runway } from "../../lib/api/types";
 import type { RunwayEnd } from "../plan";
-import { callEngine } from "../../lib/engine/engine";
 
-// The engine's one evaluator of a runway end's distance (runways.rs), the
-// runway check's and FPL's chips', asked by name through the .wasm.
-// The air a field's distances are worked out in: the pressure altitude off
-// the altimeter, the standard atmosphere's height of the setting above
-// 29.92 (FAA-H-8083-25C ch. 11, Figure 11-3: 29.7 "Hg is +205 ft), and the
-// temperature.
-const fieldAir = (elevationFt: number, altimeterInHg: number, tempC: number) => ({
-  pressureAltFt: elevationFt + (1 - (altimeterInHg / 29.92) ** (1 / 5.2558797)) * 145442.16,
-  tempC,
-});
-const endDistance = (
-  table: ShortField,
-  runway: Runway | undefined,
-  air: { pressureAltFt: number; tempC: number },
-  weightLb: number,
-  headwindKt: number,
-) => {
-  const d = callEngine("gonogo_end_distance", {
-    table,
-    runway: runway ?? null,
-    pressure_alt_ft: air.pressureAltFt,
-    temp_c: air.tempC,
-    weight_lb: weightLb,
-    headwind_kt: headwindKt,
-  });
-  return { totalFt: d.total_ft, over: d.over };
-};
 import { endFit } from "./runwayFit";
 
 const c172 = { name: "c172", ...JSON.parse(c172Json) } as AircraftProfile;
@@ -62,8 +34,11 @@ describe("a runway end's fit", () => {
     // 270 at 10 straight down 27, a grass runway, a warm low day at the field.
     const grass = { ...runway(3000), surface: "TURF" } as Runway;
     const fit = endFit({ ...at, runway: grass, tempC: 30, altimeterInHg: 29.72, wind: { dirTrueDeg: 270, speedKt: 10, gustKt: null } });
-    const checked = endDistance(c172.takeoff!, grass, fieldAir(900, 29.72, 30), 2550, 10);
-    expect(fit.needed_ft).toBe(Math.round(checked.totalFt));
+    // The engine's gonogo_end_distance (runways.rs, tested in
+    // engine/facade/tests/airplane_figures.rs) for that table, runway,
+    // weight and 10 kt of headwind at 1,085 ft pressure altitude (900 ft
+    // and 29.72 "Hg; FAA-H-8083-25C ch. 11, Figure 11-3) and 30 C: 1,945 ft.
+    expect(fit.needed_ft).toBe(1945);
   });
 
   it("sends the report's variable arc: 27015G25KT 230V310 is 16 kt across 27, not 0", () => {

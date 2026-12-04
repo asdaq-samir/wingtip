@@ -9,6 +9,7 @@ airplane_needs
 airplane_requirements
 airport_data_words
 airport_notams_none
+airport_search
 airport_use_words
 airspace_entry_rules
 airspace_shelf_label
@@ -104,7 +105,6 @@ gonogo_adverse_rows
 gonogo_balance
 gonogo_brief
 gonogo_default_load
-gonogo_end_distance
 gonogo_glance_lines
 gonogo_icing
 gonogo_icing_line

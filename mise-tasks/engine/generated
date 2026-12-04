@@ -10,14 +10,14 @@ set +x
 
 # The web's WebAssembly within its budget, raw and gzipped at 9 (zlib's, as a
 # server sends it at its smallest): every phone downloads it as the planner
-# opens. Each budget is just over the module as it last shrank (2026-11-27:
-# 1,065,881 bytes, 480,555 gzipped; git log -L on these lines has each step
+# opens. Each budget is just over the module as it last shrank (2026-12-04:
+# 1,067,119 bytes, 481,390 gzipped; git log -L on these lines has each step
 # and why), so the next rule that grows it is looked at, from 95% with a
 # warning. Over it: find what grew with `twiggy top` and `twiggy monos` on an
 # unstripped build (CARGO_PROFILE_WASM_STRIP=none, the measure-speed skill;
 # one rule the web newly asks can bring a whole crate's handler). Lower a
 # budget as the module shrinks; raise one only with the owner's reason.
-wasm=apps/web/src/lib/engine/wingtip-engine.wasm raw_budget=1068000 gzip_budget=482000
+wasm=apps/web/src/lib/engine/wingtip-engine.wasm raw_budget=1067500 gzip_budget=481500
 raw=$(wc -c < "$wasm" | tr -d ' ')
 gz=$(python3 -c 'import gzip, sys; print(len(gzip.compress(sys.stdin.buffer.read(), 9, mtime=0)))' < "$wasm")
 n() { echo "$1" | rev | sed 's/[0-9]\{3\}/&,/g; s/,$//' | rev; }

@@ -31,7 +31,8 @@ jobs:
       # The task's own file: the image has no mise, and the task is the command.
       - run: mise-tasks/guards/semgrep
 
-  # jscpd and Stylelint, both Node's: the web's packages for Stylelint.
+  # jscpd, Stylelint and the HARs' check, all Node's: the web's packages
+  # for Stylelint and the HARs'.
   node:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -47,6 +48,8 @@ jobs:
       - run: mise run guards:jscpd
       - if: "!cancelled()"
         run: mise run guards:stylelint
+      - if: "!cancelled()"
+        run: mise run guards:har
 
   # The linters and the repository's own rules, each a step, so every red
   # one is named.

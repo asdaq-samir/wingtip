@@ -1,20 +1,18 @@
 package app.wingtipmaps.gateway.controller;
 
 import app.wingtipmaps.gateway.config.AppProperties;
-import app.wingtipmaps.gateway.domain.MagicLink;
 import app.wingtipmaps.gateway.domain.Pilot;
 import app.wingtipmaps.gateway.repository.MagicLinkRepository;
 import app.wingtipmaps.gateway.repository.PilotRepository;
+import app.wingtipmaps.gateway.security.HashedOneTimeTokens;
+import app.wingtipmaps.gateway.security.SignInLinks;
 import app.wingtipmaps.gateway.service.AccountService;
 import app.wingtipmaps.gateway.service.AccountService.AccountNotDeletedException;
 import app.wingtipmaps.gateway.service.Mailer;
 import io.swagger.v3.oas.annotations.Hidden;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.URI;
-import java.security.SecureRandom;
 import java.time.Duration;
-import java.time.Instant;
-import java.util.Base64;
 import java.util.Locale;
 import java.util.Optional;
 import org.slf4j.Logger;
@@ -23,6 +21,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.mail.SimpleMailMessage;
+import org.springframework.security.authentication.ott.GenerateOneTimeTokenRequest;
+import org.springframework.security.authentication.ott.OneTimeToken;
+import org.springframework.security.authentication.ott.OneTimeTokenAuthenticationToken;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,10 +40,10 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
  * there. It deletes exactly what Setup's Delete Account does
  * (AccountService.delete), so the two can never differ.
  *
- * <p>The link is a magic link (MagicLinkController's table and its
- * 15-minute, once-only rule), its hash taken over a purpose prefix so a
- * sign-in link cannot delete an account and a deletion link cannot sign
- * anyone in. Asking always answers the same, known address or not, so the
+ * <p>The link is a one-time token as the sign-in link's are
+ * (HashedOneTimeTokens: kept hashed, 15 minutes, once), its hash taken
+ * over a purpose of its own, so a sign-in link cannot delete an account
+ * and a deletion link cannot sign anyone in. Asking always answers the same, known address or not, so the
  * page tells nobody who has an account. Opening the link deletes nothing:
  * a mail scanner that fetches it would otherwise delete the account; the
  * pilot presses Delete on the page it opens. Thymeleaf's
@@ -54,12 +55,9 @@ import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 public class DeleteAccountController {
 
     private static final Logger log = LoggerFactory.getLogger(DeleteAccountController.class);
-    private static final Duration LIFETIME = Duration.ofMinutes(15);
     private static final Duration THROTTLE_WINDOW = Duration.ofHours(1);
-    /** Hashed with the token, so the row is good for deletion alone. */
-    static final String PURPOSE = "delete-account:";
 
-    private final MagicLinkRepository links;
+    private final HashedOneTimeTokens links;
     private final PilotRepository pilots;
     private final AccountService accounts;
     private final Mailer mailer;
@@ -70,7 +68,6 @@ public class DeleteAccountController {
     private final int linkChecksPerClientPerHour;
 
     private final SlidingWindowLimiter recent = new SlidingWindowLimiter(THROTTLE_WINDOW);
-    private final SecureRandom random = new SecureRandom();
 
     public DeleteAccountController(
             MagicLinkRepository links,
@@ -82,7 +79,7 @@ public class DeleteAccountController {
         int perAddressPerHour = app.magicLink().perAddressPerHour();
         int perClientPerHour = app.magicLink().perClientPerHour();
         int linkChecksPerClientPerHour = app.magicLink().accountPerClientPerHour();
-        this.links = links;
+        this.links = HashedOneTimeTokens.forDeletion(links);
         this.pilots = pilots;
         this.accounts = accounts;
         this.mailer = mailer;
@@ -109,7 +106,6 @@ public class DeleteAccountController {
     /** The address given: a link emailed where it has an account; the same answer either way. */
     @PostMapping(value = "/delete-account", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<Void> ask(@RequestParam String email, HttpServletRequest request) {
-        Instant now = Instant.now();
         String address = email.trim();
         // Counted as the sign-in link is, the caller first: the address's
         // own five were charged first, for every caller, so anyone could
@@ -119,7 +115,7 @@ public class DeleteAccountController {
                 SlidingWindowLimiter.clientOf(request),
                 perClientPerHour,
                 perAddressPerHour,
-                MagicLinkController.ADDRESS_CALLERS)) {
+                SignInLinks.ADDRESS_CALLERS)) {
             return seeOther("/delete-account?throttled=1");
         }
         // The look-up, the link's row and the mail all off the request's
@@ -127,22 +123,18 @@ public class DeleteAccountController {
         // so the time the page took still told which addresses have one,
         // as the mail alone did before.
         String base = base(request);
-        Thread.ofVirtual().name("deletion-link").start(() -> sendLinkIfAccount(address, base, now));
+        Thread.ofVirtual().name("deletion-link").start(() -> sendLinkIfAccount(address, base));
         return seeOther("/delete-account?sent=1");
     }
 
     /** Where the emailed link opens: the address it is for, and a Delete button. Uses nothing up. */
     @GetMapping("/delete-account/confirm")
     public String confirm(HttpServletRequest request, @RequestParam String token, Model model) {
-        if (tooMany(request) || !MagicLinkController.isLinkToken(token)) {
+        Optional<String> address = tooMany(request) ? Optional.empty() : links.addressFor(token);
+        if (address.isEmpty()) {
             return "delete-account/expired";
         }
-        Optional<MagicLink> link = links.findByTokenHash(MagicLinkController.hash(PURPOSE + token))
-                .filter(l -> l.getConsumedAt() == null && l.getExpiresAt().isAfter(Instant.now()));
-        if (link.isEmpty()) {
-            return "delete-account/expired";
-        }
-        model.addAttribute("email", link.get().getEmail());
+        model.addAttribute("email", address.get());
         model.addAttribute("token", token);
         return "delete-account/confirm";
     }
@@ -150,15 +142,11 @@ public class DeleteAccountController {
     /** Delete pressed: the link used up, and the account deleted as Setup deletes it. */
     @PostMapping(value = "/delete-account/confirm", consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public String delete(HttpServletRequest request, @RequestParam String token) {
-        if (tooMany(request) || !MagicLinkController.isLinkToken(token)) {
+        OneTimeToken link = tooMany(request) ? null : links.consume(new OneTimeTokenAuthenticationToken(token));
+        if (link == null) {
             return "delete-account/expired";
         }
-        String hash = MagicLinkController.hash(PURPOSE + token);
-        Optional<MagicLink> link = links.findByTokenHash(hash);
-        if (link.isEmpty() || links.consumeIfUsable(hash, Instant.now()) == 0) {
-            return "delete-account/expired";
-        }
-        Optional<Pilot> pilot = pilots.findByEmail(link.get().getEmail());
+        Optional<Pilot> pilot = pilots.findByEmail(link.getUsername());
         if (pilot.isPresent()) {
             try {
                 accounts.delete(pilot.get());
@@ -173,15 +161,13 @@ public class DeleteAccountController {
         return "delete-account/deleted";
     }
 
-    private void sendLinkIfAccount(String address, String base, Instant now) {
+    private void sendLinkIfAccount(String address, String base) {
         try {
             Optional<Pilot> pilot = address.length() <= 254 ? pilots.findByEmail(address) : Optional.empty();
             if (pilot.isPresent()) {
-                links.deleteExpiredBefore(now.minus(Duration.ofDays(1)));
-                String token = token();
-                links.save(new MagicLink(
-                        pilot.get().getEmail(), MagicLinkController.hash(PURPOSE + token), now.plus(LIFETIME)));
-                send(pilot.get().getEmail(), base + "/delete-account/confirm?token=" + token);
+                OneTimeToken token = links.generate(
+                        new GenerateOneTimeTokenRequest(pilot.get().getEmail(), HashedOneTimeTokens.LIFETIME));
+                send(token.getUsername(), base + "/delete-account/confirm?token=" + token.getTokenValue());
             }
         } catch (RuntimeException failed) {
             log.warn(
@@ -200,7 +186,7 @@ public class DeleteAccountController {
         mailer.send(message);
     }
 
-    /** As MagicLinkController builds its link: the configured address, else (a machine that mails nothing) the request's. */
+    /** As SignInLinks builds its link: the configured address, else (a machine that mails nothing) the request's. */
     private String base(HttpServletRequest request) {
         return publicBaseUrl.isBlank()
                 ? ServletUriComponentsBuilder.fromRequestUri(request)
@@ -214,12 +200,6 @@ public class DeleteAccountController {
     /** Past the hour's limit of links checked from one caller: answered as a dead link, so it tells nothing. */
     private boolean tooMany(HttpServletRequest request) {
         return !recent.allow("check:" + SlidingWindowLimiter.clientOf(request), linkChecksPerClientPerHour);
-    }
-
-    private String token() {
-        byte[] bytes = new byte[32];
-        random.nextBytes(bytes);
-        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     private static ResponseEntity<Void> seeOther(String where) {

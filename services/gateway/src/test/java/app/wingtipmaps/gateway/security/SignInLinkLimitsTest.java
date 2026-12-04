@@ -1,14 +1,15 @@
-package app.wingtipmaps.gateway.controller;
+package app.wingtipmaps.gateway.security;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import app.wingtipmaps.gateway.controller.MagicLinkController;
 import app.wingtipmaps.gateway.repository.MagicLinkRepository;
 import app.wingtipmaps.gateway.service.Mailer;
 import app.wingtipmaps.gateway.service.PilotService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -22,9 +23,8 @@ import org.springframework.test.web.servlet.MockMvc;
  * a throttled address says nothing about whether it has an account.
  */
 @WebMvcTest(MagicLinkController.class)
-@Import(Mailer.class)
-@AutoConfigureMockMvc(addFilters = false)
-class MagicLinkThrottleTest {
+@Import({SecurityConfig.class, SignInLinks.class, Mailer.class})
+class SignInLinkLimitsTest {
 
     @Autowired
     private MockMvc mockMvc;
@@ -40,6 +40,7 @@ class MagicLinkThrottleTest {
 
     private void ask(String email, String client, int expected) throws Exception {
         mockMvc.perform(post("/api/auth/magic-link")
+                        .with(csrf())
                         .with(request -> {
                             request.setRemoteAddr(client);
                             return request;
@@ -75,11 +76,34 @@ class MagicLinkThrottleTest {
      *  an hour in all, whoever asks. */
     @Test
     void anAddressTakesSoManyLinksAnHourInAll() throws Exception {
-        int all = 5 * MagicLinkController.ADDRESS_CALLERS;
+        int all = 5 * SignInLinks.ADDRESS_CALLERS;
         for (int i = 0; i < all; i++) {
             ask("inbox@example.com", "203.0.113." + (i / 5), 202);
         }
         ask("inbox@example.com", "203.0.113.200", 429);
+    }
+
+    /** Using a link is counted per caller too, good tokens and bad, so
+     *  neither a link's token nor the review code is guessed at speed. */
+    @Test
+    void oneCallerTriesSoManyLinksAnHour() throws Exception {
+        for (int i = 0; i < 20; i++) {
+            use("203.0.113.9", 400);
+        }
+        use("203.0.113.9", 429);
+        use("203.0.113.10", 400);
+    }
+
+    private void use(String client, int expected) throws Exception {
+        mockMvc.perform(post("/api/auth/magic-link/verify")
+                        .with(csrf())
+                        .with(request -> {
+                            request.setRemoteAddr(client);
+                            return request;
+                        })
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("token", "t".repeat(43)))
+                .andExpect(status().is(expected));
     }
 
     @Test

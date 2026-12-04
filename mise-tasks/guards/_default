@@ -1,3 +1,3 @@
 #!/usr/bin/env bash
 #MISE description="Every guard the Mac can run (the pre-push hook's): CLAUDE.md's simplicity rules and CI's own"
-#MISE depends=["guards:semgrep", "guards:jscpd", "guards:stylelint", "guards:sizes", "guards:ratchet", "guards:test-dupes", "guards:ci-scripts", "guards:toolchain", "guards:shell", "guards:workflows", "guards:python-format", "guards:legal", "guards:site"]
+#MISE depends=["guards:semgrep", "guards:jscpd", "guards:stylelint", "guards:har", "guards:sizes", "guards:ratchet", "guards:test-dupes", "guards:ci-scripts", "guards:toolchain", "guards:shell", "guards:workflows", "guards:python-format", "guards:legal", "guards:site"]

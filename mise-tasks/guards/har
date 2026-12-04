@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+#MISE description="The committed browser HARs: no secret header, no stray body, every answer as its OpenAPI document says (apps/web/e2e/har.test.ts)"
+#MISE dir="apps/web"
+set -euo pipefail
+# The web's packages are CI's (npm ci); the Mac keeps none on the host.
+[ -d node_modules/ajv ] || { echo "guards:har: no node_modules here; CI runs it"; exit 0; }
+npx vitest run e2e/har.test.ts

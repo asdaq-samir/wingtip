@@ -68,7 +68,7 @@ function hold(lock: string): boolean {
  * repeatEach running the setup on several, sweep run 47180544264) each
  * took the inbox's newest message as theirs, so both spent the one token
  * and the second's verify was a 400. The gateway keeps every unspent link
- * good (MagicLinkController), so it is only which mail is read that must be
+ * good (the gateway's HashedOneTimeTokens), so it is only which mail is read that must be
  * this worker's.
  */
 async function linkAskedBy(address: string, ask: () => Promise<void>): Promise<URL> {

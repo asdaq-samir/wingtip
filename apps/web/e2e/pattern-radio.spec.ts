@@ -1,8 +1,9 @@
 import { test, expect, NOON } from "./test";
 import { settle, sideDrawer, openTab, openSection } from "./helpers";
 import { pickAirplane } from "./startState";
-// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
-test.beforeEach(({ planner }) => planner.routes());
+import { harFetch } from "./harFetch";
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/pattern-radio).
+test.use({ har: true });
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**
@@ -14,7 +15,7 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
  */
 test("each field's pattern for the runway into the wind, and its calls in order", async ({ page }) => {
   await page.route("**/api/planner/briefing?*", async (route) => {
-    const response = await route.fetch();
+    const response = await harFetch(route);
     const json = await response.json();
     json.airports.KDLH.runways = [
       {

@@ -422,6 +422,83 @@ public nonisolated enum EngineContract {
         }
     }
 
+    public nonisolated struct AirportSearchAnswer: Codable, Equatable, Sendable {
+        /// How many of the fields answer the query, all of them.
+        public var matched: Int
+        public var picks: [EngineContract.AirportSearchAnswerPicksItem]
+
+        public nonisolated init(matched: Int, picks: [EngineContract.AirportSearchAnswerPicksItem]) {
+            self.matched = matched
+            self.picks = picks
+        }
+    }
+
+    public nonisolated struct AirportSearchAnswerPicksItem: Codable, Equatable, Sendable {
+        /// The field's place in `fields`.
+        public var at: Int
+        /// An open field whose ident is what was typed whole.
+        public var whole: Bool
+
+        public nonisolated init(at: Int, whole: Bool) {
+            self.at = at
+            self.whole = whole
+        }
+    }
+
+    public nonisolated struct AirportSearchInput: Codable, Equatable, Sendable {
+        /// What is typed; trimmed and upper-cased here.
+        public var query: String
+        /// How many to answer; 8 where not given.
+        public var limit: Int?
+        /// The points the nearest is ranked first to, among fields alike.
+        public var near: [EngineContract.AirportSearchInputNearItem]?
+        /// The fields to search, as the host's index holds them; each pick names one by its place here.
+        public var fields: [EngineContract.AirportSearchInputFieldsItem]
+
+        public nonisolated init(query: String, limit: Int? = nil, near: [EngineContract.AirportSearchInputNearItem]? = nil, fields: [EngineContract.AirportSearchInputFieldsItem]) {
+            self.query = query
+            self.limit = limit
+            self.near = near
+            self.fields = fields
+        }
+    }
+
+    public nonisolated struct AirportSearchInputFieldsItem: Codable, Equatable, Sendable {
+        /// The ident pilots use, shown.
+        public var ident: String
+        /// The other idents it is found by (OurAirports' KC81 for C81).
+        public var keys: [String]?
+        public var name: String?
+        public var town: String?
+        /// 0 large, 1 medium, 2 small airport, 3 other (OurAirports' type); 3 where not given.
+        public var size: Double?
+        /// field_status's label where NASR lists the field as closed; null where open.
+        public var closed: String?
+        public var lat: Double?
+        public var lon: Double?
+
+        public nonisolated init(ident: String, keys: [String]? = nil, name: String? = nil, town: String? = nil, size: Double? = nil, closed: String? = nil, lat: Double? = nil, lon: Double? = nil) {
+            self.ident = ident
+            self.keys = keys
+            self.name = name
+            self.town = town
+            self.size = size
+            self.closed = closed
+            self.lat = lat
+            self.lon = lon
+        }
+    }
+
+    public nonisolated struct AirportSearchInputNearItem: Codable, Equatable, Sendable {
+        public var lat: Double
+        public var lon: Double
+
+        public nonisolated init(lat: Double, lon: Double) {
+            self.lat = lat
+            self.lon = lon
+        }
+    }
+
     public nonisolated struct AirportUseWordsAnswer: Codable, Equatable, Sendable {
         public var use: String
         /// The card's line; null for a public or joint-use field.

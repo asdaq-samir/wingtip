@@ -2,7 +2,8 @@ import { test as base, type Page } from "@playwright/test";
 import { resetAccount, workerSession } from "./account";
 import { DEVELOPER_STATE } from "./emailSignIn";
 import { Planner } from "./fixtures/planner";
-import { NO_STACK, serveWithoutStack, unrecorded } from "./noStack";
+import { HAR_UPDATE, routeFromHar } from "./har";
+import { HAR_PAGE_URL, NO_STACK, serveWithoutStack, unrecorded } from "./noStack";
 import { closeTheOutside, outsideAsked, unlessLetGo } from "./outside";
 
 export { expect, type Locator, type Page, type Route } from "@playwright/test";
@@ -95,6 +96,12 @@ function dayFrom({ noon, startedAt }: { noon: number; startedAt: number }) {
  *  stack's own host unanswered by a spec's stub or e2e/outside.ts. */
 const CLOSED = !!process.env.CI;
 
+/** Where a `har` spec's page is: Playwright's webServer, vite's preview
+ *  of the built page, the same address recording (its /api/ forwarded to
+ *  the stack, vite-plugins/devServer.ts) and replaying, as a HAR entry is
+ *  found by its whole URL. */
+const HAR_PAGE = NO_STACK || HAR_UPDATE ? HAR_PAGE_URL : undefined;
+
 /**
  * The Mac's CPU slowed to a CI runner's, when E2E_CPU_THROTTLE names the
  * rate (2 = twice as slow; scripts/dev/branch-specs.sh sets it, and
@@ -110,7 +117,7 @@ async function slowToCi(page: Page, browserName: string) {
   await cdp.send("Emulation.setCPUThrottlingRate", { rate });
 }
 
-export const test = base.extend<Start & { planner: Planner; closed: void; stackless: void }, { workerAccount: string }>({
+export const test = base.extend<Start & { har: boolean; planner: Planner; closed: void; stackless: void }, { workerAccount: string }>({
   // No live internet (e2e/outside.ts): the outside answered or refused, and
   // a test that asked for a host it did not stub fails with it named.
   closed: [
@@ -126,20 +133,34 @@ export const test = base.extend<Start & { planner: Planner; closed: void; stackl
   // map's layers answered from files, and a test whose page asked what no
   // recording answers fails with each such ask named.
   stackless: [
-    async ({ context, storageState }, provide) => {
+    async ({ context, storageState, har }, provide) => {
       // Signed in where the test opens the setup's session (a spec's own
-      // signed-out storage is not it).
-      const asked = NO_STACK ? await serveWithoutStack(context, CYCLE, storageState === DEVELOPER_STATE) : undefined;
+      // signed-out storage is not it). A HAR spec's asks are its HAR's.
+      const asked = NO_STACK && !har ? await serveWithoutStack(context, CYCLE, storageState === DEVELOPER_STATE) : undefined;
       await provide();
       const missing = asked && unrecorded(asked);
       if (missing) throw missing;
     },
     { auto: true },
   ],
+  /** On for a spec answered from its own HARs (e2e/har; docs/CI.md,
+   *  "HAR specs"): every /api/ ask the page makes is the HAR's, recorded
+   *  on the stack with HAR_UPDATE=1, and one it does not hold fails the
+   *  test, named (e2e/har.ts).
+   *  The spec's own page.route answers still come first. */
+  har: [false, { option: true }],
+  baseURL: async ({ baseURL, har }, provide) => {
+    await provide(har && HAR_PAGE ? HAR_PAGE : baseURL);
+  },
   motion: [false, { option: true }],
   clock: ["noon", { option: true }],
   contextOptions: async ({ contextOptions, motion }, provide) => {
     await provide(motion ? contextOptions : { ...contextOptions, reducedMotion: "reduce" as const });
+  },
+  context: async ({ context, har }, provide, testInfo) => {
+    const after = har ? await routeFromHar(context, testInfo) : undefined;
+    await provide(context);
+    await after?.();
   },
   page: async ({ page, browserName, motion, clock }, provide) => {
     await slowToCi(page, browserName);
@@ -158,7 +179,8 @@ export const test = base.extend<Start & { planner: Planner; closed: void; stackl
     await page.route(
       (url) => url.pathname === "/api/planner/chart",
       async (route) => {
-        // With no stack, e2e/noStack.ts pins the recorded one.
+        // With no stack, e2e/noStack.ts or the spec's HAR pins the
+        // recorded one.
         if (NO_STACK) return route.fallback();
         // Let go where the test ends while the stack is still answering
         // (e2e/outside.ts, unlessLetGo).

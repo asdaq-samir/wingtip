@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 import { grabberTo, openPanel, settled, sheetUpToType, showTabs, sideDrawer, slow } from "./helpers";
+import { harFetch } from "./harFetch";
 
 /**
  * The one search's ways round the sheet (the owner's one-search design,
@@ -124,7 +125,7 @@ export async function ownHomeBase(page: Page, home: string | null = null) {
   await page.route(
     (url) => url.pathname === "/api/me",
     async (route) => {
-      const answer = await route.fetch();
+      const answer = await harFetch(route);
       me ??= { ...((await answer.json()) as Record<string, unknown>), homeBase: home };
       await route.fulfill({ response: answer, json: me });
     },

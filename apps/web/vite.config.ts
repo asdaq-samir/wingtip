@@ -368,6 +368,7 @@ export default defineConfig({
   // against the actually-running app -- vitest's default globs would
   // otherwise also pick up its *.spec.ts files and fail them here for
   // the wrong reason (no @playwright/test import resolves under vitest).
+  // Its one vitest file, e2e/har.test.ts, checks the committed HARs.
   //
   // The shared engine's WebAssembly is loaded before every test file
   // (lib/engine/vitestSetup.ts), as main.tsx loads it before the first
@@ -388,7 +389,7 @@ export default defineConfig({
   // green run).
   test: {
     environment: "node",
-    exclude: ["**/node_modules/**", "e2e/**"],
+    exclude: ["**/node_modules/**", "e2e/**/*.spec.ts"],
     setupFiles: TEST_SETUP,
     sequence: { shuffle: true },
     dangerouslyIgnoreUnhandledErrors: false,
