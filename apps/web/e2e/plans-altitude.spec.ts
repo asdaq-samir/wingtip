@@ -5,9 +5,9 @@ import { heldAnswer } from "./pacing";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search, and the dry run's asks.
 // Not for the tests of an altitude the pilot sets: the recorded nav log is
 // the planned cruise's, whatever altitude the page asks it for. Those take
-// each ask as it was recorded at that altitude (recorded/asks.json and
-// streams.json, e2e/noStack.ts), but the briefing from the route's own
-// recording: its ask depends on the page's pace, not the altitude. It is
+// each ask as it was recorded at that altitude, 5,500 and 7,500 ft
+// (recorded/asks.json and streams.json, e2e/noStack.ts), but the briefing
+// from the route's own recording: its ask depends on the page's pace, not the altitude. It is
 // asked with the ETE alone when the nav log's legs come more than
 // useRouteBriefing's 250 ms after its totals, as on run 47046279861's
 // four-browser runner, and with the legs too when they come sooner; only
@@ -163,11 +163,18 @@ test(
     await logged;
     await expect(page.locator("[data-slot=toast][data-type=loading]")).toHaveCount(0);
     const planned = heldAnswer();
+    // Let go to the next handler (fallback), not to the network (continue):
+    // with no stack, continue() skips the context's recordings and reaches
+    // e2e/noStackServer.ts, which answers any C81 to KDLH nav log with the
+    // route's own recording, its cruise the planner's pick, 3,500 ft, whatever
+    // altitude was asked (stress run 47257580384: the 7,500 ft ask answered
+    // "fastest", the chip at 3,500 ft once it was in). Its 7,500 ft
+    // recording is the planner's own answer to it (recorded/streams.json).
     await page.route(
       (url) => url.pathname.endsWith("/navlog") && url.searchParams.get("altitude_ft") === "7500",
       async (route) => {
         await planned.until;
-        await route.continue().catch(() => {});
+        await route.fallback().catch(() => {});
       },
     );
     await field.fill("75");
