@@ -1,18 +1,10 @@
-import { test, expect, type Locator, type Page } from "./test";
+import { test, expect, type Locator } from "./test";
 import { inSheet, openPanel, openRoute, settle, sideDrawer, timelineLine } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { steady } from "./pacing";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
 test.beforeEach(({ planner }) => planner.routes());
-
-/** FPL's list once its drag and drop is in: the rows are drawn at once and
- *  turned into React Aria's GridList when its chunk has come, two seconds
- *  after the route has drawn or at the list's first touch (RouteGrid), as
- *  a pilot's list is by the time a finger or the keyboard picks a point
- *  up. A drag begun on the plain rows is no drag. */
-const draggable = (page: Page) =>
-  expect(sideDrawer(page).locator("[data-drag-ready] [data-testid=procedures]")).toBeVisible({ timeout: 30_000 });
 
 /** The keyboard on a point's grip, once the list has settled: a focus
  *  given as the list was drawn anew (the route just changed, its plan
@@ -58,7 +50,7 @@ test(
         .filter({ has: page.locator(`[data-ident="${ident}"]`) })
         .first();
     const grip = (ident: string) => list.locator(`[data-testid=route-grip][data-ident="${ident}"]`);
-    await draggable(page);
+    await expect(list).toBeVisible();
 
     // KDLH's grip let go at the top of C81's row: before it, the departure.
     // Its row under half's edge, reached by pulling the sheet up, as a
@@ -122,7 +114,7 @@ test("My Location put down in the middle of the route stays where it was, and it
   await openRoute(page);
   const list = sideDrawer(page).getByTestId("procedures");
   const grip = list.getByTestId("route-grip").first();
-  await draggable(page);
+  await expect(list).toBeVisible();
   await expect(list.getByTestId("timeline-ident").first()).toHaveText("POS0");
   await onGrip(grip);
   await page.keyboard.press("Enter");

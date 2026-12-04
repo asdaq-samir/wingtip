@@ -1437,7 +1437,11 @@ fields by name (`RouteListSlice`).
 drag and screen reader announcements built in ([React Aria
 GridList][ra-gridlist], [React Aria DnD][ra-dnd]): FPL's list is
 `procedures/RouteGrid` (the stock audit's W3, the owner 2026-11-11), as
-Favorites' rows are `SortableRows`. Only the typed points are dragged and
+Favorites' rows are `SortableRows`. It is one list, drawn once its
+chunk is in (`React.lazy`, kept off the first load), with its drag and
+drop from its first render, as React Aria asks: never plain rows swapped
+for the GridList later, which lost a press or a menu begun on them (the
+owner, 2026-12-03: "replace anything we can with stock"). Only the typed points are dragged and
 only between them (`getDropOperation`), the move made by `onReorder`'s
 keys; where it will go is the stock `DropIndicator`, a tint line between
 the rows (the owner's pick of the line over a ring round the row). My
