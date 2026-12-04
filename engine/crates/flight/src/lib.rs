@@ -50,6 +50,7 @@ mod borders;
 pub mod calls;
 pub mod field;
 pub mod field_calls;
+pub mod field_search;
 pub mod filing;
 pub mod flight;
 pub mod fuel_weight;

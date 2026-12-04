@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { queryOptions, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api } from "./api/client";
-import { flatDeg2 } from "./geo";
+import { callEngine, type EngineInput } from "./engine/engine";
 
 /** One answer: an airport, or with `fixes` a waypoint (`kind` "fix"). */
 export type AirportSearchRow = Awaited<ReturnType<typeof api.airportSearch>>[number];
@@ -23,13 +23,14 @@ export interface AirportIndex {
   /** Each row's latitude and longitude; NaN where the index does not say. */
   lat: Float64Array;
   lon: Float64Array;
-  /** Each row's name upper-cased, for a name that starts with what is typed. */
-  names: string[];
   /** Each row's idents, upper-cased: the one shown and the others. */
   keys: string[][];
-  /** Each row's name and town upper-cased, a space before every word, so
-   *  a word's start is a space and what is typed. */
-  words: string[];
+  /** Each row's idents, name and town upper-cased, a space before every
+   *  word: what a search may answer, read before the engine is asked, so
+   *  only the rows with a word that starts with what is typed are sent. */
+  hay: string[];
+  /** Each row as the engine's airport_search reads a field. */
+  fields: SearchField[];
   /** Each row's label where NASR lists the field as closed ("Closed
    *  indefinitely", the engine's field_status, as the planner sends it);
    *  null where it is open. Never offered to land (decision 0043). */
@@ -40,6 +41,9 @@ export interface AirportIndex {
   use: (FieldUse | null)[];
 }
 
+/** One field as the engine's airport_search reads it. */
+type SearchField = EngineInput<"airport_search">["fields"][number];
+
 /** Who may use a field, as the planner's index and search say it. */
 export type FieldUse = "private" | "military" | "joint";
 
@@ -47,63 +51,49 @@ export type FieldUse = "private" | "military" | "joint";
 export const USE_WORDS: Record<FieldUse, string> = { private: "Private", military: "Military", joint: "Joint use" };
 
 /**
- * The index's lookups: each row's idents and its words, upper-cased, and
- * nothing sorted -- a search reads every row (searchIndex). The planner's
- * own sorted lists (_search_index_of), copied here at first, took a third
- * of a second of a phone's main thread to sort as the page opened, its
- * longest task (measured 2026-10-09, CPU 4x); these take a tenth of that,
- * and a search through them some 8 to 13 ms (on this Mac, unthrottled).
+ * The index's lookups: each row's idents, the words a search reads and
+ * the field the engine is given, and nothing sorted -- a search reads
+ * every row (searchIndex). The planner's own sorted lists, copied here at
+ * first, took a third of a second of a phone's main thread to sort as the
+ * page opened, its longest task (measured 2026-10-09, CPU 4x).
  */
 export function indexOf(rows: Entry[], closed: Record<string, string> = {}, use: Record<string, FieldUse> = {}): AirportIndex {
   const placed = (row: Entry) => typeof row[5] === "number";
+  const keys = rows.map((row) => [row[0].toUpperCase(), ...(row.slice(placed(row) ? 7 : 5) as string[]).map((k) => k.toUpperCase())]);
   return {
     rows,
     lat: Float64Array.from(rows, (row) => (placed(row) ? (row[5] as number) : NaN)),
     lon: Float64Array.from(rows, (row) => (placed(row) ? (row[6] as number) : NaN)),
-    names: rows.map(([, name]) => name.toUpperCase()),
-    keys: rows.map((row) => [row[0].toUpperCase(), ...(row.slice(placed(row) ? 7 : 5) as string[])]),
-    words: rows.map(([, name, town]) => ` ${name} ${town}`.toUpperCase()),
+    keys,
+    hay: rows.map(([, name, town], i) => ` ${keys[i]!.join(" ")} ${name} ${town}`.toUpperCase()),
+    // Only what a field has: the input is sent as JSON at each search,
+    // thousands of fields for a first letter.
+    fields: rows.map((row, i) => {
+      const field: SearchField = { ident: row[0], name: row[1], town: row[2], size: row[4] };
+      if (keys[i]!.length > 1) field.keys = keys[i]!.slice(1);
+      if (closed[row[0]]) field.closed = closed[row[0]]!;
+      if (placed(row)) Object.assign(field, { lat: row[5], lon: row[6] });
+      return field;
+    }),
     closed: rows.map(([ident]) => closed[ident] ?? null),
     use: rows.map(([ident]) => use[ident] ?? null),
   };
 }
 
-/** How far a row is from the nearest of `near`, as an order: squared
- *  degrees, the longitude's shrunk by the latitude's cosine. */
-function nearness(index: AirportIndex, row: number, near: readonly { lat: number; lon: number }[]): number {
-  const lat = index.lat[row]!,
-    lon = index.lon[row]!;
-  if (!near.length || Number.isNaN(lat)) return 0;
-  let least = Infinity;
-  for (const p of near) {
-    const d = flatDeg2(lat - p.lat, lon - p.lon, p.lat);
-    if (d < least) least = d;
-  }
-  return least;
-}
-
-/** A match's order: its rank, closed after open, size, a name that starts
- *  with it, nearness, ident; then its row. */
-type Ranked = [rank: number, closed: number, size: number, named: number, near: number, ident: string, row: number];
-
-function before(a: Ranked, b: Ranked): number {
-  return a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3] || a[4] - b[4] || (a[5] < b[5] ? -1 : a[5] > b[5] ? 1 : 0);
-}
-
-/** Each index's last search, what was typed and the rows that matched it. */
+/** Each index's last search, what was typed and the rows that may answer it. */
 const lastScan = new WeakMap<AirportIndex, { query: string; rows: number[] }>();
 
 /**
- * The airports answering what is typed, as the planner's search_airports
- * answers: the ident typed whole first, then the idents that start with
- * it, then the fields with a word of their name or town that does; the
- * bigger fields first in each, then one whose name starts with it, then
- * the nearest to `near` (the pilot, or the route), then by ident; eight at
- * most. A field NASR lists as closed after the open ones of its rank,
- * labelled (`closed`): found, never put first (decision 0043). "campbell" is C81, Campbell Airport, at Grayslake for a pilot
- * there, where eight strips named or towned Campbell elsewhere came first
- * by their idents (the owner's ask, 2026-10-22). On the phone, at once,
- * where each letter's question waited on the planner.
+ * The airports answering what is typed, in the order the engine's
+ * airport_search gives them, the very rule the planner's search_airports
+ * asks: the ident typed whole first, then the idents it starts, then a
+ * word of the name or town; within each, an open field before one NASR
+ * lists as closed (labelled, never first, decision 0043), the bigger
+ * first, a name that starts with it, the nearest to `near`; eight at
+ * most. On the phone, at once, where each letter's question waited on
+ * the planner. The engine is given only the rows with a word that starts
+ * with what is typed (`hay`), and a letter added reads only the last
+ * search's: every row "KOS" may answer, "KO" may.
  */
 export function searchIndex(
   index: AirportIndex,
@@ -114,41 +104,20 @@ export function searchIndex(
   const query = typed.trim().toUpperCase();
   if (!query) return [];
   const word = ` ${query}`;
-  // A letter added to the last search can only narrow it: every row that
-  // matches "KOS" matched "KO", so only the last search's matches are read
-  // again, not every row. And only the best `limit` are kept as they come,
-  // where every match was sorted to take eight ("K" matches thousands).
   const last = lastScan.get(index);
   const pool = last && query.startsWith(last.query) ? last.rows : null;
-  const matched: number[] = [];
-  const ranked: Ranked[] = [];
-  const visit = (row: number) => {
-    const keys = index.keys[row]!;
-    const rank = keys.includes(query) ? 0 : keys.some((key) => key.startsWith(query)) ? 1 : index.words[row]!.includes(word) ? 2 : -1;
-    if (rank < 0) return;
-    matched.push(row);
-    const entry: Ranked = [
-      rank,
-      index.closed[row] ? 1 : 0,
-      index.rows[row]![4],
-      index.names[row]!.startsWith(query) ? 0 : 1,
-      nearness(index, row, near),
-      index.rows[row]![0],
-      row,
-    ];
-    if (ranked.length === limit && before(ranked[limit - 1]!, entry) <= 0) return;
-    // After every one it does not come before: the order a stable sort gives.
-    let at = ranked.length;
-    while (at > 0 && before(entry, ranked[at - 1]!) < 0) at--;
-    ranked.splice(at, 0, entry);
-    if (ranked.length > limit) ranked.pop();
-  };
-  if (pool) for (const row of pool) visit(row);
-  else for (let row = 0; row < index.rows.length; row++) visit(row);
-  lastScan.set(index, { query, rows: matched });
-  return ranked.slice(0, limit).map(([rank, , , , , , row]) => {
+  const rows = pool ? pool.filter((row) => index.hay[row]!.includes(word)) : [];
+  if (!pool) for (let row = 0; row < index.hay.length; row++) if (index.hay[row]!.includes(word)) rows.push(row);
+  lastScan.set(index, { query, rows });
+  const { picks } = callEngine("airport_search", {
+    query,
+    limit,
+    near: near.map(({ lat, lon }) => ({ lat, lon })),
+    fields: rows.map((row) => index.fields[row]!),
+  });
+  return picks.map(({ at, whole }) => {
+    const row = rows[at]!;
     const [ident, name, town, state] = index.rows[row]!;
-    const whole = rank === 0 && !index.closed[row];
     return {
       ...(whole ? { whole } : {}),
       ident,
@@ -190,87 +159,73 @@ function useFocused(): boolean {
   return focused;
 }
 
-/**
- * The index, read once the pilot goes to type -- a field focused, or
- * something typed (`wanted`), and only where the caller's search is on
- * (`enabled`; a screen that never searches never downloads or reads it)
- * -- and kept a day, as the planner says it may be; none until it is in, when the planner answers as before. Its bytes
- * are downloaded before that, once the page is idle after opening
- * (api.warmAirportIndex), so the reading finds them in the browser's
- * cache. Asked for and read as the page opened (#156), it put two long
- * tasks in the opening -- reading half a megabyte of JSON and building the
- * lookups, 95 and 64 ms at CPU 4x -- for a search the pilot may not make.
- */
-export function useAirportIndex(enabled = true, wanted = false): AirportIndex | null {
-  const focused = useFocused();
-  useWarmAirportIndex(enabled);
-  const { data } = useQuery({
-    queryKey: ["airportIndex"],
-    queryFn: () => read(),
-    enabled: enabled && (wanted || focused),
+const INDEX_KEY = ["airportIndex"];
+const WARM_KEY = ["airportIndexWarm"];
+
+/** The index, read and kept a day, as the planner says it may be. One
+ *  download between the warm and the read: a route's figures read the
+ *  index at once (PlanWorkspace's estimate) as the page warms it, and the
+ *  two each fetched the half megabyte, 2 to 5 s apiece on a busy planner
+ *  (2026-10-28); a read while the warm is out waits on it and reads the
+ *  browser's cache. */
+function indexQuery(client: QueryClient) {
+  return queryOptions({
+    queryKey: INDEX_KEY,
+    queryFn: async () => {
+      if (client.isFetching({ queryKey: WARM_KEY })) await client.ensureQueryData(warmQuery(client)).catch(() => {});
+      const { airports, closed, use } = await api.airportIndex();
+      return indexInSlices(airports as Entry[], closed, use);
+    },
     staleTime: 24 * 60 * 60_000,
     gcTime: Infinity,
     meta: { silent: true },
   });
+}
+
+/** The index's bytes downloaded once the page is idle, then read ahead at
+ *  the next idle (prefetchQuery), for the first focus to find it read:
+ *  read at the focus, its half megabyte of JSON and its lookups were a
+ *  long task while the keyboard came up and the first letters were typed.
+ *  Nothing to warm where it is read or being read. */
+function warmQuery(client: QueryClient) {
+  return queryOptions({
+    queryKey: WARM_KEY,
+    queryFn: async () => {
+      if (client.getQueryData(INDEX_KEY) || client.isFetching({ queryKey: INDEX_KEY })) return true;
+      await api.warmAirportIndex();
+      whenIdle(() => void client.prefetchQuery(indexQuery(client)));
+      return true;
+    },
+    staleTime: Infinity,
+    gcTime: Infinity,
+    meta: { silent: true },
+  });
+}
+
+/**
+ * The index, read once the pilot goes to type -- a field focused, or
+ * something typed (`wanted`), and only where the caller's search is on
+ * (`enabled`; a screen that never searches never downloads or reads it);
+ * none until it is in, when the planner answers as before. Its bytes are
+ * downloaded before that, once the page is idle after opening
+ * (useWarmAirportIndex). Asked for and read as the page opened (#156), it
+ * put two long tasks in the opening -- reading half a megabyte of JSON and
+ * building the lookups, 95 and 64 ms at CPU 4x -- for a search the pilot
+ * may not make.
+ */
+export function useAirportIndex(enabled = true, wanted = false): AirportIndex | null {
+  const focused = useFocused();
+  const client = useQueryClient();
+  useWarmAirportIndex(enabled);
+  const { data } = useQuery({ ...indexQuery(client), enabled: enabled && (wanted || focused) });
   return data ?? null;
-}
-
-// One download between the two: a route's figures now read the index at
-// once (PlanWorkspace's estimate), as the page warms it, and the two each
-// fetched the half megabyte, 2 to 5 s apiece on a busy planner (every
-// route's load, 2026-10-28). Whichever comes second waits on the first and
-// reads the browser's cache.
-let warming: Promise<unknown> | null = null;
-let reading: Promise<AirportIndex> | null = null;
-// The index read ahead, once its bytes are in and the page is idle
-// (warm), for the first focus to find it read: read at the focus, its
-// half megabyte of JSON and its lookups were a long task while the
-// keyboard came up and the first letters were typed.
-let ahead: Promise<AirportIndex> | null = null;
-
-/** The download and the read forgotten, as a page load starts without
- *  them: for the tests, which each start as a fresh page, without
- *  importing the whole module graph again (vi.resetModules), which a busy
- *  run took past the hook's ten seconds to do (2026-11-10). */
-export function forgetAirportIndex() {
-  warming = null;
-  reading = null;
-  ahead = null;
-}
-
-const fetchIndex = () => api.airportIndex().then(({ airports, closed, use }) => indexInSlices(airports as Entry[], closed, use));
-
-async function read(): Promise<AirportIndex> {
-  await warming?.catch(() => {});
-  const early = ahead;
-  ahead = null;
-  reading = early ?? fetchIndex();
-  return reading;
 }
 
 /** The index once it is read: the read in flight, else a new one. For an
  *  event that needs it before the page has it (a search sent round a
  *  field named while the index was still coming), awaited there rather
  *  than held in state for an effect to send. */
-export const airportIndexRead = (): Promise<AirportIndex> => reading ?? read();
-
-function warm(): Promise<boolean> {
-  if (reading)
-    return reading.then(
-      () => true,
-      () => true,
-    );
-  warming = api.warmAirportIndex();
-  return warming.then(() => {
-    whenIdle(() => {
-      if (reading || ahead) return;
-      ahead = fetchIndex();
-      // Its failure is the focus's to meet (read), not an unhandled one here.
-      ahead.catch(() => {});
-    });
-    return true;
-  });
-}
+export const airportIndexRead = (client: QueryClient): Promise<AirportIndex> => client.ensureQueryData(indexQuery(client));
 
 /** Once the page has nothing else to do; Safari has no
  *  requestIdleCallback, and two seconds stand in for it there. */
@@ -301,9 +256,9 @@ async function indexInSlices(rows: Entry[], closed?: Record<string, string>, use
     rows,
     lat,
     lon,
-    names: parts.flatMap((p) => p.names),
     keys: parts.flatMap((p) => p.keys),
-    words: parts.flatMap((p) => p.words),
+    hay: parts.flatMap((p) => p.hay),
+    fields: parts.flatMap((p) => p.fields),
     closed: parts.flatMap((p) => p.closed),
     use: parts.flatMap((p) => p.use),
   };
@@ -314,14 +269,8 @@ async function indexInSlices(rows: Entry[], closed?: Record<string, string>, use
  *  in sight, and the first one opened should find them there. */
 export function useWarmAirportIndex(enabled = true) {
   const idle = useIdle();
-  useQuery({
-    queryKey: ["airportIndexWarm"],
-    queryFn: warm,
-    enabled: enabled && idle,
-    staleTime: Infinity,
-    gcTime: Infinity,
-    meta: { silent: true },
-  });
+  const client = useQueryClient();
+  useQuery({ ...warmQuery(client), enabled: enabled && idle });
 }
 
 /** Each index's rows by every ident they are found by, made at the first

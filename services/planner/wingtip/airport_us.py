@@ -10,10 +10,9 @@ import threading
 from functools import lru_cache
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 
-from . import field_status, field_use, geo, nasr_fields
+from . import engine, field_status, field_use, nasr_fields
 from .airport_tables import DEFAULT_CACHE_PATH, FAA_COUNTRIES, OURAIRPORTS_URL, _ensure_cached, _faa_key, _read_table, countries_of
 from .single_flight import once
 
@@ -86,84 +85,57 @@ def _us_airports_of(path: str, _mtime: float, faa_path: str = "", _faa_mtime: fl
     return us
 
 
-def _nearness_nm(lats, lons, near: list[tuple[float, float]]) -> np.ndarray:
-    """How far each field is from the nearest of `near`, nm along the
-    great circle (geo.distance_nm, every field against every point at
-    once), as a sort key; 0 with nothing to be near, or no position."""
-    lats, lons = np.asarray(lats, dtype=float), np.asarray(lons, dtype=float)
-    if not near or not lats.size:
-        return np.zeros(lats.shape)
-    to = np.asarray(near, dtype=float)
-    nm = geo.distance_nm(lats[:, None], lons[:, None], to[None, :, 0], to[None, :, 1]).min(axis=1)
-    return np.where(np.isfinite(nm), nm, 0.0)
-
-
 def search_airports(
     query: str, limit: int = 8, cache_path: Path = DEFAULT_CACHE_PATH, near: list[tuple[float, float]] | None = None
 ) -> list[dict]:
     """Airports whose ident or local code starts with `query`, or a word of
     whose name or town does -- the route form's pickers and the panel's
     search bar, so a pilot who doesn't have an ident memorized can find
-    it by the airport's name, or its town's.
-
-    An ident typed whole comes first, then idents that start with it,
-    then the names and towns -- typing "KDL" is almost always hunting
-    for an ident, not a name that happens to start the same way. Within
-    each, the bigger fields first, then by ident: "oshkosh" is Wittman
-    Regional (KOSH) before a private strip named for the town, which
-    was the only answer while names had to start with what was typed.
-    A field NASR lists as closed comes after the open ones of its rank,
-    labelled (`closed`, decision 0043): found, never put first.
-    Among fields of a size, one whose name starts with it first, then the
-    nearest to `near` (the pilot, or the route): "campbell" is Campbell
-    Airport (C81) at Grayslake for a pilot there, where eight strips
-    named or towned Campbell from Texas to Nebraska came first, by their
-    idents, and C81 not at all (the owner's ask, 2026-10-22).
+    it by the airport's name, or its town's -- in the engine's order
+    (airport_search, the one the web's own index asks too): an ident typed
+    whole, then idents that start with it, then names and towns; open
+    before closed (decision 0043), the bigger first, a name that starts
+    with it, the nearest to `near` (the pilot, or the route), the ident.
+    "oshkosh" is Wittman Regional (KOSH) before a private strip named for
+    the town; "campbell" is Campbell Airport (C81) at Grayslake for a
+    pilot there (the owner's ask, 2026-10-22).
     """
-    query = query.strip().upper()
-    if not query:
-        return []
     df = _us_airports(cache_path)
-    if " " not in query:
-        # One word -- every keystroke of an ident or a town -- from the index
-        # (_search_index_of), not a scan of 20,000 rows' strings per letter.
-        path = _ensure_cached(OURAIRPORTS_URL, cache_path)
-        index = _search_index_of(str(path), path.stat().st_mtime, *_faa_key(cache_path))
-        return _rows(df, _indexed_matches(index, query, limit, near or []))
-    exact, ident_hit, word_hit = _scanned_hits(df, query)
-    matches = pd.concat([df[exact].assign(_rank=0), df[ident_hit].assign(_rank=1), df[word_hit].assign(_rank=2)])
-    matches = matches.assign(
-        _shut=matches["_closed"].notna(),
-        _named=~matches["_name_upper"].str.startswith(query),
-        _near=_nearness_nm(matches["latitude_deg"], matches["longitude_deg"], near or []),
-    )
-    matches = matches.sort_values(["_rank", "_shut", "_size_rank", "_named", "_near", "_display_ident"]).head(limit)
-    return _rows(df, [df.index.get_loc(i) for i in matches.index])
+    rows, answer = _asked(query, limit, cache_path, near)
+    return _rows(df, [rows[pick["at"]] for pick in answer["picks"]])
 
 
 def count_airports(query: str, cache_path: Path = DEFAULT_CACHE_PATH) -> int:
     """How many airports `search_airports` matches `query` with, all of
     them, for a total past the last page it lists (the connector's
-    search_airports): counted, not each one's row built."""
+    search_airports): counted by the engine, not each one's row built."""
+    return _asked(query, 0, cache_path, None)[1]["matched"]
+
+
+def _asked(query: str, limit: int, cache_path: Path, near: list[tuple[float, float]] | None) -> tuple[list[int], dict]:
+    """The engine's airport_search over the rows that may answer `query`
+    (_candidates), and those rows, which its picks name by place."""
     query = query.strip().upper()
     if not query:
-        return 0
-    df = _us_airports(cache_path)
+        return [], {"matched": 0, "picks": []}
+    path = _ensure_cached(OURAIRPORTS_URL, cache_path)
+    key = (str(path), path.stat().st_mtime, *_faa_key(cache_path))
+    fields = _search_fields_of(*key)
+    rows = _candidates(_search_index_of(*key), _us_airports(cache_path), query)
+    points = [{"lat": lat, "lon": lon} for lat, lon in near or []]
+    return rows, engine.ask("airport_search", query=query, limit=limit, near=points, fields=[fields[row] for row in rows])
+
+
+def _candidates(index: dict, df: pd.DataFrame, query: str) -> list[int]:
+    """The rows that may answer `query`, in table order, for the engine to
+    judge: one word from the index (_search_index_of), by bisection, where
+    a scan of 20,000 rows' strings per letter was 50 to 100 ms; more than
+    one, a scan of the idents and words."""
     if " " not in query:
-        path = _ensure_cached(OURAIRPORTS_URL, cache_path)
-        index = _search_index_of(str(path), path.stat().st_mtime, *_faa_key(cache_path))
-        return sum(len(rows) for rows in _indexed_hits(index, query))
-    return int(sum(hits.sum() for hits in _scanned_hits(df, query)))
-
-
-def _scanned_hits(df: pd.DataFrame, query: str) -> tuple[pd.Series, pd.Series, pd.Series]:
-    """A query of more than one word's matches, scanned: the ident whole,
-    the idents that start with it, the names and towns with a word that
-    does, each row in one of them only."""
-    exact = (df["_ident_upper"] == query) | (df["_local_upper"] == query) | (df["_display_ident"] == query)
-    ident_hit = ~exact & (df["_ident_upper"].str.startswith(query) | df["_local_upper"].str.startswith(query))
-    word_hit = ~exact & ~ident_hit & df["_words_upper"].str.contains(" " + query, regex=False)
-    return exact, ident_hit, word_hit
+        return sorted(_indexed_hits(index, query))
+    hits = df["_ident_upper"].str.startswith(query) | df["_local_upper"].str.startswith(query)
+    hits |= df["_words_upper"].str.contains(" " + query, regex=False)
+    return [i for i, hit in enumerate(hits) if hit]
 
 
 def search_index(cache_path: Path = DEFAULT_CACHE_PATH) -> bytes:
@@ -240,58 +212,29 @@ def _rows(df: pd.DataFrame, positions: list[int]) -> list[dict]:
 @once(maxsize=2)
 def _search_index_of(path: str, _mtime: float, faa_path: str = "", _faa_mtime: float = 0.0) -> dict:
     """The US table's idents and words, sorted, for `search_airports` to
-    find a prefix by bisection: an ident or local code whole (`exact`),
-    every ident and local code, and every word of a name and its town,
-    each with its row. Built once per file, as the table is. The scan it
+    find a prefix by bisection: every ident and local code (the ident
+    shown is one of them), and every word of a name and its town, each
+    with its row. Built once per file, as the table is. The scan it
     replaced -- three string columns' startswith and contains over 20,000
     rows -- was 50 to 100 ms of every keystroke's answer."""
     us = _us_airports_of(path, _mtime, faa_path, _faa_mtime)
-    exact: dict[str, set[int]] = {}
     idents: list[tuple[str, int]] = []
     words: list[tuple[str, int]] = []
-    columns = zip(us["_ident_upper"], us["_local_upper"], us["_display_ident"].astype(str), us["_words_upper"])
+    columns = zip(us["_ident_upper"], us["_local_upper"], us["_words_upper"])
     # A missing local code is a missing value, not a string (pandas keeps
     # it one through astype(str)): nothing to find it by.
     known = lambda *keys: {key for key in keys if isinstance(key, str)}  # noqa: E731
-    for row, (ident, local, display, text) in enumerate(columns):
-        for key in known(ident, local, display):
-            exact.setdefault(key, set()).add(row)
+    for row, (ident, local, text) in enumerate(columns):
         idents.extend((key, row) for key in known(ident, local))
         words.extend((word, row) for word in set(text.split()) if isinstance(text, str))
     idents.sort()
     words.sort()
-    return {
-        "exact": exact,
-        "idents": idents,
-        "words": words,
-        "size": us["_size_rank"].tolist(),
-        "closed": us["_closed"].notna().tolist(),
-        "display": us["_display_ident"].astype(str).tolist(),
-        "names": us["_name_upper"].tolist(),
-        "lat": us["latitude_deg"].astype(float).tolist(),
-        "lon": us["longitude_deg"].astype(float).tolist(),
-    }
+    return {"idents": idents, "words": words}
 
 
-def _indexed_matches(index: dict, query: str, limit: int, near: list[tuple[float, float]] | None = None) -> list[int]:
-    """The rows `search_airports` answers a one-word query with, in its
-    order: the ident whole, then idents that start with it, then names and
-    towns with a word that does; the bigger fields first in each, then a
-    name that starts with it, then the nearest to `near`, then by ident."""
-
-    ranks = [(rank, row) for rank, rows in enumerate(_indexed_hits(index, query)) for row in rows]
-    nearness = _nearness_nm([index["lat"][row] for _, row in ranks], [index["lon"][row] for _, row in ranks], near or [])
-    ranked = [
-        (rank, index["closed"][row], index["size"][row], not index["names"][row].startswith(query), float(nm), index["display"][row], row)
-        for (rank, row), nm in zip(ranks, nearness)
-    ]
-    return [row for *_, row in sorted(ranked)[:limit]]
-
-
-def _indexed_hits(index: dict, query: str) -> tuple[set[int], set[int], set[int]]:
-    """A one-word query's rows from the index: the ident whole, the idents
-    that start with it, the names and towns with a word that does, each
-    row in one of them only."""
+def _indexed_hits(index: dict, query: str) -> set[int]:
+    """A one-word query's rows from the index: the idents that start with
+    it, the names and towns with a word that does."""
 
     def prefixed(keys: list[tuple[str, int]]) -> set[int]:
         found, at = set(), bisect.bisect_left(keys, (query,))
@@ -300,7 +243,40 @@ def _indexed_hits(index: dict, query: str) -> tuple[set[int], set[int], set[int]
             at += 1
         return found
 
-    exact = index["exact"].get(query, set())
-    ident = prefixed(index["idents"]) - exact
-    word = prefixed(index["words"]) - exact - ident
-    return exact, ident, word
+    return prefixed(index["idents"]) | prefixed(index["words"])
+
+
+@once(maxsize=2)
+def _search_fields_of(path: str, _mtime: float, faa_path: str = "", _faa_mtime: float = 0.0) -> list[dict]:
+    """Each row of the US table as the engine's airport_search reads a
+    field, made once per file: the ident shown, the others it is found by
+    (a missing local code, "NAN" once upper-cased, none), the name and
+    town, the size rank, field_status's label where NASR lists it closed,
+    and where it is."""
+    us = _us_airports_of(path, _mtime, faa_path, _faa_mtime)
+    text = lambda value: value if isinstance(value, str) else ""  # noqa: E731
+    place = lambda value: float(value) if value == value else None  # noqa: E731
+    columns = zip(
+        us["_display_ident"].astype(str),
+        us["_ident_upper"],
+        us["_local_upper"],
+        us["name"],
+        us["municipality"],
+        us["_size_rank"],
+        us["_closed"],
+        us["latitude_deg"],
+        us["longitude_deg"],
+    )
+    return [
+        {
+            "ident": display,
+            "keys": sorted({key for key in (ident, local) if isinstance(key, str) and key not in ("NAN", display.upper())}),
+            "name": text(name),
+            "town": text(town),
+            "size": int(size),
+            "closed": closed if isinstance(closed, str) and closed else None,
+            "lat": place(lat),
+            "lon": place(lon),
+        }
+        for display, ident, local, name, town, size, closed, lat, lon in columns
+    ]

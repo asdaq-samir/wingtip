@@ -1,0 +1,33 @@
+{
+  "about": "The one search box's airports (the engine's airport_search), as the planner's search_airports and the web's own index (lib/airportIndex) both ask it: the planner's own tests' fields (services/planner/tests_wingtip/test_airport_search.py and test_closed_fields.py). An ident typed whole first, then the idents it starts, then a word of the name or town; within each open before closed (decision 0043: 9II2 is NASR's closed Campbell Nelund Field, found by its ident and labelled, never first nor `whole`), the bigger first, a name that starts with it, the nearest to `near`, the ident. 'campbell' is C81 at Grayslake for a pilot there (the owner's ask, 2026-10-22). Read by engine/facade/tests/airport_search.rs and the web's lib/airportIndex.test.ts.",
+  "fields": [
+    { "ident": "KDLH", "keys": ["DLH"], "name": "Duluth Intl", "town": "Duluth", "size": 1, "closed": null, "lat": 46.8421, "lon": -92.1936 },
+    { "ident": "KMSP", "keys": ["MSP"], "name": "Minneapolis-St Paul", "town": "Minneapolis", "size": 0, "closed": null, "lat": 44.882, "lon": -93.2218 },
+    { "ident": "KPWK", "keys": ["PWK"], "name": "Chicago Executive", "town": "Wheeling", "size": 1, "closed": null, "lat": 42.1142, "lon": -87.9015 },
+    { "ident": "2WN8", "keys": [], "name": "Oshkosh Sky Ranch Airport", "town": "Omro", "size": 2, "closed": null, "lat": 44.0386, "lon": -88.7468 },
+    { "ident": "KOSH", "keys": ["OSH"], "name": "Wittman Regional Airport", "town": "Oshkosh", "size": 1, "closed": null, "lat": 43.9844, "lon": -88.557 },
+    { "ident": "MN01", "keys": [], "name": "A Helipad", "town": "Duluth", "size": 3, "closed": null, "lat": 46.8, "lon": -92.1 },
+    { "ident": "06XS", "keys": [], "name": "Campbell Field", "town": "Aubrey", "size": 2, "closed": null, "lat": 33.3, "lon": -96.9 },
+    { "ident": "1A3", "keys": [], "name": "Martin Campbell Field", "town": "Copperhill", "size": 2, "closed": null, "lat": 35.0, "lon": -84.3 },
+    { "ident": "9II2", "keys": [], "name": "Campbell Nelund Field", "town": "Grayslake", "size": 2, "closed": "Closed indefinitely", "lat": 42.3, "lon": -88.06 },
+    { "ident": "C81", "keys": ["KC81"], "name": "Campbell Airport", "town": "Grayslake", "size": 2, "closed": null, "lat": 42.32, "lon": -88.07 }
+  ],
+  "cases": [
+    { "query": "exec", "picks": ["KPWK"], "whole": [], "matched": 1 },
+    { "query": "paul", "picks": ["KMSP"], "whole": [], "matched": 1 },
+    { "query": "kdlh", "picks": ["KDLH"], "whole": ["KDLH"], "matched": 1 },
+    { "query": "DLH", "picks": ["KDLH"], "whole": ["KDLH"], "matched": 1 },
+    { "query": "KC8", "picks": ["C81"], "whole": [], "matched": 1 },
+    { "query": "dulu", "picks": ["KDLH", "MN01"], "whole": [], "matched": 2 },
+    { "query": "oshkosh", "picks": ["KOSH", "2WN8"], "whole": [], "matched": 2 },
+    { "query": "chicago exec", "picks": ["KPWK"], "whole": [], "matched": 1 },
+    { "query": "  ", "picks": [], "whole": [], "matched": 0 },
+    { "query": "campbell", "picks": ["06XS", "C81", "1A3", "9II2"], "whole": [], "matched": 4 },
+    { "query": "campbell", "near": [{ "lat": 42.3, "lon": -88.0 }], "picks": ["C81", "06XS", "1A3", "9II2"], "whole": [], "matched": 4 },
+    { "query": "campbell", "limit": 2, "picks": ["06XS", "C81"], "whole": [], "matched": 4 },
+    { "query": "campbell air", "near": [{ "lat": 42.3, "lon": -88.0 }], "picks": ["C81"], "whole": [], "matched": 1 },
+    { "query": "9ii2", "picks": ["9II2"], "whole": [], "matched": 1 },
+    { "query": "C81", "picks": ["C81"], "whole": ["C81"], "matched": 1 },
+    { "query": "grayslake", "picks": ["C81", "9II2"], "whole": [], "matched": 2 }
+  ]
+}

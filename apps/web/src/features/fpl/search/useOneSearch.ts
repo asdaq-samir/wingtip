@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { tailTyped } from "../../../lib/aircraftChoice";
 import { riseToSee } from "../../plan";
 import { usePreferences } from "../../../lib/preferences";
@@ -59,6 +60,7 @@ export function useOneSearch(vm: PlanSlices<"cards" | "map" | "plan" | "route" |
   const pick = pickInUse(asked, focused || typed.length > 0);
   // Read while a picker asks too, for the closed fields it refuses (pickIdent).
   const index = useAirportIndex(true, typed.length > 0 || !!pick);
+  const queryClient = useQueryClient();
   const [problem, setProblem] = useState<string | null>(null);
   const directTo = useRadioActions((s) => s.directTo);
 
@@ -121,7 +123,7 @@ export function useOneSearch(vm: PlanSlices<"cards" | "map" | "plan" | "route" |
   // saying "Name a field" for a field it names.
   const send = (text: string, read: AirportIndex | null = index, waited = false) => {
     if (!read && !waited && readQuery(text).near) {
-      void airportIndexRead().then(
+      void airportIndexRead(queryClient).then(
         (got) => send(text, got, true),
         () => send(text, null, true),
       );

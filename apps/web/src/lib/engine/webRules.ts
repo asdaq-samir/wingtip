@@ -11,6 +11,7 @@ export const WEB_RULES = [
   "airplane_requirements",
   "airport_data_words",
   "airport_notams_none",
+  "airport_search",
   "airport_use_words",
   "airspace_entry_rules",
   "airspace_shelf_label",

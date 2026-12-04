@@ -870,6 +870,142 @@
       ],
       "additionalProperties": false
     },
+    "airport_search": {
+      "description": "The one search box's airports: which of the fields given answer what a pilot types, and the best `limit` of them in order. An ident (any of a field's `keys`) typed whole first, then the idents that start with it, then the fields with a word of their name or town that starts with it; within each, an open field before a closed one, the bigger field first (`size`), one whose name starts with it, the nearest to any of `near` (the pilot, or the route's ends; nm on the mean sphere, a ranking measure), then by ident, then by place in `fields`. A field NASR APT_BASE's ARPT_STATUS lists as closed (`closed`, the engine's field_status label) is found by its ident and labelled, never put before an open one of its rank nor offered as the ident typed whole (decision 0043). The planner's search_airports and the web's own copy of the index (lib/airportIndex) both ask it, each with the fields its own index narrows to.",
+      "type": "object",
+      "properties": {
+        "input": {
+          "title": "AirportSearchInput",
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "What is typed; trimmed and upper-cased here."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "How many to answer; 8 where not given."
+            },
+            "near": {
+              "type": "array",
+              "description": "The points the nearest is ranked first to, among fields alike.",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "lat": {
+                    "type": "number"
+                  },
+                  "lon": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "lat",
+                  "lon"
+                ]
+              }
+            },
+            "fields": {
+              "type": "array",
+              "description": "The fields to search, as the host's index holds them; each pick names one by its place here.",
+              "items": {
+                "title": "AirportSearchField",
+                "type": "object",
+                "properties": {
+                  "ident": {
+                    "type": "string",
+                    "description": "The ident pilots use, shown."
+                  },
+                  "keys": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "description": "The other idents it is found by (OurAirports' KC81 for C81)."
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "town": {
+                    "type": "string"
+                  },
+                  "size": {
+                    "type": "number",
+                    "description": "0 large, 1 medium, 2 small airport, 3 other (OurAirports' type); 3 where not given."
+                  },
+                  "closed": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "field_status's label where NASR lists the field as closed; null where open."
+                  },
+                  "lat": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  },
+                  "lon": {
+                    "type": [
+                      "number",
+                      "null"
+                    ]
+                  }
+                },
+                "required": [
+                  "ident"
+                ]
+              }
+            }
+          },
+          "required": [
+            "query",
+            "fields"
+          ]
+        },
+        "answer": {
+          "title": "AirportSearchAnswer",
+          "type": "object",
+          "properties": {
+            "matched": {
+              "type": "integer",
+              "description": "How many of the fields answer the query, all of them."
+            },
+            "picks": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "at": {
+                    "type": "integer",
+                    "description": "The field's place in `fields`."
+                  },
+                  "whole": {
+                    "type": "boolean",
+                    "description": "An open field whose ident is what was typed whole."
+                  }
+                },
+                "required": [
+                  "at",
+                  "whole"
+                ]
+              }
+            }
+          },
+          "required": [
+            "matched",
+            "picks"
+          ]
+        }
+      },
+      "required": [
+        "input",
+        "answer"
+      ],
+      "additionalProperties": false
+    },
     "airport_use_words": {
       "description": "Who may use a field and the airport card's line for it, the owner's words (2026-11-13), one for the web, the iPhone and Android: \"Private: permission required\" (NASR FACILITY_USE_CODE PR: non-public use, the sectional's circled R, FAA Aeronautical Chart User's Guide) and \"Military: prior permission required\" (a field the armed services own, not open to the public); none for a public or a joint-use field, where a civil pilot lands as at any public field.",
       "type": "object",
@@ -36777,6 +36913,7 @@
     "airport_data_words",
     "airport_names",
     "airport_notams_none",
+    "airport_search",
     "airport_use_words",
     "airspace_column",
     "airspace_entry_rules",
