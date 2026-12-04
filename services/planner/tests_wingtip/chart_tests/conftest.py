@@ -17,6 +17,6 @@ def two_sheet_country(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "CHART_TILE_CACHE_DIR", tmp_path / "tiles")
     monkeypatch.setattr(config, "CHARTS_DIR", tmp_path / "charts")
     monkeypatch.setattr(chart_cycle, "current_cycle", lambda *a, **k: "10-29-2026")
-    monkeypatch.setattr(chart_serving, "_serving_cache", {"value": None, "at": 0.0})
+    chart_serving.forget_serving()
     monkeypatch.setitem(chart_coverage.COVERAGE, "sec", {"Left": LEFT, "Right": RIGHT})
     return tmp_path

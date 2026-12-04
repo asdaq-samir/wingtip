@@ -33,7 +33,7 @@ def test_refresh_prepares_renders_and_prunes_only_when_complete(tmp_path, monkey
     monkeypatch.setattr(config, "CHART_TILE_CACHE_DIR", tmp_path / "tiles")
     monkeypatch.setattr(config, "CHARTS_DIR", tmp_path / "charts")
     monkeypatch.setattr(chart_cycle, "current_cycle", lambda *a, **k: "10-29-2026")
-    monkeypatch.setattr(chart_serving, "_serving_cache", {"value": None, "at": 0.0})
+    chart_serving.forget_serving()
     calls = []
     monkeypatch.setattr(chart_prepare, "prepare_all", lambda kinds, cycle: calls.append(("prepare", kinds, cycle)))
 
@@ -219,7 +219,7 @@ def test_a_tile_missing_a_sheet_is_left_blank_where_tiles_do_not_fetch(tmp_path,
     it is drawn from what there is, and still not cached."""
     monkeypatch.setattr(config, "CHART_TILE_CACHE_DIR", tmp_path / "tiles")
     monkeypatch.setattr(chart_cycle, "current_cycle", lambda *a, **k: "09-03-2026")
-    monkeypatch.setattr(chart_serving, "_serving_cache", {"value": None, "at": 0.0})
+    chart_serving.forget_serving()
     box = (-90.0, 41.0, -86.0, 43.0)
     _palette_raster(tmp_path / "sheet.tif", box, np.full((256, 256), 1, np.uint8))
     raster = chart_sheets.Raster(tmp_path / "sheet.tif", face=box, envelope=box)

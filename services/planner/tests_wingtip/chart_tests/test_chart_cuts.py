@@ -27,7 +27,7 @@ def one(cycle, face, cuts, sheet=SHEET):
 def disk(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "CHARTS_DIR", tmp_path / "charts")
     monkeypatch.setattr(config, "CHART_TILE_CACHE_DIR", tmp_path / "tiles")
-    monkeypatch.setattr(chart_serving, "_serving_cache", {"value": None, "at": 0.0})
+    chart_serving.forget_serving()
     return tmp_path / "charts"
 
 
