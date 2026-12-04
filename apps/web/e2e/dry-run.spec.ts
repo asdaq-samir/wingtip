@@ -130,7 +130,7 @@ test("the dry run waits for the legs: no way to it until the plan is in, and the
     (url) => url.pathname.endsWith("/planner/navlog"),
     async (route) => {
       await held;
-      await route.continue();
+      await route.fallback();
     },
   );
   await page.goto("/app/plan?dep=C81&dest=KDLH");
@@ -297,7 +297,7 @@ test(
         await new Promise<void>((resolve) => {
           answer = resolve;
         });
-        await route.continue().catch(() => {});
+        await route.fallback().catch(() => {});
       },
     );
     await page.goto("/app/plan?dep=C81&dest=KDLH");

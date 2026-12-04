@@ -36,7 +36,7 @@ test("a place link draws its card while the engine is still loading", async ({ p
     (url) => url.pathname.endsWith(".wasm") && !url.searchParams.has("import"),
     async (route) => {
       await engine.until;
-      await route.continue();
+      await route.fallback();
     },
   );
   const cdp = await page.context().newCDPSession(page);

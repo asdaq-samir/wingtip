@@ -31,7 +31,7 @@ test("plan page: Class B is always planned through, said with its clearance, wit
     (url) => url.pathname.endsWith("/planner/navlog"),
     async (route) => {
       asked = new URL(route.request().url()).searchParams.get("class_b_clearance");
-      await route.continue();
+      await route.fallback();
     },
   );
   await page.route(
