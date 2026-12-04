@@ -5,7 +5,7 @@ import { test as setup } from "@playwright/test";
 import { DEVELOPER, DEVELOPER_STATE, blankHomeBase, signInByApi } from "./emailSignIn";
 import { NO_STACK_SESSION } from "./fixtures/gateway";
 import { noTips } from "./helpers";
-import { NO_STACK } from "./noStack";
+import { HAR_PAGE_URL, NO_STACK } from "./noStack";
 
 /** What `fill` leaves in a page's localStorage, run against an empty one:
  *  the suite's starting storage written by the same helpers a spec runs in
@@ -37,12 +37,9 @@ setup("the developer's session, signed in by its emailed link", async ({ request
   // On the Mac a session still good from the last run is kept: each run
   // asked a new link, and a day's runs met the gateway's 60 links an hour
   // (429s, 2026-11-30). CI's stack is new each run, so it always signs in.
-  // A replay (scripts/dev/repro.sh) has no gateway to sign in to: the
-  // HAR answers as the signed-in developer, so only the page's storage is
-  // set.
   // With no stack (e2e/noStack.ts) the recorded gateway signs in whoever
   // carries its session cookie: written here, nothing asked.
-  const replay = !!process.env.E2E_REPLAY || NO_STACK;
+  const replay = NO_STACK;
   const kept =
     replay || process.env.GITHUB_ACTIONS || !existsSync(DEVELOPER_STATE)
       ? null
@@ -58,7 +55,7 @@ setup("the developer's session, signed in by its emailed link", async ({ request
   if (!replay) await blankHomeBase(api);
   const host = new URL(baseURL!).hostname;
   const signedIn = { ...NO_STACK_SESSION, domain: host, path: "/", expires: -1, httpOnly: true, secure: false, sameSite: "Lax" as const };
-  const state = NO_STACK ? { cookies: [signedIn] } : replay ? { cookies: [] } : await api.storageState();
+  const state = NO_STACK ? { cookies: [signedIn] } : await api.storageState();
   const localStorage = storageAfter(() => {
     // The first flight's welcome and FPL tip (lib/firstRunTips) seen: over
     // the map they take the click a spec meant for it. first-flight.spec
@@ -73,7 +70,13 @@ setup("the developer's session, signed in by its emailed link", async ({ request
   // assumes one): a spec that reads an airplane's times, fuel or figures
   // picks it itself (helpers' pickAirplane).
   mkdirSync(dirname(DEVELOPER_STATE), { recursive: true });
-  writeFileSync(DEVELOPER_STATE, JSON.stringify({ ...state, origins: [{ origin: new URL(baseURL!).origin, localStorage }] }));
+  writeFileSync(
+    DEVELOPER_STATE,
+    JSON.stringify({
+      ...state,
+      origins: [...new Set([baseURL!, HAR_PAGE_URL])].map((at) => ({ origin: new URL(at).origin, localStorage })),
+    }),
+  );
   // What draws the run's WebGL, and on how many cores, in its log: a map
   // or 3D spec's pace is SwiftShader's on CI's runner and in the Mac's
   // containers alike, its cores what differ (scripts/dev/branch-specs.sh's

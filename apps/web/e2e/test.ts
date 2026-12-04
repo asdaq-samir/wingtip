@@ -1,12 +1,11 @@
-import { existsSync, readdirSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
-import { test as base, type Page } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { basename } from "node:path";
+import { test as base, type Page, type TestInfo } from "@playwright/test";
 import { resetAccount, workerSession } from "./account";
 import { DEVELOPER_STATE } from "./emailSignIn";
 import { Planner } from "./fixtures/planner";
-import { NO_STACK, serveWithoutStack, unrecorded } from "./noStack";
-import { closeTheOutside, outsideAsked, unlessLetGo } from "./outside";
-import { replayHar } from "./replay";
+import { HAR_PAGE_URL, NO_STACK, serveWithoutStack, unrecorded } from "./noStack";
+import { BLANK, closeTheOutside, outsideAsked, unlessLetGo } from "./outside";
 
 export { expect, type Locator, type Page, type Route } from "@playwright/test";
 
@@ -94,21 +93,58 @@ function dayFrom({ noon, startedAt }: { noon: number; startedAt: number }) {
   };
 }
 
-/** What the network record holds and its replay answers: everything but
- *  the page's own files (/app/...), which a replay serves from CI's build
- *  (scripts/dev/repro.sh). */
-const NOT_THE_PAGE = /^(?![a-z]+:\/\/[^/]+\/app\/)/;
-/** A replay (scripts/dev/repro.sh): the HAR a failed CI test kept, its
- *  bodies embedded, which answers every request but the page's own, with
- *  no stack behind it (e2e/replay.ts). */
-const REPLAY = process.env.E2E_REPLAY;
-/** On CI, or asked for (E2E_HAR=1), each test's network is recorded, and
- *  kept only when the test fails, beside its trace. */
-const RECORD = !REPLAY && !!(process.env.CI || process.env.E2E_HAR);
 /** On CI, and in branch-specs.sh (which sets CI), no request leaves the
- *  stack's own host unanswered by a spec's stub or e2e/outside.ts. A replay
- *  answers every host from its HAR already. */
-const CLOSED = !REPLAY && !!process.env.CI;
+ *  stack's own host unanswered by a spec's stub or e2e/outside.ts. */
+const CLOSED = !!process.env.CI;
+
+/** HAR_UPDATE=1, against the live stack: each `har` spec's asks recorded
+ *  again into its HARs, Playwright's own recording (routeFromHAR's update). */
+const HAR_UPDATE = !!process.env.HAR_UPDATE;
+/** Where a `har` spec's page is: Playwright's webServer, vite's preview
+ *  of the built page, the same address recording (its /api/ forwarded to
+ *  the stack, vite-plugins/devServer.ts) and replaying, as a HAR entry is
+ *  found by its whole URL. */
+const HAR_PAGE = NO_STACK || HAR_UPDATE ? HAR_PAGE_URL : undefined;
+
+/** One HAR a test and project (a spec's tests run at once, and each
+ *  context writes its HAR whole), under e2e/har/<spec>/, their bodies
+ *  beside them, kept once by their hash for every test of the spec. */
+function harOf(testInfo: TestInfo) {
+  const slug = testInfo.title
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .slice(0, 60);
+  return `e2e/har/${basename(testInfo.file, ".spec.ts")}/${testInfo.project.name}-${slug}.har`;
+}
+
+/** The planner's pictures (the chart's tiles, a field's aerial, diagram and
+ *  photo, a plate's page, an airplane's photo), a blank pixel in a HAR
+ *  spec, as e2e/outside.ts answers the basemap's: the suite asserts on the
+ *  map's structure, never a picture's pixels, and a HAR of every tile was
+ *  most of its megabytes. */
+const PICTURE =
+  /^\/api\/planner\/(chart-tile|airport-aerial|airport-diagram|airport-photo|approach-plate(-page)?|faa-chart\/page)\/|^\/api\/planner\/airplanes\/[^/]+\/photo$/;
+
+/** The ground's tiles one flat terrarium tile (fixtures/flat-terrain.png,
+ *  240 m, about C81's 788 ft, NASR): the relief and the 3D view have a
+ *  surface, and which tiles a camera asks varies from run to run, which a
+ *  HAR, keyed by the whole URL, cannot answer. */
+const FLAT = readFileSync(new URL("./fixtures/flat-terrain.png", import.meta.url));
+
+/** An instant in a query (a forecast "at" a leg's arrival): the page's day
+ *  is pinned at NOON but runs on with the test's seconds, so it is put on
+ *  its hour, recording and replaying alike. */
+const INSTANT = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/;
+
+/** An ask as its HAR keys it: what moves from run to run put the same
+ *  each time. The map's boxes need nothing: the page asks them on a
+ *  half-degree grid (airportsInView, obstacleBox, airspaceVolumes). */
+function asRecorded(asked: string) {
+  const url = new URL(asked);
+  for (const [key, value] of url.searchParams) if (INSTANT.test(value)) url.searchParams.set(key, `${value.slice(0, 13)}:00:00.000Z`);
+  return url.toString();
+}
 
 /**
  * The Mac's CPU slowed to a CI runner's, when E2E_CPU_THROTTLE names the
@@ -125,7 +161,7 @@ async function slowToCi(page: Page, browserName: string) {
   await cdp.send("Emulation.setCPUThrottlingRate", { rate });
 }
 
-export const test = base.extend<Start & { planner: Planner; closed: void; stackless: void }, { workerAccount: string }>({
+export const test = base.extend<Start & { har: boolean; planner: Planner; closed: void; stackless: void }, { workerAccount: string }>({
   // No live internet (e2e/outside.ts): the outside answered or refused, and
   // a test that asked for a host it did not stub fails with it named.
   closed: [
@@ -141,42 +177,63 @@ export const test = base.extend<Start & { planner: Planner; closed: void; stackl
   // map's layers answered from files, and a test whose page asked what no
   // recording answers fails with each such ask named.
   stackless: [
-    async ({ context, storageState }, provide) => {
+    async ({ context, storageState, har }, provide) => {
       // Signed in where the test opens the setup's session (a spec's own
-      // signed-out storage is not it).
-      const asked = NO_STACK ? await serveWithoutStack(context, CYCLE, storageState === DEVELOPER_STATE) : undefined;
+      // signed-out storage is not it). A HAR spec's asks are its HAR's.
+      const asked = NO_STACK && !har ? await serveWithoutStack(context, CYCLE, storageState === DEVELOPER_STATE) : undefined;
       await provide();
       const missing = asked && unrecorded(asked);
       if (missing) throw missing;
     },
     { auto: true },
   ],
+  /** On for a spec answered from its own HARs (e2e/har; docs/CI.md,
+   *  "HAR specs"): every /api/ ask the page makes is the HAR's, recorded
+   *  on the stack with HAR_UPDATE=1, and one it does not hold is aborted.
+   *  The spec's own page.route answers still come first. */
+  har: [false, { option: true }],
+  baseURL: async ({ baseURL, har }, provide) => {
+    await provide(har && HAR_PAGE ? HAR_PAGE : baseURL);
+  },
   motion: [false, { option: true }],
   clock: ["noon", { option: true }],
-  contextOptions: async ({ contextOptions, motion }, provide, testInfo) => {
-    const options = motion ? contextOptions : { ...contextOptions, reducedMotion: "reduce" as const };
-    const har = join(testInfo.outputDir, "network.har.zip");
-    await provide(RECORD ? { ...options, recordHar: { path: har, urlFilter: NOT_THE_PAGE } } : options);
-    // Torn down after the context, so the HAR is written by now: a passed
-    // test leaves none; a failed one says which test it is, for repro.sh.
-    if (!RECORD || !existsSync(har)) return;
-    if (testInfo.status === testInfo.expectedStatus) {
-      rmSync(har, { force: true });
-      if (readdirSync(testInfo.outputDir).length === 0) rmdirSync(testInfo.outputDir);
-      return;
-    }
-    // The file from apps/web, where Playwright runs, as CI's `specs` take it.
-    const which = {
-      file: relative(process.cwd(), testInfo.file),
-      line: testInfo.line,
-      project: testInfo.project.name,
-      retry: testInfo.retry,
-      title: testInfo.title,
-    };
-    writeFileSync(join(testInfo.outputDir, "network.json"), JSON.stringify(which));
+  contextOptions: async ({ contextOptions, motion }, provide) => {
+    await provide(motion ? contextOptions : { ...contextOptions, reducedMotion: "reduce" as const });
   },
-  context: async ({ context }, provide) => {
-    if (REPLAY) await replayHar(context, REPLAY, NOT_THE_PAGE);
+  context: async ({ context, har }, provide, testInfo) => {
+    if (har) {
+      await context.routeFromHAR(harOf(testInfo), {
+        url: /\/api\//,
+        update: HAR_UPDATE,
+        updateMode: "minimal",
+        updateContent: "attach",
+        notFound: "abort",
+      });
+      // After the HAR, so asked first: the ask as the HAR keys it, which
+      // the HAR's lookup (and its recording) then reads.
+      await context.route(/\/api\//, (route) => route.fallback({ url: asRecorded(route.request().url()) }));
+      await context.route(
+        (url) => PICTURE.test(url.pathname),
+        (route) => route.fulfill({ body: BLANK, contentType: "image/png" }),
+      );
+      // The page's own fault and speed reports (lib/diagnostics), different
+      // in every run and answered with nothing the page reads.
+      await context.route("**/api/diagnostics", (route) => route.fulfill({ status: 204 }));
+      await context.route(
+        (url) => url.pathname.startsWith("/api/planner/terrain-tile/"),
+        (route) => route.fulfill({ body: FLAT, contentType: "image/png" }),
+      );
+    }
+    // What the HAR does not hold it aborts, as Playwright's notFound
+    // "abort" does, and the page lives with it as with any failed ask: a
+    // box the camera passed through on its way to the route (asked or not,
+    // as the frames fell) is superseded by the next. Each such ask is in
+    // the test's annotations, so one the test needed is named in its report.
+    if (har && !HAR_UPDATE)
+      context.on("requestfailed", (request) => {
+        if (/\/api\//.test(request.url()) && request.failure()?.errorText === "net::ERR_FAILED")
+          testInfo.annotations.push({ type: "not in the HAR", description: `${request.method()} ${request.url()}` });
+      });
     await provide(context);
   },
   page: async ({ page, browserName, motion, clock }, provide) => {
@@ -196,9 +253,9 @@ export const test = base.extend<Start & { planner: Planner; closed: void; stackl
     await page.route(
       (url) => url.pathname === "/api/planner/chart",
       async (route) => {
-        // A replay's HAR holds the answer as the page had it, pinned; with
-        // no stack, e2e/noStack.ts pins the recorded one.
-        if (REPLAY || NO_STACK) return route.fallback();
+        // With no stack, e2e/noStack.ts or the spec's HAR pins the
+        // recorded one.
+        if (NO_STACK) return route.fallback();
         // Let go where the test ends while the stack is still answering
         // (e2e/outside.ts, unlessLetGo).
         return unlessLetGo(async () => {
@@ -227,17 +284,17 @@ export const test = base.extend<Start & { planner: Planner; closed: void; stackl
   // One account a worker, put back to the setup's start before each test
   // (e2e/account.ts): a test opening the setup's session opens its
   // worker's instead, so no test's writes reach another's. A spec's own
-  // session (signed out) is left as it is, and a replay has no gateway.
+  // session (signed out) is left as it is.
   workerAccount: [
     async ({ playwright }, provide, workerInfo) => {
       const baseURL = workerInfo.project.use.baseURL!;
       // With no stack each test's gateway is its own already (fixtures/gateway.ts).
-      await provide(REPLAY || NO_STACK ? DEVELOPER_STATE : await workerSession(playwright.request, workerInfo.parallelIndex, baseURL));
+      await provide(NO_STACK ? DEVELOPER_STATE : await workerSession(playwright.request, workerInfo.parallelIndex, baseURL));
     },
     { scope: "worker" },
   ],
   storageState: async ({ storageState, workerAccount, baseURL, playwright }, provide) => {
-    if (storageState !== DEVELOPER_STATE || REPLAY || NO_STACK) return provide(storageState);
+    if (storageState !== DEVELOPER_STATE || NO_STACK) return provide(storageState);
     await resetAccount(playwright.request, workerAccount, baseURL!);
     await provide(workerAccount);
   },

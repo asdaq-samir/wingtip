@@ -1,7 +1,8 @@
 // The browser specs that run with no stack (E2E_NO_STACK, e2e/noStack.ts;
 // docs/CI.md, "No-stack specs"), worked out from the specs themselves, never
 // a list kept by hand: a spec whose top-level test.beforeEach asks the
-// planner fixture (`planner.routes()` and its kind) is on recordings, unless
+// planner fixture (`planner.routes()` and its kind), or answered from its
+// HARs (`test.use({ har: true })`), is on recordings, unless
 // it signs a pilot in by the emailed link (the stack's inbox), and its tests
 // not tagged @e2e run with no stack; its @e2e journeys and every other spec
 // stay on the stack.
@@ -19,11 +20,13 @@ const all = readdirSync("e2e")
   .filter((f) => f.endsWith(".spec.ts"))
   .map((f) => `e2e/${f}`)
   .sort();
+/** A spec answered from its own HARs (e2e/test.ts's `har`; docs/CI.md, "HAR specs"). */
+const ON_HAR = /^test\.use\(\{[^}]*\bhar: true\b/m;
 /** A spec that signs a pilot in by the emailed link needs the stack's inbox. */
 const BY_EMAIL = /\b(signInByEmail|signInByApi|openLinkFor)\(/;
 const recorded = all.filter((f) => {
   const spec = readFileSync(f, "utf8");
-  return ON_RECORDINGS.test(spec) && !BY_EMAIL.test(spec);
+  return (ON_RECORDINGS.test(spec) || ON_HAR.test(spec)) && !BY_EMAIL.test(spec);
 });
 
 const args = process.argv.slice(2);

@@ -3,8 +3,8 @@ import { closeProfile, openPanel, openProfile, pressDryRunStart, settle, sideDra
 import { setMap3d } from "./mapCard";
 import { pickAirplane } from "./startState";
 import { extrasOn } from "./extras";
-// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/terrain).
+test.use({ har: true });
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 test.beforeEach(({ page }) => extrasOn(page, "threeD"));
