@@ -219,12 +219,10 @@ export const ADD_CAPSULE =
  *  iOS: the airport card's star, a round button by its close. */
 export const FAVORITE_STAR_ON = "fill-(--brand-taxiway-yellow) text-(--brand-taxiway-yellow)";
 
-/** Whether the map panel is between sizes (MapPanel): dragged, or on its
- *  way to a size. A card shown at the pill's size as its
- *  summary is drawn in full in the panel's body while a finger takes it
- *  up, so the sheet grows with the card in it, not an empty band over the
- *  summary that changed into the card at the release; and easing down, the
- *  body stays as it was until the sheet is the pill. */
+/** Whether the phone's sheet is moving (MapPanel): under a finger or
+ *  sliding to a size, as Base UI's own signals tell it (SheetDrawer's
+ *  useRisen). The plan draws its strips under the pill as the sheet first
+ *  moves (usePlanView), so they are there as it comes up. */
 export const usePanelDragging = create<{ dragging: boolean }>(() => ({ dragging: false }));
 
 /** A map button in flight (useFlyingMode, MapControls): 60 points, the

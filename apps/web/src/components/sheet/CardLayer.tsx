@@ -1,8 +1,9 @@
-import { Suspense, useId, type ReactNode } from "react";
+import { Activity, Suspense, useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { CardId, type CardFrame } from "../../lib/sheetCards";
 import { Shown, useShown } from "../../lib/shown";
 import { useCardFrame } from "./useCardFrame";
+import { useSheetTop } from "./sheetTopSlot";
 import { CardDialogs } from "./CardDialogs";
 
 /**
@@ -17,10 +18,11 @@ import { CardDialogs } from "./CardDialogs";
  *
  * `open`, for a card kept between its openings (the Nav Log, the Profile,
  * the Stops; the owner, 2026-11-11): drawn from its first opening on, its
- * drawer closed while it is not open and its content kept, laid out but
- * not painted (index.css, the kept cards), so opening it again builds
- * nothing -- the Nav Log was 0.6 s to build. Kept is not working: what is
- * inside reads it is out of sight (lib/shown).
+ * drawer closed while it is not open and its content kept in React's own
+ * <Activity mode="hidden"> once its drawer has gone down, its state held
+ * and its effects stopped, so opening it again builds nothing -- the Nav
+ * Log was 0.6 s to build -- and it goes down with its face on it. Kept is
+ * not working: what is inside reads it is out of sight (lib/shown).
  */
 export function CardLayer({
   label,
@@ -42,6 +44,9 @@ export function CardLayer({
   const id = cardId ?? fallback;
   const shown = useShown() && open !== false;
   const slot = useCardFrame({ label, dismiss, finalFocus, open }, id);
+  // Hidden once its drawer has finished going down (useCardUp's signal,
+  // the Drawer's onOpenChangeComplete), not as it starts to.
+  const up = useSheetTop((s) => s.up.includes(id));
   return slot
     ? createPortal(
         <Shown.Provider value={shown}>
@@ -54,7 +59,9 @@ export function CardLayer({
                 Find Nearby's Stops opened before the chunk was in looped
                 until React gave up (error 185, the page's error shown). */}
             <Suspense fallback={null}>
-              <CardId.Provider value={id}>{children}</CardId.Provider>
+              <Activity mode={shown || up ? "visible" : "hidden"}>
+                <CardId.Provider value={id}>{children}</CardId.Provider>
+              </Activity>
             </Suspense>
           </CardDialogs>
         </Shown.Provider>,

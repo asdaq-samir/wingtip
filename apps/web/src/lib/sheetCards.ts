@@ -8,8 +8,10 @@ import { create } from "zustand";
  * its own nested Drawer stacked over the sheet as Apple Maps stacks its
  * cards (the owner, 2026-11-11): a control's or the chart's (SheetCard),
  * a place's or a list's (SheetCard too), the Brief, Settings. The last opened
- * on top. A card's content stays drawn where its caller is, in React's
- * tree, for its providers, and is put into its drawer's scroller (`slot`).
+ * on top. Data only: which cards are open, their sizes and their names.
+ * A card's content stays drawn where its caller is, in React's tree, for
+ * its providers, and is drawn into its drawer's content by a React portal
+ * (useCardFrame), its one target the drawer's own element (`slot`).
  */
 
 /** What a card's drawer is told by its content. */
@@ -41,21 +43,16 @@ export type CardEntry = {
   /** Its own drawer's snap point, set as it opens and then by the pilot's
    *  drag or the card itself (useCardSize). */
   at?: PanelState;
-  /** Where the front sheet's top was as it opened, the Drawer's snap
-   *  offset there (sheetTopSlot's frontOffset): where it comes up from. */
-  from?: string;
   /** Open; kept closed under a page put away (lib/shown) or between its
    *  openings; or leaving, its caller gone: its drawer closes by Base UI's
-   *  own close (its focus handed back, its parent told), then the entry
-   *  goes (CardStack). */
+   *  own close (its focus handed back, its parent told), at once as its
+   *  content went with its caller, then the entry goes (CardStack). */
   state: CardState;
   frame: CardFrame;
-  /** The drawer's scroller, where the content's host is put. */
+  /** The drawer's own content element (Drawer.Content), the target of the
+   *  React portal its caller draws into (useCardFrame). React's element,
+   *  never moved or copied by hand. */
   slot: HTMLElement | null;
-  /** The card's own box its content is drawn in, the same for the card's
-   *  life (useCardFrame), put in its drawer's scroller: a card opened again
-   *  while its last drawer still closes keeps its content, not built again. */
-  host: HTMLElement;
 };
 
 /** The cards open, the last on top. */
