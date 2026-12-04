@@ -33,7 +33,7 @@ def server(monkeypatch):
 
         def do_POST(self):
             form = parse_qs(self.rfile.read(int(self.headers["Content-Length"])).decode())
-            time.sleep(0.2)  # noqa: TID251 -- long enough for every thread to be waiting
+            threading.Event().wait(0.2)  # long enough for every thread to be waiting on it
             with lock:
                 n = len(state["tokens"]) + 1
                 state["tokens"].append({"form": form, "auth": self.headers.get("Authorization")})

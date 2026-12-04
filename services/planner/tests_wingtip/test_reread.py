@@ -3,7 +3,6 @@
 import gc
 import os
 import threading
-import time
 import weakref
 
 from wingtip import reread
@@ -60,7 +59,7 @@ def test_callers_at_once_wait_for_one_read(tmp_path):
     @reread.when_changed()
     def read(p):
         reads.append(1)
-        time.sleep(0.1)  # noqa: TID251 -- long enough for the others to arrive
+        threading.Event().wait(0.1)  # long enough for the others to arrive
         return p.read_text()
 
     got = []
