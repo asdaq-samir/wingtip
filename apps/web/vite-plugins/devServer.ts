@@ -12,7 +12,11 @@ import type { Plugin, ServerOptions } from "vite";
 export function devServer(env: NodeJS.ProcessEnv = process.env): ServerOptions {
   const gateway = env.DEV_GATEWAY;
   if (!gateway) {
-    return { port: 5173, proxy: { "/api": { target: "http://localhost:8080", changeOrigin: true } } };
+    // Everything outside /app/ goes to the gateway, as on the live stack
+    // below: not /api alone, since the gateway also answers /logout (Spring
+    // Security's), and a preview that passed only /api answered Sign Out
+    // with its own 404 (signin.spec on branch-specs.sh, 2026-12-04).
+    return { port: 5173, proxy: { "^/(?!app(/|$))": { target: "http://localhost:8080", changeOrigin: true } } };
   }
   const https = !!(env.DEV_HTTPS_CERT && env.DEV_HTTPS_KEY);
   return {
