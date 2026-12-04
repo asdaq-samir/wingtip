@@ -4,6 +4,7 @@ waiting out its own tries: offline, a route's checkpoints asked the terrain
 tiles' bucket 139 times and never answered (run 47277037047)."""
 
 import time
+from datetime import timedelta
 
 import pytest
 import requests
@@ -28,7 +29,7 @@ def asked(monkeypatch):
         _no_host(request)
 
     monkeypatch.setattr(HTTPAdapter, "send", send)
-    monkeypatch.setattr(outside._HeldHosts, "_gates", {})
+    monkeypatch.setattr(outside._HeldHosts, "_breakers", {})
     return sent
 
 
@@ -74,16 +75,28 @@ def test_a_connection_dropped_mid_answer_holds_nothing(monkeypatch):
         raise requests.ConnectionError("Connection aborted.", request=request)
 
     monkeypatch.setattr(HTTPAdapter, "send", dropped)
-    monkeypatch.setattr(outside._HeldHosts, "_gates", {})
+    monkeypatch.setattr(outside._HeldHosts, "_breakers", {})
     with pytest.raises(requests.ConnectionError) as err:
         outside.session(retries=False).get("https://a.example/x", timeout=1)
     assert not isinstance(err.value, outside.SourceUnreached)
-    assert not outside._HeldHosts.gate("a.example").held(time.monotonic())
+    assert outside._HeldHosts.breaker("a.example").current_state == "closed"
 
 
 def test_a_held_host_is_asked_again_once_its_hold_ends(asked):
     with pytest.raises(outside.SourceUnreached):
         outside.session(retries=False).get("https://a.example/x", timeout=1)
-    gate = outside._HeldHosts.gate("a.example")
-    assert gate.held(time.monotonic())
-    assert not gate.held(time.monotonic() + outside.UNREACHED_HOLD_S + 1)
+    breaker = outside._HeldHosts.breaker("a.example")
+    assert breaker.current_state == "open"
+    # The hold's minute over: the breaker lets one ask through, which is a real one.
+    breaker._state_storage.opened_at -= timedelta(seconds=outside.UNREACHED_HOLD_S + 1)
+    with pytest.raises(outside.SourceUnreached):
+        outside.session(retries=False).get("https://a.example/x", timeout=1)
+    assert asked == ["https://a.example/x", "https://a.example/x"]
+
+
+def test_an_http_error_or_a_read_timeout_holds_nothing(monkeypatch):
+    monkeypatch.setattr(outside._HeldHosts, "_breakers", {})
+    monkeypatch.setattr(HTTPAdapter, "send", lambda self, request, *a, **k: (_ for _ in ()).throw(requests.ReadTimeout(request=request)))
+    with pytest.raises(requests.ReadTimeout):
+        outside.session(retries=False).get("https://a.example/x", timeout=1)
+    assert outside._HeldHosts.breaker("a.example").current_state == "closed"

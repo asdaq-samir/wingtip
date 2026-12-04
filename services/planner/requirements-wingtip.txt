@@ -26,6 +26,7 @@ Authlib==1.9.11     # wingtip.outside.client_credentials: OAuth 2.0 client crede
 cachetools==8.0.2   # wingtip.sua's day cache of special-use airspace; icing_forecast's and terrain_detour's; planner's own caches
 filelock==4.3.2     # wingtip.atomic.held: the cross-process lock beside a shared file, with a timeout (routecsv, chart_sheets, chart_upkeep)
 tenacity==9.2.1     # wingtip.retry: exponential back-off with jitter around a whole fetch-and-read
+pybreaker==1.4.1   # wingtip.outside._HeldHosts: a circuit breaker a host, open a minute once it cannot be reached
 APScheduler==3.11.3 # wingtip.schedule: every service's periodic work (the planner's checks, weather's fetches, ingest's beat)
 pyarrow==26.0.1     # wingtip.faa_data's Parquet cache of the obstacle table; the pipeline's feature store
 shapely==2.2.0      # wingtip.airspace polygons, wingtip.weather's hazards, wingtip.osm's representative points

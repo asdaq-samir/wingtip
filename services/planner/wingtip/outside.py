@@ -25,7 +25,7 @@ keep their own clients.
 
 A host that cannot be reached at all -- no name for it, no connection
 in time, after those tries -- is held a minute for every session
-(`_HeldHosts`, SourceUnreached at once), so with no way out a plan's
+(`_HeldHosts`, a pybreaker breaker a host, SourceUnreached at once), so with no way out a plan's
 hundreds of points and tiles fail together, fast, rather than each
 waiting out its own tries.
 
@@ -38,16 +38,14 @@ from __future__ import annotations
 
 import functools
 import threading
-import time
 from urllib.parse import urlsplit
 
+import pybreaker
 import requests
 from authlib.integrations.requests_client import OAuth2Session
 from requests.adapters import HTTPAdapter
 from urllib3.exceptions import ConnectTimeoutError, NewConnectionError
 from urllib3.util.retry import Retry
-
-from . import ratelimit
 
 # The answers worth asking again: too many requests, and a gateway or
 # server that is down for the moment (RFC 9110 15.6.3-5, RFC 6585 4).
@@ -94,34 +92,45 @@ def unreached(err: requests.ConnectionError) -> bool:
 
 
 class _HeldHosts(HTTPAdapter):
-    """requests' HTTPAdapter, a host that could not be reached held for
-    every session of the process (a ratelimit.Gate a host): asked again
-    within UNREACHED_HOLD_S, SourceUnreached at once. With no way out
+    """requests' HTTPAdapter behind a pybreaker CircuitBreaker a host,
+    shared by every session of the process: a host that could not be
+    reached opens its breaker (fail_max=1) for UNREACHED_HOLD_S, and any
+    ask of it meanwhile is SourceUnreached at once. Only `unreached`
+    counts; an HTTP error or a read timeout is an answer. With no way out
     (CI's stack, a pilot's laptop offline) a route's checkpoints asked
     the terrain tiles' bucket 139 times and EPQS again for every point,
     three tries each, and the FAA's chart PDFs held the planner's threads
     and the browser's connections 3.5 s an ask: the checkpoints and the
     emergency's fields never answered (run 47277037047)."""
 
-    _gates: dict[str, ratelimit.Gate] = {}
+    _breakers: dict[str, pybreaker.CircuitBreaker] = {}
     _lock = threading.Lock()
 
     @classmethod
-    def gate(cls, host: str) -> ratelimit.Gate:
+    def breaker(cls, host: str) -> pybreaker.CircuitBreaker:
         with cls._lock:
-            return cls._gates.setdefault(host, ratelimit.Gate())
+            if host not in cls._breakers:
+                cls._breakers[host] = pybreaker.CircuitBreaker(
+                    fail_max=1,
+                    reset_timeout=UNREACHED_HOLD_S,
+                    # pybreaker takes a callable as an exclusion: what is
+                    # not a can't-reach error is not counted.
+                    exclude=[lambda err: not (isinstance(err, requests.ConnectionError) and unreached(err))],
+                    # The call that trips it raises its own error, which send turns into SourceUnreached.
+                    throw_new_error_on_trip=False,
+                    name=host,
+                )
+            return cls._breakers[host]
 
     def send(self, request, *args, **kwargs):
         host = urlsplit(request.url).hostname or ""
-        gate = self.gate(host)
-        if gate.held(time.monotonic()):
-            raise SourceUnreached(f"{host} could not be reached a moment ago; not asked again yet", request=request)
         try:
-            return super().send(request, *args, **kwargs)
+            return self.breaker(host).call(super().send, request, *args, **kwargs)
+        except pybreaker.CircuitBreakerError as err:
+            raise SourceUnreached(f"{host} could not be reached a moment ago; not asked again yet", request=request) from err
         except requests.ConnectionError as err:
             if not unreached(err):
                 raise
-            gate.hold(UNREACHED_HOLD_S, time.monotonic())
             raise SourceUnreached(f"{host} could not be reached: {err}", request=request) from err
 
 
