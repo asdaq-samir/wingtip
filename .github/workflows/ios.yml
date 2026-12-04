@@ -112,25 +112,19 @@ jobs:
       # tests, so the first test's launch is not the simulator's first
       # (ios_boot.sh warm: XCTest's 60 s launch ran out, runs 46987551529
       # and 46965137204).
-      # `left`: the job's minutes still free for the tests once the boot is
-      # done, counted from the job's start (the event file the runner writes
-      # first), less three for the report and the bundle's upload.
-      - id: boot
-        run: |
-          scripts/ci/ios_boot.sh warm "$RUNNER_TEMP/Wingtip.xctestproducts/Binaries/0/Debug-iphonesimulator/Wingtip.app"
-          echo "left=$(( 27 - ($(date +%s) - $(stat -f %m "$GITHUB_EVENT_PATH")) / 60 ))" >> "$GITHUB_OUTPUT"
+      - run: scripts/ci/ios_boot.sh warm "$RUNNER_TEMP/Wingtip.xctestproducts/Binaries/0/Debug-iphonesimulator/Wingtip.app"
         env: { DEVICE: "${{ matrix.device }}" }
       # The device each kind runs on, by name. The iPad is the mini: XCTest's
       # accessibility audit ran out of its time on CI's runner on the
       # 13-inch (run 46684514796); on the mini it does not. The report as
       # JUnit by xcbeautify (on GitHub's macOS images).
       # shell: bash is GitHub's bash with pipefail, so a red xcodebuild is a red step.
-      # The step ends itself in the job's time (`left`), so a runner that
-      # stalls keeps the plan's bundle and the job's log: cut off at the
-      # job's 30 minutes, it kept neither (run 47237337107, iPhone-1 and
-      # iPhone-2: no log, no ios-<plan> artifact, the cancel's five minutes
-      # spent), and nothing named what it waited on.
-      - timeout-minutes: ${{ fromJSON(steps.boot.outputs.left) }}
+      # The step ends itself well inside the job's 30 minutes (a boot takes
+      # up to 10, a plan's tests up to 10), so a runner that stalls keeps
+      # the plan's bundle and the job's log: cut off at the job's time, it
+      # kept neither (run 47237337107, iPhone-1 and iPhone-2: no log, no
+      # ios-<plan> artifact), and nothing named what it waited on.
+      - timeout-minutes: 15
         run: mise run ios:test | xcbeautify --quiet --report junit --report-path "$RUNNER_TEMP" --junit-report-filename ios-junit.xml
         shell: bash
         env:
