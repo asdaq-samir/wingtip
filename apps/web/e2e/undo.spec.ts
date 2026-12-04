@@ -53,21 +53,24 @@ test("a cleared route comes back from the toast's Undo, the empty route's card n
   await openPanel(page);
   await pastSettling(page);
 
-  // No ••• in the first row before there is a route (the owner, 2026-11-18).
+  // The toast's Undo reached for at once, as a pilot would: it goes by
+  // itself after lib/toast's UNDO_MS (Base UI's own 5 s), so the card's
+  // checks wait for the second clear, which no Undo follows.
   await clearTheRoute(page);
   await expect(page).not.toHaveURL(/[?&]dep=/);
-  await expect(sideDrawer(page).getByTestId("route-strip").getByTestId("share-route")).toHaveCount(0);
-  // No Undo beside the box's toggle (the owner, 2026-11-23: "No undo
-  // needed next to toggle"): the toast's, as every edit's.
-  await expect(sideDrawer(page).getByTestId("route-undo")).toHaveCount(0);
-  await page.locator("[data-slot=toast]").getByRole("button", { name: "Undo" }).click();
+  await undoToast(page, "Route Cleared").getByRole("button", { name: "Undo" }).click();
   await expect(page).toHaveURL(/[?&]dep=C81(&|$)/);
   await expect(page).toHaveURL(/[?&]dest=KDLH(&|$)/);
 
-  // Cleared again and a new route started in the field the box's toggle
-  // turns the card into, focused, the toggle pressed in the same place.
+  // Cleared again: no ••• in the first row before there is a route (the
+  // owner, 2026-11-18), and no Undo beside the box's toggle (the owner,
+  // 2026-11-23: "No undo needed next to toggle"): the toast's, as every
+  // edit's. Then a new route started in the field the box's toggle turns
+  // the card into, focused, the toggle pressed in the same place.
   await pastSettling(page);
   await clearTheRoute(page);
+  await expect(sideDrawer(page).getByTestId("route-strip").getByTestId("share-route")).toHaveCount(0);
+  await expect(sideDrawer(page).getByTestId("route-undo")).toHaveCount(0);
   await sideDrawer(page).getByTestId("route-type-open").click();
   await expect(sideDrawer(page).getByTestId("route-type")).toBeFocused();
   await expect(sideDrawer(page).locator('[data-testid="route-type-open"][aria-pressed="true"]')).toBeVisible();
