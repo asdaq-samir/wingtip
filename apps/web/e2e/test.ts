@@ -1,12 +1,9 @@
-import { existsSync, readdirSync, rmdirSync, rmSync, writeFileSync } from "node:fs";
-import { join, relative } from "node:path";
 import { test as base, type Page } from "@playwright/test";
 import { resetAccount, workerSession } from "./account";
 import { DEVELOPER_STATE } from "./emailSignIn";
 import { Planner } from "./fixtures/planner";
 import { NO_STACK, serveWithoutStack, unrecorded } from "./noStack";
 import { closeTheOutside, outsideAsked, unlessLetGo } from "./outside";
-import { replayHar } from "./replay";
 
 export { expect, type Locator, type Page, type Route } from "@playwright/test";
 
@@ -94,21 +91,9 @@ function dayFrom({ noon, startedAt }: { noon: number; startedAt: number }) {
   };
 }
 
-/** What the network record holds and its replay answers: everything but
- *  the page's own files (/app/...), which a replay serves from CI's build
- *  (scripts/dev/repro.sh). */
-const NOT_THE_PAGE = /^(?![a-z]+:\/\/[^/]+\/app\/)/;
-/** A replay (scripts/dev/repro.sh): the HAR a failed CI test kept, its
- *  bodies embedded, which answers every request but the page's own, with
- *  no stack behind it (e2e/replay.ts). */
-const REPLAY = process.env.E2E_REPLAY;
-/** On CI, or asked for (E2E_HAR=1), each test's network is recorded, and
- *  kept only when the test fails, beside its trace. */
-const RECORD = !REPLAY && !!(process.env.CI || process.env.E2E_HAR);
 /** On CI, and in branch-specs.sh (which sets CI), no request leaves the
- *  stack's own host unanswered by a spec's stub or e2e/outside.ts. A replay
- *  answers every host from its HAR already. */
-const CLOSED = !REPLAY && !!process.env.CI;
+ *  stack's own host unanswered by a spec's stub or e2e/outside.ts. */
+const CLOSED = !!process.env.CI;
 
 /**
  * The Mac's CPU slowed to a CI runner's, when E2E_CPU_THROTTLE names the
@@ -153,31 +138,8 @@ export const test = base.extend<Start & { planner: Planner; closed: void; stackl
   ],
   motion: [false, { option: true }],
   clock: ["noon", { option: true }],
-  contextOptions: async ({ contextOptions, motion }, provide, testInfo) => {
-    const options = motion ? contextOptions : { ...contextOptions, reducedMotion: "reduce" as const };
-    const har = join(testInfo.outputDir, "network.har.zip");
-    await provide(RECORD ? { ...options, recordHar: { path: har, urlFilter: NOT_THE_PAGE } } : options);
-    // Torn down after the context, so the HAR is written by now: a passed
-    // test leaves none; a failed one says which test it is, for repro.sh.
-    if (!RECORD || !existsSync(har)) return;
-    if (testInfo.status === testInfo.expectedStatus) {
-      rmSync(har, { force: true });
-      if (readdirSync(testInfo.outputDir).length === 0) rmdirSync(testInfo.outputDir);
-      return;
-    }
-    // The file from apps/web, where Playwright runs, as CI's `specs` take it.
-    const which = {
-      file: relative(process.cwd(), testInfo.file),
-      line: testInfo.line,
-      project: testInfo.project.name,
-      retry: testInfo.retry,
-      title: testInfo.title,
-    };
-    writeFileSync(join(testInfo.outputDir, "network.json"), JSON.stringify(which));
-  },
-  context: async ({ context }, provide) => {
-    if (REPLAY) await replayHar(context, REPLAY, NOT_THE_PAGE);
-    await provide(context);
+  contextOptions: async ({ contextOptions, motion }, provide) => {
+    await provide(motion ? contextOptions : { ...contextOptions, reducedMotion: "reduce" as const });
   },
   page: async ({ page, browserName, motion, clock }, provide) => {
     await slowToCi(page, browserName);
@@ -196,9 +158,8 @@ export const test = base.extend<Start & { planner: Planner; closed: void; stackl
     await page.route(
       (url) => url.pathname === "/api/planner/chart",
       async (route) => {
-        // A replay's HAR holds the answer as the page had it, pinned; with
-        // no stack, e2e/noStack.ts pins the recorded one.
-        if (REPLAY || NO_STACK) return route.fallback();
+        // With no stack, e2e/noStack.ts pins the recorded one.
+        if (NO_STACK) return route.fallback();
         // Let go where the test ends while the stack is still answering
         // (e2e/outside.ts, unlessLetGo).
         return unlessLetGo(async () => {
@@ -227,17 +188,17 @@ export const test = base.extend<Start & { planner: Planner; closed: void; stackl
   // One account a worker, put back to the setup's start before each test
   // (e2e/account.ts): a test opening the setup's session opens its
   // worker's instead, so no test's writes reach another's. A spec's own
-  // session (signed out) is left as it is, and a replay has no gateway.
+  // session (signed out) is left as it is.
   workerAccount: [
     async ({ playwright }, provide, workerInfo) => {
       const baseURL = workerInfo.project.use.baseURL!;
       // With no stack each test's gateway is its own already (fixtures/gateway.ts).
-      await provide(REPLAY || NO_STACK ? DEVELOPER_STATE : await workerSession(playwright.request, workerInfo.parallelIndex, baseURL));
+      await provide(NO_STACK ? DEVELOPER_STATE : await workerSession(playwright.request, workerInfo.parallelIndex, baseURL));
     },
     { scope: "worker" },
   ],
   storageState: async ({ storageState, workerAccount, baseURL, playwright }, provide) => {
-    if (storageState !== DEVELOPER_STATE || REPLAY || NO_STACK) return provide(storageState);
+    if (storageState !== DEVELOPER_STATE || NO_STACK) return provide(storageState);
     await resetAccount(playwright.request, workerAccount, baseURL!);
     await provide(workerAccount);
   },

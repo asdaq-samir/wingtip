@@ -153,10 +153,11 @@ export default defineConfig({
     actionTimeout: ci ? 30_000 : 15_000,
     // On CI a failed test keeps its trace (each step's page, the network,
     // the console and the timings), uploaded with the shard's results, so
-    // a failure is read from what happened, not reproduced to be seen.
+    // a failure is read from what happened, not reproduced to be seen:
+    // its network tab is the failed test's whole network record.
     trace: ci ? "retain-on-failure" : "off",
     baseURL: process.env.BASE_URL ?? (NO_STACK ? NO_STACK_BASE_URL : "http://localhost:8080"),
-    // CI's, on the Mac and in repro.sh too (ZONE above).
+    // CI's, on the Mac too (ZONE above).
     timezoneId: ZONE,
     locale: LOCALE,
     // The app registers a service worker that answers API calls itself

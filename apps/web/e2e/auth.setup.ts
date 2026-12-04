@@ -37,12 +37,9 @@ setup("the developer's session, signed in by its emailed link", async ({ request
   // On the Mac a session still good from the last run is kept: each run
   // asked a new link, and a day's runs met the gateway's 60 links an hour
   // (429s, 2026-11-30). CI's stack is new each run, so it always signs in.
-  // A replay (scripts/dev/repro.sh) has no gateway to sign in to: the
-  // HAR answers as the signed-in developer, so only the page's storage is
-  // set.
   // With no stack (e2e/noStack.ts) the recorded gateway signs in whoever
   // carries its session cookie: written here, nothing asked.
-  const replay = !!process.env.E2E_REPLAY || NO_STACK;
+  const replay = NO_STACK;
   const kept =
     replay || process.env.GITHUB_ACTIONS || !existsSync(DEVELOPER_STATE)
       ? null
@@ -58,7 +55,7 @@ setup("the developer's session, signed in by its emailed link", async ({ request
   if (!replay) await blankHomeBase(api);
   const host = new URL(baseURL!).hostname;
   const signedIn = { ...NO_STACK_SESSION, domain: host, path: "/", expires: -1, httpOnly: true, secure: false, sameSite: "Lax" as const };
-  const state = NO_STACK ? { cookies: [signedIn] } : replay ? { cookies: [] } : await api.storageState();
+  const state = NO_STACK ? { cookies: [signedIn] } : await api.storageState();
   const localStorage = storageAfter(() => {
     // The first flight's welcome and FPL tip (lib/firstRunTips) seen: over
     // the map they take the click a spec meant for it. first-flight.spec
