@@ -129,18 +129,19 @@ export default function PanelTabs({
   // once its tab is drawn.
   const wanted = useRef<string | null>(null);
   const [asked, setAsked] = useState(0);
-  // Whether the focus was in the Brief as a page was chosen (useFocusKept).
-  const hadFocus = useRef(false);
+  // The focus handed on as a page is chosen, never left on a control that
+  // goes with the page (useFocusKept).
+  const hold = useFocusKept(tab, localHead, pages);
   const choose = useCallback(
     (next: string | null) => {
-      hadFocus.current = [localHead.current, pages.current].some((el) => el?.contains(document.activeElement));
+      hold(next as PanelTab | null);
       const box = sheetScroller(pages.current);
       if (box) scrolls.current[tab ?? "overview"] = box.scrollTop;
       // Slid in as a page of a stack, forward to a later page or from the
       // overview, back to an earlier one (lib/viewTransition).
       pageStep(PAGE_ORDER.indexOf(next as PanelTab | null) >= PAGE_ORDER.indexOf(tab), () => setTab(next as PanelTab | null));
     },
-    [tab],
+    [tab, hold],
   );
   // A page opened from the overview is what the close, a swipe back and a
   // device's Back take away first, back to the overview.
@@ -208,7 +209,6 @@ export default function PanelTabs({
       cancelAnimationFrame(frame);
     };
   }, [tab, asked]);
-  useFocusKept(tab, hadFocus, localHead, pages);
   // A page opened from the overview's row, at a section of it where the
   // row names one (the NOTAMs' row, Preflight's NOTAMs).
   const openPage = useCallback((next: PanelTab, section?: string) => goTo(next, section), [goTo]);
@@ -252,36 +252,37 @@ export default function PanelTabs({
           card's are (CardTabBar), at the owner's pick of the redesign:
           words, the glyphs gone, a page with something to fix or look at
           marked by a dot after its word as before. */}
-        {tab !== null && (
-          <TabsList
-            data-testid="panel-tabs"
-            // The stock 36 at every pointer, never grown to a finger's 44
-            // (CLAUDE.md: controls never grow): each
-            // segment's 44 a ::before (its ::after the stock indicator),
-            // 7 over and under its 30, the segments' areas meeting.
-            className="mx-4 my-2 w-auto shrink-0 group-data-[orientation=horizontal]/tabs:h-9 print:hidden"
-          >
-            {TABS.map((t) => (
-              <TabsTrigger
-                key={t.value}
-                value={t.value}
-                data-testid={`panel-tab-${t.value}`}
-                aria-description={marks?.[t.value] ? (marks[t.value] === "stop" ? "Warning" : "Caution") : undefined}
-                className="relative min-w-0 pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-[7px] pointer-coarse:before:content-['']"
-              >
-                <span className="truncate">{t.label}</span>
-                {marks?.[t.value] && (
-                  <span
-                    aria-hidden="true"
-                    className={cn("size-2 shrink-0 rounded-full", marks[t.value] === "stop" ? "bg-destructive" : "bg-caution")}
-                    data-testid={`panel-tab-mark-${t.value}`}
-                    data-finding={marks[t.value]}
-                  />
-                )}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        )}
+        {/* Kept mounted under the overview, hidden, so the tabs know their
+          order the moment they show (useFocusKept). */}
+        <TabsList
+          hidden={tab === null}
+          data-testid="panel-tabs"
+          // The stock 36 at every pointer, never grown to a finger's 44
+          // (CLAUDE.md: controls never grow): each
+          // segment's 44 a ::before (its ::after the stock indicator),
+          // 7 over and under its 30, the segments' areas meeting.
+          className="mx-4 my-2 w-auto shrink-0 group-data-[orientation=horizontal]/tabs:h-9 print:hidden"
+        >
+          {TABS.map((t) => (
+            <TabsTrigger
+              key={t.value}
+              value={t.value}
+              data-testid={`panel-tab-${t.value}`}
+              aria-description={marks?.[t.value] ? (marks[t.value] === "stop" ? "Warning" : "Caution") : undefined}
+              className="relative min-w-0 pointer-coarse:before:absolute pointer-coarse:before:inset-x-0 pointer-coarse:before:-inset-y-[7px] pointer-coarse:before:content-['']"
+            >
+              <span className="truncate">{t.label}</span>
+              {marks?.[t.value] && (
+                <span
+                  aria-hidden="true"
+                  className={cn("size-2 shrink-0 rounded-full", marks[t.value] === "stop" ? "bg-destructive" : "bg-caution")}
+                  data-testid={`panel-tab-mark-${t.value}`}
+                  data-finding={marks[t.value]}
+                />
+              )}
+            </TabsTrigger>
+          ))}
+        </TabsList>
       </div>
       <ViewTransition update={PAGE_STEP} enter="none" exit="none" default="none">
         <div
