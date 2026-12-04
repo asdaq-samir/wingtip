@@ -1,8 +1,8 @@
 import { Button } from "react-aria-components";
 import { GripVertical } from "lucide-react";
-import { lazyModule } from "../../lib/lazyModule";
 import { pointName } from "../../lib/identSchema";
 import type { RouteGridProps } from "./RouteGridList";
+import { routeGridList } from "./routeListChunk";
 
 export type { RouteGridProps, RouteItem } from "./RouteGridList";
 
@@ -18,8 +18,9 @@ export type { RouteGridProps, RouteItem } from "./RouteGridList";
 // them later. Drawn by a store update once its module is in (lazyModule),
 // never by suspending: a Suspense boundary's retry waits on React's
 // lowest lane, which never expires, and behind a dry run's update every
-// frame SheetDialog's body stayed unseen for 18 s.
-const list = lazyModule(() => import("./RouteGridList"));
+// frame SheetDialog's body stayed unseen for 18 s. Its module and its
+// ask ahead are routeListChunk's.
+const list = routeGridList;
 /** The list's module once it is in, else null (and asked for); a hook by
  *  name, as SheetDialog's, so the compiler keeps it one. */
 const useList = () => list.use();
