@@ -107,7 +107,6 @@ export const WEB_RULES = [
   "gonogo_balance",
   "gonogo_brief",
   "gonogo_default_load",
-  "gonogo_end_distance",
   "gonogo_glance_lines",
   "gonogo_icing",
   "gonogo_icing_line",

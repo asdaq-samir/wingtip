@@ -32,6 +32,7 @@
 
 use crate::json::Value;
 use wingtip_core::ask::Ask;
+use wingtip_core::sort::StableSort;
 
 const MONTHS: [&str; 12] = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 const DAYS: [&str; 7] = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
@@ -223,7 +224,7 @@ pub fn days(s: &Schedule, dates: &[((u32, u32), usize)]) -> Vec<Option<Vec<(i32,
                 let before = raw[k - 1].as_ref()?;
                 spans.extend(before.iter().filter(|(f, t)| t < f && *t > 0).map(|&(_, t)| (0, t)));
             }
-            spans.sort_unstable();
+            spans.stable_sort();
             Some(spans)
         })
         .collect()
