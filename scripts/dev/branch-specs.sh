@@ -168,7 +168,7 @@ if [ -n "$NO_STACK_SPECS" ]; then
   build
   echo "branch-specs: no stack, the page built, CPU throttled ${E2E_CPU_THROTTLE}x, each test x$REPEAT"
   # shellcheck disable=SC2086
-  E2E_NO_STACK=1 E2E_PAGE=$dist npx playwright test --project="$PROJECT" --reporter=list --retries=0 --repeat-each="$REPEAT" --grep-invert @e2e $CAP $NO_STACK_SPECS
+  E2E_NO_STACK=1 E2E_PAGE=$dist npx playwright test --project="$PROJECT" --reporter=list --retries=0 --repeat-each="$REPEAT" --grep-invert @e2e --pass-with-no-tests $CAP $NO_STACK_SPECS
 fi
 [ $# -gt 0 ] || exit 0
 if [ -n "$DEV" ]; then
