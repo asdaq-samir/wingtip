@@ -324,11 +324,6 @@
       "count": 1
     }
   },
-  "src/lib/toast.test.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "src/lib/useAirportSearch.test.tsx": {
     "no-restricted-syntax": {
       "count": 3
