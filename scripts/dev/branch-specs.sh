@@ -17,7 +17,9 @@
 # on :8080 (vite.config.ts's proxy), so the specs drive this branch's code
 # over the owner's one stack and its warm planner. The build is made once
 # for a tree: kept in the docker volume wingtip-web-dist, keyed by the
-# tree, the lockfile and any uncommitted diff, the newest three kept. And
+# tree, the lockfile and any uncommitted diff, in a folder per worktree
+# (the newest three of each kept; a removed worktree's folder pruned), so
+# parallel runs never evict one another's build. And
 # the Mac's CPU is slowed to a CI runner's: e2e/test.ts sets Chromium's
 # CPU throttling to $E2E_CPU_THROTTLE (default 1.5; 0 or 1 is none; why 1.5:
 # docs/LOCAL-DEV.md, "Browser specs like CI's"). Retries are off, so a
@@ -135,23 +137,33 @@ fi
 dirty=$(git -C "$here" diff HEAD -- apps | shasum -a 256 | cut -c1-12)
 key=$({ echo "$tree $dirty $image"; cat "$here/apps/web/package-lock.json"; } | shasum -a 256 | cut -c1-16)
 vol=wingtip-npm-branch-specs-$({ cat "$here/apps/web/package-lock.json"; echo "$image"; } | shasum -a 256 | cut -c1-12)
+wt=$(printf %s "$here" | shasum -a 256 | cut -c1-12)
+live_wt=$(git -C "$here" worktree list --porcelain | sed -n 's/^worktree //p' | while read -r w; do printf '%s\n' "$w" | shasum -a 256 | cut -c1-12; done | xargs)
 auth=$(sed -n 's/^MAILPIT_UI_AUTH=//p' "$HOME/Developer/wingtip/.env" 2>/dev/null || true)
 # What runs in the browsers' image, in apps/web; the specs are its arguments.
 inner=$(
   cat <<'INNER'
 set -e
 [ -f node_modules/.package-lock.json ] || npm ci --no-audit --no-fund --loglevel=error
-# A free port (port 0 is refused by --strictPort).
+# A free port a run, so parallel runs never collide (port 0 is refused by
+# --strictPort); the no-stack server's too (E2E_NO_STACK_PORT).
 port=$(node -e 'const s=require("net").createServer().listen(0,()=>{console.log(s.address().port);s.close()})')
-dist=/dist-cache/$KEY
+# One folder of builds per worktree, so a run never evicts another's build;
+# only this worktree's older ones go, and a removed worktree's whole folder.
+mine=/dist-cache/$WT
+dist=$mine/$KEY
+export E2E_NO_STACK_PORT=$port
 build() {
   [ ! -f "$dist/index.html" ] || return 0
   echo "branch-specs: building the page (kept for this tree)"
   rm -rf "$dist.tmp"
   npx vite build --outDir "$dist.tmp" --emptyOutDir > /tmp/build.log 2>&1 || { tail -30 /tmp/build.log; exit 1; }
   mv "$dist.tmp" "$dist"
-  ls -dt /dist-cache/*/ | tail -n +4 | xargs -r rm -rf
+  ls -dt "$mine"/*/ | tail -n +4 | xargs -r rm -rf
 }
+for d in /dist-cache/*/; do
+  echo "$LIVE_WT" | grep -qw "$(basename "$d")" || rm -rf "$d"
+done
 if [ -n "$NO_STACK_SPECS" ]; then
   build
   echo "branch-specs: no stack, the page built, CPU throttled ${E2E_CPU_THROTTLE}x, each test x$REPEAT"
@@ -183,7 +195,7 @@ INNER
 # playwright.config.ts sets CI's, UTC and en-US, whatever they say.
 "$turn" "branch-specs ($(basename "$here"))" docker run --rm --network host -e CI=1 ${glcpus[@]+"${glcpus[@]}"} \
   -e TZ -e LANG -e MAILPIT_URL=http://localhost:8025 -e MAILPIT_UI_AUTH="$auth" \
-  -e DEV="$dev" -e KEY="$key" -e REPEAT="$repeat" -e CAP="$cap" -e WORKERS="$workers" -e PROJECT="$project" \
+  -e DEV="$dev" -e KEY="$key" -e WT="$wt" -e LIVE_WT="$live_wt" -e REPEAT="$repeat" -e CAP="$cap" -e WORKERS="$workers" -e PROJECT="$project" \
   -e NO_STACK_SPECS="$nostack" -e STACK_GREP="$stack_grep" \
   -e E2E_CPU_THROTTLE="${E2E_CPU_THROTTLE:-1.5}" \
   -v "$here:/repo" -v "$vol:/repo/apps/web/node_modules" -v wingtip-web-dist:/dist-cache \
