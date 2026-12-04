@@ -178,7 +178,7 @@ One job per class.
 
 | Package | What lives there |
 |---|---|
-| `controller/` | HTTP endpoints. `PlannerProxyController` forwards `/api/planner/*` to `planner`; `GlobalExceptionHandler` turns exceptions into JSON; `MagicLinkController` is the email sign-in flow's own two steps (request, verify). |
+| `controller/` | HTTP endpoints. `PlannerProxyController` forwards `/api/planner/*` to `planner`; `GlobalExceptionHandler` turns exceptions into JSON; `MagicLinkController` is where an emailed sign-in link opens; asking for it and spending it are Spring Security's one-time-token login (`security/SignInLinks`). |
 | `service/` | The records' logic: `PilotService`, `AircraftService`, `FlightService`, `LogbookService` and the rest, each scoped to the signed-in pilot; `PlannerClient`, the planner asked on this app's own behalf; `InstructorService` (a student's instructors and their reviews) and `InstructorPage` (an instructor's page, read then asked of the planner in one call) beside `EndorsementSigning` (an instructor's signature and its voiding) and `InstructorMail` (the mail between them); `ReminderService` and `FlightWatchService`, the scheduled mail. |
 | `repository/` | Spring Data interfaces. No implementations — Spring writes them. |
 | `domain/` | JPA entities: `Pilot`, `Aircraft`, `Flight`, `FlightCheckpoint`, `MagicLink`, `LogbookEntry`, `Endorsement` and the rest. |
@@ -241,8 +241,9 @@ only when `OAuthClientsConfig` actually produced a client registration
 (real Google or Apple credentials, `oauth` profile active), so local
 development needs no credentials and the pages open without a login
 wall. Deploy with credentials set and the same code requires sign-in.
-The magic-link flow (`MagicLinkController`) is separate from all of
-that — no profile, no OIDC registration, just email address in,
+The emailed link (`SignInLinks`, Spring Security's `oneTimeTokenLogin`
+with tokens kept hashed by `HashedOneTimeTokens`) is separate from all
+of that — no profile, no OIDC registration, just email address in,
 one-time link out — and works (or fails to send, logged rather than
 thrown) whether or not OIDC is configured.
 

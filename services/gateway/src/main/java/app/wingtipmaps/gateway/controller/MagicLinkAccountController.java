@@ -2,6 +2,7 @@ package app.wingtipmaps.gateway.controller;
 
 import app.wingtipmaps.gateway.config.AppProperties;
 import app.wingtipmaps.gateway.repository.MagicLinkRepository;
+import app.wingtipmaps.gateway.security.HashedOneTimeTokens;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -9,7 +10,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
-import java.time.Instant;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -38,13 +38,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth/magic-link/account")
 public class MagicLinkAccountController {
 
-    private final MagicLinkRepository magicLinks;
+    private final HashedOneTimeTokens signInLinks;
     private final int perClientPerHour;
     private final SlidingWindowLimiter recent = new SlidingWindowLimiter(Duration.ofHours(1));
 
     public MagicLinkAccountController(MagicLinkRepository magicLinks, AppProperties app) {
         int perClientPerHour = app.magicLink().accountPerClientPerHour();
-        this.magicLinks = magicLinks;
+        this.signInLinks = HashedOneTimeTokens.forSignIn(magicLinks);
         this.perClientPerHour = perClientPerHour;
     }
 
@@ -65,18 +65,12 @@ public class MagicLinkAccountController {
     })
     @PostMapping(consumes = MediaType.APPLICATION_FORM_URLENCODED_VALUE)
     public ResponseEntity<LinkAccount> account(@RequestParam String token, HttpServletRequest request) {
-        Instant now = Instant.now();
         if (!recent.allow("client:" + SlidingWindowLimiter.clientOf(request), perClientPerHour)) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
         }
-        if (!MagicLinkController.isLinkToken(token)) {
-            return ResponseEntity.notFound().build();
-        }
-        return magicLinks
-                .findByTokenHash(MagicLinkController.hash(token))
-                .filter(link ->
-                        link.getConsumedAt() == null && link.getExpiresAt().isAfter(now))
-                .map(link -> ResponseEntity.ok(new LinkAccount(masked(link.getEmail()))))
+        return signInLinks
+                .addressFor(token)
+                .map(address -> ResponseEntity.ok(new LinkAccount(masked(address))))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 

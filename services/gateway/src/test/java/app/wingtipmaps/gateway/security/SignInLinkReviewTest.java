@@ -1,4 +1,4 @@
-package app.wingtipmaps.gateway.controller;
+package app.wingtipmaps.gateway.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -7,17 +7,17 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import app.wingtipmaps.gateway.controller.MagicLinkController;
 import app.wingtipmaps.gateway.domain.Pilot;
 import app.wingtipmaps.gateway.repository.MagicLinkRepository;
-import app.wingtipmaps.gateway.security.ReviewSignIn;
 import app.wingtipmaps.gateway.service.Mailer;
 import app.wingtipmaps.gateway.service.PilotService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -34,16 +34,15 @@ import org.springframework.test.web.servlet.ResultActions;
  * there is none. Off, or without a long code, it is nothing.
  */
 @WebMvcTest(MagicLinkController.class)
-@Import({Mailer.class, ReviewSignIn.class})
-@AutoConfigureMockMvc(addFilters = false)
+@Import({SecurityConfig.class, SignInLinks.class, Mailer.class, ReviewSignIn.class})
 @TestPropertySource(
         properties = {
             "app.public-base-url=https://planner.example.com",
             "app.review-sign-in.enabled=true",
-            "app.review-sign-in.email=" + MagicLinkReviewTest.REVIEWER,
-            "app.review-sign-in.code=" + MagicLinkReviewTest.CODE
+            "app.review-sign-in.email=" + SignInLinkReviewTest.REVIEWER,
+            "app.review-sign-in.code=" + SignInLinkReviewTest.CODE
         })
-class MagicLinkReviewTest {
+class SignInLinkReviewTest {
 
     static final String REVIEWER = "review@wingtipmaps.app";
     static final String CODE = "review-code-0123456789-abcdef-ghijk";
@@ -62,6 +61,7 @@ class MagicLinkReviewTest {
 
     private ResultActions signInWith(String token) throws Exception {
         return mockMvc.perform(post("/api/auth/magic-link/verify")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .param("token", token));
     }

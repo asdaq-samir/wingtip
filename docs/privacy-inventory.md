@@ -288,7 +288,7 @@ longer than it takes to answer the request.
 - **Logs.** No log line carries an email address, a position, a typed
   address or a tail number: the gateway logs a pilot's or a flight's id
   and an exception's kind on a failed send or a duplicate
-  (`MagicLinkController`, `InstructorService`, `FlightWatchService`,
+  (`SignInLinks`, `InstructorService`, `FlightWatchService`,
   `ReminderService`, `GlobalExceptionHandler`), and the planner the
   error alone. The logs (CloudWatch) age out in 30 days.
 

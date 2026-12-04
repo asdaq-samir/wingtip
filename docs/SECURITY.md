@@ -71,7 +71,7 @@ Nothing critical or high; what it fixed:
 | M: a web page on the planner's machine could reach the planner on loopback, by DNS rebinding (X-Pilot-Id set, every pilot's checkpoint notes read) or by a cross-site form post (a retrain, a chart refresh) | The planner answers only its own names (`planner`, loopback, the tests') and refuses a request from another site's page (`Origin`, `Sec-Fetch-Site`): `app/local_guard.py`. |
 | M: Jupyter's token a fixed word in this public repository, with `DEV_PUBLISH_ADDRESS=0.0.0.0` a kernel on the Wi-Fi | `JUPYTER_TOKEN` from `.env`, else a random one each start, printed in `docker compose logs ml`. |
 | L: a booklet's text was read again under the drawing lock for every new field asked of it, so made-up fields held up every diagram | The text is read once per PDF; a field is a search of it. |
-| L: a deletion link's token, sent with its purpose in front, matched its row as a sign-in | Only a token of the shape the links are made in is looked up (`MagicLinkController.isLinkToken`). |
+| L: a deletion link's token, sent with its purpose in front, matched its row as a sign-in | Only a token of the shape the links are made in is looked up (`HashedOneTimeTokens`). |
 | L: a place's or a photo's link opened whatever address it held (`javascript:`, `data:`) | The web opens only http(s), tel:, mailto: and this site's paths (`lib/safeHref`); the planner keeps only http(s) websites from Overture. |
 | L: a connector callback prefix took any string after it (`.../oauth/../../x`) | One plain path segment, ChatGPT's callback id. |
 | L: `.gitignore` named only `.env` | Other `.env.*` files, `.p8`, `.p12`, `.jks`, `.keystore`, `.pem` and `.key` too. |
@@ -96,7 +96,7 @@ the AWS template and CI. Nothing critical. The outside test's brief is
 | H: the CI autofix bot ran a branch's own formatters in the job that pushed with `MERGE_TOKEN`, the owner's, which a branch's `format.sh` could read from `/proc` or a `pre-push` hook | Three jobs on three machines: the formatters run with no token at all, and only their diff reaches the push, which applies changes to existing files of the pull request's own, hooks off (`ci-autofix.yml`, `autofix_format.sh`). The review's address job, which pushed, is gone (2026-12-03). |
 | M: on AWS a container reached the instance's metadata (hop limit 2) and so the server role's keys: every secret and backup | `HttpPutResponseHopLimit: 1`; both buckets refuse requests not over TLS. |
 | M: a connector token revoked while its connection's refresh token stood, or one of a second connection through the same client, kept working | The planner asks about the token itself (`X-Connector-Token`, an introspection); `LiveConnections` keeps a yes per token, never past its expiry. |
-| M: five link requests from anyone locked a pilot out of signing in for the hour | The address's five are counted per caller, 30 an hour in all (`MagicLinkController.ADDRESS_CALLERS`, `SlidingWindowLimiter.allowLink`), and since round 4 an IPv6 caller is its /64, so a lockout takes 6 networks, not 6 addresses of one; the deletion link is counted the same way. |
+| M: five link requests from anyone locked a pilot out of signing in for the hour | The address's five are counted per caller, 30 an hour in all (`SignInLinks.ADDRESS_CALLERS`, `SlidingWindowLimiter.allowLink`), and since round 4 an IPv6 caller is its /64, so a lockout takes 6 networks, not 6 addresses of one; the deletion link is counted the same way. |
 | M (availability): the AWS tile path asked the planner for `/chart-tile/...` under the origin's Host, a 404 then a 403, which CloudFront would have kept | Rewritten as the gateway does (`/api/planner/X` is `/api/X`), the planner named `planner`. |
 | M (availability): two migrations numbered V46, so the merged gateway would not start | The Apple token's client is V49 (ops-audit's indexes took V48); `MigrationVersionsTest` refuses a repeat. |
 | L: an iPhone sign-in kept the Apple refresh token of whatever code came with it, another account's too | Kept only where Apple's ID token for the code names the signing-in subject. |
@@ -202,3 +202,28 @@ changed too).
 | Found | Now |
 |---|---|
 | P-M1: the follow share key was made into the live store, beside the shares it hashes, so whoever read the store could test guessed pilot ids | `FOLLOW_SHARE_KEY` from the environment: production's from the stack's `FollowShareKeySecret` (deploy.sh), and compose and the planner both refuse to start without it; the development stack makes one once into the planner's own secrets volume (`FOLLOW_SHARE_KEY_FILE`). A store that kept the key loses it, and the pilots' follows hashed with it, when first opened (P-L1). |
+
+## The emailed link on Spring Security's one-time tokens (2026-12-04)
+
+The owner's word of 2026-12-04: the hand-made magic-link sign-in became
+Spring Security's one-time-token login (`oneTimeTokenLogin`) on the app's
+own filter chain (`SignInLinks`), at the same addresses, so the web, the
+phones, their generated clients and the API's document are unchanged
+(`SignInLinkDocs` writes the two filter POSTs into the document as the
+controller did). What the hand-made code held, and where it is now:
+
+| Property | Where |
+|---|---|
+| Tokens kept hashed, 256 random bits | `HashedOneTimeTokens`, a `OneTimeTokenService` over `magic_links` storing SHA-256 (Spring's `JdbcOneTimeTokenService` stores the token) |
+| 15 minutes, once | `HashedOneTimeTokens.LIFETIME`; one `UPDATE … WHERE` unused and unexpired (`consumeIfUsable`), so a race signs in once |
+| A deletion link signs nobody in, a sign-in link deletes nothing | The hash taken over a purpose (`forSignIn`, `forDeletion`); only tokens of the made shape looked up |
+| Per caller, per address from a caller, per address in all; verify per caller | `SignInLinkLimits` (Bucket4j through `SlidingWindowLimiter`), before the token filters and after CSRF |
+| No account enumeration | Asking always answers 202 (the /connect form a 303 to `sent=1`); the pilot is made or found only once the link proves the address (`fromVerifiedEmail`) |
+| CSRF | Spring's `CsrfFilter` runs before both POSTs, as for every form |
+| A new session, and a new CSRF token, on sign-in; the cookie's flags | The chain's own session strategy (`migrateSession`, `CsrfAuthenticationStrategy`); the cookie written by Spring Session as before (HttpOnly, SameSite=Lax, Secure over HTTPS, 30 days), unchanged |
+| Opening the link spends nothing | `GET /api/auth/magic-link/verify` still only sends the browser to the planner's dialog, which names the account (`/account`) before Sign in |
+| The link's host is the configured one | `SignInLinks` builds it from `APP_PUBLIC_BASE_URL`, never the request's Host |
+| No page of Spring's own | `showDefaultSubmitPage(false)` and a custom login page: no `/login`, no `/login/ott`; a signed-out API call is still a bare 401 |
+
+Tested in `SignInLinksTest`, `SignInLinkLimitsTest`, `SignInLinkReviewTest`
+and `AccountDeletionByEmailTest`.

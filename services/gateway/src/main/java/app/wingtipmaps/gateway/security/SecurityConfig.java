@@ -116,7 +116,10 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain securityFilterChain(
-            HttpSecurity http, PilotService pilots, Optional<OAuth2AuthorizedClientService> authorizedClients)
+            HttpSecurity http,
+            PilotService pilots,
+            Optional<OAuth2AuthorizedClientService> authorizedClients,
+            Optional<SignInLinks> signInLinks)
             throws Exception {
         http.authorizeHttpRequests(auth -> {
                     auth
@@ -181,12 +184,10 @@ public class SecurityConfig {
                         case CLOSED -> auth.requestMatchers("/api/planner/**").denyAll();
                     }
                     auth
-                            // The magic-link flow's own two steps -- request
-                            // and verify -- happen before any session exists,
-                            // the same reason /oauth2/authorization/** and
-                            // /login/oauth2/code/** (Spring Security's own
-                            // routes for Google/Apple) are never matched
-                            // against "anyRequest" here either.
+                            // The emailed link's own steps -- ask, open, whose
+                            // account, verify -- come before any session exists,
+                            // as /oauth2/authorization/** and /login/oauth2/code/**
+                            // (Spring Security's own routes for Google/Apple) do.
                             .requestMatchers("/api/auth/magic-link/**")
                             .permitAll()
                             // The iOS app's native Apple sheet, before any
@@ -301,7 +302,7 @@ public class SecurityConfig {
         // with sessions in Postgres, a request still running on the old
         // session saves its copy when it ends and writes the old id back
         // over a renamed row, signing the pilot straight out again. The
-        // magic link does the same by hand (MagicLinkController).
+        // emailed link's one-time-token login (SignInLinks) gets it too.
         http.sessionManagement(session -> session.sessionFixation(fixation -> fixation.migrateSession()));
         // No request is saved for a redirect back after sign-in: this app
         // never makes one (a sign-in lands by SignInLanding), and saving
@@ -327,6 +328,9 @@ public class SecurityConfig {
                     https -> https.requestMatchers(request -> httpsHost.equalsIgnoreCase(request.getServerName())
                             && !request.getRequestURI().startsWith("/api/planner/foreflight-pack/")));
         }
+        // The emailed link (SignInLinks): absent only in a test slice
+        // without it, where its two POSTs then answer nothing.
+        signInLinks.ifPresent(links -> links.configure(http));
         if (oauthConfigured) {
             // The pilot is resolved at sign-in (PilotOidcUserService), and
             // a sign-in it refuses lands here -- Spring's default

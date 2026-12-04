@@ -100,7 +100,7 @@ export const gatewayPilot = {
 
   /**
    * The last step of an emailed-link sign-in: the one POST that spends
-   * the token (MagicLinkController#verify), made from the planner's own
+   * the token (the gateway's SignInLinks, Spring Security's one-time-token login), made from the planner's own
    * dialog. Answers where the server sent the browser -- the planner,
    * or the dev page for a developer -- for the caller to open, now with
    * the new session's cookie. A link already used or past its 15

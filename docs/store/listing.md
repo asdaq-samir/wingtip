@@ -241,7 +241,7 @@ Where each note comes from: the airplane cards' names,
 `FirstFlight/WelcomeSheet.swift` (Turn On Location, Later); the microphone, `VoiceInput`; the spoken alerts, `Spoken.swift` and
 `Views/SpokenAlertsToggle.swift`; the widgets, `apps/ios/WingtipWidgets`;
 the review link,
-`MagicLinkController.verify` and `Session.open`.
+`SignInLinks` and `Session.open`.
 
 ### Review access
 
