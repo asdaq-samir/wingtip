@@ -26,24 +26,21 @@ vi.mock("./toastManager", () => ({ toastManager: manager(""), anchoredManager: m
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("lib/toast", { shuffle: false }, () => {
-  it("asks for the toasts only at the first, and makes the calls in order once the Toaster listens", async () => {
-    const { toast, loadToasts, toasterReady } = await import("./toast");
-    // Nothing to take down before any toast: the chunk is not fetched for it.
+  it("asks for the Toaster only at the first, and makes the calls in order once it listens", async () => {
+    const { toast, toasterReady } = await import("./toast");
+    // Nothing to take down before any toast: the Toaster is not asked for it.
     toast.close("progress");
-    await Promise.resolve();
     expect(calls).toEqual([]);
 
     toast.add({ id: "progress", title: "Drawing course", type: "loading", timeout: 0 });
     toast.close("progress");
     toast.add({ title: "Link copied", type: "success" });
     toast.add({ title: "Route changed" });
-    await loadToasts();
     await settle();
     // Base UI's manager tells only a Provider already listening: nothing
     // is lost while the Toaster mounts.
     expect(calls).toEqual([]);
     toasterReady();
-    await settle();
     expect(calls).toEqual(["loading Drawing course (stays)", "close progress", "success Link copied", "toast Route changed"]);
   });
 

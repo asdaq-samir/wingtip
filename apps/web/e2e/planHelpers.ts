@@ -135,7 +135,8 @@ const PAGE_OF: Record<PhaseTab, string> = { Preflight: "preflight", Depart: "dep
  *  pages opened by its card; the tabs are over a page once one is open. */
 export async function briefPage(page: Page, phase: PhaseTab) {
   const glance = cardHost(page).getByTestId("brief-glance");
-  await expect(glance.or(panelTabs(page))).toBeVisible();
+  // The tabs are kept mounted, hidden, under the glance (useFocusKept).
+  await expect(glance.or(panelTabs(page).filter({ visible: true }))).toBeVisible();
   if (await glance.isVisible()) await glance.getByTestId(`brief-glance-${PAGE_OF[phase]}`).click();
   await expect(panelTabs(page)).toBeVisible();
 }

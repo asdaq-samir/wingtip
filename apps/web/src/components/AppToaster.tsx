@@ -1,15 +1,20 @@
 import { Suspense, useEffect, useState, type CSSProperties } from "react";
 import { useNavEdge } from "../hooks/use-nav-edge";
 import { fromChunk } from "../lib/fromChunk";
-import { backOnline, loadToasts, useToastsWanted } from "../lib/toast";
+import { useToastsWanted, wantToasts } from "../lib/toast";
 
 // Base UI's Toast on a chunk of its own, with the Toaster round it:
 // mounted once a toast is asked for or the page is idle, not in the first
-// load (lib/toast, issue #290).
+// load (issue #290). Its managers are in the first load (lib/toastManager),
+// a toast asked for before it is up held until its Provider listens
+// (lib/toast).
 const { Part: Toaster } = fromChunk(
   () => import("./ui/toast"),
   (m) => m.Toaster,
 );
+
+/** Settles as the browser next says it is online. */
+const backOnline = () => new Promise<void>((resolve) => window.addEventListener("online", () => resolve(), { once: true }));
 
 /**
  * Whether the Toaster's chunk is in hand, so it is drawn only then: asked
@@ -67,7 +72,7 @@ export default function AppToaster() {
   useEffect(() => {
     const idle = window.requestIdleCallback ?? ((go: () => void) => window.setTimeout(go, 2000));
     const cancel = window.cancelIdleCallback ?? window.clearTimeout;
-    const handle = idle(() => void loadToasts());
+    const handle = idle(wantToasts);
     return () => cancel(handle);
   }, []);
   if (!loaded) return null;

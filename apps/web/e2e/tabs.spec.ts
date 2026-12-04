@@ -319,7 +319,7 @@ test(
     await expect(glance.getByTestId("brief-glance-depart")).toContainText("C81");
     await expect(glance.getByTestId("brief-glance-arrive")).toContainText("KDLH");
     await expect(glance.getByTestId("brief-glance-arrive")).toContainText(/Runway/);
-    await expect(panelTabs(page)).toHaveCount(0);
+    await expect(panelTabs(page)).toBeHidden();
 
     // Under the Brief's edge as it opens half way, its lines over the rows:
     // pulled up to, as a finger would (inSheet).

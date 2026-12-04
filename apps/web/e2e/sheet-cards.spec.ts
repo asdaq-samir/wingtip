@@ -74,7 +74,7 @@ test(
     // the panel still at the pill as it closes.
     await expect(card.getByRole("heading", { name: "Map", level: 2 })).toBeVisible();
     await expect(firstRow(page)).toBeHidden();
-    await expect(panelTabs(page)).toHaveCount(0);
+    await expect(panelTabs(page)).toBeHidden();
     await expectDrawnOnce(page, () => closeCard(page, "sheet-card-close").then(() => expect(card).toHaveCount(0)), { maxMoves: 0 });
     await expect(panel).toHaveAttribute("data-panel", "peek");
 
