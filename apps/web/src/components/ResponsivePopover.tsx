@@ -115,10 +115,9 @@ export function ResponsivePopoverTrigger({
     render: child,
     ref: own?.ref,
     props: mergeProps<"button">(
-      // A dialog's opener, as Base UI's trigger says it is: what holds
-      // still while a popup of theirs is open asks this (RouteGrid's swap
-      // to its drag list, which on a phone took the Departure's button
-      // away from under its open card, and the card with it).
+      // A dialog's opener, as Base UI's trigger says it is, for assistive
+      // tech and for code that looks for an open popup by aria-haspopup
+      // and aria-expanded, as it finds Base UI's.
       {
         type: asChild ? undefined : "button",
         "aria-haspopup": own ? "dialog" : undefined,
