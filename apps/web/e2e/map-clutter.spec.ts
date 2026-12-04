@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { mapStill, settle, slow } from "./helpers";
+import { mapStill, settle } from "./helpers";
 import { drawnMarks } from "./marks";
 import { noCheckpoints, pickAirplane } from "./startState";
 import { zoomTo } from "./mapZoom";
@@ -34,17 +34,17 @@ test("over the whole country the route's ends are named and its tops of climb an
   // the map back out past where the tops are drawn (PR #591's run). Its
   // points are the address's, the planner's answers recorded, so the route
   // is fitted once.
-  await expect.poll(async () => (await drawnMarks(page, "route-marks")).length, { timeout: slow(30_000) }).toBeGreaterThan(0);
+  await expect.poll(async () => (await drawnMarks(page, "route-marks")).length, { timeout: 30_000 }).toBeGreaterThan(0);
   await mapStill(page);
   // Closer in, a leg long enough to read: its TOC and TOD are drawn, the
   // C172's round KAHQ, once the plan has them.
   await zoomTo(page, 7, { lon: -98.5, lat: 41 });
-  await expect.poll(async () => (await drawnMarks(page, "leg-points")).length, { timeout: slow(30_000) }).toBeGreaterThan(0);
+  await expect.poll(async () => (await drawnMarks(page, "leg-points")).length, { timeout: 30_000 }).toBeGreaterThan(0);
   // Out over the country: each end named, each on its pill clear of the
   // others (MapLibre leaves out a pill it cannot place; an end's is placed
   // first), and none of the tops.
   await zoomTo(page, 4, { lon: -98, lat: 38 });
-  await expect.poll(() => fieldIdents(page), { timeout: slow(10_000) }).toEqual(expect.arrayContaining(["KUGN", "KLAS"]));
+  await expect.poll(() => fieldIdents(page), { timeout: 10_000 }).toEqual(expect.arrayContaining(["KUGN", "KLAS"]));
   expect(await drawnMarks(page, "leg-points")).toEqual([]);
 });
 

@@ -11,7 +11,6 @@ import {
   settle,
   settled,
   sideDrawer,
-  slow,
   tapTheChart,
 } from "./helpers";
 import { tapMark } from "./marks";
@@ -53,7 +52,7 @@ test(
     // mobile, run 45127491141; the nav log held 3.5 s here gives the same
     // 0.017 from the same three boxes).
     // (Its first leg's course, Crs, where the estimate's Trk had none.)
-    await expect(page.locator("[data-foot-strip]").first().locator("dt").last()).toContainText("Crs", { timeout: slow(30_000) });
+    await expect(page.locator("[data-foot-strip]").first().locator("dt").last()).toContainText("Crs", { timeout: 30_000 });
 
     // From the pill: the card half way up over it, the panel left at the pill.
     await expectDrawnOnce(page, () => openMapSettings(page), { card: "map-settings", maxMoves: 0 });
@@ -175,7 +174,7 @@ test("the approaches' menu opens the field's whole list as a card in the sheet",
   await expect(panel).toHaveAttribute("data-panel", "full");
   await openRoute(page);
   const arrive = panel.getByRole("region", { name: "KDLH · Arrive" });
-  await arrive.locator("[data-testid=procedure-kind][data-kind=approach]").click({ timeout: slow(30000) });
+  await arrive.locator("[data-testid=procedure-kind][data-kind=approach]").click({ timeout: 30000 });
   // The stock dropdown (2026-11-25), as the runway's pill opens.
   const menu = page.getByTestId("procedure-menu");
   await expect(menu).toBeVisible();

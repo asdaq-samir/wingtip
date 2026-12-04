@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { openRoute, openTab, settle, settled, sideDrawer, slow } from "./helpers";
+import { openRoute, openTab, settle, settled, sideDrawer } from "./helpers";
 import { pickAirplane } from "./startState";
 import { DRAWN, LIST, pickTransition, unfoldProcedure } from "./procedureStubs";
 
@@ -57,7 +57,7 @@ test("an approach picked loads off the line, is activated onto it and back off, 
   // every runway's (2026-11-26): Runway 9's page first.
   const ils = menu.getByTestId("procedure-menu-item").filter({ hasText: "ILS" });
   const runway9 = menu.getByTestId("procedure-menu-runway").filter({ hasText: "Runway 9" });
-  await expect(ils.or(runway9)).toBeVisible({ timeout: slow(10000) });
+  await expect(ils.or(runway9)).toBeVisible({ timeout: 10000 });
   if (await runway9.isVisible()) await runway9.click();
   await ils.click();
   await expect(page).toHaveURL(/[?&]procs=KDLH(%3A|:)I09/);
@@ -70,7 +70,7 @@ test("an approach picked loads off the line, is activated onto it and back off, 
   const loaded = kdlh.getByTestId("approach-loaded");
   // Its name in its own words, apart from the transition beside it (the
   // pill's face, TimelineProcedureRows), whose text runs on with no space.
-  await expect(loaded.getByTestId("procedure-name").locator(":scope > span").first()).toHaveText(/\bILS\b/, { timeout: slow(20000) });
+  await expect(loaded.getByTestId("procedure-name").locator(":scope > span").first()).toHaveText(/\bILS\b/, { timeout: 20000 });
   await expect(loaded).toContainText("FAKER");
   await expect(kdlh.locator("[data-testid=procedure-rows][data-kind=approach]")).toHaveCount(0);
   // Activated: on the magenta line, its fixes points of the route.
@@ -112,7 +112,7 @@ test("an activated approach is suspended at its MAP until its missed approach is
   await unfoldProcedure(kdlh, "approach");
   const missed = kdlh.getByTestId("missed-approach");
   // Suspended: SUSP at the MAP, its legs dimmed in a box off the line.
-  await expect(missed).toHaveAttribute("data-flown", "false", { timeout: slow(20000) });
+  await expect(missed).toHaveAttribute("data-flown", "false", { timeout: 20000 });
   await expect(missed.getByTestId("missed-state")).toHaveText("SUSP at RW09");
   await expect(missed).toContainText("MISSA");
   // Unsuspended: in the address ("M"), its fixes points on the line.

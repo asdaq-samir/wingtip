@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { frontSheet, grabberTo, settled, slow, withFoot } from "./helpers";
+import { frontSheet, grabberTo, settled, withFoot } from "./helpers";
 import { CARDS, type CardRow, type Check } from "./cardTable";
 import { contentTop, go, hittable, scrollOf } from "./cardEntries";
 
@@ -24,7 +24,7 @@ const panel = (page: Page) => frontSheet(page);
 
 async function open(page: Page, row: CardRow) {
   await row.entries[0]!.open(page);
-  await expect(page.getByTestId(row.card)).toBeVisible({ timeout: slow(20_000) });
+  await expect(page.getByTestId(row.card)).toBeVisible({ timeout: 20_000 });
   await settled(panel(page));
 }
 
@@ -61,7 +61,7 @@ for (const row of CARDS) {
       await open(page, row);
       await grabberTo(page, "full");
       await scrollOf(page, row.card, "end");
-      await expect.poll(() => hittable(page, [`${row.close}-pinned`, row.close]), { timeout: slow(10_000) }).not.toBeNull();
+      await expect.poll(() => hittable(page, [`${row.close}-pinned`, row.close]), { timeout: 10_000 }).not.toBeNull();
       // The pinned head at the sheet's content top, nothing of the card's
       // body in sight over it (the owner's iPhone, 2026-11-10: it sat 40%
       // down the sheet, the chart tiles scrolling by above it).
@@ -144,7 +144,7 @@ for (const row of CARDS) {
       const was = (await first.boundingBox())!;
       const box = (await strip.boundingBox())!;
       await drag(page, { x: box.x + box.width * 0.8, y: box.y + box.height / 2 }, -box.width * 0.6, 0);
-      await expect.poll(async () => (await first.boundingBox())!.x, { timeout: slow(5_000) }).toBeLessThan(was.x - 10);
+      await expect.poll(async () => (await first.boundingBox())!.x, { timeout: 5_000 }).toBeLessThan(was.x - 10);
       await expect(panel(page)).toHaveAttribute("data-panel", "full");
     });
 
@@ -160,21 +160,19 @@ for (const row of CARDS) {
         // Each page at its own top, where the pages start under the actions,
         // the one opened inside and the card's own again: not where it was.
         await expect
-          .poll(async () => (await scrollOf(page, row.card)).top, { message: row.inside!.atItsTop, timeout: slow(5_000) })
+          .poll(async () => (await scrollOf(page, row.card)).top, { message: row.inside!.atItsTop, timeout: 5_000 })
           .toBeLessThan(at - 2);
         const pagesTop = (await scrollOf(page, row.card)).top;
         await row.inside!.back(page);
-        await expect
-          .poll(async () => Math.abs((await scrollOf(page, row.card)).top - pagesTop), { timeout: slow(5_000) })
-          .toBeLessThanOrEqual(2);
+        await expect.poll(async () => Math.abs((await scrollOf(page, row.card)).top - pagesTop), { timeout: 5_000 }).toBeLessThanOrEqual(2);
       } else {
         await row.inside!.back(page);
-        await expect.poll(async () => (await scrollOf(page, row.card)).top, { timeout: slow(5_000) }).toBeGreaterThanOrEqual(at - 2);
+        await expect.poll(async () => (await scrollOf(page, row.card)).top, { timeout: 5_000 }).toBeGreaterThanOrEqual(at - 2);
       }
       if (row.card === "place-card") {
         // Another field's card: from its top.
         await go(page, "/app/plan?place=KMSP");
-        await expect(page.getByTestId(row.card)).toBeVisible({ timeout: slow(20_000) });
+        await expect(page.getByTestId(row.card)).toBeVisible({ timeout: 20_000 });
         expect((await scrollOf(page, row.card)).top).toBeLessThanOrEqual(0);
       }
     });
@@ -202,7 +200,7 @@ for (const edge of ["bottom", "top"] as const) {
     const row = CARDS.find((r) => r.name === "airport")!;
     const entry = row.entries.find((e) => e.name === "map tap")!;
     await entry.open(page);
-    await expect(page.getByTestId(row.card)).toBeVisible({ timeout: slow(20_000) });
+    await expect(page.getByTestId(row.card)).toBeVisible({ timeout: 20_000 });
     await settled(panel(page));
     await grabberTo(page, "full");
     await scrollOf(page, row.card, "end");
@@ -212,7 +210,7 @@ for (const edge of ["bottom", "top"] as const) {
     await expect(async () => {
       const head = (await pinned.boundingBox())!;
       expect(Math.abs(head.y - (await contentTop(page, row.card)))).toBeLessThanOrEqual(2);
-    }).toPass({ timeout: slow(5_000) });
+    }).toPass({ timeout: 5_000 });
     const head = (await pinned.boundingBox())!;
     const over = await page.evaluate(
       ([x, y, card]) => {
@@ -262,10 +260,10 @@ test("the airport card's tabs, the bar pinned, open each at its top and keep the
   };
   await withFoot(card).getByTestId("place-tab-radio").click();
   // Polled: each tab's page and the bar, until the picked page has scrolled to its top.
-  await expect(async () => underBar("Info")).toPass({ timeout: slow(5_000) });
+  await expect(async () => underBar("Info")).toPass({ timeout: 5_000 });
   await withFoot(card).getByTestId("place-tab-runways").click();
-  await expect(async () => underBar("Runways")).toPass({ timeout: slow(5_000) });
+  await expect(async () => underBar("Runways")).toPass({ timeout: 5_000 });
   // Weather, seen before and left scrolled to its end: at its top as well.
   await withFoot(card).getByTestId("place-tab-weather").click();
-  await expect(async () => underBar("Weather")).toPass({ timeout: slow(5_000) });
+  await expect(async () => underBar("Weather")).toPass({ timeout: 5_000 });
 });

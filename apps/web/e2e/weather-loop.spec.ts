@@ -1,5 +1,5 @@
 import { test, expect, type Page, NOON } from "./test";
-import { grabberTo, openMapSettings, settle, slow } from "./helpers";
+import { grabberTo, openMapSettings, settle } from "./helpers";
 import { watchFor } from "./pacing";
 
 // About motion: the page's transitions and animations as a pilot sees them (test.ts).
@@ -84,7 +84,7 @@ test("the radar loop is turned on from the Map menu, plays once loaded, and scru
   await expect(bar).toBeVisible();
   expect(asked).toContain("radar");
   // Played by itself once the frames' tiles are in.
-  await expect(page.getByTestId("weather-loop-play")).toHaveAttribute("aria-pressed", "true", { timeout: slow(15000) });
+  await expect(page.getByTestId("weather-loop-play")).toHaveAttribute("aria-pressed", "true", { timeout: 15000 });
   await expect(page.getByTestId("weather-loop-time")).toContainText(/\d{4}Z/);
 
   // Scrubbed to the first frame: paused there, an hour old, said so.
@@ -148,7 +148,7 @@ test(
     await slider.focus();
     await page.keyboard.press(" ");
     await expect(play).toHaveAttribute("aria-pressed", "true");
-    await expect(play).toHaveAttribute("aria-pressed", "false", { timeout: slow(15000) });
+    await expect(play).toHaveAttribute("aria-pressed", "false", { timeout: 15000 });
     await expect(time).toHaveText(newest ?? "");
     // The bar is one toolbar: Play and Now its buttons.
     await expect(page.getByRole("toolbar", { name: "Radar loop" })).toBeVisible();

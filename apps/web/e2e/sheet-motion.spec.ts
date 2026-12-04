@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "./test";
 import { showPage } from "./oneSearch";
-import { closeCard, frontSheet, grabberTo, searchAirports, settle, settled, sheetUpToType, showTabs, slow } from "./helpers";
+import { closeCard, frontSheet, grabberTo, searchAirports, settle, settled, sheetUpToType, showTabs } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 
@@ -31,7 +31,7 @@ test.beforeEach(({ page }) => {
  * both ends, the card's close unseen, the foot bar still at half). Never
  * past `cap`, so a sheet that never gets there fails on what it read.
  */
-function frames<T>(page: Page, read: string, done: string, cap = slow(10_000)): Promise<T[]> {
+function frames<T>(page: Page, read: string, done: string, cap = 10_000): Promise<T[]> {
   return page.evaluate(
     ([body, until, cap]) =>
       new Promise<T[]>((resolve) => {

@@ -11,7 +11,6 @@ import {
   showSearch,
   showTabs,
   sideDrawer,
-  slow,
 } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { showPage } from "./oneSearch";
@@ -87,7 +86,7 @@ test(
     // words sent round a place as a suggestion.
     await search.fill("osh");
     const results = sideDrawer(page).getByTestId("one-search-results");
-    await expect(searchAirports(page).filter({ hasText: "KOSH" }).first()).toBeVisible({ timeout: slow(10_000) });
+    await expect(searchAirports(page).filter({ hasText: "KOSH" }).first()).toBeVisible({ timeout: 10_000 });
     const top = results.getByRole("group", { name: "Top Hit" });
     await expect(top.getByTestId("search-top-fly-here")).toBeVisible();
     await expect(top.getByTestId("search-top-depart-from")).toBeVisible();
@@ -100,7 +99,7 @@ test(
     // quick actions: the row's, as it was with them inside the option.
     await top.getByTestId("airport-result-actions").click({ position: { x: 8, y: 3 } });
     const card = sideDrawer(page).getByTestId("place-card");
-    await expect(card.getByTestId("place-name")).toHaveText("KOSH", { timeout: slow(10_000) });
+    await expect(card.getByTestId("place-name")).toHaveText("KOSH", { timeout: 10_000 });
     for (const id of ["fly-here", "place-add-stop", "place-call", "place-favorite"]) await expect(card.getByTestId(id)).toBeVisible();
     await expect(card.getByTestId("place-actions").locator(":scope > *")).toHaveCount(4);
     await expect(card.getByTestId("place-add-stop")).toContainText("Add Stop");
@@ -200,7 +199,7 @@ test("the top hit's Fly Here plans the route to it from the result, with no card
   await sheetUpToType(page); // typing leaves the sheet where it is (5db1f8b10)
   await search.fill("KDLH");
   const top = sideDrawer(page).getByTestId("one-search-results").getByRole("group", { name: "Top Hit" });
-  await expect(top.getByTestId("airport-result")).toContainText("KDLH", { timeout: slow(10_000) });
+  await expect(top.getByTestId("airport-result")).toContainText("KDLH", { timeout: 10_000 });
   await top.getByTestId("search-top-fly-here").click();
   await expect(page).toHaveURL(/[?&]dest=KDLH(&|$)/);
   await expect(sideDrawer(page).getByTestId("place-card")).toHaveCount(0);
@@ -226,7 +225,7 @@ test("focused and typed in, the search leaves the sheet at its size; the suggest
   await search.click();
   await expect(sideDrawer(page)).toHaveAttribute("data-panel", size!);
   await search.fill("a");
-  await expect(searchAirports(page).first()).toBeVisible({ timeout: slow(10_000) });
+  await expect(searchAirports(page).first()).toBeVisible({ timeout: 10_000 });
   await expect(sideDrawer(page)).toHaveAttribute("data-panel", size!);
   // All the way up by the grabber's keys (helpers' grabberTo focuses it),
   // then the field focused again, as the finger that dragged it up types on.

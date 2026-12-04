@@ -1,18 +1,5 @@
 import { test, expect } from "./test";
-import {
-  drawn,
-  grabberTo,
-  openPanel,
-  settle,
-  settled,
-  showPlan,
-  showTabs,
-  sideDrawer,
-  slow,
-  frontSheet,
-  openRoute,
-  withFoot,
-} from "./helpers";
+import { drawn, grabberTo, openPanel, settle, settled, showPlan, showTabs, sideDrawer, frontSheet, openRoute, withFoot } from "./helpers";
 import { showPage } from "./oneSearch";
 import { card } from "./placeCard";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
@@ -41,7 +28,7 @@ test(
     await settle(page);
     // Opened half way: the actions whole in it, then the pictures and the tabs' bar (Apple Maps' card, 2026-11-10).
     await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
-    await expect(card(page).getByTestId("fly-here")).toBeEnabled({ timeout: slow(15000) });
+    await expect(card(page).getByTestId("fly-here")).toBeEnabled({ timeout: 15000 });
     await expect(card(page).getByTestId("place-actions")).toBeInViewport({ ratio: 1 });
     const tabs = withFoot(card(page)).getByRole("tab");
     expect((await tabs.evaluateAll((t) => t.map((x) => x.ariaLabel))).join("|")).toMatch(
@@ -89,7 +76,7 @@ test(
     await withFoot(card(page)).getByTestId("place-tab-radio").click();
     await expect(frontSheet(page)).toHaveAttribute("data-panel", "full");
     const rows = card(page).getByTestId("place-frequency");
-    await expect(rows).toHaveCount(3, { timeout: slow(15000) });
+    await expect(rows).toHaveCount(3, { timeout: 15000 });
     const more = card(page).getByTestId("place-frequencies-more");
     await expect(card(page).getByTestId("place-frequencies")).toContainText(/3 of \d+/);
     await more.click();
@@ -191,7 +178,7 @@ test(
     await page.getByTestId("procedure-menu-all").click();
     await page.getByTestId("procedure-option").first().click();
     await page.getByTestId("procedure-chart").click();
-    await expect(card(page).getByTestId("place-name")).toHaveText("KDLH", { timeout: slow(15000) });
+    await expect(card(page).getByTestId("place-name")).toHaveText("KDLH", { timeout: 15000 });
     // Half way, as every card opens (f874bc242: no longer all the way up;
     // the pilot swipes up for the plates).
     await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
@@ -241,7 +228,7 @@ test("a Favorite's card names it and the map goes to it before the card's answer
     expect(ring!.x).toBeLessThanOrEqual(map.width);
     expect(ring!.y).toBeGreaterThanOrEqual(0);
     expect(ring!.y).toBeLessThanOrEqual(map.height);
-  }).toPass({ timeout: slow(10_000) });
+  }).toPass({ timeout: 10_000 });
   // Its own shape already, at the pilot's ask: the actions and the star
   // in their places, the star a Favorite's, waiting on the answer.
   await expect(card(page).getByTestId("place-favorite")).toHaveAttribute("aria-pressed", "true");
@@ -251,7 +238,7 @@ test("a Favorite's card names it and the map goes to it before the card's answer
   const actionsBefore = (await card(page).getByTestId("fly-here").boundingBox())!;
 
   answer();
-  await expect(card(page).getByTestId("fly-here")).toBeEnabled({ timeout: slow(15_000) });
+  await expect(card(page).getByTestId("fly-here")).toBeEnabled({ timeout: 15_000 });
   await expect(card(page).getByTestId("place-favorite")).toBeEnabled();
   // And the head and its actions where they were: nothing above the
   // frequencies grew or moved as it came.
@@ -272,7 +259,7 @@ test("an airport's card that could not be had says so, and Try again brings it",
   );
   await page.goto("/app/plan?place=KDLH");
   await settle(page);
-  await expect(card(page)).toContainText("Could not be looked up", { timeout: slow(30_000) });
+  await expect(card(page)).toContainText("Could not be looked up", { timeout: 30_000 });
   // No star and no tabs on a card that could not be had: a greyed star
   // that never enables would have nothing to say why.
   await expect(card(page).getByTestId("place-favorite")).toHaveCount(0);

@@ -1,5 +1,5 @@
 import { test, expect, NOON } from "./test";
-import { settle, sideDrawer, slow, openTab, openSection } from "./helpers";
+import { settle, sideDrawer, openTab, openSection } from "./helpers";
 import { pickAirplane } from "./startState";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
@@ -54,7 +54,7 @@ test("each field's pattern for the runway into the wind, and its calls in order"
   );
   await page.goto("/app/plan?dep=C81&dest=KDLH&view=full");
   await settle(page);
-  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: 120000 });
   // Each field's on its phase's tab: both drawn, the departure's then the
   // destination's.
   await openTab(page, "Depart");

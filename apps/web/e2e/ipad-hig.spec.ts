@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { grabberTo, openBrief, settle, sideDrawer, slow } from "./helpers";
+import { grabberTo, openBrief, settle, sideDrawer } from "./helpers";
 import { pick } from "./cardEntries";
 import { pickAirplane } from "./startState";
 import { steady } from "./pacing";
@@ -37,7 +37,7 @@ test(
     await page.goto("/app/plan?dep=C81&stops=KMSN&dest=KDLH");
     await settle(page);
     await larger(page);
-    await expect(page.getByTestId("navlog-ete").first()).toBeAttached({ timeout: slow(120000) });
+    await expect(page.getByTestId("navlog-ete").first()).toBeAttached({ timeout: 120000 });
     await grabberTo(page, "peek");
     const strip = page.getByTestId("flight-line").locator("dl").first();
     await expect(strip).toBeVisible();
@@ -83,13 +83,13 @@ test(
     await page.setViewportSize({ width: 820, height: 1180 });
     await page.goto("/app/plan?dep=C81&stops=KMSN&dest=KDLH&view=full");
     await settle(page);
-    await expect(page.getByTestId("navlog-ete").first()).toBeVisible({ timeout: slow(120000) });
+    await expect(page.getByTestId("navlog-ete").first()).toBeVisible({ timeout: 120000 });
     const times = sideDrawer(page).getByTestId("timeline-time");
-    await expect(times.last()).toHaveText(/\d\d:\d\d/, { timeout: slow(60000) });
+    await expect(times.last()).toHaveText(/\d\d:\d\d/, { timeout: 60000 });
     const atDestination = ((await times.last().textContent()) ?? "").match(/\d\d:\d\d/)![0];
     await openBrief(page);
     const arrive = sideDrawer(page).getByTestId("brief-glance-arrive");
-    await expect(arrive).toContainText(atDestination, { timeout: slow(30000) });
+    await expect(arrive).toContainText(atDestination, { timeout: 30000 });
   },
 );
 
@@ -101,7 +101,7 @@ test("on an iPad the floating bars sit over the side panel's grabber, not on it 
   ] as const) {
     await page.goto(url);
     await settle(page);
-    await expect(page.getByTestId(item)).toBeAttached({ timeout: slow(120000) });
+    await expect(page.getByTestId(item)).toBeAttached({ timeout: 120000 });
     await grabberTo(page, "full");
     await expect(page.getByTestId(item)).toBeVisible();
     const bar = await rect(page, "[data-floating-bar]:not([data-single])");
@@ -150,7 +150,7 @@ const stripColumns = (page: Page) =>
   });
 
 test("the strip's names sit centred over their values, every column (the owner, 2026-11-26)", { tag: "@layout" }, async ({ page }) => {
-  test.setTimeout(slow(300000));
+  test.setTimeout(300000);
   for (const size of [
     { width: 390, height: 844 },
     { width: 820, height: 1180 },
@@ -160,7 +160,7 @@ test("the strip's names sit centred over their values, every column (the owner, 
       await page.goto("/app/plan?dep=C81&stops=KMSN&dest=KDLH");
       await settle(page);
       await page.evaluate((r) => (document.documentElement.style.fontSize = r), root);
-      await expect(page.getByTestId("navlog-ete").first()).toBeAttached({ timeout: slow(120000) });
+      await expect(page.getByTestId("navlog-ete").first()).toBeAttached({ timeout: 120000 });
       await grabberTo(page, "peek");
       // The strip at rest at the pill's size before it is measured.
       await steady(() => page.locator("[data-foot-strip]").first().boundingBox());

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { airportMark, drawn, openMapSettings, slow } from "./helpers";
+import { airportMark, drawn, openMapSettings } from "./helpers";
 import { mapStill } from "./mapHelpers";
 import { wheelIn } from "./mapZoom";
 
@@ -36,14 +36,14 @@ test("Chicago's airspace is drawn over the chart with its altitudes, and the swi
 
   // O'Hare's card brings the map in on it, close enough for the labels.
   await page.goto("/app/plan?place=KORD");
-  await expect.poll(() => lines(page), { timeout: slow(30000) }).toBeGreaterThan(5);
+  await expect.poll(() => lines(page), { timeout: 30000 }).toBeGreaterThan(5);
   // The altitudes on the rings in their dark tabs, as the sectional
   // writes them (the engine's words in the tiles, the owner's pick,
   // 2026-11-18): the ceiling over the floor in hundreds of feet MSL,
   // O'Hare's shelves among them ("100" over "30"), and a Class D its
   // ceiling alone, a minus where it stops under a Class B shelf ("-30");
   // the same words the 3D view stands at each shelf's top.
-  await expect.poll(async () => (await labels(page)).some((l) => /^100\n(SFC|\d+)$/.test(l.text)), { timeout: slow(15000) }).toBe(true);
+  await expect.poll(async () => (await labels(page)).some((l) => /^100\n(SFC|\d+)$/.test(l.text)), { timeout: 15000 }).toBe(true);
   // Closer in over Wheeling, where a Class D's small ring has room for its
   // tab: a tab in its ceiling over its floor is a box two lines tall, and
   // MapLibre keeps it off the fields' marks and the other tabs, so at the
@@ -62,7 +62,7 @@ test("Chicago's airspace is drawn over the chart with its altitudes, and the swi
   // Upright, along the ring.
   expect(written.every((l) => l.angle > -90 && l.angle <= 90)).toBe(true);
   // And the VORs about it: Northbrook's, north of the field.
-  await expect.poll(() => vors(page), { timeout: slow(15000) }).toContain("OBK");
+  await expect.poll(() => vors(page), { timeout: 15000 }).toContain("OBK");
 
   await openMapSettings(page);
   // The Map card's Aeronautical, the airspace and the VORs together.
@@ -150,14 +150,14 @@ test("a tap on a Class D ring opens its card, with its ceiling and hours", { tag
       }
       return null;
     });
-  await expect.poll(ringPoint, { timeout: slow(30000) }).not.toBeNull();
+  await expect.poll(ringPoint, { timeout: 30000 }).not.toBeNull();
   // Taken with the map still, so the tap lands where the ring is drawn.
   await mapStill(page);
-  await expect.poll(ringPoint, { timeout: slow(10000) }).not.toBeNull();
+  await expect.poll(ringPoint, { timeout: 10000 }).not.toBeNull();
   const at = (await ringPoint())!;
   await page.mouse.click(at.x, at.y);
   const card = page.getByTestId("airspace-card");
-  await expect(card).toBeVisible({ timeout: slow(10000) });
+  await expect(card).toBeVisible({ timeout: 10000 });
   // Its name the card's, "Class D" the line under it in its head (the
   // owner, 2026-11-18: the title is the thing's name, the line its kind).
   await expect(
@@ -169,7 +169,7 @@ test("a tap on a Class D ring opens its card, with its ceiling and hours", { tag
   // Opened by its address, as its link opens it, its edge lit in the
   // selection's yellow while its card is up.
   expect(new URL(page.url()).searchParams.get("mark")).toMatch(/^airspace:/);
-  await expect.poll(async () => (await drawn(page, "airspace-picked")).length, { timeout: slow(10000) }).toBeGreaterThan(0);
+  await expect.poll(async () => (await drawn(page, "airspace-picked")).length, { timeout: 10000 }).toBeGreaterThan(0);
   await expect(card).toContainText("Ceiling");
   await expect(card).toContainText(/\d,\d{3} ft MSL/);
   await expect(card).toContainText("Hours");
@@ -185,10 +185,10 @@ test("a tap on a field's mark opens the field, over an airspace ring or a VOR be
   // KDPA: its Class D ring through its mark and the DPA VOR on the field
   // (the owner, 2026-10-30: the airspace or the VOR took the tap).
   await page.goto("/app/plan?place=KORD");
-  await expect.poll(() => lines(page), { timeout: slow(30000) }).toBeGreaterThan(0);
-  await expect.poll(async () => (await airportMark(page, "KDPA")) != null, { timeout: slow(15000) }).toBe(true);
+  await expect.poll(() => lines(page), { timeout: 30000 }).toBeGreaterThan(0);
+  await expect.poll(async () => (await airportMark(page, "KDPA")) != null, { timeout: 15000 }).toBe(true);
   const mark = (await airportMark(page, "KDPA"))!;
   await page.mouse.click(mark.x, mark.y);
-  await expect(page).toHaveURL(/[?&]place=KDPA/, { timeout: slow(10000) });
+  await expect(page).toHaveURL(/[?&]place=KDPA/, { timeout: 10000 });
   await expect(page.getByTestId("airspace-card")).toHaveCount(0);
 });

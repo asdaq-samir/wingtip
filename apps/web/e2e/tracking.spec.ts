@@ -1,5 +1,5 @@
 import { test, expect, NOON } from "./test";
-import { closeCard, drawn, findAirplane, grabberTo, inSheet, mapStill, settle, sideDrawer, slow, trafficOnMap, withFoot } from "./helpers";
+import { closeCard, drawn, findAirplane, grabberTo, inSheet, mapStill, settle, sideDrawer, trafficOnMap, withFoot } from "./helpers";
 import { FAA } from "./faaRecord";
 import { DETAIL, UAL, sky } from "./trackingSky";
 import { steady } from "./pacing";
@@ -139,7 +139,7 @@ test("an airplane not in the air opened by its link: its card says when it was l
   await settle(page);
   const card = page.getByTestId("airplane-profile");
   // Named by its FAA record, not its address, with no trace today to name it.
-  await expect(card).toContainText("N654FL", { timeout: slow(15_000) });
+  await expect(card).toContainText("N654FL", { timeout: 15_000 });
   // Not heard now: no flight's box, its one line under the actions instead, and no Track.
   await grabberTo(page, "full");
   await expect(card.getByTestId("airplane-info-owner")).toContainText("Roca Roja LLC");
@@ -192,7 +192,7 @@ test("in the air, own ship's path flown is drawn behind it", async ({ page }) =>
   );
   await page.goto("/app/plan");
   await settle(page);
-  await expect.poll(async () => (await drawn(page, "own-trail")).length, { timeout: slow(15_000) }).toBeGreaterThan(0);
+  await expect.poll(async () => (await drawn(page, "own-trail")).length, { timeout: 15_000 }).toBeGreaterThan(0);
 });
 
 test(
@@ -248,7 +248,7 @@ test(
     await page.goto("/app/plan?flight=a0b7d8");
     await settle(page);
     const card = page.getByTestId("airplane-profile");
-    await expect(card).toContainText("UAL2088", { timeout: slow(15_000) });
+    await expect(card).toContainText("UAL2088", { timeout: 15_000 });
     await expect(card.getByTestId("airplane-info")).toHaveCount(0);
     await expect(card.getByTestId("airplane-figures-open")).toBeDisabled(); // greyed in its place (the owner, 2026-11-27)
     // Its mark at its head, its ICAO address in the facts strip, the card having no record's sections.
@@ -258,7 +258,7 @@ test(
     await expect(card.getByTestId("airplane-pictures").getByTestId("flight-trail")).toBeAttached();
     sketched();
     const photo = card.getByTestId("flight-photo");
-    await expect(photo).toBeVisible({ timeout: slow(15_000) });
+    await expect(photo).toBeVisible({ timeout: 15_000 });
     await expect(card.getByTestId("flight-photo-credit")).toHaveText("© Jane Spotter · Planespotters");
     // The picture is the link to its page, as Planespotters' terms ask.
     const link = card.getByTestId("flight-photo-open");
@@ -330,10 +330,10 @@ test("an alert set on an airplane goes off on the map when it lands, once, and S
   await expect(card.getByTestId("flight-alerts-set")).toHaveText("When it lands");
   // Watched with the card put away.
   await closeCard(page, "sheet-card-close");
-  await expect.poll(() => asked, { timeout: slow(15_000) }).toBeGreaterThan(0);
+  await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThan(0);
   landed = true;
   const banner = page.getByTestId("aircraft-alert");
-  await expect(banner.getByTestId("aircraft-alert-title")).toHaveText("N14511 landed at KORD", { timeout: slow(45_000) });
+  await expect(banner.getByTestId("aircraft-alert-title")).toHaveText("N14511 landed at KORD", { timeout: 45_000 });
   await expect(banner).toContainText("Chicago");
   await expect(banner).toHaveCount(1);
   // Show: its card again, the alert let go once said.

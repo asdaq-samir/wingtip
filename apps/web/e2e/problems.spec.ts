@@ -275,12 +275,8 @@ test(
     }
     expect(box.height).toBeLessThanOrEqual(48);
 
-    const arrow = (await page.getByTestId("my-position-button").boundingBox())!;
-    const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("[data-testid=my-position-button]") !== null, [
-      arrow.x + arrow.width / 2,
-      arrow.y + arrow.height / 2,
-    ] as [number, number]);
-    expect(hit).toBe(true);
+    // A trial click fails where another element would take the tap.
+    await page.getByTestId("my-position-button").click({ trial: true });
   },
 );
 

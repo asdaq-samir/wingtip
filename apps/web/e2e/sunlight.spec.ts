@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { openMapSettings, pickControl, settle, slow } from "./helpers";
+import { openMapSettings, pickControl, settle } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 
@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
 test("Sunlight On: the page is marked bright, the figure strip is solid white with black figures, and Off takes it away", async ({
   page,
 }) => {
-  test.setTimeout(slow(60_000));
+  test.setTimeout(60_000);
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   const html = page.locator("html");
@@ -36,12 +36,12 @@ test("Sunlight On: the page is marked bright, the figure strip is solid white wi
 
   const strip = page.locator('[data-slot="section-summary"]').first();
   await expect(strip).toBeVisible();
-  expect(await strip.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
-  expect(await strip.evaluate((el) => getComputedStyle(el).color)).toBe("rgb(0, 0, 0)");
+  await expect(strip).toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(strip).toHaveCSS("color", "rgb(0, 0, 0)");
 
   // The tiles at more contrast, by the map's own raster paint (ChartGl's
   // data-chart-look).
-  await expect.poll(() => page.getByTestId("gl-map").getAttribute("data-chart-look"), { timeout: slow(15_000) }).toBe("bright");
+  await expect(page.getByTestId("gl-map")).toHaveAttribute("data-chart-look", "bright", { timeout: 15_000 });
 
   // Off, from the Map card's Sunlight row: the page as it was, and kept so.
   await openMapSettings(page);
@@ -50,14 +50,14 @@ test("Sunlight On: the page is marked bright, the figure strip is solid white wi
   await expect(html).toHaveAttribute("data-chart-light", "normal");
   await expect(page.getByTestId("map-look").getByTestId("sunlight-select")).toHaveAttribute("aria-label", "Sunlight: Off");
   await page.keyboard.press("Escape");
-  expect(await strip.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(255, 255, 255)");
+  await expect(strip).not.toHaveCSS("background-color", "rgb(255, 255, 255)");
   await page.reload();
   await settle(page);
   await expect(html).toHaveAttribute("data-chart-light", "normal");
 });
 
 test("Sunlight at night keeps the dark sheets: no white page in a dark cockpit (AIM 8-1-6)", async ({ page }) => {
-  test.setTimeout(slow(60_000));
+  test.setTimeout(60_000);
   // The device dark, the app's Appearance System: the night theme.
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/app/plan?dep=C81&dest=KDLH");
@@ -68,6 +68,6 @@ test("Sunlight at night keeps the dark sheets: no white page in a dark cockpit (
   const strip = page.locator('[data-slot="section-summary"]').first();
   await expect(strip).toBeVisible();
   // The night's own ground, never sunlight's white; its words light.
-  expect(await strip.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(255, 255, 255)");
-  expect(await strip.evaluate((el) => getComputedStyle(el).color)).not.toBe("rgb(0, 0, 0)");
+  await expect(strip).not.toHaveCSS("background-color", "rgb(255, 255, 255)");
+  await expect(strip).not.toHaveCSS("color", "rgb(0, 0, 0)");
 });

@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "./test";
-import { openPanel, sideDrawer, slow, typeRoute } from "./helpers";
+import { openPanel, sideDrawer, typeRoute } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { heldAnswer } from "./pacing";
 
@@ -129,7 +129,7 @@ test("a stop from a route pill's Insert Before and the route's ends are picked i
   await expect(sideDrawer(page).getByRole("search")).toHaveCount(1);
   await field.fill("madison");
   const typedRow = page.getByTestId("airport-result").filter({ hasText: "KMSN" }).first();
-  await expect(typedRow).toBeVisible({ timeout: slow(10000) });
+  await expect(typedRow).toBeVisible({ timeout: 10000 });
   const inSearch = await rowLook(typedRow);
   // Two lines, 52 tall at the least, as the search's every row.
   expect(inSearch.lines).toBe(2);

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { consolePage, grabberTo, openConsole, settled, sideDrawer, slow, withFoot } from "./helpers";
+import { consolePage, grabberTo, openConsole, settled, sideDrawer, withFoot } from "./helpers";
 import { go, pick } from "./cardEntries";
 import { extrasOn } from "./extras";
 
@@ -78,8 +78,8 @@ test(
     for (const size of ["half", "peek"] as const) {
       await grabberTo(page, size);
       await settled(panel(page));
-      await expect.poll(() => over(left), { timeout: slow(5_000) }).toBe(24);
-      await expect.poll(() => over(controls), { timeout: slow(5_000) }).toBe(24);
+      await expect.poll(() => over(left), { timeout: 5_000 }).toBe(24);
+      await expect.poll(() => over(controls), { timeout: 5_000 }).toBe(24);
       const [m, c] = [(await left.boundingBox())!, (await controls.boundingBox())!];
       expect(m.x + m.width, "the 3D's circle clear of the map's buttons").toBeLessThan(c.x);
       expect(width - (c.x + c.width), "the map's buttons at the right edge").toBeLessThan(20);
@@ -103,7 +103,7 @@ test(
     // whole and in the same place with the page at its end and at its top.
     await pick(page, "duluth", "airport");
     const card = page.getByTestId("place-card");
-    await expect(card).toBeVisible({ timeout: slow(20_000) });
+    await expect(card).toBeVisible({ timeout: 20_000 });
     await expect(panel(page)).toHaveAttribute("data-nested-drawer-open", "");
     await grabberTo(page, "full");
     await settled(panel(page));
@@ -119,7 +119,7 @@ test(
         const under = s.y + s.height - (b.y + b.height);
         expect(under, "the tabs' bar at the card's foot, none of it under the foot").toBeGreaterThanOrEqual(0);
         expect(under, "the tabs' bar at the card's foot, its own margin over it").toBeLessThanOrEqual(40);
-      }).toPass({ timeout: slow(5_000) });
+      }).toPass({ timeout: 5_000 });
       await expect(bar).toBeInViewport({ ratio: 1 });
     }
 
@@ -150,6 +150,6 @@ test(
     await expect(foot.locator("button, a")).toHaveText(["Privacy", "Terms", "Legal"]);
     await expect(page.locator(".maplibregl-ctrl-attrib")).toHaveCount(0);
     await consolePage(page.getByTestId("console-sheet"), "Status");
-    await expect(page.getByTestId("status-data-cycle").first()).toBeVisible({ timeout: slow(15_000) });
+    await expect(page.getByTestId("status-data-cycle").first()).toBeVisible({ timeout: 15_000 });
   },
 );

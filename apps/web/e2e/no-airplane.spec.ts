@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { grabberTo, openNavLog, navLogSheet, settle, sideDrawer, sheetFoot, slow } from "./helpers";
+import { grabberTo, openNavLog, navLogSheet, settle, sideDrawer, sheetFoot } from "./helpers";
 
 /**
  * With no airplane picked, the plan shows what the route is -- its
@@ -28,7 +28,7 @@ test(
     await page.goto("/app/plan?dep=KUGN&dest=KOSH");
     await settle(page);
     const strip = sheetFoot(page).getByTestId("flight-line");
-    await expect(strip).toContainText(/DIST/i, { timeout: slow(60000) });
+    await expect(strip).toContainText(/DIST/i, { timeout: 60000 });
     await expect(strip.getByTestId("navlog-ete")).toHaveCount(0);
     await expect(strip.getByTestId("navlog-fuel")).toHaveCount(0);
     // The columns kept, the time a dash that asks for an
@@ -55,7 +55,7 @@ test(
     // airplane changes -- no heading, groundspeed, time or fuel.
     const desk = (page.viewportSize()?.width ?? 0) >= 1024;
     const log = navLogSheet(page).getByTestId(desk ? "navlog-table" : "navlog-list");
-    await expect(log.locator('[role="row"][data-kind="destination"]')).toBeVisible({ timeout: slow(60000) });
+    await expect(log.locator('[role="row"][data-kind="destination"]')).toBeVisible({ timeout: 60000 });
     await expect(log.locator('[role="row"][data-kind="toc"], [role="row"][data-kind="tod"]')).toHaveCount(0);
     if (desk) {
       for (const column of ["mh", "gs", "ete", "fuel", "eta"]) await expect(log.getByTestId(`navlog-row-${column}`)).toHaveCount(0);

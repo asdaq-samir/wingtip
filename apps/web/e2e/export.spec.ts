@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { settle, slow, controlsInSight, openNavLog } from "./helpers";
+import { settle, controlsInSight, openNavLog } from "./helpers";
 import { drawnMarks } from "./marks";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
@@ -17,7 +17,7 @@ async function routeWithCheckpoints(page: Page) {
   // A checkpoint drawn: at the route's zoom their badges give way to each
   // other (MapLibre's collision), so not every number, the first among them.
   const checkpoints = async () => (await drawnMarks(page, "route-marks")).filter((m) => m.kind === "checkpoint").length;
-  await expect.poll(checkpoints, { timeout: slow(30000) }).toBeGreaterThan(0);
+  await expect.poll(checkpoints, { timeout: 30000 }).toBeGreaterThan(0);
   // Share is in the route's ••• at the chips' row's end (the owner, 2026-11-17).
   await controlsInSight(page);
 }

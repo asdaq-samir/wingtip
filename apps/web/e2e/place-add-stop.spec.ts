@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { inSheet, openPanel, settle, sideDrawer, slow, withFoot } from "./helpers";
+import { inSheet, openPanel, settle, sideDrawer, withFoot } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 
@@ -37,14 +37,14 @@ test("a Nearest airport tapped while a stop is asked for is put in as the stop, 
   const addStop = sideDrawer(page).getByTestId("timeline-add-stop");
   await inSheet(page, addStop);
   await addStop.click();
-  await expect(page.getByTestId("search-airports")).toBeFocused({ timeout: slow(10_000) });
+  await expect(page.getByTestId("search-airports")).toBeFocused({ timeout: 10_000 });
   // A field off the route, from the search's page (Nearest), not a result row.
   const field = sideDrawer(page)
     .getByTestId("nearest-strip-field")
     .filter({ hasNotText: /C81|KDLH/ })
     .first();
-  await field.click({ timeout: slow(20_000) });
-  await expect(page).toHaveURL(/[?&]stops=/, { timeout: slow(15_000) });
+  await field.click({ timeout: 20_000 });
+  await expect(page).toHaveURL(/[?&]stops=/, { timeout: 15_000 });
   await expect(page).toHaveURL(/dest=KDLH/);
   await expect(sideDrawer(page).getByTestId("place-card")).toHaveCount(0);
 });

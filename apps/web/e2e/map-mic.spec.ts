@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { settle, sideDrawer, slow } from "./helpers";
+import { settle, sideDrawer } from "./helpers";
 import { closeMapSettings, openSettingsPage } from "./mapCard";
 import { extrasOn } from "./extras";
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
@@ -38,7 +38,7 @@ test("the map's microphone is over the map's buttons at the right, and its pill 
   await page.goto("/app/plan?layout=tabs");
   await settle(page);
   const mic = page.getByTestId("mic-circle");
-  await expect(mic).toBeVisible({ timeout: slow(30000) });
+  await expect(mic).toBeVisible({ timeout: 30000 });
   const shut = (await mic.boundingBox())!;
   const sheet = (await sideDrawer(page).boundingBox())!;
   const width = page.viewportSize()!.width;
@@ -58,7 +58,7 @@ test("the map's microphone is over the map's buttons at the right, and its pill 
   // over the 3D and the toggle at the left rather than across them.
   await mic.getByTestId("radio-button").click();
   const pill = page.getByTestId("radio-pill");
-  await expect(pill).toBeVisible({ timeout: slow(10000) });
+  await expect(pill).toBeVisible({ timeout: 10000 });
   await expect.poll(async () => (await mic.boundingBox())!.width).toBeGreaterThan(shut.width + 40);
   const open = (await mic.boundingBox())!;
   expect(Math.abs(open.x + open.width - (shut.x + shut.width))).toBeLessThanOrEqual(1);
@@ -72,7 +72,7 @@ test("the radio's button is on the map only while Comms Assist is on in Settings
   });
   await page.goto("/app/plan?layout=tabs");
   await settle(page);
-  await expect(page.getByTestId("map-settings-button")).toBeVisible({ timeout: slow(30000) });
+  await expect(page.getByTestId("map-settings-button")).toBeVisible({ timeout: 30000 });
   await expect(page.getByTestId("radio-button")).toHaveCount(0);
   await openSettingsPage(page, "atc");
   await page.getByTestId("comms-assist-toggle").click();

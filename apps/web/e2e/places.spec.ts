@@ -1,5 +1,5 @@
 import { test, expect, NOON } from "./test";
-import { closeCard, firstRow, grabberTo, settle, sideDrawer, slow, frontSheet, withFoot, boxOf } from "./helpers";
+import { closeCard, firstRow, grabberTo, settle, sideDrawer, frontSheet, withFoot, boxOf } from "./helpers";
 import { card, cardWeather, tafFromNow } from "./placeCard";
 import { pickAirplane } from "./startState";
 import { steady } from "./pacing";
@@ -13,7 +13,7 @@ test("the departure's own card says no distance from itself while the pilot's po
   await page.goto("/app/plan?dep=C81&dest=KDLH&place=C81");
   await settle(page);
   // No distance in the facts: no "here of C81", as the phones said no "From KMSN 0 nm" (PlaceCard's distanceOf).
-  await expect(card(page).getByTestId("place-fact-elevation")).toBeVisible({ timeout: slow(15000) });
+  await expect(card(page).getByTestId("place-fact-elevation")).toBeVisible({ timeout: 15000 });
   await expect(card(page).getByTestId("place-fact-distance")).toHaveText("Dist.—");
 });
 
@@ -134,9 +134,9 @@ test(
     // runways after it, and the aerial fills its own tile when it comes: the
     // runways never move from the place they were drawn in.
     const pages = card(page).getByTestId("place-pictures").locator('[data-slot="carousel-item"]');
-    await expect(pages.nth(1).getByTestId("place-runway-sketch")).toBeVisible({ timeout: slow(15000) });
+    await expect(pages.nth(1).getByTestId("place-runway-sketch")).toBeVisible({ timeout: 15000 });
     aerial();
-    await expect(pages).toHaveCount(2, { timeout: slow(15000) });
+    await expect(pages).toHaveCount(2, { timeout: 15000 });
     await expect(pages.nth(1).getByTestId("place-runway-sketch")).toBeVisible();
     await expect(pages.nth(0).getByTestId("place-aerial")).toHaveCount(1);
 
@@ -166,7 +166,7 @@ test(
     expect(await card(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     // The route's destination: the hour the flight lands in outlined, once
     // its nav log has the time.
-    await expect(card(page).locator("[data-testid=place-hour][data-arrival]")).toContainText(/You\s*\d\d:\d\d/, { timeout: slow(30000) });
+    await expect(card(page).locator("[data-testid=place-hour][data-arrival]")).toContainText(/You\s*\d\d:\d\d/, { timeout: 30000 });
     // The reports as sent right under it, so the sentence is not a button:
     // the row's one button is the card's Refresh at its end (334548b54).
     await expect(card(page).getByTestId("place-weather-summary").getByRole("button")).toHaveAccessibleName(/Refresh KDLH/);
@@ -194,7 +194,7 @@ test(
     // the way up to read it, as a pilot would.
     await grabberTo(page, "full");
     const chip = card(page).getByTestId("place-category");
-    await expect(chip).toContainText("≈ MVFR", { timeout: slow(15000) });
+    await expect(chip).toContainText("≈ MVFR", { timeout: 15000 });
     // In words to a reader: a role-less span has no name of its own.
     await expect(chip.locator(".sr-only")).toHaveText("About MVFR, from the report of KUGN, another station, not this field's own");
     // The weather's line says whose, and the report is under it.
@@ -213,7 +213,7 @@ test(
     await cardWeather(page, "C81", { metar: null, nearby_metar: { ...nearby, distance_nm: 12, near: false } });
     await page.goto("/app/plan?place=C81");
     await settle(page);
-    await expect(card(page).getByTestId("place-name")).toBeVisible({ timeout: slow(15000) });
+    await expect(card(page).getByTestId("place-name")).toBeVisible({ timeout: 15000 });
     await expect(card(page).getByTestId("place-runway-sketch")).toBeVisible();
     await withFoot(card(page)).getByTestId("place-tab-weather").click();
     await expect(card(page).getByTestId("place-weather-summary")).toContainText("Nearest report KUGN, 12.0 nm E");
@@ -236,7 +236,7 @@ test("a field with no report wears the category modelled there, before a near st
   await settle(page);
   await withFoot(card(page)).getByTestId("place-tab-weather").click();
   const chip = card(page).getByTestId("place-category");
-  await expect(chip).toContainText("≈ IFR", { timeout: slow(15000) });
+  await expect(chip).toContainText("≈ IFR", { timeout: 15000 });
   await expect(chip.locator(".sr-only")).toHaveText("About IFR, modelled for this field by the National Weather Service, not a report");
   await expect(card(page).getByTestId("place-weather-summary")).toContainText("Modelled: 4 sm · ceiling 900 ft");
   const model = card(page).getByTestId("place-modelled-weather");
@@ -271,7 +271,7 @@ test("an airport's card calls the field and finds it in Maps, from the FAA's air
   );
   await page.goto("/app/plan?place=KDLH");
   await settle(page);
-  await expect(card(page).getByTestId("place-call")).toHaveAttribute("href", "tel:218-727-2968", { timeout: slow(15000) });
+  await expect(card(page).getByTestId("place-call")).toHaveAttribute("href", "tel:218-727-2968", { timeout: 15000 });
   await expect(card(page).getByTestId("place-address")).toHaveAttribute(
     "href",
     "https://maps.apple.com/?q=Duluth%20Intl&address=4701%20Grinden%20Dr%2C%20Duluth%2C%20MN%2055811",
@@ -280,7 +280,7 @@ test("an airport's card calls the field and finds it in Maps, from the FAA's air
   // A field the FAA lists no phone for: Call greyed, and the Info tab's Address by where it is.
   await page.goto("/app/plan?place=C81");
   await settle(page);
-  await expect(card(page).getByTestId("place-call")).toBeDisabled({ timeout: slow(15000) });
+  await expect(card(page).getByTestId("place-call")).toBeDisabled({ timeout: 15000 });
   await expect(card(page).getByTestId("place-address")).toHaveAttribute("href", /^https:\/\/maps\.apple\.com\/\?q=.+&ll=42\.\d+,-88\.\d+$/);
 });
 
@@ -291,7 +291,7 @@ test(
     const layout = async (ident: string) => {
       await page.goto(`/app/plan?place=${ident}`);
       await settle(page);
-      await expect(card(page).getByTestId("fly-here")).toBeEnabled({ timeout: slow(15000) });
+      await expect(card(page).getByTestId("fly-here")).toBeEnabled({ timeout: 15000 });
       // From the pictures' top, wherever the card has scrolled to: the
       // actions under them, and the name's lines inside them.
       const measure = async () => {
@@ -349,11 +349,11 @@ test("the card's scroll runs down to the sheet's foot, over the home indicator's
   test.skip(!isMobile, "a phone's sheet: the card on a larger screen has no foot to run to");
   await page.goto("/app/plan?dep=C81&dest=KDLH&place=KDLH");
   await settle(page);
-  await expect(card(page).getByTestId("fly-here")).toBeEnabled({ timeout: slow(15000) });
+  await expect(card(page).getByTestId("fly-here")).toBeEnabled({ timeout: 15000 });
   // The body runs to the sheet's own foot (MapPanel's toEdge), no room
   // kept under it.
   await expect(async () => {
     const [scroll, sheet] = await Promise.all([card(page).boundingBox(), sideDrawer(page).boundingBox()]);
     expect(Math.abs(sheet!.y + sheet!.height - (scroll!.y + scroll!.height))).toBeLessThanOrEqual(1);
-  }).toPass({ timeout: slow(10_000) });
+  }).toPass({ timeout: 10_000 });
 });

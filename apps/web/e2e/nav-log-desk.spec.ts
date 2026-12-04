@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { closeNavLog, navLogSheet, openNavLog, openPanel, settle, slow } from "./helpers";
+import { closeNavLog, navLogSheet, openNavLog, openPanel, settle } from "./helpers";
 import { pickAirplane } from "./startState";
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
@@ -18,19 +18,19 @@ test(
   "with an airplane the log is a table with a sticky heading, the desk's columns and its totals",
   { tag: "@layout" },
   async ({ page }) => {
-    test.setTimeout(slow(180_000));
+    test.setTimeout(180_000);
     // The suite's C172 (auth.setup), so the airplane's columns are there.
     await page.goto("/app/plan?dep=C81&dest=KDLH");
     await settle(page);
-    await expect(page.getByTestId("navlog-ete").first()).toBeVisible({ timeout: slow(120_000) });
+    await expect(page.getByTestId("navlog-ete").first()).toBeVisible({ timeout: 120_000 });
     await openPanel(page);
 
     await openNavLog(page);
     const log = navLogSheet(page).getByTestId("navlog-table");
-    await expect(log.locator('[role="row"][data-kind="destination"]')).toBeVisible({ timeout: slow(60_000) });
+    await expect(log.locator('[role="row"][data-kind="destination"]')).toBeVisible({ timeout: 60_000 });
     await expect(navLogSheet(page).getByTestId("navlog-list")).toHaveCount(0);
     // The heading held at the top as the rows scroll under it.
-    expect(await log.locator("thead").evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
+    await expect(log.locator("thead")).toHaveCSS("position", "sticky");
     // The desk's columns, the airplane's among them; the leg's other
     // figures stay in its grid under the row picked.
     for (const column of ["waypoint", "alt", "dist", "tc", "wind", "mh", "gs", "ete", "fuel"])

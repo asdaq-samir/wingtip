@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "./test";
-import { drawn, mapStill, settle, slow } from "./helpers";
+import { drawn, mapStill, settle } from "./helpers";
 import { drawnMarks } from "./marks";
 import { zoomTo } from "./mapZoom";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
@@ -75,10 +75,10 @@ async function openPlateCard(page: Page, plate: typeof PLATE) {
   // Half a level past, about KOSH, once the route is drawn and its fit
   // done, which would take the map back out.
   const kosh = async () => (await drawnMarks(page, "route-marks")).find((m) => m.text === "KOSH") ?? null;
-  await expect.poll(kosh, { timeout: slow(30_000), message: "KOSH's mark on the map" }).not.toBeNull();
+  await expect.poll(kosh, { timeout: 30_000, message: "KOSH's mark on the map" }).not.toBeNull();
   await mapStill(page);
   await zoomTo(page, 9.5, { at: (await kosh())! });
-  await expect.poll(() => tag("POBER"), { timeout: slow(10_000) }).not.toBeNull();
+  await expect.poll(() => tag("POBER"), { timeout: 10_000 }).not.toBeNull();
 
   // A tap on the page west of the final, half way to its edge, clear of
   // the marks: its card. Where that is on the screen is worked out from
@@ -91,7 +91,7 @@ async function openPlateCard(page: Page, plate: typeof PLATE) {
   const west = (FIX.RW36!.lon - plate.page.top_left.lon) / 2;
   await page.mouse.click(b.x - west * perDegree * Math.cos((FIX.RW36!.lat * Math.PI) / 180), (a.y + b.y) / 2);
   const card = page.getByTestId("plate-card");
-  await expect(card).toBeVisible({ timeout: slow(10_000) });
+  await expect(card).toBeVisible({ timeout: 10_000 });
   return card;
 }
 
@@ -227,7 +227,7 @@ test.describe("own ship on the plate full screen", () => {
       await card.getByTestId("plate-full-screen").click();
       const viewer = page.getByTestId("airport-diagram-viewer");
       const mark = viewer.getByTestId("chart-own-ship");
-      await expect(mark).toBeVisible({ timeout: slow(10_000) });
+      await expect(mark).toBeVisible({ timeout: 10_000 });
       await expect(mark.locator("[data-own-ship='on']")).toHaveCount(1);
 
       // The page whole in the viewer, centred: the mark on its middle line,
@@ -246,7 +246,7 @@ test.describe("own ship on the plate full screen", () => {
         const c = await centre();
         return Math.max(Math.abs(c.x - (frame.x + frame.width / 2)), Math.abs(c.y - (top + ON_FINAL.y * SHEET.height * scale)));
       };
-      await expect.poll(off, { timeout: slow(5_000) }).toBeLessThan(3);
+      await expect.poll(off, { timeout: 5_000 }).toBeLessThan(3);
 
       // A double tap beside it zooms in twice about the tap: the mark goes
       // twice as far from that point, on its place on the page.
@@ -259,7 +259,7 @@ test.describe("own ship on the plate full screen", () => {
             const now = await centre();
             return Math.hypot(now.x - (at.x + 2 * (before.x - at.x)), now.y - (at.y + 2 * (before.y - at.y)));
           },
-          { timeout: slow(5_000) },
+          { timeout: 5_000 },
         )
         .toBeLessThan(3);
     },
@@ -275,8 +275,8 @@ test.describe("the plate beside the map at a tablet's width", () => {
   test("the card holds the plate with own ship on it, the map beside it", async ({ page }) => {
     const card = await openPlacedPlate(page);
     const beside = card.getByTestId("plate-beside");
-    await expect(beside).toBeVisible({ timeout: slow(10_000) });
-    await expect(beside.getByTestId("chart-own-ship")).toBeVisible({ timeout: slow(10_000) });
+    await expect(beside).toBeVisible({ timeout: 10_000 });
+    await expect(beside.getByTestId("chart-own-ship")).toBeVisible({ timeout: 10_000 });
     await expect(beside).toHaveAttribute("data-own-ship", "shown");
     // The map's room still wide beside the card: the two side by side.
     const box = (await beside.boundingBox())!;

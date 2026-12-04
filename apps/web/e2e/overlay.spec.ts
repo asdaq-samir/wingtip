@@ -1,6 +1,6 @@
 import type { Route } from "@playwright/test";
 import { test, expect, type Page, NOON } from "./test";
-import { closeCard, grabberTo, openMapSettings, settle, slow } from "./helpers";
+import { closeCard, grabberTo, openMapSettings, settle } from "./helpers";
 import { unlessLetGo } from "./outside";
 
 // The nearest airports from a recording (e2e/recorded), not the stack's.
@@ -85,7 +85,7 @@ test(
     await overlay.getByRole("button", { name: "USGS" }).click();
     // The map's own layer, not the choice's picture of it.
     const imagery = () => page.getByTestId("gl-map").getAttribute("data-imagery");
-    await expect.poll(imagery, { timeout: slow(15000) }).toMatch(/^usgs /);
+    await expect.poll(imagery, { timeout: 15000 }).toMatch(/^usgs /);
     // Its source in Status and About, not in small print on the map (the owner, 2026-11-11).
     await expect(page.locator(".maplibregl-ctrl-attrib")).toHaveCount(0);
     // Half to begin with, then full; over the base chart and the terminal
@@ -112,7 +112,7 @@ test(
     await grabberTo(page, "full");
     await expect(page.getByTestId("overlay-select").getByRole("button")).toHaveText(["None", "USGS", "Google Map", "Google Satellite"]);
     await page.getByTestId("overlay-select").getByRole("button", { name: "Google Map" }).click();
-    await expect.poll(() => asked.some((u) => u.includes("/v1/createSession?key=AIza-test")), { timeout: slow(15000) }).toBe(true);
+    await expect.poll(() => asked.some((u) => u.includes("/v1/createSession?key=AIza-test")), { timeout: 15000 }).toBe(true);
     await expect.poll(() => asked.some((u) => /\/v1\/2dtiles\/\d+\/\d+\/\d+\?session=test-session&key=AIza-test/.test(u))).toBe(true);
     // Google's own logo (its Map Tiles API policies), then the copyright.
     const credit = page.locator(".maplibregl-ctrl-attrib", { hasText: "Map data ©2026 Google" });
@@ -156,7 +156,7 @@ test(
     await openMapSettings(page);
     await grabberTo(page, "full");
     await page.getByTestId("overlay-select").getByRole("button", { name: "Google Map" }).click();
-    await expect.poll(() => asked.some((u) => u.includes("/v1/createSession?key=AIza-new")), { timeout: slow(15000) }).toBe(true);
+    await expect.poll(() => asked.some((u) => u.includes("/v1/createSession?key=AIza-new")), { timeout: 15000 }).toBe(true);
     expect(asked.some((u) => u.includes("session=old-session"))).toBe(false);
     // The key refused for the satellite: the settings say so, beside the choice.
     await page.route(
@@ -164,7 +164,7 @@ test(
       (route) => unlessLetGo(() => route.fulfill({ status: 403, json: {} })),
     );
     await page.getByTestId("overlay-select").getByRole("button", { name: "Google Satellite" }).click();
-    await expect(page.getByTestId("google-problem")).toBeVisible({ timeout: slow(30000) });
+    await expect(page.getByTestId("google-problem")).toBeVisible({ timeout: 30000 });
   },
 );
 

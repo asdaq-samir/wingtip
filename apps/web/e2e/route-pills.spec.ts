@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { openPanel, settle, sideDrawer, slow, typeRoute } from "./helpers";
+import { openPanel, settle, sideDrawer, typeRoute } from "./helpers";
 import { stopsAre } from "./stopsParam";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
@@ -59,7 +59,7 @@ test("a field NASR lists closed is red on its pill, Closed in its name and the r
   await openPanel(page);
   await typeRoute(page);
   const dest = sideDrawer(page).getByTestId("route-dest");
-  await expect(dest).toHaveAccessibleName(/Destination KDLH, Closed/, { timeout: slow(15000) });
+  await expect(dest).toHaveAccessibleName(/Destination KDLH, Closed/, { timeout: 15000 });
   await expect(dest).toHaveAttribute("aria-invalid", "true");
   await dest.click();
   await expect(page.getByTestId("pill-menu-note")).toHaveText("Closed indefinitely. Pick another field.");
@@ -92,7 +92,7 @@ async function planned(page: Page) {
   await openPanel(page);
   await typeRoute(page);
   const fold = sideDrawer(page).getByTestId("route-fuel-fold");
-  await expect(fold).toHaveText("+3 fuel stops", { timeout: slow(60_000) });
+  await expect(fold).toHaveText("+3 fuel stops", { timeout: 60_000 });
   return fold;
 }
 

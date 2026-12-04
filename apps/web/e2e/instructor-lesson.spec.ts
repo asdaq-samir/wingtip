@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "./test";
 import { signInByEmail } from "./emailSignIn";
-import { library, noTips, openConsole, slow } from "./helpers";
+import { library, noTips, openConsole } from "./helpers";
 import { fillDate } from "./ariaFields";
 
 /**
@@ -168,7 +168,7 @@ test("an instructor sets an approach as a lesson, the student answers its quiz, 
   await console.getByTestId("lesson-row").click();
   await expect(page).toHaveURL(/lesson=\d+/);
   const lesson = page.getByTestId("approach-lesson");
-  await expect(lesson).toBeVisible({ timeout: slow(15000) });
+  await expect(lesson).toBeVisible({ timeout: 15000 });
   const brief = lesson.getByTestId("approach-brief");
   const note = brief.getByTestId("approach-instructor-note");
   for (let i = 0; i < 10 && !(await note.isVisible()); i++) await brief.getByTestId("approach-brief-next").click();

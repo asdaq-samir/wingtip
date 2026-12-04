@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { frontSheet, grabberTo, settle, settled, sideDrawer, slow } from "./helpers";
+import { frontSheet, grabberTo, settle, settled, sideDrawer } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 
@@ -65,7 +65,7 @@ test.beforeEach(({ page }) => {
 
 test("an airport card dragged up from its pill shows its content before it is let go", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan?place=KORD");
-  await expect(page.getByTestId("place-card")).toBeVisible({ timeout: slow(20_000) });
+  await expect(page.getByTestId("place-card")).toBeVisible({ timeout: 20_000 });
   await grabberTo(page, "peek");
   await settled(frontSheet(page));
   await slowDragUp(page, 360, async () => {

@@ -12,7 +12,6 @@ import {
   openConsole,
   openMapSettings,
   settle,
-  slow,
   tapNear,
   tapTheChart,
   frontSheet,
@@ -125,7 +124,7 @@ test(
     // The ring on the map's canvas, under the airports' marks and idents (its
     // layer is drawn before theirs: AirportsGl), as its probe says.
     const ring = async () => (await drawn(page, "selected-airport"))[0] as { x: number; y: number } | undefined;
-    await expect.poll(async () => (await airportMark(page, "C81"))?.chip, { timeout: slow(15000) }).toBe(true);
+    await expect.poll(async () => (await airportMark(page, "C81"))?.chip, { timeout: 15000 }).toBe(true);
     await expect.poll(async () => !!(await ring())).toBe(true);
     // Round the mark itself, once the map has stopped moving the two together.
     await expect(async () => {
@@ -134,7 +133,7 @@ test(
       const map = (await page.locator(".maplibregl-map").boundingBox())!;
       expect(Math.abs(c.x - (map.x + r.x))).toBeLessThan(1);
       expect(Math.abs(c.y - (map.y + r.y))).toBeLessThan(1);
-    }).toPass({ timeout: slow(10000) });
+    }).toPass({ timeout: 10000 });
 
     // Put away, the ring goes with the card.
     await closeCard(page, "place-close");
@@ -172,8 +171,8 @@ test("the chart's airports wear their weather's dot, from the METARs of the fiel
   await settle(page);
   // The disc in its METAR's colour: VFR green, IFR red (no report's
   // grey, classb.spec).
-  await expect.poll(async () => (await airportMark(page, "C81"))?.weather.toLowerCase(), { timeout: slow(15000) }).toBe("#1a7f37");
-  await expect.poll(async () => (await airportMark(page, "KUGN"))?.weather.toLowerCase(), { timeout: slow(15000) }).toBe("#b3261e");
+  await expect.poll(async () => (await airportMark(page, "C81"))?.weather.toLowerCase(), { timeout: 15000 }).toBe("#1a7f37");
+  await expect.poll(async () => (await airportMark(page, "KUGN"))?.weather.toLowerCase(), { timeout: 15000 }).toBe("#b3261e");
   expect((await airportMark(page, "C81"))!.use).toBe("");
 });
 
@@ -185,7 +184,7 @@ test("the map's Private setting draws the private fields, off by default and kep
   // card's map brought in to it, round it.
   await closeInOn(page, "IL11", 10);
   // Other fields drawn round it, it not.
-  await expect.poll(async () => (await airportMarks(page)).length, { timeout: slow(15000) }).toBeGreaterThan(0);
+  await expect.poll(async () => (await airportMarks(page)).length, { timeout: 15000 }).toBeGreaterThan(0);
   expect(await airportMark(page, "IL11")).toBeFalsy();
   await openMapSettings(page);
   await expect(page.getByTestId("private-military-toggle")).toHaveAttribute("aria-pressed", "false");
@@ -193,12 +192,12 @@ test("the map's Private setting draws the private fields, off by default and kep
   await inSheet(page, page.getByTestId("private-military-toggle"));
   await page.getByTestId("private-military-toggle").click();
   await page.keyboard.press("Escape");
-  await expect.poll(async () => (await airportMark(page, "IL11"))?.use, { timeout: slow(15000) }).toBe("private");
+  await expect.poll(async () => (await airportMark(page, "IL11"))?.use, { timeout: 15000 }).toBe("private");
   // The airport's card kept under the settings', as it was.
   await expect(page).toHaveURL(/[?&]place=IL11/);
   // Loaded afresh: the setting kept.
   await closeInOn(page, "IL11", 10);
-  await expect.poll(async () => (await airportMark(page, "IL11"))?.use, { timeout: slow(15000) }).toBe("private");
+  await expect.poll(async () => (await airportMark(page, "IL11"))?.use, { timeout: 15000 }).toBe("private");
 });
 
 test(
@@ -208,7 +207,7 @@ test(
     await page.goto("/app/plan?dep=C81&dest=KDLH");
     await settle(page);
     const chips = { count: async () => (await airportMarks(page)).filter((m) => m.chip).length };
-    await expect.poll(markWith(page, "route-marks", "KDLH"), { timeout: slow(30000) }).not.toBeNull();
+    await expect.poll(markWith(page, "route-marks", "KDLH"), { timeout: 30000 }).not.toBeNull();
     // At the whole route's zoom on a phone (about 6), a few states out, only
     // the towered fields wear their marks, each in a Class B, C or D surface
     // area, where a state's worth would bury the chart; the long hard
@@ -222,7 +221,7 @@ test(
     // none this asked for lost the race with their answer (CI, 2026-10-17).
     if (page.viewportSize()!.width < 660) {
       await mapStill(page);
-      await expect.poll(() => chips.count(), { timeout: slow(20000) }).toBeGreaterThan(0);
+      await expect.poll(() => chips.count(), { timeout: 20000 }).toBeGreaterThan(0);
       const at = (await airportMarks(page)).filter((m) => m.chip);
       expect(at.filter((m) => !["B", "C", "D"].includes(m.space)).map((m) => m.ident)).toEqual([]);
       const step: Record<string, number> = { largest: 1.5, larger: 1.2, small: 0.82 };
@@ -248,7 +247,7 @@ test(
       await page.mouse.wheel(0, -60);
     }
     await mapStill(page);
-    await expect.poll(() => chips.count(), { timeout: slow(20000) }).toBeGreaterThan(0);
+    await expect.poll(() => chips.count(), { timeout: 20000 }).toBeGreaterThan(0);
     // The route's own airports keep their own chips: none drawn twice.
     expect((await airportMarks(page)).filter((m) => m.chip && m.ident === "C81")).toHaveLength(0);
 
@@ -267,8 +266,8 @@ test(
       expect(at, "a chip with nothing over it").not.toBeNull();
       await page.mouse.click(at!.x, at!.y);
       await expect(page).toHaveURL(new RegExp(`[?&]place=${at!.ident}`), { timeout: 2000 });
-    }).toPass({ timeout: slow(20000) });
-    await expect(card(page).getByTestId("fly-here")).toBeVisible({ timeout: slow(15000) });
+    }).toPass({ timeout: 20000 });
+    await expect(card(page).getByTestId("fly-here")).toBeVisible({ timeout: 15000 });
   },
 );
 
@@ -301,7 +300,7 @@ test("a tap a little off an airport's mark opens its card, the route's own as an
   );
   await page.goto("/app/plan?dep=C81&dest=KDLH&place=KUGN");
   await settle(page);
-  await expect(card(page)).toBeVisible({ timeout: slow(15000) });
+  await expect(card(page)).toBeVisible({ timeout: 15000 });
   // The departure's mark, the route's own, not the chart's.
   await tapNear(page, markWith(page, "route-marks", "C81"), /[?&]place=C81(&|$)/);
   await tapNear(page, () => airportMark(page, "KUGN"), /[?&]place=KUGN(&|$)/);

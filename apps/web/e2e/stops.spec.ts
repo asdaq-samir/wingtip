@@ -15,7 +15,6 @@ import {
   showTabs,
   sideDrawer,
   sheetFoot,
-  slow,
 } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { otherRunway, runwayOf } from "./procedureStubs";
@@ -63,7 +62,7 @@ test(
     // checked flight by flight.
     await openNavLog(page);
     const landing = navLogSheet(page).locator('[role="row"][data-kind]', { hasText: "KMSN" });
-    await expect(landing).toBeVisible({ timeout: slow(30000) });
+    await expect(landing).toBeVisible({ timeout: 30000 });
     await closeNavLog(page);
     // And FPL's route, the box turned back to its timeline, lists it as a
     // step of its own, with its procedures.
@@ -83,7 +82,7 @@ test(
     // in (useRunwayWinds' intoWind), written to the address and the route
     // planned again: once that is done, the address the same for two
     // seconds (as flights.spec's planSettled), another picked, once.
-    await steady(async () => page.url(), { gap: 2000, timeout: slow(30_000) });
+    await steady(async () => page.url(), { gap: 2000, timeout: 30_000 });
     // Under the half sheet's edge, below FPL's pinned figures, the card
     // pulled up to it first, as a finger does: at half its body does not
     // scroll (rules.md's "Grow, then scroll").
@@ -94,7 +93,7 @@ test(
     await other.click();
     await expect(page).toHaveURL(new RegExp(`[?&]takeoff=[^&]*KMSN(%3A|:)${name}(%2C|,|&|$)`));
     // The figures to the next landing, KMSN, its time that flight's; a tap on To, the destination and the whole route's distance.
-    await expect(sheetFoot(page).getByTestId("navlog-to")).toHaveText("KMSN", { timeout: slow(30000) });
+    await expect(sheetFoot(page).getByTestId("navlog-to")).toHaveText("KMSN", { timeout: 30000 });
     await expect(sheetFoot(page).getByTestId("navlog-ete")).toHaveText(/^(\d+h( \d+m)?|\d+m)$/);
     await expect(sheetFoot(page).getByTestId("to-toggle")).toHaveAccessibleName(/^Leg, /);
     await sheetFoot(page).getByTestId("to-toggle").click();
@@ -224,7 +223,7 @@ test("Return after an ident typed key by key takes the first suggestion", async 
   const field = sideDrawer(page).getByTestId("route-type");
   await field.click();
   await field.pressSequentially("KUGN", { delay: 120 });
-  await expect(page.getByTestId("route-suggestions").getByRole("option").first()).toBeVisible({ timeout: slow(10_000) });
+  await expect(page.getByTestId("route-suggestions").getByRole("option").first()).toBeVisible({ timeout: 10_000 });
   await field.press("Enter");
   await expect(page).toHaveURL(/[?&]dep=KUGN(&|$)/);
   await expect(field).toHaveAttribute("data-typed", "");
@@ -235,9 +234,9 @@ test("a link with a stop opens on the route through it", { tag: "@smoke" }, asyn
   await page.goto("/app/plan?dep=C81&dest=KDLH&stops=KMSN");
   await openPanel(page);
   await typeRoute(page);
-  await expect(sideDrawer(page).getByRole("button", { name: "Stop 1 KMSN" })).toBeVisible({ timeout: slow(15000) });
+  await expect(sideDrawer(page).getByRole("button", { name: "Stop 1 KMSN" })).toBeVisible({ timeout: 15000 });
   // Its airport on the map, as the route's two ends are.
-  await expect.poll(markWith(page, "route-marks", "KMSN"), { timeout: slow(15000) }).not.toBeNull();
+  await expect.poll(markWith(page, "route-marks", "KMSN"), { timeout: 15000 }).not.toBeNull();
 });
 
 test("a stop is left again at the time picked on its Depart step, 30 minutes after it lands until one is", async ({ page, planner }) => {
@@ -254,7 +253,7 @@ test("a stop is left again at the time picked on its Depart step, 30 minutes aft
   await openPanel(page);
   await openRoute(page);
   const leaves = sideDrawer(page).getByTestId("depart-date-KMSN");
-  await expect(leaves).toBeVisible({ timeout: slow(30_000) });
+  await expect(leaves).toBeVisible({ timeout: 30_000 });
   await expect(sideDrawer(page).getByTestId("ground-menu")).toHaveCount(0);
   // The time it leaves, in minutes; none while the nav log is being worked
   // out again after an edit (the row is drawn then without its time), so a

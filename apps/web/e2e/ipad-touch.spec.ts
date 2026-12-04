@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { library, openAccount, openConsole, consoleSheet, settle, slow, openPanel, grabberTo } from "./helpers";
+import { library, openAccount, openConsole, consoleSheet, settle, openPanel, grabberTo } from "./helpers";
 import { extrasOn } from "./extras";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
@@ -105,7 +105,7 @@ test("a control takes a tap at once and a long press selects none of its words, 
   await openConsole(page);
   await openAccount(page);
   const trigger = consoleSheet(page).getByTestId("role-menu");
-  await expect(trigger).toBeVisible({ timeout: slow(15_000) });
+  await expect(trigger).toBeVisible({ timeout: 15_000 });
   await trigger.click();
   await expect(page.getByRole("menu")).toBeVisible();
   const developer = page.getByRole("menuitemradio", { name: "Developer" });

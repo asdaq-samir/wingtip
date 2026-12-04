@@ -1,6 +1,6 @@
 import type { BrowserContext } from "@playwright/test";
 import { test, expect, type Page } from "./test";
-import { grabberTo, inSheet, settle, showSearch, sideDrawer, slow, frontSheet } from "./helpers";
+import { grabberTo, inSheet, settle, showSearch, sideDrawer, frontSheet } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { drawnMarks } from "./marks";
 import { noCheckpoints } from "./startState";
@@ -109,7 +109,7 @@ async function findNearby(page: Page, kind: string) {
   await grabberTo(page, "full");
   await sideDrawer(page).getByTestId(`find-nearby-${kind}`).click();
   const card = sideDrawer(page).getByTestId("stops-card");
-  await expect(card).toBeVisible({ timeout: slow(30_000) });
+  await expect(card).toBeVisible({ timeout: 30_000 });
   return card;
 }
 
@@ -144,7 +144,7 @@ test(
     await card.getByTestId("stops-kind-all").click();
 
     const rows = card.getByTestId("stops-field");
-    await expect(rows).toHaveCount(2, { timeout: slow(30_000) });
+    await expect(rows).toHaveCount(2, { timeout: 30_000 });
     // The owner's layout: ident and town; how far off the route; a line a kind.
     await expect(rows.nth(0).getByTestId("stops-field-open")).toHaveText("KAAA Alpha");
     await expect(rows.nth(0)).toContainText("On the route");
@@ -207,7 +207,7 @@ test(
     await expect(sideDrawer(page).getByTestId("saved-strip")).toHaveCount(0);
     const distance = card.getByTestId("stops-distance");
     await expect(distance).toHaveText("Within 25 nm");
-    await expect(card.getByTestId("stops-field").first()).toContainText("12 nm NE", { timeout: slow(30_000) });
+    await expect(card.getByTestId("stops-field").first()).toContainText("12 nm NE", { timeout: 30_000 });
     await expect.poll(() => asked).toContain("near 25");
     // No Along Route without a route.
     await distance.click();
@@ -248,7 +248,7 @@ test(
     await expect(card).toBeVisible();
     await expect(card.getByTestId("stops-kind-repair")).toHaveAttribute("aria-pressed", "true");
     await expect(card.getByTestId("stops-distance")).toHaveText("Within 25 nm");
-    await expect(card.getByTestId("stops-field")).toHaveCount(1, { timeout: slow(30_000) });
+    await expect(card.getByTestId("stops-field")).toHaveCount(1, { timeout: 30_000 });
     await expect(card.getByTestId("stops-field").first().getByTestId("stops-line-repair")).toBeVisible();
   },
 );

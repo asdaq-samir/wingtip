@@ -11,7 +11,6 @@ import {
   sheetFoot,
   showTabs,
   sideDrawer,
-  slow,
 } from "./helpers";
 import { steady } from "./pacing";
 
@@ -101,13 +100,13 @@ test(
     const rows = list.locator("[data-waypoint-row]");
     // Detections stream in: far more rows than the two endpoints, the
     // unrated ones included -- the old list showed only rated points.
-    await expect.poll(() => rows.count(), { timeout: slow(30000) }).toBeGreaterThan(10);
+    await expect(rows.nth(10)).toBeAttached({ timeout: 30000 });
     // And then wait for the stream to *stop*. The walk below steps from
     // whichever row is selected, and rows arriving between the click and
     // the keypress shift what nth(3) refers to -- which is what made this
     // test fail about one run in ten, on mobile, where the drawer is a
     // Sheet and everything happens a little later.
-    await steady(() => rows.count(), { gap: 1200, timeout: slow(40000) });
+    await steady(() => rows.count(), { gap: 1200, timeout: 40000 });
     await expect(sheetFoot(page).getByTestId("train-figures")).toBeVisible();
     await expect(rows.first()).toContainText("C81");
 
@@ -244,7 +243,7 @@ test("dev page: a detection the chart model has scored says so in its row, besid
   const rows = sideDrawer(page)
     .getByRole("list", { name: /Waypoints from/i })
     .locator("[data-waypoint-row]");
-  await expect(rows.filter({ hasText: "model 0.4" }).first()).toBeVisible({ timeout: slow(30000) });
+  await expect(rows.filter({ hasText: "model 0.4" }).first()).toBeVisible({ timeout: 30000 });
   // Not the endpoints, which the model does not score.
   await expect(rows.first()).not.toContainText("model");
 });

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { airportMarks, drawn, frontSheet, mapStill, settle, slow } from "./helpers";
+import { airportMarks, drawn, frontSheet, mapStill, settle } from "./helpers";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { watchFor } from "./pacing";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
@@ -83,9 +83,9 @@ test("a VOR tapped low on the chart is brought over its card once, and own ship'
   await standing(page);
   await page.goto("/app/plan");
   await settle(page);
-  await expect(page.locator('[data-own-ship="on"]')).toHaveCount(1, { timeout: slow(15000) });
+  await expect(page.locator('[data-own-ship="on"]')).toHaveCount(1, { timeout: 15000 });
   await mapStill(page);
-  await expect.poll(() => vor(page), { timeout: slow(30000) }).not.toBeNull();
+  await expect.poll(() => vor(page), { timeout: 30000 }).not.toBeNull();
   const tapped = (await vor(page))!;
   // On the chart, under where the card comes to rest at half.
   expect(tapped.y).toBeLessThan((await frontSheet(page).boundingBox())!.y);
@@ -153,7 +153,7 @@ test("an airport tapped low on the chart below zoom 9 is eased over its card onc
   await standing(page);
   await page.goto("/app/plan");
   await settle(page);
-  await expect(page.locator('[data-own-ship="on"]')).toHaveCount(1, { timeout: slow(15000) });
+  await expect(page.locator('[data-own-ship="on"]')).toHaveCount(1, { timeout: 15000 });
   await mapStill(page);
   const zoom = async () => Number(await page.getByTestId("gl-map").first().getAttribute("data-zoom"));
   const before = await zoom();
@@ -163,7 +163,7 @@ test("an airport tapped low on the chart below zoom 9 is eased over its card onc
   const half = page.viewportSize()!.height / 2;
   const low = async () =>
     (await airportMarks(page)).filter((m) => m.y > half + 40 && m.y < sheetTop - 40 && m.x > 60 && m.x < page.viewportSize()!.width - 60);
-  await expect.poll(async () => (await low()).length, { timeout: slow(30000) }).toBeGreaterThan(0);
+  await expect.poll(async () => (await low()).length, { timeout: 30000 }).toBeGreaterThan(0);
   const field = (await low()).sort((a, b) => b.y - a.y)[0]!;
   // Each flight the map is asked for, as MapLibre is called (the map on
   // window.__wingtipMaps in a browser a test drives).

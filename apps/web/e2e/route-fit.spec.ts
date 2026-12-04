@@ -11,7 +11,6 @@ import {
   settle,
   settled,
   sideDrawer,
-  slow,
 } from "./helpers";
 import { fromRest } from "./startState";
 import { ownHomeBase } from "./oneSearch";
@@ -117,7 +116,7 @@ test(
     await expect(sideDrawer(page)).toHaveAttribute("data-panel", "peek");
     await shipInTheMiddle(page);
     // Watched for a while from the frame the map is shown, which comes with its tiles in, after the pill and the ship are placed.
-    await expect(page.getByTestId("gl-map")).toHaveAttribute("data-revealed", "", { timeout: slow(10_000) });
+    await expect(page.getByTestId("gl-map")).toHaveAttribute("data-revealed", "", { timeout: 10_000 });
     await watchFor(page, 1500);
     // Made there, and never moved: the first fix was put, not panned to. The
     // fix a few metres from the kept one may set the map a fraction of a
@@ -138,7 +137,7 @@ test("opened fresh on a first visit, the position is asked for as the page opens
   await settle(page);
   // The map opens on the pilot's position by default (ownShip's locateOnOpen, the owner's ask, 2026-11-04), so a first visit is asked
   // as it opens; a refusal leaves no error over the map.
-  await expect.poll(asks, { timeout: slow(10_000) }).toBe(1);
+  await expect.poll(asks, { timeout: 10_000 }).toBe(1);
   await expect(page.getByTestId("error-alert")).toHaveCount(0);
 });
 
@@ -160,7 +159,7 @@ test(
     );
     await page.goto("/app/plan");
     await settle(page);
-    await expect.poll(() => asked.filter((u) => u.includes("/USGSHydroCached/")).length, { timeout: slow(10_000) }).toBeGreaterThan(0);
+    await expect.poll(() => asked.filter((u) => u.includes("/USGSHydroCached/")).length, { timeout: 10_000 }).toBeGreaterThan(0);
     // Under every chart layer, the sectional's included. The map's layers bottom to top (GlMapShell's data-layers).
     // Both read in one look, as the probe writes the layers as each is added.
     const order = async () => ((await page.getByTestId("gl-map").getAttribute("data-layers")) ?? "").split(" ");
@@ -182,7 +181,7 @@ test("opened fresh where the position was given before, it is asked for again as
   const asks = await countAsks(page);
   await page.goto("/app/plan");
   await settle(page);
-  await expect.poll(asks, { timeout: slow(10_000) }).toBe(1);
+  await expect.poll(asks, { timeout: 10_000 }).toBe(1);
 });
 
 test(
@@ -193,7 +192,7 @@ test(
     // own, not the shared account's.
     await ownHomeBase(page);
     await page.goto("/app/plan?home=C81");
-    await expect(page).not.toHaveURL(/[?&]home=/, { timeout: slow(10_000) });
+    await expect(page).not.toHaveURL(/[?&]home=/, { timeout: 10_000 });
     const search = await airportSearch(page);
     await sheetUpToType(page); // typing leaves the sheet where it is (5db1f8b10)
     await search.click();
@@ -362,7 +361,7 @@ test("from half way to all the way up and back, the map stays exactly where it i
           () => true,
           () => false,
         ),
-      { timeout: slow(30_000) },
+      { timeout: 30_000 },
     )
     .toBe(true);
   await mapStill(page);

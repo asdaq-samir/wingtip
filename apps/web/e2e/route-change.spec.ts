@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { expectDrawerClosed, mapStill, openPanel, settle, settled, sideDrawer, slow, typeRoute, grabberTo } from "./helpers";
+import { expectDrawerClosed, mapStill, openPanel, settle, settled, sideDrawer, typeRoute, grabberTo } from "./helpers";
 import { courseBox } from "./mapProbes";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
@@ -26,7 +26,7 @@ async function centredAboveSheet(page: Page) {
     expect(Math.abs(line.y + line.height / 2 - sheet.y / 2), `course ${JSON.stringify(line)} above the sheet at ${sheet.y}`).toBeLessThan(
       24,
     );
-  }).toPass({ timeout: slow(10_000) });
+  }).toPass({ timeout: 10_000 });
 }
 
 type Lowered = Window & { __loweredInFlight?: boolean };
@@ -131,7 +131,7 @@ test.describe("the fit flying", () => {
       await field.fill("KPWK");
       await field.press("Enter");
       await expect(page).toHaveURL(/[?&]dest=KPWK(&|$)/);
-      await expect.poll(() => page.evaluate(() => (window as Lowered).__loweredInFlight), { timeout: slow(10_000) }).toBe(true);
+      await expect.poll(() => page.evaluate(() => (window as Lowered).__loweredInFlight), { timeout: 10_000 }).toBe(true);
       await expectDrawerClosed(page);
       await mapStill(page);
       await centredAboveSheet(page);

@@ -9,7 +9,6 @@ import {
   settle,
   sideDrawer,
   sheetFoot,
-  slow,
   tapTheChart,
   grabberTo,
   controlsInSight,
@@ -36,21 +35,21 @@ test(
     // two different airports.
     await page.goto("/app/plan?dep=C81&dest=C81");
     await grabberTo(page, "full");
-    await expect(sheetFoot(page).getByTestId("navlog-ete")).toHaveText("1h", { timeout: slow(30000) });
+    await expect(sheetFoot(page).getByTestId("navlog-ete")).toHaveText("1h", { timeout: 30000 });
     // Its name as shown, "Aloft", and in full words to a screen reader
     // (TripFigures' dt: the shorthand hidden from it, the said words beside).
     const aloft = sheetFoot(page).locator('[data-slot="section-summary"] dt').nth(1);
     await expect(aloft.locator("[aria-hidden]")).toHaveText("Aloft");
     await expect(aloft.locator(".sr-only")).toHaveText("Time aloft, one hour");
     // Its fuel required among the figures.
-    await expect(page.getByTestId("navlog-ete")).toHaveText(/^(\d+h( \d+m)?|\d+m)$/, { timeout: slow(30000) });
+    await expect(page.getByTestId("navlog-ete")).toHaveText(/^(\d+h( \d+m)?|\d+m)$/, { timeout: 30000 });
 
     // Longer aloft: its chip in the pill, in the address, and more fuel.
     await controlsInSight(page);
     await page.getByTestId("local-duration").click();
     await page.getByRole("option", { name: "2h", exact: true }).click();
     await expect(page).toHaveURL(/[?&]local_min=120/);
-    await expect(sheetFoot(page).getByTestId("navlog-ete")).toHaveText("2h", { timeout: slow(30000) });
+    await expect(sheetFoot(page).getByTestId("navlog-ete")).toHaveText("2h", { timeout: 30000 });
   },
 );
 
@@ -74,7 +73,7 @@ test("plan page: every popup the map opens dismisses the same way", { tag: "@lay
   // and a tap on the chart puts it away. The card brings the map in to
   // the field, so the wheel takes it back out before KORD can be found.
   await tapMark(page, "route-marks", "C81");
-  await expect(page.getByTestId("place-card")).toBeVisible({ timeout: slow(15000) });
+  await expect(page.getByTestId("place-card")).toBeVisible({ timeout: 15000 });
   await expect(popups).toHaveCount(0);
   await tapTheChart(page);
   await expect(page.getByTestId("place-card")).toHaveCount(0);
@@ -85,11 +84,11 @@ test("plan page: every popup the map opens dismisses the same way", { tag: "@lay
     await hold(page, 400);
   }
 
-  await expect.poll(markWith(page, "class-b-fields", "KORD"), { timeout: slow(25000) }).not.toBeNull();
+  await expect.poll(markWith(page, "class-b-fields", "KORD"), { timeout: 25000 }).not.toBeNull();
   // A Class B mark opens the field's card in the panel, as every
   // airport on the chart does, not a popup of its own on the map.
   await tapMark(page, "class-b-fields", "KORD");
-  await expect(page.getByTestId("place-card")).toBeVisible({ timeout: slow(15000) });
+  await expect(page.getByTestId("place-card")).toBeVisible({ timeout: 15000 });
   await expect(popups).toHaveCount(0);
 
   // A tap on the chart puts it away, as it does every card.
@@ -121,12 +120,12 @@ test(
     // A checkpoint drawn at this zoom: those without room for their dots
     // wait for the map to come in, and those a higher mark covers are
     // left out until then (MapLibre's collision).
-    await expect.poll(markWith(page, "route-marks", /^\d+$/), { timeout: slow(30000) }).not.toBeNull();
+    await expect.poll(markWith(page, "route-marks", /^\d+$/), { timeout: 30000 }).not.toBeNull();
     await mapStill(page);
     const before = await mapZoom(page);
     await tapMark(page, "route-marks", /^\d+$/);
     const card = page.locator("[data-sheet-card]").filter({ visible: true }).last();
-    await expect(card).toContainText("nm along", { timeout: slow(10000) });
+    await expect(card).toContainText("nm along", { timeout: 10000 });
     await mapStill(page);
     expect(await mapZoom(page)).toBeCloseTo(before, 2);
     await expect.poll(async () => (await drawn(page, "route-line")).length).toBeGreaterThan(0);
@@ -165,7 +164,7 @@ test(
     // The badges the map shows: one a higher mark covers is left out
     // (MapLibre's collision).
     const numbered = async () => (await drawnMarks(page, "route-marks")).filter((m) => m.kind === "checkpoint").length;
-    await expect.poll(numbered, { timeout: slow(60000) }).toBeGreaterThan(0);
+    await expect.poll(numbered, { timeout: 60000 }).toBeGreaterThan(0);
 
     // Out to the zoom a whole region fits at: the tiles say which.
     const zoomOfTiles = () => chartZoom(page);
@@ -179,7 +178,7 @@ test(
       await hold(page, 400);
       await mapStill(page);
     }
-    await expect.poll(zoomOfTiles, { timeout: slow(10000) }).toBeLessThanOrEqual(5);
+    await expect.poll(zoomOfTiles, { timeout: 10000 }).toBeLessThanOrEqual(5);
     // So far out the route is a few points across: its numbered dots give
     // way to its two airports' marks (2026-10-26),
     // the landmarks still drawn.
@@ -196,15 +195,15 @@ test(
     });
     await page.goto("/app/plan?dep=C81&dest=KDLH");
     await settle(page);
-    await expect.poll(markWith(page, "route-marks", "KDLH"), { timeout: slow(30000) }).not.toBeNull();
+    await expect.poll(markWith(page, "route-marks", "KDLH"), { timeout: 30000 }).not.toBeNull();
     expect(await numbered()).toBe(0);
     await expect.poll(async () => (await drawn(page, "candidate-marks")).length).toBe(0);
     await openPanel(page);
-    await expect(page.getByTestId("navlog-ete")).toBeAttached({ timeout: slow(60000) });
+    await expect(page.getByTestId("navlog-ete")).toBeAttached({ timeout: 60000 });
     await openNavLog(page);
     const rows = navLogSheet(page).locator('[role="row"][data-kind]');
     // The rows first: a count of none is true before the log has drawn any.
-    await expect.poll(() => rows.count(), { timeout: slow(30000) }).toBeGreaterThan(0);
+    await expect(rows.first()).toBeAttached({ timeout: 30000 });
     await expect(navLogSheet(page).locator('[role="row"][data-kind="checkpoint"]')).toHaveCount(0);
     expect(asked).not.toContain("checkpoints");
   },
@@ -249,7 +248,7 @@ test("the chart's airports keep coming in under a finger's pan, before it lets g
   await settle(page);
   await mapStill(page);
   const idents = async () => new Set((await airportMarks(page)).map((m) => m.ident));
-  await expect.poll(async () => (await idents()).size, { timeout: slow(15_000) }).toBeGreaterThan(0);
+  await expect.poll(async () => (await idents()).size, { timeout: 15_000 }).toBeGreaterThan(0);
   const before = await idents();
   // A pan to the west of most of a screen, the finger still down, from
   // the left of the map's own part of the screen (clear of a card at the
@@ -267,6 +266,6 @@ test("the chart's airports keep coming in under a finger's pan, before it lets g
     await hold(page, 40);
   }
   // Still held: fields drawn that were not in sight before.
-  await expect.poll(async () => [...(await idents())].some((i) => !before.has(i)), { timeout: slow(10_000) }).toBe(true);
+  await expect.poll(async () => [...(await idents())].some((i) => !before.has(i)), { timeout: 10_000 }).toBe(true);
   await page.mouse.up();
 });

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { cardClose, mapStill, settle, slow } from "./helpers";
+import { cardClose, mapStill, settle } from "./helpers";
 import { noCheckpoints } from "./startState";
 
 /**
@@ -48,7 +48,7 @@ test("a tap beside the course opens its Route Leg sheet, its figures the nav log
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   // The legs in, the nav log's figures with them.
-  await expect.poll(async () => (await legsOnScreen(page)).length, { timeout: slow(30_000) }).toBeGreaterThan(0);
+  await expect.poll(async () => (await legsOnScreen(page)).length, { timeout: 30_000 }).toBeGreaterThan(0);
   await expect(async () => {
     await mapStill(page);
     const legs = await legsOnScreen(page);
@@ -62,7 +62,7 @@ test("a tap beside the course opens its Route Leg sheet, its figures the nav log
       ny = (last.b.x - last.a.x) / len;
     await page.mouse.click(mx + nx * 16, my + ny * 16);
     await expect(openLegCard(page)).toBeVisible({ timeout: 2_000 });
-  }).toPass({ timeout: slow(20_000) });
+  }).toPass({ timeout: 20_000 });
   const card = openLegCard(page);
   // Its ends the head's line under its name (the one drawer contract).
   await expect(card.getByTestId("card-sub")).toContainText("KDLH");
@@ -71,13 +71,13 @@ test("a tap beside the course opens its Route Leg sheet, its figures the nav log
   await expect(card.getByTestId("route-leg-remove")).toHaveCount(0);
   // Not flying: no leg is the active one.
   await expect(card.getByTestId("card-sub")).not.toContainText("Active");
-  await expect(card.getByTestId("route-leg-distance")).toContainText(/\d+\.\d nm/, { timeout: slow(30_000) });
+  await expect(card.getByTestId("route-leg-distance")).toContainText(/\d+\.\d nm/, { timeout: 30_000 });
   await expect(card.getByTestId("route-leg-course")).toContainText(/\d{3}°M/);
   // The green casing shows along the selected leg only (the owner,
   // 2026-11-09); closing the sheet takes it off again.
-  await expect.poll(() => casedLegs(page), { timeout: slow(10_000) }).toBeGreaterThan(0);
+  await expect.poll(() => casedLegs(page), { timeout: 10_000 }).toBeGreaterThan(0);
   // Close goes back one level: the map as it was.
   await cardClose(page, "route-leg-close").click();
   await expect(page.getByTestId("route-leg-card")).toHaveCount(0);
-  await expect.poll(() => casedLegs(page), { timeout: slow(10_000) }).toBe(0);
+  await expect.poll(() => casedLegs(page), { timeout: 10_000 }).toBe(0);
 });

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { openConsole, openMapSettings, settle, slow, consoleSheet, noTips } from "./helpers";
+import { openConsole, openMapSettings, settle, consoleSheet, noTips } from "./helpers";
 import { violations } from "./a11yAxe";
 import { pickAirplane } from "./startState";
 
@@ -20,7 +20,7 @@ test.beforeEach(({ page }) => pickAirplane(page));
  *  own page where the screen is one. */
 async function cardOpen(page: Page, shown = "[data-sheet-card][data-open]") {
   await settle(page);
-  await expect(page.locator(shown).first()).toBeVisible({ timeout: slow(30000) });
+  await expect(page.locator(shown).first()).toBeVisible({ timeout: 30000 });
 }
 
 // The console's places and the cards each opens by its link (useOpenScreen,
