@@ -186,6 +186,9 @@ integration branch"):
   arguments for e2e.yml, `-only-testing` for ios.yml, Gradle's `--tests`
   for android.yml, the named unit command otherwise), and a branch is
   proved by its `claude/check-<topic>` push before its pull request opens.
+  A wave is validated by the normal full run, `gh workflow run ci.yml`
+  on its branch: only the areas it changed, in full, no stress (the
+  night's alone); a red shard reruns with e2e.yml's `rerun=<run id>`.
 - Never push to `main`. Never force-push. Merge to bring a branch up to
   date; never rebase a pushed one.
 - Claude's review is on demand (the "review" label), not a gate. The

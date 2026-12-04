@@ -2,10 +2,10 @@
 # dorny/paths-filter (picomatch globs). The engine reaches the web, the
 # Python and the phones only through what it builds into them: the committed
 # WebAssembly (which changes whenever a rule does), the contract and the
-# bindings. A change to CI itself (`ci`) runs every area, and a change to
-# .tool-versions runs every area that reads it.
+# bindings. A change to ci.yml or this file (`ci`), which wire every area,
+# runs every area; a change to an area's own workflow, mise tasks or scripts
+# runs that area, and a change to .tool-versions every area that reads it.
 ci:
-  - .github/workflows/*.yml
   - .github/filters.yml
   - .github/workflows/ci.yml
 web:
@@ -43,6 +43,9 @@ engine:
   - .tool-versions
   - .github/workflows/engine.yml
   - mise-tasks/engine/**
+  - scripts/ci/engine_layers.py
+  - scripts/build/build-engine-wasm.sh
+  - scripts/build/licences.sh
 gateway:
   - services/gateway/**
   - mise-tasks/gateway/**
@@ -109,6 +112,9 @@ ios:
   - .tool-versions
   - mise-tasks/ios/**
   - .github/workflows/ios.yml
+  - scripts/ci/ios_*
+  - scripts/build/ios-strings.sh
+  - scripts/build/licences.sh
 android:
   - apps/android/**
   - apps/web/src/lib/engine/wingtip-engine.wasm
@@ -121,6 +127,7 @@ android:
   - .tool-versions
   - mise-tasks/android/**
   - .github/workflows/android.yml
+  - scripts/dev/format.sh
 site:
   - apps/site/**
 infra:

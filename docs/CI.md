@@ -19,7 +19,7 @@ reads the same file for the Mac). Each area is then one reusable workflow
 mise tasks (`mise-tasks/<area>/`). The Mac runs the same tasks
 (`scripts/dev/check.sh <area>`, or `mise run <area>:<task>`), so a red job
 is reproduced with the command it ran. Every job runs on GitHub's own
-runners. A change to CI itself (`ci` in filters.yml) reaches every area. The
+runners. A change to ci.yml or filters.yml (`ci`) reaches every area; one to an area's own workflow, tasks or scripts, that area. The
 engine reaches the web, the Python and the phones only through what it
 builds into them (the committed WebAssembly, the contract, the bindings), so
 a rule change runs every caller and a test-only change in a crate runs the
@@ -42,9 +42,9 @@ list whole.
 | Push to a `claude/check-*` branch | The areas the branch changes against main, as a pull request does, plus the Android emulator's tests and R8 build (`github.event_name == 'push'` in android.yml), when the branch reaches them. Used as a branch's early check; it is no pull request. |
 | Push to main | The areas the merge changed (the same filters), the Android emulator's tests and release build among them, and `images`: the deploy images (`.github/images.hcl`) when their inputs changed, pushed to GHCR. |
 | The night | GitHub's own schedule at 08:47 UTC (ci.yml's `schedule`), no Mac involved, with `full`: every area, the browser suite and the iPhone and iPad and the Android emulator among them, under stress to hunt flaky tests (`stress`; "The night"). A red night, main push or full dispatch opens one "Main CI failed" issue labelled `ready` (or comments on the open one) listing the failed jobs, and main's next green run closes it (ci.yml's `alert`; the owner, 2026-12-03). |
-| A dispatch | `gh workflow run ci.yml --ref <branch>`: `full`, which defaults to true, runs every area; with `-f stress=true` too, as the night runs it. To run one area, or one test, dispatch that area's workflow ("Reproducing a failure"); each has its own `full` and `tests`, android adds `device-tests` and iOS `device`. |
+| A dispatch | `gh workflow run ci.yml --ref <branch>`: the areas the branch changes against main (paths-filter's merge base), each in full; `-f full=true` runs every area, and `-f stress=true` adds the night's stress. To run one area, or one test, dispatch that area's workflow ("Reproducing a failure"); each has its own `full` and `tests`, android adds `device-tests` and iOS `device`. |
 
-The whole browser suite (`e2e`) runs on the night and a full dispatch. A
+The whole browser suite (`e2e`) runs on the night and a dispatch reaching the web. A
 pull request reaching the web runs the specs its change reaches (e2e.yml's
 `changed`; "e2e"), the owner's change to decision 0068 (2026-12-03: "make
 CI iron clad").
@@ -55,14 +55,26 @@ once "CI passed"), `claude-review.yml` (on its label), `codeql.yml` (main's push
 
 ### Validating a wave
 
-A wave's pull request to `main` is its validation (decision 0068, which
-deleted `validate-wave.yml`): "CI passed" waits for every area the wave
-reaches, the phones' unit tests among them. The heavy tier (the stack's
-suite, both phones in full) is the night, or `gh workflow run ci.yml --ref
-<branch>` on the wave's branch for a change to CI itself. Prove a branch
-narrowly by dispatching the area's workflow with `tests`; a full every-area
-proof is for a change to CI. Nothing merges red; the pull request merges by
-itself once green.
+A wave is validated by the normal full run, stock and once (the owner,
+2026-12-04): `gh workflow run ci.yml --ref <wave branch>`, then the wave's
+pull request to `main`, whose "CI passed" waits for every area the wave
+reaches. The dispatch runs the areas the wave changes against main
+(paths-filter's merge base), each in full: the browser suite on its 16
+shards at two workers a runner with failOnFlakyTests, and the phones' build
+and plans only if the wave reaches them. A web-only wave waits on no macOS
+runner; the phones' suites run every night and in each validation whose
+wave changes their inputs, so none goes untested for more than a day. The stress run
+(`--repeat-each=2`, the phones in random order) is the night's flake hunt
+alone. `-f full=true` runs every area, for a change to ci.yml.
+
+A red run is fixed in one commit set and only what failed runs again: a
+red browser shard by `gh workflow run e2e.yml --ref <branch> -f
+rerun=<run id>`, which runs the failed tests that each shard of that run
+kept (its `.last-run.json`, Playwright's `--last-failed`) on one shard; any
+other job by its area's `tests` ("Reproducing a failure"), or GitHub's
+"Re-run failed jobs" for a job that fell over before its tests. Then the
+full dispatch once more, or the pull request's own run. Nothing merges
+red; the pull request merges by itself once green.
 
 ### The night
 
@@ -390,7 +402,8 @@ Surefire's `-Dtest`; `android.yml` Gradle `--tests` filters, and
 `device-tests` for the emulator's AndroidJUnitRunner class filter (on the
 phone alone); `ios.yml` `-only-testing` ids or WingtipKit's `swift test
 --filter`, on `device` iPhone or iPad; `e2e.yml` Playwright's own
-arguments on one stack shard and one recorded runner, each running the
+arguments, or `rerun=<run id>` for that run's failed tests (each shard's
+`.last-run.json` artifact, `last-run-<n>`, with `--last-failed`), on one stack shard and one recorded runner, each running the
 named tests of its own (a spec on recordings with no stack, the rest on
 the stack). A dispatch with `tests` runs only that, with
 no lint and no build of the rest (a `tests` run of `ios.yml` still builds the
