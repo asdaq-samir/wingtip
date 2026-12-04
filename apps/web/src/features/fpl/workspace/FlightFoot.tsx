@@ -212,21 +212,31 @@ function GroundFoot({
           // of tabs bar"); at the pill the bar's whole width, and the
           // suggested routes' chips, when they take its place, the whole
           // width too.
-          className={cn("flex flex-col px-1", pill ? "justify-center" : cn("pt-2", !line && "mx-auto w-full max-w-(--tabs-width,100%)"))}
+          // The figures and the routes' chips share one grid cell, the
+          // figures kept laid out but unseen while the chips show, so the
+          // slot is always the taller one's height at any text size and
+          // swapping them with Routes moves neither the tabs over them nor
+          // the route above; from half up at least the chips' row (h-7,
+          // under pt-2) before Routes is first pressed.
+          className={cn(
+            "grid grid-cols-1 px-1 *:[grid-area:1/1]",
+            pill ? "content-center" : cn("min-h-9 content-center pt-2", !line && "mx-auto w-full max-w-(--tabs-width,100%)"),
+          )}
           style={pill ? { minHeight: `calc(${FOOT_BAR_PILL} - ${EDGE_ROOM})` } : undefined}
         >
-          {line ? (
+          <div className={cn(line && "invisible")} inert={!!line}>
+            <FlightFigures vm={vm} grow={false} thin pill={pill} />
+          </div>
+          {line && (
             // Only the chips take touches (RouteLine's `grouped`): the rest
             // of the row passes them to the sheet as the bar's ground does
             // (sheet/FootBar), so at the pill a tap or an upward drag there
             // still opens the sheet.
-            <section aria-label="Suggested routes" className="pointer-events-none" data-testid="route-group">
+            <section aria-label="Suggested routes" className="pointer-events-none self-center" data-testid="route-group">
               <Suspense fallback={<div className="h-7" />}>
                 <RouteLine line={line} grouped />
               </Suspense>
             </section>
-          ) : (
-            <FlightFigures vm={vm} grow={false} thin pill={pill} />
           )}
         </div>
       )}

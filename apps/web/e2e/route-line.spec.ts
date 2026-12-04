@@ -197,7 +197,7 @@ test.describe("on a phone", () => {
     const before = (await tabs.boundingBox())!;
     const line = await suggestedRoutes(page);
     await expect(foot.getByTestId("route-line")).toBeVisible();
-    await expect(foot.getByTestId("flight-line")).toHaveCount(0);
+    await expect(foot.getByTestId("flight-line")).toBeHidden();
     expect((await tabs.boundingBox())!.y, "the tabs stay put").toBeCloseTo(before.y, 0);
     const strip = (await foot.locator("[data-foot-strip]").boundingBox())!;
     expect(strip.y, "the chips under the tabs").toBeGreaterThanOrEqual(before.y + before.height - 1);
