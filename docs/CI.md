@@ -409,7 +409,7 @@ kept.
 
 **What a red job keeps.** The browser suite keeps one merged HTML report
 (`playwright-report`, each failed test's trace in it), and a red shard the
-stack's logs (`stack-<n>`); a red iOS plan, or one cut off at its time, its result bundle (`ios-<plan>`)
+stack's logs (`stack-<n>`); a red iOS plan, or one whose test step ran out of the job's time left after the boot, its result bundle (`ios-<plan>`)
 and the build's `ios-products.tgz`; the Android jobs their APKs and reports.
 Retention is set where each is uploaded in its workflow: the traces, stack
 logs and result bundles for days or weeks, the APKs and Android reports for
