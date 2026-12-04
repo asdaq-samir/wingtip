@@ -332,8 +332,13 @@ itself changes.
 
 - **A build, not the dev server.** `vite build` (as the gateway's image
   runs it) once for a tree, kept in the Docker volume `wingtip-web-dist`
-  under a key of the tree, the lockfile, the image and any uncommitted
-  diff (the newest three are kept), served by `vite preview` on a free
+  in a folder per worktree, under a key of the tree, the lockfile, the image
+  and any uncommitted diff (the newest three of that worktree are kept; a
+  removed worktree's folder is pruned on the next run). A folder per worktree
+  is the simplest rule that is right: a run only ever evicts its own
+  worktree's older builds, never one another run is serving. The no-stack
+  server's port is free per run too (`E2E_NO_STACK_PORT`, default 4199), so
+  worktrees run `branch-specs.sh` in parallel. Served by `vite preview` on a free
   port with its `/api` passed to the live gateway on :8080, as
   `vite.config.ts`'s proxy does. The first run of a tree builds (about a
   minute); the next only serves. `--dev` is the old dev server, for hot
