@@ -17,6 +17,26 @@
     <name>wingtip</name>
     <description>VFR route planning API -- proxies planner, persists saved routes.</description>
 
+    <!-- Maven Central through Google's public mirror first, as the Android
+         build does (apps/android/settings.gradle.kts): Central answered a
+         CI run's parent-POM fetch with HTTP 429 (PR #735, 2026-12-04).
+         Maven searches a POM's repositories, the parent's lookup included,
+         before the super POM's Central, which stays the fallback. -->
+    <repositories>
+        <repository>
+            <id>google-maven-central</id>
+            <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+            <snapshots><enabled>false</enabled></snapshots>
+        </repository>
+    </repositories>
+    <pluginRepositories>
+        <pluginRepository>
+            <id>google-maven-central</id>
+            <url>https://maven-central.storage-download.googleapis.com/maven2/</url>
+            <snapshots><enabled>false</enabled></snapshots>
+        </pluginRepository>
+    </pluginRepositories>
+
     <properties>
         <!-- 25, the current long-term-support Java: the JDK CI tests with
              and the eclipse-temurin:25-jre image the Dockerfile runs on.
