@@ -253,11 +253,6 @@
       "count": 4
     }
   },
-  "e2e/sheetHelpers.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "e2e/speed-lab.spec.ts": {
     "playwright/expect-expect": {
       "count": 1
