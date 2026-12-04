@@ -607,7 +607,13 @@ is picked on the map at a time, in one yellow (rules.md, 14;
   map's problem line and its Try again on a phone (2026-11-18). Each
   stands at Base UI's own offset (`--toast-offset-y`, `--toast-index`) and
   slides there by a transform, so an Undo under a progress line that comes
-  and goes moves smoothly, not laid out again (2026-11-21).
+  and goes moves smoothly, not laid out again (2026-11-21). Base UI's managers
+  (`createToastManager`, `lib/toastManager.ts`) are in the first load and
+  only the Toaster is on a chunk of its own; the manager keeps nothing for
+  a Provider not yet listening, so a toast asked for before the Toaster is
+  up waits in `lib/toast`'s list until its Provider says it listens
+  (2026-12-03, where a chunk of the managers fetched at the first toast,
+  retried online, once failed a whole page offline).
 - **React Aria Components 1.22** adds a swipeable Sheet and positions
   overlays round the virtual keyboard ([React Aria 1.22][ra-122]). Its drag
   and drop works by keyboard (Enter to start, Tab between targets, arrows,
