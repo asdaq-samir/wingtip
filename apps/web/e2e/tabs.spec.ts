@@ -1,5 +1,5 @@
 import { test, expect, type Page, NOON } from "./test";
-import { settle, sideDrawer, sheetFoot, slow, openTab, openSection, panelTabs, openBrief, closeCard, inSheet } from "./helpers";
+import { settle, sideDrawer, sheetFoot, openTab, openSection, panelTabs, openBrief, closeCard, inSheet } from "./helpers";
 import { pickAirplane } from "./startState";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
@@ -19,7 +19,7 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
 async function planned(page: Page) {
   await page.goto("/app/plan?dep=C81&dest=KDLH&view=full");
   await settle(page);
-  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: 120000 });
 }
 
 test(
@@ -236,7 +236,7 @@ test(
 test("a route from the pilot's position has a section for its airports alone, none for the position", async ({ page }) => {
   await page.goto("/app/plan?dep=%4042.2340%2C-87.9877%2C700&dest=KDLH&view=full");
   await settle(page);
-  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: 120000 });
   const drawer = sideDrawer(page);
   await openTab(page, "Arrive");
   await openSection(page, "KDLH · Destination");
@@ -262,7 +262,7 @@ test(
     await openBrief(page);
     const glance = drawer.getByTestId("brief-glance");
     const card = drawer.getByTestId("brief-card");
-    await expect(card.getByTestId("brief-verdict")).toContainText(/^No-go as planned: weather/, { timeout: slow(30_000) });
+    await expect(card.getByTestId("brief-verdict")).toContainText(/^No-go as planned: weather/, { timeout: 30_000 });
     await expect(glance.getByTestId("brief-glance-enroute")).toHaveAttribute("data-finding", "stop");
     // In this order: the findings, then the Adverse Conditions on the route
     // where there are any (the owner's option 2, 2026-11-21), then the parts

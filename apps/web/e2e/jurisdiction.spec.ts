@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { settle, sideDrawer, slow, openBrief, openNavLog, navLogSheet } from "./helpers";
+import { settle, sideDrawer, openBrief, openNavLog, navLogSheet } from "./helpers";
 import { pickAirplane } from "./startState";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
@@ -33,7 +33,7 @@ test("a route from Detroit to Buffalo across Ontario is planned and warned of wh
   await page.goto("/app/plan?dep=KDET&dest=KBUF&view=full");
   await settle(page);
   // Planned as any route: its figures come.
-  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: 120000 });
   // Not in FPL's timeline, where room is short (the owner, 2026-11-23;
   // decision 0053): the nav log and the Brief say it.
   await expect(sideDrawer(page).getByTestId("timeline-leg-caution")).toHaveCount(0);
@@ -47,7 +47,7 @@ test("a route from Detroit to Buffalo across Ontario is planned and warned of wh
   // The Brief: one line among its findings, a caution, not a stop.
   await openBrief(page);
   const line = sideDrawer(page).getByTestId("brief-glance").getByTestId("brief-line-jurisdiction");
-  await expect(line).toHaveCount(1, { timeout: slow(30_000) });
+  await expect(line).toHaveCount(1, { timeout: 30_000 });
   await expect(line).toHaveAttribute("data-finding", "caution");
   await expect(line.getByTestId("brief-line-words")).toHaveText(ROUTE);
 });

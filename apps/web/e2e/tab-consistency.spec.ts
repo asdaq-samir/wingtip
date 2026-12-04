@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "./test";
 import { FILING_OFF, FILING_OFFERED } from "./filing";
-import { grabberTo, openConsole, settle, settled, showSearch, sideDrawer, slow } from "./helpers";
+import { grabberTo, openConsole, settle, settled, showSearch, sideDrawer } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 
@@ -142,7 +142,7 @@ test(
   "FPL's floating bar and the airport card's sit in one place and look alike: foot, height, centre, items, glyph and word",
   { tag: "@layout" },
   async ({ page }) => {
-    test.setTimeout(slow(240000));
+    test.setTimeout(240000);
     // At the default text size and the owner's (19.65 px on a 393-point iPhone).
     for (const root of ["", "19.65px"]) {
       const bars = [];
@@ -155,7 +155,7 @@ test(
         await page.evaluate((size) => (document.documentElement.style.fontSize = size), root);
         // A route's link opens at the pill, its bar put away there (FlightFoot): in
         // sight from half.
-        await expect(page.getByTestId(item)).toBeAttached({ timeout: slow(120000) });
+        await expect(page.getByTestId(item)).toBeAttached({ timeout: 120000 });
         await grabberTo(page, "half");
         await expect(page.getByTestId(item)).toBeVisible();
         await expect.poll(() => floatingBar(page)).not.toBeNull();
@@ -181,12 +181,12 @@ test(
 
 test("FPL's File button stands beside its bar, at its height, and the pair fits the phone", { tag: "@layout" }, async ({ page }) => {
   test.skip(!FILING_OFFERED, FILING_OFF);
-  test.setTimeout(slow(240000));
+  test.setTimeout(240000);
   for (const root of ["", "17.88px", "19.65px"]) {
     await page.goto("/app/plan?dep=C81&dest=KDLH");
     await settle(page);
     await page.evaluate((size) => (document.documentElement.style.fontSize = size), root);
-    await expect(page.getByTestId("route-navlog")).toBeAttached({ timeout: slow(120000) });
+    await expect(page.getByTestId("route-navlog")).toBeAttached({ timeout: 120000 });
     await grabberTo(page, "half");
     const file = page.getByTestId("file-flight-plan");
     await expect(file).toBeVisible();

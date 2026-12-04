@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { settle, slow, openNavLog, navLogSheet, openPanel, inSheet } from "./helpers";
+import { settle, openNavLog, navLogSheet, openPanel, inSheet } from "./helpers";
 import { pickAirplane } from "./startState";
 test.beforeEach(({ page }) => pickAirplane(page)); // the wind triangle needs its airspeed (the setup picks none)
 
@@ -13,7 +13,7 @@ test("a leg's heading worked out, and a student's magnetic heading marked", asyn
   await openPanel(page);
   await openNavLog(page);
   const rows = navLogSheet(page).locator("[data-kind=checkpoint]");
-  await expect(rows.first()).toBeVisible({ timeout: slow(120000) });
+  await expect(rows.first()).toBeVisible({ timeout: 120000 });
   await rows.first().click();
   // The row picked brings the map to its point over the card at half
   // (rules.md §14.5), its line under the card's edge: pulled up to reach.

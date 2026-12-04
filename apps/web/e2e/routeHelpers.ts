@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { planFromSearch } from "./oneSearch";
-import { cardHost, closeCard, grabberTo, inSheet, openPanel, settled, sideDrawer, sheetFoot, slow } from "./sheetHelpers";
+import { cardHost, closeCard, grabberTo, inSheet, openPanel, settled, sideDrawer, sheetFoot } from "./sheetHelpers";
 
 /**
  * The route in the map's sheet: its field and FPL's timeline, its
@@ -18,7 +18,7 @@ export async function openRoute(page: Page) {
   const timeline = panel.getByTestId("route-summary");
   const typing = panel.locator('[data-testid="route-type-open"][aria-pressed="true"]');
   const field = panel.getByTestId("route-editor");
-  await expect(timeline.or(typing).or(field).first()).toBeVisible({ timeout: slow(30_000) });
+  await expect(timeline.or(typing).or(field).first()).toBeVisible({ timeout: 30_000 });
   if (await typing.isVisible()) await typing.click();
   // Half a route or none: its field is the box's face already, with no toggle.
   if (await field.isVisible()) return;
@@ -34,7 +34,7 @@ export async function typeRoute(page: Page) {
   const panel = sideDrawer(page);
   const timeline = panel.getByTestId("route-summary");
   const field = panel.getByTestId("route-editor");
-  await expect(timeline.or(field).first()).toBeVisible({ timeout: slow(30_000) });
+  await expect(timeline.or(field).first()).toBeVisible({ timeout: 30_000 });
   if (await field.isVisible()) return;
   await controlsInSight(page);
   await panel.getByTestId("route-type-open").click();
@@ -114,7 +114,7 @@ export async function suggestedRoutes(page: Page): Promise<Locator> {
   // says whether they are out (FplTabBar: pressed is offered and shown).
   // Read before, it said not pressed whatever the chips would be, and a
   // tap landing as they came could put them away.
-  await expect(item).toBeEnabled({ timeout: slow(30_000) });
+  await expect(item).toBeEnabled({ timeout: 30_000 });
   if ((await item.getAttribute("aria-pressed")) !== "true") await item.click();
   await expect(item).toHaveAttribute("aria-pressed", "true");
   // In the foot's strip, which on a phone's sheet is the foot bar beside the sheet's popup.

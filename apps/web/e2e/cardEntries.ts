@@ -1,5 +1,5 @@
 import { expect, type Page } from "@playwright/test";
-import { mapAtRest, searchAirports, settle, sheetUpToType, showTabs, sideDrawer, slow } from "./helpers";
+import { mapAtRest, searchAirports, settle, sheetUpToType, showTabs, sideDrawer } from "./helpers";
 import type { Back } from "./cardTable";
 import { noCheckpoints } from "./startState";
 
@@ -86,7 +86,7 @@ export async function pick(page: Page, typed: string, row: "airport" | "waypoint
   await sheetUpToType(page);
   await page.getByTestId("search-airports").fill(typed);
   const rows = row === "airport" ? searchAirports(page) : sideDrawer(page).getByTestId("search-waypoint");
-  await expect(rows.first()).toBeVisible({ timeout: slow(10_000) });
+  await expect(rows.first()).toBeVisible({ timeout: 10_000 });
   await rows.first().click();
 }
 
@@ -153,7 +153,7 @@ export async function tapLeg(page: Page) {
   // Measured once the route is fitted and the map at rest (mapAtRest), and
   // tapped once: a spot measured in the fit missed the leg.
   await mapAtRest(page);
-  await expect.poll(async () => (await spots()).length, { timeout: slow(30_000) }).toBeGreaterThan(0);
+  await expect.poll(async () => (await spots()).length, { timeout: 30_000 }).toBeGreaterThan(0);
   const at = (await spots())[0]!;
   await page.mouse.click(at.x, at.y);
   await expect(page.getByTestId("route-leg-card")).toBeVisible();

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { openPanel, settle, sideDrawer, slow, timelineLine } from "./helpers";
+import { openPanel, settle, sideDrawer, timelineLine } from "./helpers";
 import { airportMarks } from "./mapHelpers";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
@@ -45,7 +45,7 @@ test("each line is its ident and time, no city; a tap opens its wind and elevati
   await openPanel(page);
   for (const ident of ["C81", "KDLH"]) {
     const line = timelineLine(page, ident);
-    await expect(line.getByTestId("timeline-ident")).toHaveText(ident, { timeout: slow(30_000) });
+    await expect(line.getByTestId("timeline-ident")).toHaveText(ident, { timeout: 30_000 });
     await expect(line.getByTestId("timeline-time")).toBeVisible();
     // No chevron at its end (the owner, 2026-11-19: "Also remove the chevrons").
     await expect(line.getByTestId("timeline-chevron")).toHaveCount(0);
@@ -57,7 +57,7 @@ test("each line is its ident and time, no city; a tap opens its wind and elevati
   await expect(dep.getByTestId("point-figures")).toBeVisible();
   // Its Land or Takeoff under the line, beside it in the field's group, not
   // in it (TimelineLine's PhaseCards, the owner, 2026-11-24).
-  await expect(dep.locator("..").getByTestId("timeline-chips").getByTestId("runway-pill")).toBeVisible({ timeout: slow(30_000) });
+  await expect(dep.locator("..").getByTestId("timeline-chips").getByTestId("runway-pill")).toBeVisible({ timeout: 30_000 });
   // Its wind at the head of the runway's menu, not under its ident (2026-11-25).
   await expect(dep.getByTestId("field-wind")).toHaveCount(0);
   // Another line opened folds the first.
@@ -79,7 +79,7 @@ test("a stop opens to its landing and its takeoff, and a fuel stop wears the pum
   await openPanel(page);
   const stop = timelineLine(page, "KMSN");
   // One stop is its own row, never in a stops' row.
-  await expect(stop).toBeVisible({ timeout: slow(30_000) });
+  await expect(stop).toBeVisible({ timeout: 30_000 });
   await expect(sideDrawer(page).getByTestId("timeline-stops")).toHaveCount(0);
   // The pump is a zero-size sr-only img: its mark is drawn, not its box.
   await expect(stop.getByTestId("timeline-fuel")).toBeVisible();
@@ -88,12 +88,12 @@ test("a stop opens to its landing and its takeoff, and a fuel stop wears the pum
   await openLine(page, "KMSN");
   // Its Land and its Takeoff, each a section under the line in the field's
   // group (TimelineLine's PhaseCards, the owner, 2026-11-24).
-  await expect(stop.locator("..").getByRole("region", { name: "KMSN landing" })).toBeVisible({ timeout: slow(30_000) });
+  await expect(stop.locator("..").getByRole("region", { name: "KMSN landing" })).toBeVisible({ timeout: 30_000 });
   await expect(stop.locator("..").getByRole("region", { name: "KMSN takeoff" })).toBeVisible();
   // A stop of the pilot's own: no pump.
   await page.goto("/app/plan?dep=C81&stops=KMSN&dest=KDLH");
   await openPanel(page);
-  await expect(timelineLine(page, "KMSN")).toBeVisible({ timeout: slow(30_000) });
+  await expect(timelineLine(page, "KMSN")).toBeVisible({ timeout: 30_000 });
   await expect(sideDrawer(page).getByRole("img", { name: "fuel stop" })).toHaveCount(0);
 });
 
@@ -109,30 +109,30 @@ test("a point is changed from its mark's menu by the one search, the departure, 
   const change = async (ident: string, to: string) => {
     await timelineLine(page, ident).getByTestId("point-menu").click();
     await page.getByTestId("point-menu-change").click();
-    await expect(search).toBeFocused({ timeout: slow(10_000) });
+    await expect(search).toBeFocused({ timeout: 10_000 });
     await search.fill(to);
     await search.press("Enter");
   };
   await change("C81", "KUGN");
-  await expect(page).toHaveURL(/dep=KUGN/, { timeout: slow(15_000) });
+  await expect(page).toHaveURL(/dep=KUGN/, { timeout: 15_000 });
   await change("KMSN", "KRST");
-  await expect(page).toHaveURL(/stops=KRST/, { timeout: slow(15_000) });
+  await expect(page).toHaveURL(/stops=KRST/, { timeout: 15_000 });
   await change("KDLH", "KMSP");
-  await expect(page).toHaveURL(/dest=KMSP/, { timeout: slow(15_000) });
+  await expect(page).toHaveURL(/dest=KMSP/, { timeout: 15_000 });
   // A Direct To's start, My Location, changed to a field: a route from it.
   await page.goto("/app/plan?dep=@42.2333,-87.9883&dest=KUGN&direct=KUGN&was=C81%7C%7CKUGN");
   await settle(page);
   await openPanel(page);
   const here = sideDrawer(page).getByTestId("timeline-line").first();
-  await expect(here.getByTestId("timeline-ident")).toHaveText("POS0", { timeout: slow(30_000) });
+  await expect(here.getByTestId("timeline-ident")).toHaveText("POS0", { timeout: 30_000 });
   // My Location has no second row.
   await expect(here.getByTestId("timeline-toggle")).toHaveCount(0);
   await here.getByTestId("point-menu").click();
   await page.getByTestId("point-menu-change").click();
-  await expect(search).toBeFocused({ timeout: slow(10_000) });
+  await expect(search).toBeFocused({ timeout: 10_000 });
   await search.fill("C81");
   await search.press("Enter");
-  await expect(page).toHaveURL(/dep=C81/, { timeout: slow(15_000) });
+  await expect(page).toHaveURL(/dep=C81/, { timeout: 15_000 });
   await expect(page).not.toHaveURL(/[?&]direct=/);
 });
 
@@ -142,10 +142,10 @@ test("Add a Stop, the timeline's last row, asks the one search and puts the pick
   await openPanel(page);
   await sideDrawer(page).getByTestId("timeline-add-stop").click();
   const search = page.getByTestId("search-airports");
-  await expect(search).toBeFocused({ timeout: slow(10_000) });
+  await expect(search).toBeFocused({ timeout: 10_000 });
   await search.fill("KMSN");
   await search.press("Enter");
-  await expect(page).toHaveURL(/stops=KMSN/, { timeout: slow(15_000) });
+  await expect(page).toHaveURL(/stops=KMSN/, { timeout: 15_000 });
 });
 
 test("while a line is open the map shows the route's points alone; folded, everything again", async ({ page }) => {
@@ -154,13 +154,13 @@ test("while a line is open the map shows the route's points alone; folded, every
   await openPanel(page);
   // The chart's other airports drawn now (AirportsGl's probe, rendered
   // marks only): some with every line folded, none while one is open.
-  await expect.poll(async () => (await airportMarks(page)).length, { timeout: slow(30_000) }).toBeGreaterThan(0);
+  await expect.poll(async () => (await airportMarks(page)).length, { timeout: 30_000 }).toBeGreaterThan(0);
   // The departure's line, so the map is centred on C81 and folded shows
   // Chicago's fields: CI's overlay tiles are cut round Chicago (41.4 to
   // 43.4 N, scripts/build/e2e-overlay-tiles.sh), and centred on Duluth,
   // KDLH's line, its map had no other field to draw again.
   await openLine(page, "C81");
-  await expect.poll(async () => (await airportMarks(page)).length, { timeout: slow(10_000) }).toBe(0);
+  await expect.poll(async () => (await airportMarks(page)).length, { timeout: 10_000 }).toBe(0);
   await timelineLine(page, "C81").getByTestId("timeline-toggle").click();
-  await expect.poll(async () => (await airportMarks(page)).length, { timeout: slow(10_000) }).toBeGreaterThan(0);
+  await expect.poll(async () => (await airportMarks(page)).length, { timeout: 10_000 }).toBeGreaterThan(0);
 });

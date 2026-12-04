@@ -1,5 +1,5 @@
 import { test, expect, NOON } from "./test";
-import { closeCard, frontSheet, grabberTo, inSheet, settle, settled, showSearch, sideDrawer, slow, withFoot } from "./helpers";
+import { closeCard, frontSheet, grabberTo, inSheet, settle, settled, showSearch, sideDrawer, withFoot } from "./helpers";
 import { DETAIL, sky } from "./trackingSky";
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 
@@ -11,7 +11,7 @@ test("an airplane opened is in the Aircraft card's Recents, and one starred on i
   await settle(page);
   // One card for it (the owner's design, 2026-11-26), titled with its N-number, its call sign under it.
   const card = page.getByTestId("airplane-profile");
-  await expect(card).toContainText("N14511", { timeout: slow(15_000) });
+  await expect(card).toContainText("N14511", { timeout: 15_000 });
   await expect(card).toContainText("UAL2088");
   const star = card.getByTestId("airplane-favorite");
   await expect(star).toHaveAttribute("aria-pressed", "false");
@@ -42,10 +42,10 @@ test("an airplane's card is still open after the account page and back", async (
   await page.goto("/app/plan?flight=a0b7d8");
   await settle(page);
   const card = page.getByTestId("airplane-profile");
-  await expect(card.getByTestId("airplane-favorite")).toBeVisible({ timeout: slow(15_000) });
+  await expect(card.getByTestId("airplane-favorite")).toBeVisible({ timeout: 15_000 });
   // The card is the whole sheet, no title row over it (Apple Maps' card, 2026-11-10): the account page by its link.
   await page.goto("/app/plan?flight=a0b7d8&open=setup");
-  await expect(sideDrawer(page).getByTestId("setup-page")).toBeVisible({ timeout: slow(15_000) });
+  await expect(sideDrawer(page).getByTestId("setup-page")).toBeVisible({ timeout: 15_000 });
   await sideDrawer(page).getByTestId("console-close").click();
   await expect(sideDrawer(page).getByTestId("setup-page")).toBeHidden();
   await expect(page).toHaveURL(/[?&]flight=a0b7d8/);
@@ -74,7 +74,7 @@ test("the card's sketch of where an airplane has flown is in its heights' colour
   await settle(page);
   // A slide of Info's pictures row (the owner, 2026-11-27).
   const sketch = page.getByTestId("airplane-profile").getByTestId("airplane-pictures").getByTestId("trail-sketch");
-  await expect(sketch).toBeVisible({ timeout: slow(15_000) });
+  await expect(sketch).toBeVisible({ timeout: 15_000 });
   // The fields, each its dot and its ident.
   await expect(sketch.locator('[data-sketch-field="TJSJ"]')).toHaveText("TJSJ");
   await expect(sketch.locator('[data-sketch-field="KORD"]')).toHaveText("KORD");
@@ -98,11 +98,11 @@ test(
     };
     await page.goto("/app/plan?place=C81");
     await settle(page);
-    await expect(page.getByTestId("fly-here")).toBeEnabled({ timeout: slow(15_000) });
+    await expect(page.getByTestId("fly-here")).toBeEnabled({ timeout: 15_000 });
     const airport = await tile("place-call");
     await page.goto("/app/plan?flight=a0b7d8");
     await settle(page);
-    await expect(page.getByTestId("airplane-alerts")).toBeVisible({ timeout: slow(15_000) });
+    await expect(page.getByTestId("airplane-alerts")).toBeVisible({ timeout: 15_000 });
     expect(await tile("airplane-alerts")).toEqual(airport);
     // What it is under its name, its call sign first while it flies.
     await expect(page.getByTestId("airplane-profile")).toContainText("UAL2088 · ");
@@ -119,7 +119,7 @@ test(
     await page.goto("/app/plan?flight=a0b7d8");
     await settle(page);
     const card = page.getByTestId("airplane-profile");
-    await expect(card.getByTestId("airplane-track")).toBeVisible({ timeout: slow(15_000) });
+    await expect(card.getByTestId("airplane-track")).toBeVisible({ timeout: 15_000 });
     await expect(card.getByTestId("fly-this-airplane")).toHaveCount(0);
     await settled(frontSheet(page)); // measured once it has slid up, not on its way
     const row = await Promise.all(
@@ -154,7 +154,7 @@ test(
     await expect(airport).toContainText("C81");
     await airport.click();
     await expect(page).toHaveURL(/[?&]place=C81/);
-    await expect(page.getByTestId("place-card")).toBeVisible({ timeout: slow(15_000) });
+    await expect(page.getByTestId("place-card")).toBeVisible({ timeout: 15_000 });
     await closeCard(page, "place-close");
     await expect(page).not.toHaveURL(/[?&]place=/);
     await expect(page).toHaveURL(/[?&]flight=a0b7d8/);
@@ -203,7 +203,7 @@ test("an airplane not heard now has its last flight sketched, on the ground wher
   const card = page.getByTestId("airplane-profile");
   await expect(card.getByTestId("airplane-track")).toHaveCount(0);
   // No photo of it on Planespotters: its last flight sketched in Info's pictures.
-  await expect(card.getByTestId("airplane-pictures").getByTestId("trail-sketch")).toBeAttached({ timeout: slow(15_000) });
+  await expect(card.getByTestId("airplane-pictures").getByTestId("trail-sketch")).toBeAttached({ timeout: 15_000 });
   await expect(card.getByTestId("flight-photo-open")).toHaveCount(0);
   await expect(card.getByTestId("airplane-photo-open")).toHaveCount(0);
   // On the ground the Flights tab's head one line, where it landed (the owner, 2026-11-27).
@@ -227,7 +227,7 @@ test("the card's sketch is left out where it says nothing: no end known and a fe
   await page.goto("/app/plan?flight=a128b9");
   await settle(page);
   const card = page.getByTestId("airplane-profile");
-  await expect(card.getByTestId("airplane-facts")).toBeVisible({ timeout: slow(15_000) });
+  await expect(card.getByTestId("airplane-facts")).toBeVisible({ timeout: 15_000 });
   await expect(card.getByTestId("trail-sketch")).toHaveCount(0);
   // Half a degree of latitude, 30 nm from where it was first heard: drawn.
   const long = [0, 1, 2].map((i) => ({ t: now - 900 + i * 400, lat: 42.3 - 0.5 + i * 0.25, lon: -88.12, alt_ft: 2500 }));
@@ -239,5 +239,5 @@ test("the card's sketch is left out where it says nothing: no end known and a fe
   // Opened again by its address, not reloaded: a reload starts clean (shell/freshLoad).
   await page.goto("/app/plan?flight=a128b9");
   await settle(page);
-  await expect(page.getByTestId("airplane-profile").getByTestId("trail-sketch")).toBeVisible({ timeout: slow(15_000) });
+  await expect(page.getByTestId("airplane-profile").getByTestId("trail-sketch")).toBeVisible({ timeout: 15_000 });
 });

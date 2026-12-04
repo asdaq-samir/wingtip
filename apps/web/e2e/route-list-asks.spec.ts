@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { openTab, settle, slow, openRoute } from "./helpers";
+import { openTab, settle, openRoute } from "./helpers";
 import { pickAirplane } from "./startState";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
@@ -24,10 +24,10 @@ test("a field's approaches that could not be fetched are said so in place, never
   const kdlh = page.getByTestId("procedures").getByRole("region", { name: "KDLH · Arrive" });
   // KDLH's card lists its approach plates (d-TPP), so its approach pull-down is offered.
   const approach = kdlh.locator("[data-testid=procedure-kind][data-kind=approach]");
-  await expect(approach).toBeVisible({ timeout: slow(20000) });
+  await expect(approach).toBeVisible({ timeout: 20000 });
   await approach.click();
   const menu = page.getByTestId("procedure-menu");
-  await expect(menu.getByText("The FAA's procedures could not be fetched.")).toBeVisible({ timeout: slow(15000) });
+  await expect(menu.getByText("The FAA's procedures could not be fetched.")).toBeVisible({ timeout: 15000 });
   await expect(menu.getByTestId("procedure-menu-retry")).toBeVisible();
   await expect(menu.getByText("None published")).toHaveCount(0);
 });

@@ -1,5 +1,5 @@
 import { test, expect, NOON } from "./test";
-import { openTab, settle, slow, openRoute } from "./helpers";
+import { openTab, settle, openRoute } from "./helpers";
 import { pickAirplane } from "./startState";
 import { circuitsOf, openRunways, otherRunway, runwayOf, runwayOptions } from "./procedureStubs";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
@@ -29,7 +29,7 @@ test("a field's traffic pattern is picked by its runway, kept in the address and
   const pill = destination.getByTestId("runway-pill");
   await expect(pill).toHaveAccessibleName(new RegExp(`^RWY ${name}\\b`));
   await expect(page).toHaveURL(new RegExp(`[?&]pattern=[^&]*KDLH(%3A|:)${name}(%2C|,|&|$)`));
-  await expect.poll(circuitsOf(page), { timeout: slow(10000) }).toContain("pattern-at-KDLH");
+  await expect.poll(circuitsOf(page), { timeout: 10000 }).toContain("pattern-at-KDLH");
 
   // No None: every landing is on a runway (the owner's "Why is none even an
   // option?"), and the one picked picked again keeps it.
@@ -51,10 +51,10 @@ test(
     });
     await page.goto("/app/plan?dep=C81&dest=KDLH&pattern=C81%3A24%2CKDLH%3A27&auto=-");
     await settle(page);
-    await expect.poll(circuitsOf(page), { timeout: slow(20000) }).toEqual(["departure-at-C81", "pattern-at-KDLH"]);
+    await expect.poll(circuitsOf(page), { timeout: 20000 }).toEqual(["departure-at-C81", "pattern-at-KDLH"]);
     await expect
       .poll(() => asked.some((u) => u.searchParams.get("runways") === "C81:24" && u.searchParams.get("patterns") === "KDLH:27"), {
-        timeout: slow(20000),
+        timeout: 20000,
       })
       .toBe(true);
   },
@@ -82,7 +82,7 @@ test("the destination's runway into the wind is picked as the route comes in, an
   await openTab(page, "Nav Log");
   await openRoute(page);
   const kdlh = page.getByTestId("procedures").getByRole("region", { name: "KDLH · Arrive" });
-  await expect(kdlh.getByTestId("runway-pill")).toHaveAccessibleName(/^RWY 9, into the wind/, { timeout: slow(60_000) });
+  await expect(kdlh.getByTestId("runway-pill")).toHaveAccessibleName(/^RWY 9, into the wind/, { timeout: 60_000 });
   await expect(page).not.toHaveURL(/NONE/);
   await expect(page).not.toHaveURL(/[?&]procs=/);
   await openRunways(kdlh);
@@ -94,7 +94,7 @@ test("the destination's runway into the wind is picked as the route comes in, an
   await settle(page);
   await openTab(page, "Nav Log");
   await openRoute(page);
-  await expect(kdlh.getByTestId("runway-pill")).toHaveAccessibleName(new RegExp(`^RWY ${name}\\b`), { timeout: slow(20000) });
+  await expect(kdlh.getByTestId("runway-pill")).toHaveAccessibleName(new RegExp(`^RWY ${name}\\b`), { timeout: 20000 });
 });
 
 /**
@@ -106,15 +106,15 @@ test("the destination's runway into the wind is picked as the route comes in, an
  */
 test("a field typed as ORD is KORD, its arrivals offered and its runways in its menu", async ({ page }) => {
   await page.goto("/app/plan?dep=C81&dest=ORD&pattern=ORD:9L&auto=-");
-  await expect(page).toHaveURL(/[?&]dest=KORD(&|$)/, { timeout: slow(20000) });
+  await expect(page).toHaveURL(/[?&]dest=KORD(&|$)/, { timeout: 20000 });
   await expect(page).toHaveURL(/[?&]pattern=[^&]*KORD(%3A|:)9L(%2C|,|&|$)/);
   await settle(page);
   await openTab(page, "Nav Log");
   await openRoute(page);
   const kord = page.getByTestId("procedures").getByRole("region", { name: "KORD · Arrive" });
-  await expect(kord.locator("[data-testid=procedure-kind][data-kind=arrival]")).toBeVisible({ timeout: slow(20000) });
+  await expect(kord.locator("[data-testid=procedure-kind][data-kind=arrival]")).toBeVisible({ timeout: 20000 });
   // 9L picked on its pill; its menu every runway, 9L checked.
-  await expect(kord.getByTestId("runway-pill")).toHaveAccessibleName(/^RWY 9L\b/, { timeout: slow(20000) });
+  await expect(kord.getByTestId("runway-pill")).toHaveAccessibleName(/^RWY 9L\b/, { timeout: 20000 });
   await openRunways(kord);
   expect(await runwayOptions(page).count()).toBeGreaterThan(5);
   await expect(page.getByRole("menuitemradio", { name: /^Runway 9L\b/ })).toHaveAttribute("aria-checked", "true");
@@ -132,7 +132,7 @@ test("a field's departure is picked after its runways, as its arrival and approa
   await openRoute(page);
   const kord = page.getByTestId("procedures").getByRole("region", { name: "KORD · Depart" });
   const menu = kord.locator("[data-testid=procedure-kind][data-kind=departure]");
-  await expect(menu).toBeVisible({ timeout: slow(20000) });
+  await expect(menu).toBeVisible({ timeout: 20000 });
   // None picked: a "+ DEP" after the runways, at the owner's
   // pick ("Can the selection for procedures be after runways so when
   // selected can expand", option C).
@@ -166,6 +166,6 @@ test("a route from the present position arrives at its destination", async ({ pa
   await openTab(page, "Nav Log");
   await openRoute(page);
   const route = page.getByTestId("procedures");
-  await expect(route.getByRole("region", { name: "KSTL · Arrive" })).toBeVisible({ timeout: slow(30000) });
+  await expect(route.getByRole("region", { name: "KSTL · Arrive" })).toBeVisible({ timeout: 30000 });
   await expect(route.getByRole("region", { name: "KSTL · Depart" })).toHaveCount(0);
 });

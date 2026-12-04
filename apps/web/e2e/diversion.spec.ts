@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { settle, slow, openNavLog, navLogSheet, openPanel, inSheet } from "./helpers";
+import { settle, openNavLog, navLogSheet, openPanel, inSheet } from "./helpers";
 import { pickAirplane } from "./startState";
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 // The planner's answers for C81 to KDLH from recordings (e2e/recorded), not the stack's.
@@ -69,7 +69,7 @@ test("a diversion over a checkpoint: the clock, a field picked, and the estimate
   await openPanel(page);
   await openNavLog(page);
   const rows = navLogSheet(page).locator("[data-kind=checkpoint]");
-  await expect(rows.first()).toBeVisible({ timeout: slow(120000) });
+  await expect(rows.first()).toBeVisible({ timeout: 120000 });
   await rows.first().click();
   // The row picked brings the map to its point over the card at half
   // (rules.md §14.5), its line under the card's edge: pulled up to reach.

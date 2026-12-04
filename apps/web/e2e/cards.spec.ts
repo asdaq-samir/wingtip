@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { firstRow, frontSheet, grabberTo, settled, slow } from "./helpers";
+import { firstRow, frontSheet, grabberTo, settled } from "./helpers";
 import { CARDS, type CardRow, type Entry } from "./cardTable";
 import { expectBack, hittable, nestedOverSheet, scrollOf } from "./cardEntries";
 
@@ -23,7 +23,7 @@ const phone = (page: Page) => page.viewportSize()!.width < 660;
 
 async function open(page: Page, row: CardRow, entry: Entry) {
   await entry.open(page);
-  await expect(page.getByTestId(row.card)).toBeVisible({ timeout: slow(20_000) });
+  await expect(page.getByTestId(row.card)).toBeVisible({ timeout: 20_000 });
 }
 
 for (const row of CARDS) {
@@ -41,10 +41,10 @@ for (const row of CARDS) {
         // On a phone, a nested drawer of its own over the sheet.
         if (phone(page) && !row.question) {
           if (row.not?.nested) test.info().annotations.push({ type: "not", description: row.not.nested });
-          else await expect.poll(() => nestedOverSheet(page, row.card), { timeout: slow(5_000) }).toBe(true);
+          else await expect.poll(() => nestedOverSheet(page, row.card), { timeout: 5_000 }).toBe(true);
         }
         // Its ✕ on screen and taking the tap.
-        await expect.poll(() => hittable(page, [row.close]), { timeout: slow(10_000) }).toBe(row.close);
+        await expect.poll(() => hittable(page, [row.close]), { timeout: 10_000 }).toBe(row.close);
         await page.getByTestId(row.close).filter({ visible: true }).first().click();
         // Gone, or kept closed between its openings (the Nav Log, the Profile, the Stops).
         await expect(page.getByTestId(row.card)).toBeHidden();
@@ -77,7 +77,7 @@ for (const row of CARDS) {
         await settled(frontSheet(page));
         // The card's own drawer's top: it has its own size over the sheet (CardStack).
         const sheetTop = (await frontSheet(page).boundingBox())!.y;
-        await expect.poll(() => hittable(page, [row.close]), { timeout: slow(10_000) }).toBe(row.close);
+        await expect.poll(() => hittable(page, [row.close]), { timeout: 10_000 }).toBe(row.close);
         const close = (await page.getByTestId(row.close).filter({ visible: true }).first().boundingBox())!;
         expect(close.y - sheetTop, "its ✕ at the sheet's top").toBeLessThan(80);
         // Its short line under its name, in the pill's room too (the owner, 2026-11-11).
@@ -182,7 +182,7 @@ test(
     await expect(firstRow(page)).toBeHidden();
     // Scrolled to its end: its name and ✕ still in sight and taking a tap (the pinned head).
     await scrollOf(page, row.card, "end");
-    await expect.poll(() => hittable(page, [`${row.close}-pinned`, row.close]), { timeout: slow(10_000) }).not.toBeNull();
+    await expect.poll(() => hittable(page, [`${row.close}-pinned`, row.close]), { timeout: 10_000 }).not.toBeNull();
     const id = (await hittable(page, [`${row.close}-pinned`, row.close]))!;
     await page.getByTestId(id).click();
     await expect(page.getByTestId(row.card)).toBeHidden();

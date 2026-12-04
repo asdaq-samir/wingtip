@@ -1,6 +1,6 @@
 import { test, expect, type Page, NOON } from "./test";
 import { recording, type Planner } from "./fixtures/planner";
-import { airportSearch, closeCard, drawn, inSheet, settle, sheetUpToType, sideDrawer, slow } from "./helpers";
+import { airportSearch, closeCard, drawn, inSheet, settle, sheetUpToType, sideDrawer } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 
@@ -40,7 +40,7 @@ async function sendNear(page: Page, words = "near C81") {
   await search.fill(words);
   await sideDrawer(page).getByTestId("search-do-nearby").click();
   const list = sideDrawer(page).getByTestId("search-results");
-  await expect(list).toBeVisible({ timeout: slow(10_000) });
+  await expect(list).toBeVisible({ timeout: 10_000 });
   return list;
 }
 
@@ -87,7 +87,7 @@ test("a search sent lists the fields round the place, its chips and Filters narr
   // back to the list, the words still in the field.
   await rows.nth(1).click();
   const card = sideDrawer(page).getByTestId("place-card");
-  await expect(card.getByTestId("place-name")).toHaveText("KUGN", { timeout: slow(10_000) });
+  await expect(card.getByTestId("place-name")).toHaveText("KUGN", { timeout: 10_000 });
   await expect(page.getByTestId("search-airports")).toBeHidden();
   await closeCard(page, "place-close");
   await expect(card).toHaveCount(0);
@@ -112,10 +112,10 @@ test("a search sent marks its fields on the map, and a mark opens its card", { t
   await expect(async () => {
     mark = (await drawn(page, "search-result-marks")).find((m) => m.ident === "KUGN");
     expect(mark).toBeTruthy();
-  }).toPass({ timeout: slow(15_000) });
+  }).toPass({ timeout: 15_000 });
   const map = (await page.getByTestId("gl-map").first().boundingBox())!;
   await page.mouse.click(map.x + Number(mark!.x), map.y + Number(mark!.y));
-  await expect(sideDrawer(page).getByTestId("place-card").getByTestId("place-name")).toHaveText("KUGN", { timeout: slow(10_000) });
+  await expect(sideDrawer(page).getByTestId("place-card").getByTestId("place-name")).toHaveText("KUGN", { timeout: 10_000 });
 });
 
 test("a search's fuel, approach, surface and VFR at… filters narrow its fields, and each row says its weather and facilities", async ({

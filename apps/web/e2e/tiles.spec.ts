@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { chartZoom, grabberTo, mapStill, openMapSettings, settle, slow } from "./helpers";
+import { chartZoom, grabberTo, mapStill, openMapSettings, settle } from "./helpers";
 import { zoomTo } from "./mapZoom";
 import { markWith } from "./marks";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
@@ -28,7 +28,7 @@ for (const path of ["/app/dev"] as const) {
     // TAC raster, which on a cold tile cache is a quarter of a second per
     // tile for a screenful of them; hence the longer budget. A kept "off"
     // from the switch's time is not read.
-    test.setTimeout(slow(90000));
+    test.setTimeout(90000);
     await page.addInitScript(() => {
       const kept = JSON.parse(localStorage.getItem("wingtip.preferences") ?? "{}") as { state?: object; version?: number };
       localStorage.setItem("wingtip.preferences", JSON.stringify({ ...kept, state: { ...kept.state, tac: false } }));
@@ -42,7 +42,7 @@ for (const path of ["/app/dev"] as const) {
     page.on("response", (r) => {
       if (/\/tac\/\d+\//.test(r.url()) && r.ok()) tacDrawn += 1;
     });
-    await expect.poll(kinds, { timeout: slow(15000) }).toBe("sec tac");
+    await expect.poll(kinds, { timeout: 15000 }).toBe("sec tac");
 
     // In over the departure marker to the TAC's own levels (its tiles from
     // z10, ChartGl's data-chart-zoom 11 and on), where the sectional is at
@@ -53,7 +53,7 @@ for (const path of ["/app/dev"] as const) {
     await mapStill(page);
     await zoomTo(page, 12, { at: (await markWith(page, "route-marks", "C81")())! });
     await expect.poll(() => chartZoom(page)).toBeGreaterThanOrEqual(11);
-    await expect.poll(() => tacDrawn, { timeout: slow(45000) }).toBeGreaterThan(0);
+    await expect.poll(() => tacDrawn, { timeout: 45000 }).toBeGreaterThan(0);
 
     // No switch for it in the Map card.
     await openMapSettings(page);
@@ -65,7 +65,7 @@ for (const path of ["/app/dev"] as const) {
     // The sectional by default; picking "IFR low" in the info popover
     // swaps the base layer for the IFR enroute chart's own tiles, the IFR
     // area chart over it; picking "Sectional" brings the sectional back.
-    test.setTimeout(slow(90000));
+    test.setTimeout(90000);
     await page.goto(`${path}?dep=C81&dest=KDLH`);
     await settle(page);
     const kinds = () => page.getByTestId("gl-map").getAttribute("data-chart-kinds");
@@ -76,16 +76,16 @@ for (const path of ["/app/dev"] as const) {
     // Each base with its terminal sheet over it, always (the owner,
     // 2026-11-14: no switch): the TAC over the sectional, the IFR area
     // chart over the IFR low.
-    await expect.poll(kinds, { timeout: slow(15000) }).toBe("sec tac");
+    await expect.poll(kinds, { timeout: 15000 }).toBe("sec tac");
 
     await openMapSettings(page);
     await grabberTo(page, "full");
     await page.getByTestId("base-chart-select").getByRole("button", { name: "IFR low" }).click();
-    await expect.poll(kinds, { timeout: slow(10000) }).toBe("ifr_low ifr_area");
-    await expect.poll(() => ifrDrawn, { timeout: slow(45000) }).toBeGreaterThan(0);
+    await expect.poll(kinds, { timeout: 10000 }).toBe("ifr_low ifr_area");
+    await expect.poll(() => ifrDrawn, { timeout: 45000 }).toBeGreaterThan(0);
 
     await page.getByTestId("base-chart-select").getByRole("button", { name: "Sectional" }).click();
-    await expect.poll(kinds, { timeout: slow(10000) }).toBe("sec tac");
+    await expect.poll(kinds, { timeout: 10000 }).toBe("sec tac");
   });
 
   test(`${path}: the chart can be None: no chart tile, the plain ground, the route still drawn`, { tag: "@layout" }, async ({ page }) => {
@@ -93,11 +93,11 @@ for (const path of ["/app/dev"] as const) {
     // asks for no chart tile and draws the plain ground (BaseGl's
     // PlainGround) under the vector layers, no terminal sheet with it;
     // kept over a reload.
-    test.setTimeout(slow(90000));
+    test.setTimeout(90000);
     await page.goto(`${path}?dep=C81&dest=KDLH`);
     await settle(page);
     const map = page.getByTestId("gl-map");
-    await expect(map).toHaveAttribute("data-chart-kinds", "sec tac", { timeout: slow(15000) });
+    await expect(map).toHaveAttribute("data-chart-kinds", "sec tac", { timeout: 15000 });
 
     await openMapSettings(page);
     await grabberTo(page, "full");

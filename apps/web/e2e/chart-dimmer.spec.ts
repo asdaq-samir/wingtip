@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { mapLook, openMapSettings, pickControl, settle, slow } from "./helpers";
+import { mapLook, openMapSettings, pickControl, settle } from "./helpers";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
 test.beforeEach(({ planner }) => planner.routes());
@@ -25,10 +25,10 @@ async function chartPaintOf(page: Page, attribute: "data-chart-brightness" | "da
 }
 
 test("the Dimmer and Contrast sliders set the chart's paint as they move, and sunlight undims it", async ({ page }) => {
-  test.setTimeout(slow(60_000));
+  test.setTimeout(60_000);
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
-  await expect.poll(() => chartPaintOf(page, "data-chart-brightness"), { timeout: slow(15_000) }).toBe(1);
+  await expect.poll(() => chartPaintOf(page, "data-chart-brightness"), { timeout: 15_000 }).toBe(1);
   await expect.poll(() => chartPaintOf(page, "data-chart-contrast")).toBe(0.1);
 
   await openMapSettings(page);
@@ -71,7 +71,7 @@ test("the Dimmer and Contrast sliders set the chart's paint as they move, and su
   await expect.poll(() => chartPaintOf(page, "data-chart-brightness")).toBe(0.3);
   await page.reload();
   await settle(page);
-  await expect.poll(() => chartPaintOf(page, "data-chart-brightness"), { timeout: slow(15_000) }).toBe(0.3);
+  await expect.poll(() => chartPaintOf(page, "data-chart-brightness"), { timeout: 15_000 }).toBe(0.3);
   await expect.poll(() => chartPaintOf(page, "data-chart-contrast")).toBe(0.2);
 });
 
@@ -95,11 +95,11 @@ test.describe("at night", () => {
   });
 
   test("sunlight keeps the dark Dimmer, the row enabled with no note, and adds its contrast", async ({ page }) => {
-    test.setTimeout(slow(60_000));
+    test.setTimeout(60_000);
     await page.goto("/app/plan?dep=C81&dest=KDLH");
     await settle(page);
     // The dark theme's default Dimmer: half.
-    await expect.poll(() => chartPaintOf(page, "data-chart-brightness"), { timeout: slow(15_000) }).toBe(0.5);
+    await expect.poll(() => chartPaintOf(page, "data-chart-brightness"), { timeout: 15_000 }).toBe(0.5);
 
     await openMapSettings(page);
     const look = await mapLook(page);

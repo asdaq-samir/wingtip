@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { cardHost, grabberTo, settle, sideDrawer, slow } from "./helpers";
+import { cardHost, grabberTo, settle, sideDrawer } from "./helpers";
 import { expectShown, openAirport, showPage, tapAirportOnMap } from "./sheetPages";
 
 /**
@@ -26,7 +26,7 @@ const ROUTE = "/app/plan?dep=C81&dest=KDLH";
 /** Fly Here on the card up, and the route to `ident` in the address. */
 async function flyHere(page: Page, ident: string) {
   await card(page).getByTestId("fly-here").tap();
-  await expect(page).toHaveURL(new RegExp(`[?&]dest=${ident}`), { timeout: slow(15_000) });
+  await expect(page).toHaveURL(new RegExp(`[?&]dest=${ident}`), { timeout: 15_000 });
 }
 
 /** FPL in sight and live, and its route row (the summary line folded, the box with no whole route) taking a finger's tap: the
@@ -35,7 +35,7 @@ async function expectPlanLive(page: Page) {
   await expectShown(page, 1);
   const fpl = sideDrawer(page).locator('[data-sheet-page="1"]');
   const row = fpl.getByTestId("route-summary").or(fpl.getByTestId("route-box")).first();
-  await expect(row).toBeVisible({ timeout: slow(15_000) });
+  await expect(row).toBeVisible({ timeout: 15_000 });
   // Till "Route Replaced · Undo" has gone by (lib/toast's UNDO_MS): all the
   // way up it sits over the box's top a few seconds.
   await expect(async () => {
@@ -52,7 +52,7 @@ async function expectPlanLive(page: Page) {
       { x: box.x + box.width / 2, y: box.y + Math.min(box.height / 2, 20) },
     );
     expect(hit, "a tap on the route's row is the row's").toBe(true);
-  }).toPass({ timeout: slow(12_000) });
+  }).toPass({ timeout: 12_000 });
 }
 
 test("Fly Here from an airport tapped on the map lands on FPL, live", { tag: ["@smoke", "@e2e", "@layout"] }, async ({ page }) => {
@@ -116,7 +116,7 @@ test("Fly Here again to the airport the route already goes to brings FPL back", 
   // The same route asked for again: the address's points are as they were.
   await openAirport(page, "KOSH", true);
   await card(page).getByTestId("fly-here").tap();
-  await expect(card(page)).toBeHidden({ timeout: slow(15_000) });
+  await expect(card(page)).toBeHidden({ timeout: 15_000 });
   await expectPlanLive(page);
 });
 
@@ -128,14 +128,14 @@ test("the top hit's Fly Here and Depart From land on FPL", { tag: "@layout" }, a
   const search = page.getByTestId("search-airports");
   await search.tap();
   await search.fill("KOSH");
-  await page.getByTestId("search-top-depart-from").tap({ timeout: slow(10_000) });
-  await expect(page).toHaveURL(/[?&]dep=KOSH/, { timeout: slow(15_000) });
+  await page.getByTestId("search-top-depart-from").tap({ timeout: 10_000 });
+  await expect(page).toHaveURL(/[?&]dep=KOSH/, { timeout: 15_000 });
   await expectPlanLive(page);
   await showPage(page, 0);
   await search.tap();
   await search.fill("KMSN");
-  await page.getByTestId("search-top-fly-here").tap({ timeout: slow(10_000) });
-  await expect(page).toHaveURL(/[?&]dest=KMSN/, { timeout: slow(15_000) });
+  await page.getByTestId("search-top-fly-here").tap({ timeout: 10_000 });
+  await expect(page).toHaveURL(/[?&]dest=KMSN/, { timeout: 15_000 });
   await expectPlanLive(page);
 });
 
@@ -143,12 +143,9 @@ test("Fly Here from Nearest's row lands on FPL", { tag: "@layout" }, async ({ pa
   await page.goto("/app/plan");
   await settle(page);
   await grabberTo(page, "half");
-  await sideDrawer(page)
-    .getByTestId("nearest-strip-field")
-    .first()
-    .tap({ timeout: slow(15_000) });
+  await sideDrawer(page).getByTestId("nearest-strip-field").first().tap({ timeout: 15_000 });
   const name = card(page).getByTestId("place-name");
-  await expect(name).not.toBeEmpty({ timeout: slow(10_000) });
+  await expect(name).not.toBeEmpty({ timeout: 10_000 });
   await flyHere(page, await name.innerText());
   await expectPlanLive(page);
 });
@@ -173,7 +170,7 @@ test("Fly Here from a card opened over another card lands on FPL", { tag: "@layo
   await grabberTo(page, "half");
   await openAirport(page, "KMSN", true);
   await tapAirportOnMap(page, "C29");
-  await expect(card(page).getByTestId("place-name")).toHaveText("C29", { timeout: slow(10_000) });
+  await expect(card(page).getByTestId("place-name")).toHaveText("C29", { timeout: 10_000 });
   await flyHere(page, "C29");
   await expectPlanLive(page);
 });
@@ -185,6 +182,6 @@ test("Add Stop from Search's card over a route lands on FPL", { tag: "@layout" }
   await showPage(page, 0);
   await openAirport(page, "KOSH", true);
   await card(page).getByTestId("place-add-stop").tap();
-  await expect(page).toHaveURL(/[?&]stops=[^&]*KOSH/, { timeout: slow(15_000) });
+  await expect(page).toHaveURL(/[?&]stops=[^&]*KOSH/, { timeout: 15_000 });
   await expectPlanLive(page);
 });

@@ -1,5 +1,5 @@
 import { test, expect, type Page, NOON } from "./test";
-import { drawn, findAirplane, grabberTo, mapStill, settle, slow, trafficOnMap } from "./helpers";
+import { drawn, findAirplane, grabberTo, mapStill, settle, trafficOnMap } from "./helpers";
 import { sky } from "./cardEntries";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { hold, watchFor } from "./pacing";
@@ -70,7 +70,7 @@ test(
     const asks = await showTraffic(page, true);
     await page.goto("/app/plan?place=C81");
     await settle(page);
-    await expect.poll(async () => (await drawn(page, "traffic-marks")).length, { timeout: slow(15_000) }).toBe(2);
+    await expect.poll(async () => (await drawn(page, "traffic-marks")).length, { timeout: 15_000 }).toBe(2);
     // With no own ship, each one's own height, a descent's arrow with it:
     // once the map has come in to the field (HEIGHT_ZOOM). The account has
     // no home, so the page opens on the whole country and flies in to C81,
@@ -87,7 +87,7 @@ test(
     expect(asks.length).toBeGreaterThan(0);
     // Asked again while it shows.
     const first = asks.length;
-    await expect.poll(() => asks.length, { timeout: slow(12_000) }).toBeGreaterThan(first);
+    await expect.poll(() => asks.length, { timeout: 12_000 }).toBeGreaterThan(first);
   },
 );
 
@@ -110,7 +110,7 @@ test(
     await page.goto("/app/plan?place=C81");
     await settle(page);
     const mark = async () => (await drawn(page, "traffic-marks")) as { x: number; y: number }[];
-    await expect.poll(async () => (await mark()).length, { timeout: slow(15_000) }).toBe(1);
+    await expect.poll(async () => (await mark()).length, { timeout: 15_000 }).toBe(1);
     // Its line out to where it will be in a minute.
     await expect.poll(async () => (await drawn(page, "traffic-trends")).length).toBe(1);
     // The map at rest over C81 first: the page opens on the whole country
@@ -121,7 +121,7 @@ test(
     // (about a point a second), and no jump back as the same report comes
     // again. Polled, as the probe is written only when the map is idle,
     // which tiles still coming in can hold off for a while after it rests.
-    await expect.poll(async () => (await mark())[0]!.x - first.x, { timeout: slow(10_000) }).toBeGreaterThan(2);
+    await expect.poll(async () => (await mark())[0]!.x - first.x, { timeout: 10_000 }).toBeGreaterThan(2);
     const later = (await mark())[0]!;
     expect(Math.abs(later.y - first.y)).toBeLessThan(2);
   },
@@ -149,7 +149,7 @@ test(
     const asks = await showTraffic(page, true);
     await page.goto("/app/plan?place=KMSN");
     await settle(page);
-    await expect.poll(() => asks.length, { timeout: slow(15_000) }).toBeGreaterThan(0);
+    await expect.poll(() => asks.length, { timeout: 15_000 }).toBeGreaterThan(0);
     const last = () => asks[asks.length - 1]!.searchParams;
     // About Madison, the map's middle (a little off it, clear of the card),
     // not Campbell, 65 nm away to the south-east.
@@ -161,7 +161,7 @@ test(
           const from = (a: number, b: number) => Math.hypot(lat - a, (lon - b) * 0.73);
           return from(43.14, -89.34) < from(42.32, -88.07);
         },
-        { timeout: slow(15_000) },
+        { timeout: 15_000 },
       )
       .toBe(true);
     // Zoomed out to a state: asked further than the near regions' 60 nm --
@@ -173,7 +173,7 @@ test(
       await page.mouse.wheel(0, 400);
       await hold(page, 400);
     }
-    await expect.poll(() => Number(last().get("radius")), { timeout: slow(15_000) }).toBeGreaterThan(60);
+    await expect.poll(() => Number(last().get("radius")), { timeout: 15_000 }).toBeGreaterThan(60);
   },
 );
 
@@ -203,12 +203,12 @@ test("an answer missed while the map is panned is not said; traffic is said unav
   await page.clock.install({ time: NOON });
   await page.goto("/app/plan?place=C81");
   await settle(page);
-  await expect.poll(async () => (await drawn(page, "traffic-marks")).length, { timeout: slow(15_000) }).toBe(2);
+  await expect.poll(async () => (await drawn(page, "traffic-marks")).length, { timeout: 15_000 }).toBe(2);
   down = true;
   await page.clock.runFor(10_000);
   await expect(page.getByText("Traffic is not available right now.")).toHaveCount(0);
   await page.clock.runFor(35_000);
-  await expect(page.getByText("Traffic is not available right now.")).toBeVisible({ timeout: slow(10_000) });
+  await expect(page.getByText("Traffic is not available right now.")).toBeVisible({ timeout: 10_000 });
 });
 
 test(
@@ -271,7 +271,7 @@ test(
     );
     await page.goto("/app/plan");
     await settle(page);
-    await expect.poll(async () => (await drawn(page, "traffic-marks")).length, { timeout: slow(15_000) }).toBe(1);
+    await expect.poll(async () => (await drawn(page, "traffic-marks")).length, { timeout: 15_000 }).toBe(1);
     await mapStill(page);
     const box = (await page.getByTestId("gl-map").first().boundingBox())!;
     const mark = (await drawn(page, "traffic-marks"))[0]!;

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { drawn, mapStill, settle, settled, sideDrawer, slow } from "./helpers";
+import { drawn, mapStill, settle, settled, sideDrawer } from "./helpers";
 import { setMap3d } from "./mapCard";
 import { extrasOn } from "./extras";
 
@@ -69,7 +69,7 @@ test(
     // The TFR drawn before the tap: its list answers after the map settles,
     // and a tap on bare chart before it opened no card (PR #591's run, passed
     // on its retry).
-    await expect.poll(async () => (await drawn(page, "tfr-picked")).some((t) => t.id === "6/4116"), { timeout: slow(10000) }).toBe(true);
+    await expect.poll(async () => (await drawn(page, "tfr-picked")).some((t) => t.id === "6/4116"), { timeout: 10000 }).toBe(true);
     // Open chart above the sheet, clear of the map's buttons at its sides.
     const map = (await page.getByTestId("gl-map").first().boundingBox())!;
     await page.mouse.click(map.x + map.width * 0.4, map.y + Math.min(map.height * 0.25, 200));
@@ -80,7 +80,7 @@ test(
     // selection's yellow while its card is up (the owner, 2026-11-18).
     expect(new URL(page.url()).searchParams.get("tfr")).toBe("6/4116");
     await expect
-      .poll(async () => (await drawn(page, "tfr-picked")).some((t) => t.id === "6/4116" && t.picked), { timeout: slow(10000) })
+      .poll(async () => (await drawn(page, "tfr-picked")).some((t) => t.id === "6/4116" && t.picked), { timeout: 10000 })
       .toBe(true);
     const head = page.locator("[data-sheet-head]").filter({ visible: true }).last();
     // Its NOTAM number the name, centred across the card, what it is under it
@@ -112,7 +112,7 @@ test("a TFR's link opens its card, and its Share sends that link", async ({ page
   await stubTfr(page);
   await page.goto("/app/plan?tfr=6%2F4116");
   const card = page.getByTestId("tfr-card");
-  await expect(card).toBeVisible({ timeout: slow(15000) });
+  await expect(card).toBeVisible({ timeout: 15000 });
   await expect(page.locator("[data-sheet-head]").filter({ visible: true }).last().getByRole("heading")).toHaveText("6/4116");
   // Shared where the browser can, copied where not: what it would send.
   await page.evaluate(() => {
@@ -141,8 +141,8 @@ test("in 3D a tap on a TFR's volume opens its card by its address", { tag: "@lay
   await settle(page);
   await settled(sideDrawer(page));
   const gl = page.getByTestId("gl-map").first();
-  await expect(gl).toHaveAttribute("data-terrain", "3d", { timeout: slow(20_000) });
-  await expect(gl).toHaveAttribute("data-tfr3d", /^0*[1-9]/, { timeout: slow(60_000) });
+  await expect(gl).toHaveAttribute("data-terrain", "3d", { timeout: 20_000 });
+  await expect(gl).toHaveAttribute("data-tfr3d", /^0*[1-9]/, { timeout: 60_000 });
   await mapStill(page);
   const map = (await gl.boundingBox())!;
   // Inside the stub's box, which stands over most of the country in the

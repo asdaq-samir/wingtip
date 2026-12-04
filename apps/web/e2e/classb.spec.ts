@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Route } from "./test";
-import { grabberTo, mapStill, openMapSettings, sideDrawer, slow, tapNear } from "./helpers";
+import { grabberTo, mapStill, openMapSettings, sideDrawer, tapNear } from "./helpers";
 import { mapZoom } from "./mapZoom";
 import { markWith, tapMark } from "./marks";
 
@@ -140,7 +140,7 @@ test("tapping one opens its card in the panel, with Fly Here, as any airport on 
   // At the route's whole view O'Hare's mark is little more than a finger
   // from C81's chip, which the map's one tap takes first within its reach
   // (TAP.rank): closer in round O'Hare, so the tap is plainly its.
-  await expect.poll(ord(page), { timeout: slow(30000) }).not.toBeNull();
+  await expect.poll(ord(page), { timeout: 30000 }).not.toBeNull();
   const at = await ordInSight(page);
   await page.mouse.move(at.x, at.y);
   await page.mouse.wheel(0, -600);
@@ -159,7 +159,7 @@ test("a tap a little off one's mark opens its card, as off any airport on the ch
   await mockClassB(page);
   // Chicago Executive's card, O'Hare's chip some 65 points south of it.
   await page.goto("/app/plan?place=KPWK");
-  await expect(sideDrawer(page).getByTestId("place-card")).toBeVisible({ timeout: slow(15000) });
+  await expect(sideDrawer(page).getByTestId("place-card")).toBeVisible({ timeout: 15000 });
   await expect.poll(ord(page), { timeout: 15000 }).not.toBeNull();
   await tapNear(page, ord(page), /[?&]place=KORD(&|$)/);
 });

@@ -1,5 +1,5 @@
 import { test, expect, NOON } from "./test";
-import { closeCard, drawn, grabberTo, settle, slow, withFoot } from "./helpers";
+import { closeCard, drawn, grabberTo, settle, withFoot } from "./helpers";
 import { sky } from "./trackingSky";
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 
@@ -57,7 +57,7 @@ test(
     await grabberTo(page, "full"); // from the pill's size, as every card opens
     await expect(card.getByTestId("airplane-facts")).toBeVisible(); // over the pictures (2026-11-26)
     const rows = card.getByTestId("past-flight");
-    await expect(rows).toHaveCount(2, { timeout: slow(15_000) });
+    await expect(rows).toHaveCount(2, { timeout: 15_000 });
     // FlightAware's row: how it ended and how long, then each end's field, its town and when.
     await expect(rows.first()).toContainText("Landed · 1h 19m");
     await expect(rows.first()).toContainText(/LCI\s*Laconia, NH/);
@@ -73,7 +73,7 @@ test(
     await expect(flight.getByTestId("past-flight-flown")).toContainText(/\d+ nm/);
     // Drawn as MapLibre's own line layer (TracksGl's PastFlightGl, read
     // through its probe), not the SVG path it was before the map was MapLibre.
-    await expect.poll(async () => (await drawn(page, "past-flight")).length, { timeout: slow(10_000) }).toBeGreaterThan(0);
+    await expect.poll(async () => (await drawn(page, "past-flight")).length, { timeout: 10_000 }).toBeGreaterThan(0);
     // All the way up, the controls and the whole graph, its time axis too,
     // in sight: the axis was cut off on the owner's phone.
     await grabberTo(page, "full");
@@ -151,7 +151,7 @@ test(
     await withFoot(card).getByTestId("airplane-tab-flights").click();
     await grabberTo(page, "full"); // from the pill's size, as every card opens
     const rows = card.getByTestId("past-flight");
-    await expect(rows).toHaveCount(2, { timeout: slow(15_000) });
+    await expect(rows).toHaveCount(2, { timeout: 15_000 });
     // The ones before, from where the list ends: before its last takeoff.
     await card.getByTestId("past-flights-more").click();
     await expect(rows).toHaveCount(3);
@@ -208,7 +208,7 @@ test(
     // Its flights are the Flights tab's, Info open first (the owner, 2026-11-27).
     await withFoot(card).getByTestId("airplane-tab-flights").click();
     await grabberTo(page, "full"); // from the pill's size, as every card opens
-    await expect(card.getByTestId("past-flights-none")).toHaveText("No flights heard in the last six weeks", { timeout: slow(15_000) });
+    await expect(card.getByTestId("past-flights-none")).toHaveText("No flights heard in the last six weeks", { timeout: 15_000 });
     expect(asked.map((q) => q.get("until"))).toEqual([null, "2026-09-28", "2026-09-14"]);
     await expect(card.getByTestId("past-flights-more")).toHaveCount(0);
   },
@@ -254,7 +254,7 @@ test(
     await withFoot(card).getByTestId("airplane-tab-flights").click();
     await grabberTo(page, "full");
     await expect(card.getByTestId("past-flights-last-heard")).toHaveText(/^Last heard \d\d:\d\d today · 37,300 ft · 22 nm from KMKL$/, {
-      timeout: slow(15_000),
+      timeout: 15_000,
     });
     await expect(card.getByTestId("past-flight")).toHaveCount(0);
     await expect(card.getByTestId("past-flight-play")).toHaveCount(0);

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { frontSheet, settle, settled, slow } from "./helpers";
+import { frontSheet, settle, settled } from "./helpers";
 import { extrasOn } from "./extras";
 import { tapAtRest } from "./radioTap";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
@@ -109,7 +109,7 @@ test(
     await page.goto("/app/plan?dep=C81&dest=KDLH");
     await settle(page);
     const mic = page.getByTestId("mic-circle");
-    await expect(mic).toBeVisible({ timeout: slow(30000) });
+    await expect(mic).toBeVisible({ timeout: 30000 });
     const placed = (await mic.boundingBox())!;
 
     // With a recognizer the mic listens once; stopped, its pill opens the
@@ -121,12 +121,12 @@ test(
     const radio = page.getByTestId("radio-button");
     await tapAtRest(radio);
     await expect(radio).toHaveAttribute("aria-pressed", "true");
-    await expect(pill).toBeVisible({ timeout: slow(10_000) });
+    await expect(pill).toBeVisible({ timeout: 10_000 });
     await radio.click();
-    await expect(pill).toContainText("Nothing was heard", { timeout: slow(10_000) });
+    await expect(pill).toContainText("Nothing was heard", { timeout: 10_000 });
     await page.getByTestId("radio-pill-text").click();
     const card = page.getByTestId("clearance-card");
-    await expect(card).toBeVisible({ timeout: slow(10_000) });
+    await expect(card).toBeVisible({ timeout: 10_000 });
 
     // Hear is open with nothing heard: Find Inputs, its 44-point area
     // meeting the Hear row's foot, not lying over it (index.css's rule).
@@ -151,7 +151,7 @@ test(
     expect(name.height).toBeLessThan(findBox.height * 1.5);
     await find.click();
     const menu = card.getByTestId("listen-input");
-    await expect(menu).toBeVisible({ timeout: slow(10_000) });
+    await expect(menu).toBeVisible({ timeout: 10_000 });
     await menu.click();
     await page.getByTestId("listen-input-option").filter({ hasText: "GMA 350c" }).click();
     const hearing = card.getByTestId("listen-hearing");
@@ -171,20 +171,20 @@ test(
           heights.add(await middle.evaluate((el) => (el as HTMLElement).style.transform));
           return [...heights].filter((h) => h !== "scaleY(0.4)").length;
         },
-        { timeout: slow(10_000), intervals: [250] },
+        { timeout: 10_000, intervals: [250] },
       )
       .toBeGreaterThan(2);
 
     // Listen: the captions name the input, and the recognizer was handed it.
     await card.getByTestId("clearance-toggle").click();
     const captions = page.getByTestId("radio-captions");
-    await expect(captions).toContainText("Listening to the radio through GMA 350c…", { timeout: slow(10_000) });
+    await expect(captions).toContainText("Listening to the radio through GMA 350c…", { timeout: 10_000 });
     expect(await page.evaluate(() => (window as unknown as { __starts: (string | null)[] }).__starts.at(-1))).toBe("GMA 350c");
 
     // The panel switched off: the captions and the card, under the picker, say so.
     await page.evaluate(() => (window as unknown as { __panelGone: () => void }).__panelGone());
     const lost = "GMA 350c disconnected; hearing the default microphone";
-    await expect(captions).toContainText(lost, { timeout: slow(10_000) });
+    await expect(captions).toContainText(lost, { timeout: 10_000 });
     await expect(card.getByTestId("listen-problem")).toHaveText(lost);
 
     // Nothing moved: the mic is where it was, over the map's buttons at the

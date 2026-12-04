@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Route, NOON } from "./test";
-import { drawn, settle, slow } from "./helpers";
+import { drawn, settle } from "./helpers";
 import { closeMapSettings, openSettingsPage } from "./mapCard";
 import { watchFor } from "./pacing";
 
@@ -116,7 +116,7 @@ test("in the air, what is ahead is said over the map, a warning first, and drawn
   await page.goto("/app/plan");
   await settle(page);
   const title = banner(page).getByTestId("alerts-banner-title");
-  await expect(title).toContainText("Chicago Class B", { timeout: slow(15_000) });
+  await expect(title).toContainText("Chicago Class B", { timeout: 15_000 });
   await expect(title).toContainText("In 2 min · 4.2 nm · 1 more");
   // A warning is said at once to a screen reader, once, through the
   // page's assertive live region (React Aria's announcer, lib/announce), not the banner's
@@ -149,7 +149,7 @@ test("a planner that does not answer is said, not shown as a clear sky", { tag: 
   await page.goto("/app/plan");
   await settle(page);
   await expect(banner(page).getByTestId("alerts-banner-title")).toHaveText("No alerts ahead: the planner did not answer", {
-    timeout: slow(15_000),
+    timeout: 15_000,
   });
 });
 
@@ -158,7 +158,7 @@ test("on the ground nothing is asked, and nothing is said", async ({ page }) => 
   const asks = await ahead(page, (route) => route.fulfill({ json: { alerts: [CLASS_B], unavailable: [] } }));
   await page.goto("/app/plan");
   await settle(page);
-  await expect(page.locator('[data-own-ship="on"]')).toBeVisible({ timeout: slow(10_000) });
+  await expect(page.locator('[data-own-ship="on"]')).toBeVisible({ timeout: 10_000 });
   // A few fixes on, where an ask would have been made.
   await watchFor(page, 1500);
   expect(asks).toHaveLength(0);
@@ -174,7 +174,7 @@ test("switched off in the map's settings, nothing is asked", async ({ page }) =>
   const asks = await ahead(page, (route) => route.fulfill({ json: { alerts: [CLASS_B], unavailable: [] } }));
   await page.goto("/app/plan");
   await settle(page);
-  await expect(page.locator('[data-own-ship="on"]')).toBeVisible({ timeout: slow(10_000) });
+  await expect(page.locator('[data-own-ship="on"]')).toBeVisible({ timeout: 10_000 });
   // A few fixes on, where an ask would have been made.
   await watchFor(page, 1500);
   expect(asks).toHaveLength(0);
@@ -201,7 +201,7 @@ test("spoken, each alert ahead is said once as it comes, and turned on it says s
   await ahead(page, (route) => route.fulfill({ json: { alerts: answer, unavailable: [] } }));
   await page.goto("/app/plan");
   await settle(page);
-  await expect(banner(page).getByTestId("alerts-banner-title")).toContainText("Chicago Class B", { timeout: slow(15_000) });
+  await expect(banner(page).getByTestId("alerts-banner-title")).toContainText("Chicago Class B", { timeout: 15_000 });
   // Off by default: nothing said.
   expect(await said()).toEqual([]);
 
@@ -220,7 +220,7 @@ test("spoken, each alert ahead is said once as it comes, and turned on it says s
   // The next answer adds the tower: it alone is said.
   answer = [CLASS_B, TOWER];
   await expect
-    .poll(said, { timeout: slow(30_000) })
+    .poll(said, { timeout: 30_000 })
     .toEqual(["Alerts will be spoken.", "Chicago Class B, in 2 minutes.", "Tower 2,700 feet, 300 feet below you, in 40 seconds."]);
 });
 
@@ -254,7 +254,7 @@ test("a GPS's position says nothing of its accuracy", async ({ page }) => {
   // Flying, and asked what is ahead, as the app is: the planner's answer
   // is its own shape, not a bare list, which put the page in its "did not
   // load" screen and this test passed on a page with no map at all.
-  await expect(page.locator('[data-own-ship="on"]')).toBeVisible({ timeout: slow(10_000) });
+  await expect(page.locator('[data-own-ship="on"]')).toBeVisible({ timeout: 10_000 });
   await watchFor(page, 2500);
   await expect(page.getByTestId("error-alert")).toHaveCount(0);
 });

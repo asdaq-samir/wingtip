@@ -2,7 +2,6 @@ import { expect, type Page } from "@playwright/test";
 import { showPage } from "./oneSearch";
 import {
   cardHost,
-  slow,
   sideDrawer,
   sheetFoot,
   showTabs,
@@ -24,9 +23,7 @@ export async function openBrief(page: Page) {
   const card = cardHost(page).getByTestId("brief-card");
   if (await card.isVisible().catch(() => false)) return;
   await openPanel(page);
-  await sheetFoot(page)
-    .getByTestId("route-brief")
-    .click({ timeout: slow(30000) });
+  await sheetFoot(page).getByTestId("route-brief").click({ timeout: 30000 });
   await expect(card).toBeVisible();
 }
 
@@ -95,9 +92,7 @@ export async function openNavLog(page: Page) {
   const sheet = navLogSheet(page);
   // A tile under the route (FplActions; the owner's pick A, 2026-11-15).
   if (!(await sheet.isVisible())) {
-    await sheetFoot(page)
-      .getByTestId("route-navlog")
-      .click({ timeout: slow(60_000) });
+    await sheetFoot(page).getByTestId("route-navlog").click({ timeout: 60_000 });
   }
   await expect(sheet).toBeVisible();
   return sheet;
@@ -188,7 +183,7 @@ export async function openSection(page: Page, title: string) {
         }
       }
       throw new Error(`no "${title}" section on any of the Brief's pages yet`);
-    }).toPass({ timeout: slow(60_000) });
+    }).toPass({ timeout: 60_000 });
   }
   // A section drawn again as its tab's content arrives, detached between
   // finding it and scrolling to it, is found again by Playwright's own

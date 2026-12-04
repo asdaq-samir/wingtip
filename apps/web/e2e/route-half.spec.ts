@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { openPanel, settle, sideDrawer, slow } from "./helpers";
+import { openPanel, settle, sideDrawer } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 
@@ -62,10 +62,10 @@ test(
     const field = sideDrawer(page).getByTestId("procedures").getByRole("region", { name: "KJAX · Arrive" });
     // Its runways and procedures under its line, a tap on it opening them
     // where they are not open already (the timeline, 2026-11-17).
-    await expect(field).toBeVisible({ timeout: slow(30_000) });
+    await expect(field).toBeVisible({ timeout: 30_000 });
     if ((await field.getByTestId("procedure-kind").count()) === 0) await field.getByTestId("timeline-toggle").click();
     const adds = field.getByTestId("procedure-kind");
-    await expect(adds.first()).toBeVisible({ timeout: slow(30_000) });
+    await expect(adds.first()).toBeVisible({ timeout: 30_000 });
     await expect(field.locator('[data-slot="skeleton"]')).toHaveCount(0);
     for (const add of await adds.all()) {
       // Its words whole: no ellipsis, nothing past the button's edge.
@@ -91,10 +91,8 @@ test("the timeline's Departure asks for it in the search, where the airplane is 
   // Its row in the departure's place, a placeholder's word, is the ask.
   await sideDrawer(page).getByTestId("timeline-pick-dep").click();
   const here = page.getByTestId("search-do-my-position");
-  await expect(here).toBeVisible({ timeout: slow(10_000) });
+  await expect(here).toBeVisible({ timeout: 10_000 });
   await here.click();
   await expect(page).toHaveURL(/dep=%40|dep=@/);
-  await expect(sideDrawer(page).getByTestId("timeline-line").first().getByTestId("timeline-ident")).toHaveText("POS0", {
-    timeout: slow(30_000),
-  });
+  await expect(sideDrawer(page).getByTestId("timeline-line").first().getByTestId("timeline-ident")).toHaveText("POS0", { timeout: 30_000 });
 });

@@ -1,6 +1,6 @@
 import { NOON } from "./test";
 import { expect, type Page } from "@playwright/test";
-import { airportMarks, mapStill, settle, sideDrawer, slow } from "./helpers";
+import { airportMarks, mapStill, settle, sideDrawer } from "./helpers";
 import { mapZoom, wheelIn } from "./mapZoom";
 import { appMarks, markWith } from "./marks";
 import { hold, steady } from "./pacing";
@@ -64,7 +64,7 @@ export async function airportToTap(page: Page) {
   // again (GlMapShell), and a wheel turned while it flies is lost to it.
   await mapStill(page);
   const departure = markWith(page, "route-marks", "C81");
-  await expect.poll(departure, { timeout: slow(30000) }).not.toBeNull();
+  await expect.poll(departure, { timeout: 30000 }).not.toBeNull();
   // The departure to the middle of the map first: with the whole route
   // fitted to a phone it sits just above the capsule, and the airports
   // round it closer in were under the capsule and the route's markers.
@@ -86,10 +86,10 @@ export async function airportToTap(page: Page) {
   // Its chip, or this close in, its grey one for no report; further out
   // the field's place on the chart, which a tap opens all the same (the
   // canvas's marks, AirportsGl).
-  await expect.poll(async () => (await airportMarks(page)).length, { timeout: slow(20000) }).toBeGreaterThan(1);
+  await expect.poll(async () => (await airportMarks(page)).length, { timeout: 20000 }).toBeGreaterThan(1);
   // And until they have all come: the view's own answer redraws them, and
   // a tap as it does lands on the chart.
-  await steady(async () => (await airportMarks(page)).length, { gap: 500, timeout: slow(15_000) });
+  await steady(async () => (await airportMarks(page)).length, { gap: 500, timeout: 15_000 });
   // One whose middle nothing else covers -- the chart itself under it, no
   // marker, control or route mark -- asked again while the map draws.
   const find = async () => {
@@ -114,7 +114,7 @@ export async function airportToTap(page: Page) {
       marks.map((m) => ({ x: m.x, y: m.y })),
     );
   };
-  await expect.poll(find, { timeout: slow(10000), message: "an airport on the chart with nothing over it" }).not.toBeNull();
+  await expect.poll(find, { timeout: 10000, message: "an airport on the chart with nothing over it" }).not.toBeNull();
   const at = await find();
   expect(at, "an airport on the chart with nothing over it").not.toBeNull();
   return at!;

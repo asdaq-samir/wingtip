@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "./test";
-import { grabberTo, settle, sideDrawer, slow, withFoot } from "./helpers";
+import { grabberTo, settle, sideDrawer, withFoot } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search, and the dry run's asks.
 test.beforeEach(async ({ planner }) => {
   await planner.routes();
@@ -96,10 +96,10 @@ test.describe("on the runway", () => {
     const viewer = page.getByTestId("airport-diagram-viewer");
     await expect(viewer).toBeVisible();
     const advisor = viewer.getByTestId("runway-advisor");
-    await expect(advisor).toHaveAttribute("data-state", "on_runway", { timeout: slow(15_000) });
+    await expect(advisor).toHaveAttribute("data-state", "on_runway", { timeout: 15_000 });
     await expect(advisor).toContainText("On runway 27");
     // Placed on the page by its labels, as the phones place it.
-    await expect(viewer.getByTestId("chart-own-ship")).toBeVisible({ timeout: slow(15_000) });
+    await expect(viewer.getByTestId("chart-own-ship")).toBeVisible({ timeout: 15_000 });
     await expect(viewer.getByTestId("runway-advisor-note")).toHaveText("FAA · Planning aid, not for navigation");
   });
 });

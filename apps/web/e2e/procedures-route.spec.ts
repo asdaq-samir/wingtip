@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { cardClose, grabberTo, openTab, settle, settled, sideDrawer, slow, openRoute, typeRoute } from "./helpers";
+import { cardClose, grabberTo, openTab, settle, settled, sideDrawer, openRoute, typeRoute } from "./helpers";
 import { tapMarkApart } from "./marks";
 import { pickAirplane } from "./startState";
 import { LIST, DRAWN, toggleFixes, unfoldProcedure } from "./procedureStubs";
@@ -21,7 +21,7 @@ test.describe("on the owner's phone's width, to a finger", () => {
     await openTab(page, "Nav Log");
     await openRoute(page);
     const trigger = page.locator("[data-testid=procedure-kind][data-kind=approach]");
-    await expect(trigger).toBeVisible({ timeout: slow(20000) });
+    await expect(trigger).toBeVisible({ timeout: 20000 });
     // Once it has stopped moving: the route's rows coming in, the runway
     // picked into the wind and its line folding move it down the list, and
     // a touch's lift where it no longer is was no tap (a flake on
@@ -35,7 +35,7 @@ test.describe("on the owner's phone's width, to a finger", () => {
           last = at;
           return still;
         },
-        { timeout: slow(30000), intervals: [700] },
+        { timeout: 30000, intervals: [700] },
       )
       .toBe(true);
     const box = (await trigger.boundingBox())!;
@@ -68,7 +68,7 @@ test.describe("on the owner's phone's width, to a finger", () => {
     await grabberTo(page, "half");
     await typeRoute(page);
     const box = sideDrawer(page).getByTestId("route-box");
-    await expect(box.getByTestId("route-procedure")).toBeVisible({ timeout: slow(10000) });
+    await expect(box.getByTestId("route-procedure")).toBeVisible({ timeout: 10000 });
     // Turned from the grouped box, the route wraps over its lines (the
     // owner, 2026-11-22; as tall as its lines since canvas A, 2026-11-23):
     // the field past KRFD ends on KRFD's own line, not one
@@ -84,7 +84,7 @@ test("a procedure picked lengthens the plan by its path: the time to the field i
   // where the dry run flew 1053 by BENKY6 into O'Hare: the planner flies
   // the leg in by the approach picked, its miles more in the figures.
   const figures = async () => {
-    await expect(page.getByTestId("navlog-ete")).toHaveText(/^(\d+h( \d+m)?|\d+m)$/, { timeout: slow(120_000) });
+    await expect(page.getByTestId("navlog-ete")).toHaveText(/^(\d+h( \d+m)?|\d+m)$/, { timeout: 120_000 });
     return { ete: (await page.getByTestId("navlog-ete").textContent())! };
   };
   const minutes = (ete: string) => {
@@ -97,7 +97,7 @@ test("a procedure picked lengthens the plan by its path: the time to the field i
   // Out to PLANE, south-east of the field, and round onto the final.
   await page.goto("/app/plan?dep=C81&dest=KDLH&procs=KDLH:R27:PLANE");
   await settle(page);
-  await expect.poll(async () => minutes((await figures()).ete), { timeout: slow(120_000) }).toBeGreaterThan(minutes(straight.ete));
+  await expect.poll(async () => minutes((await figures()).ete), { timeout: 120_000 }).toBeGreaterThan(minutes(straight.ete));
 });
 
 test("an approach can be flown direct to one of its fixes, as ATC sends an airplane, and back as charted", async ({ page }) => {
@@ -123,7 +123,7 @@ test("an approach can be flown direct to one of its fixes, as ATC sends an airpl
   // Folded to its pill on the field's line, unfolded by a tap (the owner, 2026-11-23).
   await unfoldProcedure(kdlh, "approach");
   const approach = kdlh.locator("[data-testid=procedure-rows][data-kind=approach]");
-  await expect(approach.getByTestId("procedure-name").locator(":scope > span").first()).toHaveText(/\bILS\b/, { timeout: slow(20000) });
+  await expect(approach.getByTestId("procedure-name").locator(":scope > span").first()).toHaveText(/\bILS\b/, { timeout: 20000 });
   await expect(kdlh.getByTestId("procedure-rows").getByTestId("fix-branch-row").first()).toBeVisible();
   // Its menu folds its fixes away and back (the owner, 2026-11-25: "do we
   // need the chevrons?"), its pill with none.
@@ -228,7 +228,7 @@ test("the destination's hold is added from its menu, no \"+ HOLD\" chip, and its
   await openTab(page, "Nav Log");
   const kdlh = page.getByTestId("procedures").getByRole("region", { name: "KDLH · Arrive" });
   const hold = kdlh.getByTestId("hold-chip");
-  await expect(kdlh.getByTestId("procedure-kind").first()).toBeVisible({ timeout: slow(20000) });
+  await expect(kdlh.getByTestId("procedure-kind").first()).toBeVisible({ timeout: 20000 });
   await expect(hold).toHaveCount(0);
   await kdlh.getByTestId("point-menu").click();
   await page.getByTestId("point-menu-hold").click();

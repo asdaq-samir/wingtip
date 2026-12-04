@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { closeCard, grabberTo, inSheet, settle, settled, sideDrawer, slow, mapStill, withFoot } from "./helpers";
+import { closeCard, grabberTo, inSheet, settle, settled, sideDrawer, mapStill, withFoot } from "./helpers";
 import { drawnMarks, markWith } from "./marks";
 import { installFrameRecorder } from "./drawnOnce";
 import { extrasOn } from "./extras";
@@ -121,7 +121,7 @@ test("a card tapped open on the chart comes up at the sheet's top and eases once
   await settle(page);
   await settled(sideDrawer(page));
   await mapStill(page);
-  await expect.poll(markWith(page, "route-marks", /^\d+$/), { timeout: slow(60000) }).not.toBeNull();
+  await expect.poll(markWith(page, "route-marks", /^\d+$/), { timeout: 60000 }).not.toBeNull();
   const tapped = (await markWith(page, "route-marks", /^\d+$/)())!;
   const sheetTop = (await sideDrawer(page).boundingBox())!.y;
   // Every frame for a second and a half from the tap, as painted: the

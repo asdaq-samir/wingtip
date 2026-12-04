@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { grabberTo, sideDrawer, slow } from "./helpers";
+import { grabberTo, sideDrawer } from "./helpers";
 
 const card = (page: import("@playwright/test").Page) => sideDrawer(page).getByTestId("place-card");
 
@@ -12,7 +12,7 @@ const card = (page: import("@playwright/test").Page) => sideDrawer(page).getByTe
  */
 test("Oshkosh's lights read a system a row, how each is turned on, the remark as written folded", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan?place=KOSH");
-  await expect(card(page).getByTestId("place-name")).not.toBeEmpty({ timeout: slow(15000) });
+  await expect(card(page).getByTestId("place-name")).not.toBeEmpty({ timeout: 15000 });
   await grabberTo(page, "full");
   const section = card(page).getByTestId("place-lights");
   const rows = section.getByTestId("place-light");

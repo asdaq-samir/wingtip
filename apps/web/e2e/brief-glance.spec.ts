@@ -1,5 +1,5 @@
 import { test, expect, NOON } from "./test";
-import { settle, sideDrawer, slow, openBrief } from "./helpers";
+import { settle, sideDrawer, openBrief } from "./helpers";
 import { pickAirplane } from "./startState";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { hold, steady } from "./pacing";
@@ -61,12 +61,12 @@ test(
     // and the verdict then names the stops alone, not the runways' caution.
     await page.goto("/app/plan?dep=C81&dest=KMSN&view=full");
     await settle(page);
-    await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+    await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: 120000 });
     await openBrief(page);
     const card = sideDrawer(page).getByTestId("brief-card");
     const glance = card.getByTestId("brief-glance");
     // Runways in the verdict's line (with the day's risk, which may stop it).
-    await expect(card.getByTestId("brief-verdict")).toContainText(/runways/i, { timeout: slow(30_000) });
+    await expect(card.getByTestId("brief-verdict")).toContainText(/runways/i, { timeout: 30_000 });
 
     // The lines a pilot acts on: at most three, each one sentence of at
     // most 140 characters, the crosswind's with its figures and its action.
@@ -144,16 +144,16 @@ test("while the briefing timed to the flight is out, the verdict reads still che
   });
   await page.goto("/app/plan?dep=C81&dest=KMSN&view=full");
   await settle(page);
-  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: 120000 });
   await openBrief(page);
   const verdict = sideDrawer(page).getByTestId("brief-card").getByTestId("brief-verdict");
-  await expect(verdict).toContainText("Still checking: weather", { timeout: slow(30_000) });
+  await expect(verdict).toContainText("Still checking: weather", { timeout: 30_000 });
   // Held a while longer, it stays so: nothing reads clear on the untimed one.
   await hold(page, 1500);
   await expect(verdict).toContainText("Still checking: weather");
   await expect(verdict).not.toContainText(/No problems found|Nothing found/);
   release();
-  await expect(verdict).not.toContainText("Still checking", { timeout: slow(30_000) });
+  await expect(verdict).not.toContainText("Still checking", { timeout: 30_000 });
 });
 
 test(
@@ -165,12 +165,12 @@ test(
     // the tabs' findings.
     await page.goto("/app/plan?dep=C81&dest=IL11&view=full");
     await settle(page);
-    await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+    await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: 120000 });
     await openBrief(page);
     const glance = sideDrawer(page).getByTestId("brief-glance");
-    await expect(sideDrawer(page).getByTestId("brief-card").getByTestId("brief-verdict")).toBeVisible({ timeout: slow(30_000) });
+    await expect(sideDrawer(page).getByTestId("brief-card").getByTestId("brief-verdict")).toBeVisible({ timeout: 30_000 });
     const fields = glance.locator("[data-testid=brief-line-fields], [data-testid=brief-rest-fields]");
-    await expect(fields).toHaveCount(1, { timeout: slow(15_000) });
+    await expect(fields).toHaveCount(1, { timeout: 15_000 });
     if (await glance.getByTestId("brief-line-fields").count()) {
       await expect(glance.getByTestId("brief-line-fields")).toHaveAttribute("data-finding", "caution");
       await expect(glance.getByTestId("brief-line-fields").getByTestId("brief-line-words")).toContainText("IL11 is private");
@@ -186,7 +186,7 @@ test("the Brief opens at its size, and asking its weather again moves nothing", 
   // has painted (routePanelParts), taller than the room held for them,
   // which moves what is under them in the sheet. The Brief's opening is
   // what is timed here, not the page's load.
-  await expect(sideDrawer(page).getByTestId("timeline-line")).toHaveCount(2, { timeout: slow(30_000) });
+  await expect(sideDrawer(page).getByTestId("timeline-line")).toHaveCount(2, { timeout: 30_000 });
   // Opened: the verdict's line from the first frame, the hours' tiles in
   // their own shape, so neither the verdict's "Still checking" going from
   // two lines to one nor the hours coming moves the cards under them (the
@@ -194,16 +194,16 @@ test("the Brief opens at its size, and asking its weather again moves nothing", 
   await expectDrawnOnce(page, () => openBrief(page), { card: "brief-card", maxMoves: Number.POSITIVE_INFINITY, shiftBudget: 0.01 });
   const glance = sideDrawer(page).getByTestId("brief-glance");
   await expect(sideDrawer(page).getByTestId("brief-card").getByTestId("brief-verdict")).not.toHaveAttribute("data-finding", "pending", {
-    timeout: slow(30_000),
+    timeout: 30_000,
   });
   // Every part in, the last of them Before You Go's count of what is left
   // (Ready to Fly's) and the NOTAMs' count, before the ask again.
-  await expect(glance.getByTestId("ready-todo")).toBeVisible({ timeout: slow(30_000) });
-  await expect(glance.getByTestId("brief-notams-row")).not.toContainText("Ranking", { timeout: slow(30_000) });
-  await expect(glance.getByTestId("departure-window-pending")).toHaveCount(0, { timeout: slow(30_000) });
+  await expect(glance.getByTestId("ready-todo")).toBeVisible({ timeout: 30_000 });
+  await expect(glance.getByTestId("brief-notams-row")).not.toContainText("Ranking", { timeout: 30_000 });
+  await expect(glance.getByTestId("departure-window-pending")).toHaveCount(0, { timeout: 30_000 });
   // And the card at rest, its size and words the same a second apart:
   // the ask again is what is recorded, not the last answer coming in.
-  await steady(async () => [await glance.boundingBox(), await glance.innerText()], { gap: 1000, timeout: slow(20_000) });
+  await steady(async () => [await glance.boundingBox(), await glance.innerText()], { gap: 1000, timeout: 20_000 });
   // The connection lost and back, as the phone does in a hangar: every
   // query asked again (TanStack's reconnect), and each keeps what it shows
   // till its answer is in -- nothing blanks, nothing moves.

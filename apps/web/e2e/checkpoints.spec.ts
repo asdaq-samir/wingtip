@@ -1,6 +1,5 @@
 import { test, expect, type Locator, type Page } from "./test";
 import {
-  slow,
   settle,
   mapStill,
   drawn,
@@ -42,13 +41,13 @@ test(
     const table = page.getByRole("table", { name: /Navigation log from/i });
     // The rows arrive with the scored checkpoints; wait for more than
     // the departure and the destination.
-    await expect(table.locator('[role="row"][data-kind]').nth(4)).toBeAttached({ timeout: slow(15000) });
+    await expect(table.locator('[role="row"][data-kind]').nth(4)).toBeAttached({ timeout: 15000 });
     // And the legs: their tops of climb and descent are rows of their own,
     // put in as the legs arrive, and a row counted before them moves.
     // FPL's figure strip has its fuel once they are in, under the Nav Log's
     // card now (95f9e953b: a card of its own over FPL), so in the page, not
     // in sight.
-    await expect(page.getByTestId("navlog-ete")).toBeAttached({ timeout: slow(120000) });
+    await expect(page.getByTestId("navlog-ete")).toBeAttached({ timeout: 120000 });
     const selectedRow = table.locator('[role="row"][data-selected]');
     await expect(selectedRow).toHaveCount(0);
 
@@ -63,14 +62,14 @@ test(
       table
         .locator('[role="row"][tabindex="0"] [data-mark]')
         .evaluateAll((els) => els.map((e) => [e.getAttribute("data-mark") ?? "", (e.textContent ?? "").trim()] as const));
-    await expect.poll(async () => (await readMarks()).at(-1)?.[0], { timeout: slow(5000) }).toBe("airport");
+    await expect.poll(async () => (await readMarks()).at(-1)?.[0], { timeout: 5000 }).toBe("airport");
     // And the climb's own row in: the top of climb is written once the
     // climb's leg is worked out, a moment after the rest on a busy runner
     // (ba33f99ce's run read the list without it).
-    await expect.poll(async () => (await readMarks()).some(([kind]) => kind === "toc"), { timeout: slow(15_000) }).toBe(true);
+    await expect.poll(async () => (await readMarks()).some(([kind]) => kind === "toc"), { timeout: 15_000 }).toBe(true);
     // And its numbered checkpoints, which come with the chart's read after
     // the legs (a loaded runner read the list with none yet).
-    await expect.poll(async () => (await readMarks()).some(([kind]) => kind === "checkpoint"), { timeout: slow(15_000) }).toBe(true);
+    await expect.poll(async () => (await readMarks()).some(([kind]) => kind === "checkpoint"), { timeout: 15_000 }).toBe(true);
     const marks = await readMarks();
     expect(marks[0]![0]).toBe("airport");
     expect(marks.at(-1)![0]).toBe("airport");
@@ -144,10 +143,10 @@ async function navLogWithCheckpoints(page: Page) {
   await openPanel(page);
   await openNavLog(page);
   const table = page.getByRole("table", { name: /Navigation log from/i });
-  await expect(table.locator('[role="row"][data-kind="checkpoint"]').first()).toBeVisible({ timeout: slow(60_000) });
+  await expect(table.locator('[role="row"][data-kind="checkpoint"]').first()).toBeVisible({ timeout: 60_000 });
   // And the legs, whose tops of climb and descent come in as rows of their
   // own and move the rows under them.
-  await expect(page.getByTestId("navlog-ete")).toBeAttached({ timeout: slow(120000) });
+  await expect(page.getByTestId("navlog-ete")).toBeAttached({ timeout: 120000 });
   return table;
 }
 
@@ -187,7 +186,7 @@ test(
       return null;
     };
     await mapStill(page);
-    await expect.poll(late, { timeout: slow(30_000) }).not.toBeNull();
+    await expect.poll(late, { timeout: 30_000 }).not.toBeNull();
     const mark = (await late())!;
     await page.mouse.click(mark.x, mark.y);
     // Its card over the log's, the one picked.
@@ -199,7 +198,7 @@ test(
     // Its row brought to within a quarter of the scroller's height of its
     // middle, where it used to come to rest at the bottom edge
     // (scrollIntoView "nearest"), the last line in sight.
-    await expect.poll(middle, { timeout: slow(10000) }).toBe("middle");
+    await expect.poll(middle, { timeout: 10000 }).toBe("middle");
     // The card's close: the pick put away, its row's selection with it.
     await pickCard.getByTestId("sheet-card-close").click();
     await expect(selectedRow).toHaveCount(0);
@@ -310,9 +309,9 @@ test(
     // that row is selected.
     await openNavLog(page);
     const rows = navLogSheet(page).locator('[role="row"][data-kind="checkpoint"]');
-    await expect(rows.first()).toBeAttached({ timeout: slow(15000) });
+    await expect(rows.first()).toBeAttached({ timeout: 15000 });
     await rows.first().click();
-    await expect(page.locator("textarea").first()).toBeAttached({ timeout: slow(15000) });
+    await expect(page.locator("textarea").first()).toBeAttached({ timeout: 15000 });
     const small = await page.evaluate(() =>
       [...document.querySelectorAll<HTMLElement>("input, textarea, select")]
         .filter((el) => !el.closest('[data-testid="navlog-list"]'))
@@ -343,12 +342,12 @@ test(
     // The route fitted: its dots numbered and no names, where two dozen dark
     // names covered the chart (the design review, 2026-10-28).
     const dots = async () => (await drawnMarks(page, "route-marks")).filter((m) => m.kind === "checkpoint");
-    await expect.poll(async () => (await dots()).length, { timeout: slow(30000) }).toBeGreaterThan(3);
+    await expect.poll(async () => (await dots()).length, { timeout: 30000 }).toBeGreaterThan(3);
     await mapStill(page);
     expect(await names()).toEqual([]);
     // Closer in, over the first dot, they are named (from 10, NAME_ZOOM).
     await zoomTo(page, 11, { at: (await dots())[0]! });
-    await expect.poll(async () => (await names()).length, { timeout: slow(10_000) }).toBeGreaterThan(0);
+    await expect.poll(async () => (await names()).length, { timeout: 10_000 }).toBeGreaterThan(0);
     const shown = await names();
     // In sentence case, the chart's names for the places ("River near
     // Lenroot"); a field its own name and its ident as written, "Wag-Aero

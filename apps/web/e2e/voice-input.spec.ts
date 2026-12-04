@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { settle, slow } from "./helpers";
+import { settle } from "./helpers";
 import { extrasOn } from "./extras";
 import { tapAtRest } from "./radioTap";
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
@@ -49,7 +49,7 @@ test("the search's mic types what is said into the field, with nothing of the ra
   await settle(page);
   const mic = page.getByTestId("one-search-mic");
   const field = page.getByTestId("search-airports");
-  await expect(mic).toBeVisible({ timeout: slow(30_000) });
+  await expect(mic).toBeVisible({ timeout: 30_000 });
   await expect(mic).toHaveAttribute("aria-pressed", "false");
   // One tap, once the mic is at rest in the sheet (tapAtRest), and it listens.
   await tapAtRest(mic);
@@ -63,11 +63,11 @@ test("the search's mic types what is said into the field, with nothing of the ra
       isFinal,
     ] as const);
   await hear("Duluth", false);
-  await expect(field).toHaveValue("Duluth", { timeout: slow(5000) });
+  await expect(field).toHaveValue("Duluth", { timeout: 5000 });
   await hear("Duluth weather", true);
-  await expect(field).toHaveValue("Duluth weather", { timeout: slow(5000) });
+  await expect(field).toHaveValue("Duluth weather", { timeout: 5000 });
   // The pause ends it: the toggle let go, the words kept in the field.
-  await expect(mic).toHaveAttribute("aria-pressed", "false", { timeout: slow(10_000) });
+  await expect(mic).toHaveAttribute("aria-pressed", "false", { timeout: 10_000 });
   await expect(field).toHaveValue("Duluth weather");
   // Nothing of the radio's: no pill, no captions, Comms assist not pressed.
   await expect(page.getByTestId("radio-pill")).toHaveCount(0);

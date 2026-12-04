@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { airportSearch, searchAirports, settle, sideDrawer, slow } from "./helpers";
+import { airportSearch, searchAirports, settle, sideDrawer } from "./helpers";
 
 /**
  * The one search on a desktop (docs/design/web.md §1), Base UI's
@@ -16,10 +16,10 @@ test("Enter opens the first airport's card, the row the search highlights", { ta
   await settle(page);
   const search = await airportSearch(page);
   await search.fill("KOSH");
-  await expect(searchAirports(page).filter({ hasText: "KOSH" }).first()).toBeVisible({ timeout: slow(10_000) });
+  await expect(searchAirports(page).filter({ hasText: "KOSH" }).first()).toBeVisible({ timeout: 10_000 });
   await expect(search).toHaveAttribute("aria-activedescendant", /.+/);
   await search.press("Enter");
   const card = sideDrawer(page).getByTestId("place-card");
-  await expect(card.getByTestId("place-name")).toHaveText("KOSH", { timeout: slow(10_000) });
+  await expect(card.getByTestId("place-name")).toHaveText("KOSH", { timeout: 10_000 });
   expect(new URL(page.url()).searchParams.get("dest")).toBeNull();
 });

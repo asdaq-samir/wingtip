@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { closeCard, drawn, grabberTo, openTab, settle, slow, openRoute } from "./helpers";
+import { closeCard, drawn, grabberTo, openTab, settle, openRoute } from "./helpers";
 import { unfoldProcedure } from "./procedureStubs";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
@@ -120,12 +120,12 @@ test(
     // Folded to its pill on the field's line, unfolded by a tap (the owner, 2026-11-23).
     await unfoldProcedure(kdlh, "approach");
     const approach = kdlh.locator("[data-testid=procedure-rows][data-kind=approach]");
-    await expect(approach.getByTestId("procedure-name").locator(":scope > span").first()).toHaveText(/\bILS\b/, { timeout: slow(20000) });
+    await expect(approach.getByTestId("procedure-name").locator(":scope > span").first()).toHaveText(/\bILS\b/, { timeout: 20000 });
     await kdlh.locator("[data-testid=procedure-kind][data-kind=approach]").click();
     await page.getByTestId("procedure-menu").getByTestId("procedure-menu-learn").click();
 
     const lesson = page.getByTestId("approach-lesson");
-    await expect(lesson).toBeVisible({ timeout: slow(10000) });
+    await expect(lesson).toBeVisible({ timeout: 10000 });
     // Its one safety line, the card's subtitle on a phone, its first line beside a desktop's.
     await expect(lesson.getByText("Training aid — fly the FAA plate")).toBeVisible();
 

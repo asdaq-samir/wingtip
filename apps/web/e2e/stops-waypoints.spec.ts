@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { frontSheet, grabberTo, mapStill, openPanel, settle, settled, sideDrawer, slow, waypointMarks, typeRoute } from "./helpers";
+import { frontSheet, grabberTo, mapStill, openPanel, settle, settled, sideDrawer, waypointMarks, typeRoute } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { zoomTo } from "./mapZoom";
 import { drawnMarks, markWith } from "./marks";
@@ -33,7 +33,7 @@ test("a stop may be a VFR waypoint, offered after the airports as it is typed an
   await page.getByTestId("pill-menu-add-before").click();
   await page.getByTestId("search-airports").fill("VPBNG");
   const waypoint = page.getByTestId("search-waypoint").filter({ hasText: "VPBNG" }).first();
-  await expect(waypoint).toBeVisible({ timeout: slow(10000) });
+  await expect(waypoint).toBeVisible({ timeout: 10000 });
   await waypoint.click();
   await expect(page).toHaveURL(stopsAre("VPBNG"));
 
@@ -44,10 +44,10 @@ test("a stop may be a VFR waypoint, offered after the airports as it is typed an
   // collision leaves it out: the map zoomed in on C81, the sheet down out
   // of its way, to where the two are drawn apart (4 nm, some 130 points at 12).
   await grabberTo(page, "peek");
-  await expect.poll(async () => (await drawnMarks(page, "route-turns")).map((t) => t.name), { timeout: slow(15000) }).toContain("VPBNG");
+  await expect.poll(async () => (await drawnMarks(page, "route-turns")).map((t) => t.name), { timeout: 15000 }).toContain("VPBNG");
   await mapStill(page);
   await zoomTo(page, 12, { at: (await markWith(page, "route-marks", "C81")())!, centre: true });
-  await expect.poll(async () => (await markWith(page, "route-marks", "VPBNG")())?.kind, { timeout: slow(10_000) }).toBe("fix");
+  await expect.poll(async () => (await markWith(page, "route-marks", "VPBNG")())?.kind, { timeout: 10_000 }).toBe("fix");
   // The dot on the point itself, and its name's side a compass direction.
   const turn = (await drawnMarks(page, "route-turns")).find((t) => t.name === "VPBNG")!;
   const mark = (await markWith(page, "route-marks", "VPBNG")())!;
@@ -71,18 +71,18 @@ test(
     // the route has been fitted, which would take the map back out (PR
     // #591's run).
     await page.goto("/app/plan?dep=C81&dest=KDLH");
-    await expect.poll(markWith(page, "route-marks", "C81"), { timeout: slow(30000) }).not.toBeNull();
+    await expect.poll(markWith(page, "route-marks", "C81"), { timeout: 30000 }).not.toBeNull();
     await mapStill(page);
     await zoomTo(page, 11, { at: (await markWith(page, "route-marks", "C81")())!, centre: true });
     // The waypoint drawn, its magenta triangle and ident (WaypointsLayer).
-    await expect.poll(async () => (await waypointMarks(page)).map((w) => w.ident), { timeout: slow(10_000) }).toContain("VPBNG");
+    await expect.poll(async () => (await waypointMarks(page)).map((w) => w.ident), { timeout: 10_000 }).toContain("VPBNG");
     // Once the marks are at rest, VPBNG's own tapped: further in, others are
     // drawn with it.
     const marks = await steady(() => waypointMarks(page));
     const vpbng = marks.find((w) => w.ident === "VPBNG")!;
     await page.mouse.click(vpbng.x, vpbng.y);
     const add = page.getByTestId("waypoint-add-stop");
-    await expect(add).toBeVisible({ timeout: slow(10_000) });
+    await expect(add).toBeVisible({ timeout: 10_000 });
     // Its ident the name, what it is the line under it (the owner,
     // 2026-11-18), in its card's head; opened by its address, as its link
     // opens it.

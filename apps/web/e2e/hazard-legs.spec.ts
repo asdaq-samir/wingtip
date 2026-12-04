@@ -1,5 +1,5 @@
 import { test, expect, NOON } from "./test";
-import { drawn, frontSheet, grabberTo, inSheet, openSection, openTab, settle, sideDrawer, slow } from "./helpers";
+import { drawn, frontSheet, grabberTo, inSheet, openSection, openTab, settle, sideDrawer } from "./helpers";
 import { openSettingsPage } from "./mapCard";
 
 // The planner's answers for C81 to KDLH from recordings (e2e/recorded), not the stack's.
@@ -63,7 +63,7 @@ test("a SIGMET says its legs and times, and a tap shows the legs on the map", { 
   await openSection(page, "Adverse Conditions");
   const row = sideDrawer(page).getByTestId("on-route").first();
   await expect(row).toHaveText(/^Legs 1–2 · \d\d:\d\d–\d\d:\d\d, valid till \d\d:\d\d [A-Z+0-9:-]+ \(\d{4}Z\)\s*Show on Map$/, {
-    timeout: slow(90000),
+    timeout: 90000,
   });
 
   // The legs in the orange band on the map's canvas (LegHighlightGl's probe).

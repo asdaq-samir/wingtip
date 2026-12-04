@@ -1,5 +1,5 @@
 import { test, expect, NOON } from "./test";
-import { drawn, grabberTo, mapAtRest, openMapSettings, settle, slow } from "./helpers";
+import { drawn, grabberTo, mapAtRest, openMapSettings, settle } from "./helpers";
 
 /**
  * The weather on the map, at the owner's pick (the canvas's map weather,
@@ -98,7 +98,7 @@ test(
     // The SIGMET in its colour, the PIREP at its level, the wind at MSN.
     // The area on the map's canvas, as its probe says (WeatherGl).
     const areas = async () => (await drawn(page, "weather-areas")).filter((a) => a.colour === "#c2410c");
-    await expect.poll(async () => (await areas()).length, { timeout: slow(30000) }).toBeGreaterThan(0);
+    await expect.poll(async () => (await areas()).length, { timeout: 30000 }).toBeGreaterThan(0);
     // Its short label along its outline: what it is and its top, as the
     // map writes a level.
     expect((await areas())[0]!.label).toBe("Convective SIGMET to FL450");
@@ -185,12 +185,12 @@ test(
       }, first.box as number[]));
     expect(spot, "a part of the area with nothing over it").not.toBeNull();
     await page.mouse.click(spot!.x, spot!.y);
-    await expect(card).toBeVisible({ timeout: slow(5000) });
+    await expect(card).toBeVisible({ timeout: 5000 });
     await expect(card.getByTestId("weather-area-route")).toContainText(/Your route crosses it for \d+ nm/);
     // Its edge lit in the selection's yellow while its card is up, and dark
     // again once its ✕ puts it away (the owner, 2026-11-18).
-    await expect.poll(async () => (await drawn(page, "wx-area-picked")).length, { timeout: slow(10000) }).toBeGreaterThan(0);
+    await expect.poll(async () => (await drawn(page, "wx-area-picked")).length, { timeout: 10000 }).toBeGreaterThan(0);
     await page.getByTestId("sheet-card-close").filter({ visible: true }).last().click();
-    await expect.poll(async () => (await drawn(page, "wx-area-picked")).length, { timeout: slow(10000) }).toBe(0);
+    await expect.poll(async () => (await drawn(page, "wx-area-picked")).length, { timeout: 10000 }).toBe(0);
   },
 );

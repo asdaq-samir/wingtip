@@ -1,16 +1,5 @@
 import { test, expect, NOON } from "./test";
-import {
-  controlsInSight,
-  settle,
-  sideDrawer,
-  sheetFoot,
-  slow,
-  openNavLog,
-  navLogSheet,
-  navLogScroller,
-  closeNavLog,
-  grabberTo,
-} from "./helpers";
+import { controlsInSight, settle, sideDrawer, sheetFoot, openNavLog, navLogSheet, navLogScroller, closeNavLog, grabberTo } from "./helpers";
 import { pickAirplane } from "./startState";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
@@ -66,7 +55,7 @@ test("the nav log fits a phone's panel with long names, five-figure altitudes an
   const depart = new Date(NOON.getTime() + 26 * 3600_000).toISOString().slice(0, 16);
   await page.goto(`/app/plan?dep=C81&dest=KDLH&depart=${encodeURIComponent(depart)}&view=full`);
   await settle(page);
-  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: 120000 });
   await openNavLog(page);
   const scroller = navLogScroller(page);
   const log = navLogSheet(page).getByTestId("navlog-list");
@@ -125,7 +114,7 @@ test("a long trip's figures keep their full size on one line in the strip, exact
   );
   await page.goto("/app/plan?dep=C81&dest=KLAS");
   await controlsInSight(page);
-  await expect(sideDrawer(page).getByTestId("altitude-why")).toHaveAccessibleName(/no legal altitude/, { timeout: slow(30000) });
+  await expect(sideDrawer(page).getByTestId("altitude-why")).toHaveAccessibleName(/no legal altitude/, { timeout: 30000 });
   await expect(sheetFoot(page).getByTestId("navlog-ete")).toHaveText(/^≈/);
   const figures = sheetFoot(page).getByTestId("flight-line").locator("dd");
   // Its unit after a no-break space, the Dist a button to the nav log
@@ -179,14 +168,14 @@ test("each row's miles over its groundspeed come to its minutes, a pattern's mil
   test.skip((page.viewportSize()?.width ?? 0) >= 1024, "the phone's list");
   await page.goto("/app/plan?dep=KUGN&dest=KOSH&pattern=KUGN%3A23%2CKOSH%3A27");
   await settle(page);
-  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: 120000 });
   await openNavLog(page);
   const log = navLogSheet(page).getByTestId("navlog-list");
   await expect(log.locator('[role="row"][data-kind="destination"]')).toBeVisible();
   // Each row's figures in, as a pilot reads them: the rows are drawn as the
   // plan's legs stream in, each "Working out" till its own comes (FigureWait),
   // and read before then a row said no miles at all (CI's desktop project).
-  await expect(log.getByTestId("figure-wait")).toHaveCount(0, { timeout: slow(60_000) });
+  await expect(log.getByTestId("figure-wait")).toHaveCount(0, { timeout: 60_000 });
   const rows = await log
     .locator('[role="row"][data-kind]:not([data-kind="departure"])')
     .evaluateAll((els) =>
@@ -227,7 +216,7 @@ test("the airplane and the altitude stay on the first row's line, the page toggl
     // (FplTabBar), and VFR/IFR the Profile card's (2026-11-17): the line is
     // the airplane and the altitude, the page toggle at its end.
     const actions = sideDrawer(page).getByTestId("altitude-group");
-    await expect(actions).toBeVisible({ timeout: slow(30000) });
+    await expect(actions).toBeVisible({ timeout: 30000 });
     await expect
       .poll(
         async () => {

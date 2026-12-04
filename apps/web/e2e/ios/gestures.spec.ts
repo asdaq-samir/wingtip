@@ -1,6 +1,6 @@
 import { devices } from "@playwright/test";
 import { test, expect, type Page } from "../test";
-import { airportMarks, drawn, mapStill, openMapSettings, settle, slow } from "../helpers";
+import { airportMarks, drawn, mapStill, openMapSettings, settle } from "../helpers";
 import { hold } from "../pacing";
 
 // About motion: the page's transitions and animations as a pilot sees them (test.ts).
@@ -70,7 +70,7 @@ test("the imagery over the chart comes in under a finger's pan, before it lifts"
   // The imagery on the map, not only the menu's picture of it (one of the
   // same host's tiles, which alone once passed the count below).
   await expect(page.locator(".maplibregl-map")).toHaveAttribute("data-imagery", /^usgs /);
-  await expect.poll(() => asked, { timeout: slow(15_000) }).toBeGreaterThan(1);
+  await expect.poll(() => asked, { timeout: 15_000 }).toBeGreaterThan(1);
   await mapStill(page);
   const before = asked;
   // Across the chart in sight, its middle between the finger's ends (the
@@ -93,7 +93,7 @@ test("the imagery over the chart comes in under a finger's pan, before it lifts"
   }
   // Still held: the imagery asked for where the chart has come into sight.
   // On a phone the map once asked for it only after the pan had ended.
-  await expect.poll(() => asked, { timeout: slow(5_000) }).toBeGreaterThan(before);
+  await expect.poll(() => asked, { timeout: 5_000 }).toBeGreaterThan(before);
   await touch("touchEnd", []);
 });
 
@@ -126,7 +126,7 @@ test("a pinch brings in the airports of each level it passes, before the fingers
   await mapStill(page);
   // The fields drawn at the region's level (AirportsGl's probe).
   const idents = async () => new Set((await airportMarks(page)).map((m) => m.ident));
-  await expect.poll(async () => (await idents()).size, { timeout: slow(15_000) }).toBeGreaterThan(0);
+  await expect.poll(async () => (await idents()).size, { timeout: 15_000 }).toBeGreaterThan(0);
   const before = await idents();
   // Two fingers spreading from 60 to 180 points apart: three times as
   // close, a level and a half in, each 6 points out at a step. The first
@@ -156,7 +156,7 @@ test("a pinch brings in the airports of each level it passes, before the fingers
   await expect(page.getByTestId("map-ruler")).toHaveCount(0);
   // Still held: fields drawn for the level the pinch is at that were not
   // drawn at the region's. They waited for the fingers to lift.
-  await expect.poll(async () => [...(await idents())].some((i) => !before.has(i)), { timeout: slow(5_000) }).toBe(true);
+  await expect.poll(async () => [...(await idents())].some((i) => !before.has(i)), { timeout: 5_000 }).toBe(true);
   await touch("touchEnd", []);
 });
 
@@ -211,7 +211,7 @@ test("a pinch draws the course line again at its own width as it zooms, not scal
   await openOnC81(page);
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
-  await expect.poll(async () => (await drawn(page, "route-line")).length, { timeout: slow(30_000) }).toBeGreaterThan(0);
+  await expect.poll(async () => (await drawn(page, "route-line")).length, { timeout: 30_000 }).toBeGreaterThan(0);
   await mapStill(page);
   // How much the map's canvas is scaled by CSS: never, as the WebGL map
   // draws every frame of a pinch itself.
@@ -269,7 +269,7 @@ test("a pinch out fills the chart's edges with tiles before the fingers lift, un
   page.on("request", (r) => {
     if (r.url().includes("/api/planner/chart-tile/")) asked += 1;
   });
-  await expect(page.getByTestId("gl-map")).toHaveAttribute("data-chart-zoom", /.*/, { timeout: slow(15_000) });
+  await expect(page.getByTestId("gl-map")).toHaveAttribute("data-chart-zoom", /.*/, { timeout: 15_000 });
   // In close, where a tile is a few miles across: the map now opens on the
   // last position at the region's zoom (MapLibre's 7), whose tiles, a
   // state across, already reach past every edge a half-level pinch bares,
@@ -287,7 +287,7 @@ test("a pinch out fills the chart's edges with tiles before the fingers lift, un
         await hold(page, 500);
         return asked === was;
       },
-      { timeout: slow(10_000) },
+      { timeout: 10_000 },
     )
     .toBe(true);
   const before = asked;
@@ -320,7 +320,7 @@ test("a pinch out fills the chart's edges with tiles before the fingers lift, un
   // mini: 48 asked against 48). A tile still missing as the fingers stop
   // is one it has to ask for.
   const missing = await bareTiles(page);
-  await expect.poll(() => bareTiles(page), { timeout: slow(5_000) }).toBe(0);
+  await expect.poll(() => bareTiles(page), { timeout: 5_000 }).toBe(0);
   if (missing > 0) expect(asked, `${missing} tiles were missing as the fingers stopped`).toBeGreaterThan(before);
   await touch("touchEnd", []);
 });

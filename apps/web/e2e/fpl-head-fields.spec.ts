@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { controlsInSight, grabberTo, openProfile, settle, slow } from "./helpers";
+import { controlsInSight, grabberTo, openProfile, settle } from "./helpers";
 import { pickAirplane } from "./startState";
 import { steady, watchFor } from "./pacing";
 
@@ -23,7 +23,7 @@ for (const size of ["half", "full"] as const)
     await settle(page);
     await grabberTo(page, size);
     const title = page.getByTestId("fpl-head").first();
-    await expect(title).toBeVisible({ timeout: slow(60_000) });
+    await expect(title).toBeVisible({ timeout: 60_000 });
     const before = (await title.boundingBox())!;
     const scroller = page
       .locator("[data-sheet-scroll]")
@@ -50,7 +50,7 @@ test(
     await settle(page);
     await grabberTo(page, "half");
     const altitude = page.getByTestId("altitude-input");
-    await expect(altitude).not.toHaveValue("", { timeout: slow(60_000) });
+    await expect(altitude).not.toHaveValue("", { timeout: 60_000 });
     const flown = await altitude.inputValue();
     await altitude.click();
     for (let i = 0; i < 4; i++) await page.keyboard.press("Backspace");
@@ -64,7 +64,7 @@ test(
     await altitude.blur();
     await expect(altitude).toHaveValue(flown);
     const field = page.getByTestId("aircraft-input");
-    await expect(field).toBeVisible({ timeout: slow(60_000) });
+    await expect(field).toBeVisible({ timeout: 60_000 });
     await field.click();
     await field.fill("");
     const empty = (await field.boundingBox())!.width;
@@ -90,7 +90,7 @@ test(
     await page.goto("/app/plan?dep=C81&stops=VPBNG&dest=KDLH");
     await settle(page);
     await controlsInSight(page);
-    await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/\d,\d{3} feet|FL\d{3}/, { timeout: slow(60000) });
+    await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/\d,\d{3} feet|FL\d{3}/, { timeout: 60000 });
     await openProfile(page);
     await page.getByTestId("profile-card").getByRole("button", { name: "VPBNG: set the altitude at it" }).click();
     const field = page.getByTestId("leg-altitude-input");
@@ -118,7 +118,7 @@ test.describe("at 375 points", () => {
     await grabberTo(page, "full");
     const add = page.getByTestId("timeline-add-stop");
     const toggle = page.getByTestId("route-type-open");
-    await expect(toggle).toBeVisible({ timeout: slow(90_000) });
+    await expect(toggle).toBeVisible({ timeout: 90_000 });
     const fuel = page.getByTestId("timeline-fuel-stops");
     const rows = [await add.boundingBox(), await toggle.boundingBox(), (await fuel.count()) ? await fuel.boundingBox() : null].filter(
       (b): b is NonNullable<typeof b> => !!b,

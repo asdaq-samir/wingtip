@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { cardClose, drawn, openTab, settle, settled, sideDrawer, slow, openRoute, typeRoute } from "./helpers";
+import { cardClose, drawn, openTab, settle, settled, sideDrawer, openRoute, typeRoute } from "./helpers";
 import { procedureRuns as runs } from "./marks";
 import { pickAirplane } from "./startState";
 import { circuitsOf, easterly, openRunways, LIST, DRAWN, ARRIVAL_DRAWN, unfoldProcedure } from "./procedureStubs";
@@ -37,7 +37,7 @@ test(
     // have the toc and tod", "no need to take space for departures/arrivals
     // if it's not available").
     const c81 = procedures.getByRole("region", { name: "C81 · Depart" });
-    await expect(c81.getByTestId("runway-pill")).toBeVisible({ timeout: slow(10000) });
+    await expect(c81.getByTestId("runway-pill")).toBeVisible({ timeout: 10000 });
     await expect(c81.getByTestId("procedure-kind")).toHaveCount(0);
     await expect(procedures.getByTestId("route-toc")).toHaveCount(0);
     await expect(procedures.getByTestId("route-tod")).toHaveCount(0);
@@ -51,8 +51,8 @@ test(
     // added -- the route's address untouched.
     await page.getByTestId("procedure-option").filter({ hasText: "ILS RWY 09" }).click();
     await expect(page.getByRole("heading", { name: "KDLH ILS RWY 09" })).toBeVisible();
-    await expect.poll(() => asked, { timeout: slow(10000) }).toContain("/api/planner/airport/KDLH/procedures/I09");
-    await expect.poll(() => runs(page, "line"), { timeout: slow(10000) }).toBeGreaterThan(0);
+    await expect.poll(() => asked, { timeout: 10000 }).toContain("/api/planner/airport/KDLH/procedures/I09");
+    await expect.poll(() => runs(page, "line"), { timeout: 10000 }).toBeGreaterThan(0);
     await expect(page).not.toHaveURL(/[?&]procs=/);
     // Its fixes as they are flown, with the altitudes they are crossed at.
     const fixes = page.getByTestId("procedure-fixes");
@@ -69,7 +69,7 @@ test(
     await page.getByTestId("procedure-option").filter({ hasText: "ILS RWY 09" }).click();
     // By DLH, drawn as it is chosen.
     await page.getByTestId("procedure-transition").filter({ hasText: "DLH" }).click();
-    await expect.poll(() => asked, { timeout: slow(10000) }).toContain("/api/planner/airport/KDLH/procedures/I09?transition=DLH");
+    await expect.poll(() => asked, { timeout: 10000 }).toContain("/api/planner/airport/KDLH/procedures/I09?transition=DLH");
     await expect(page).not.toHaveURL(/[?&]procs=/);
     // Add to Route: loaded in the address ("L", the owner's load-then-activate,
     // 2026-11-22), and the sheet put away.
@@ -79,7 +79,7 @@ test(
 
     // On the map: the transition and the final, the missed approach dashed,
     // its hold, and the fixes with their altitudes.
-    await expect.poll(() => runs(page, "line"), { timeout: slow(10000) }).toBe(2);
+    await expect.poll(() => runs(page, "line"), { timeout: 10000 }).toBe(2);
     await expect.poll(() => runs(page, "missed")).toBe(1);
     await expect.poll(() => runs(page, "hold")).toBe(1);
     await expect.poll(async () => (await drawn(page, "procedure-fixes")).length).toBe(3);
@@ -158,15 +158,15 @@ test(
     await openRoute(page);
     const procedures = page.getByTestId("procedures");
     const kdlh = procedures.getByRole("region", { name: "KDLH · Arrive" });
-    await expect(kdlh.getByTestId("runway-pill")).toHaveAccessibleName(/^RWY 27\b/, { timeout: slow(20000) });
-    await expect.poll(circuitsOf(page), { timeout: slow(10000) }).toContain("pattern-at-KDLH");
+    await expect(kdlh.getByTestId("runway-pill")).toHaveAccessibleName(/^RWY 27\b/, { timeout: 20000 });
+    await expect.poll(circuitsOf(page), { timeout: 10000 }).toContain("pattern-at-KDLH");
     // The ILS to 9 added from its pull-down, from DLH: the runway is 9,
     // landed straight in, and no pattern drawn.
     await kdlh.locator("[data-testid=procedure-kind][data-kind=approach]").click();
     const menu = page.getByTestId("procedure-menu");
     // 27 has none: the menu opens on every runway's and says so (2026-11-26),
     // Runway 9's page a tap on.
-    await expect(menu.getByTestId("procedure-menu-none-here")).toHaveText("No approaches to Runway 27", { timeout: slow(10000) });
+    await expect(menu.getByTestId("procedure-menu-none-here")).toHaveText("No approaches to Runway 27", { timeout: 10000 });
     // The field's whole list still at its foot, as on a runway's page.
     await expect(menu.getByTestId("procedure-menu-all")).toBeVisible();
     await menu.getByTestId("procedure-menu-runway").filter({ hasText: "Runway 9" }).click();
@@ -242,7 +242,7 @@ test(
     await openRoute(page);
     await openRunways(kdlh);
     const circle = page.getByRole("menuitemradio", { name: /^Runway 27/ });
-    await expect(circle).not.toHaveAttribute("data-disabled", { timeout: slow(20000) });
+    await expect(circle).not.toHaveAttribute("data-disabled", { timeout: 20000 });
     await circle.click();
     await expect(page).toHaveURL(/[?&]pattern=[^&]*KDLH(%3A|:)27(%2C|,|&|$)/);
     await expect(kdlh.getByTestId("runway-pill")).toHaveAccessibleName(/Circle to land/);

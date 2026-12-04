@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { inSheet, openPanel, settle, sideDrawer, sheetFoot, slow, openRoute, typeRoute } from "./helpers";
+import { inSheet, openPanel, settle, sideDrawer, sheetFoot, openRoute, typeRoute } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { pickAirplane } from "./startState";
 
@@ -27,7 +27,7 @@ test(
     const altitude = madison.getByTestId("point-altitude-figure");
     // Madison's field elevation (887 ft, NASR), not a figure the pilot set,
     // under its time.
-    await expect(altitude).toHaveAttribute("data-kind", "elev", { timeout: slow(30_000) });
+    await expect(altitude).toHaveAttribute("data-kind", "elev", { timeout: 30_000 });
     // The mountain before it for the eye (PointFigures), "ft" after.
     await expect(altitude).toHaveText(/^(\d{3}|\d,\d{3}) ft/);
     await expect(altitude.locator(".sr-only")).toHaveText(/ft, field elevation$/);
@@ -95,7 +95,7 @@ test(
     await openPanel(page);
     await openRoute(page);
     const madison = sideDrawer(page).getByTestId("procedures").getByRole("region", { name: "KMSN · Arrive" });
-    await expect(madison.getByTestId("point-altitude-figure")).toHaveAttribute("data-kind", "elev", { timeout: slow(30_000) });
+    await expect(madison.getByTestId("point-altitude-figure")).toHaveAttribute("data-kind", "elev", { timeout: 30_000 });
     await inSheet(page, madison.getByTestId("point-menu"));
     await madison.getByTestId("point-menu").click();
     await page.getByTestId("point-menu-altitude").click();
@@ -168,7 +168,7 @@ test("the pilot's own point off a fix is made from a point's menu or typed as a 
   await openRoute(page);
   const route = sideDrawer(page).getByTestId("procedures");
   const madison = route.getByRole("region", { name: "KMSN · Arrive" });
-  await expect(madison.getByTestId("timeline-time")).toContainText(/\d\d:\d\d/, { timeout: slow(30_000) });
+  await expect(madison.getByTestId("timeline-time")).toContainText(/\d\d:\d\d/, { timeout: 30_000 });
   await inSheet(page, madison.getByTestId("point-menu"));
   await madison.getByTestId("point-menu").click();
   await page.getByTestId("point-menu-fix").click();
@@ -199,7 +199,7 @@ test("a hold is set from a point's menu, course, turns, legs and how long, and c
   await openRoute(page);
   const route = sideDrawer(page).getByTestId("procedures");
   const duluth = route.getByRole("region", { name: "KDLH · Arrive" });
-  await expect(duluth.getByTestId("timeline-time")).toContainText(/\d\d:\d\d/, { timeout: slow(60_000) });
+  await expect(duluth.getByTestId("timeline-time")).toContainText(/\d\d:\d\d/, { timeout: 60_000 });
   await inSheet(page, duluth.getByTestId("point-menu"));
   await duluth.getByTestId("point-menu").click();
   await page.getByTestId("point-menu-hold").click();
@@ -242,7 +242,7 @@ test("a point's menu has its altitude before Remove: an airport's pattern in fee
   // Duluth's pattern, from the course: its field and the pattern over it.
   await lines.getByRole("button", { name: "Destination KDLH" }).click();
   await expect(item).toContainText("Set Altitude…");
-  await expect(item).toContainText(/\d,\d00 ft/, { timeout: slow(15000) });
+  await expect(item).toContainText(/\d,\d00 ft/, { timeout: 15000 });
   await item.click();
   // The field once it is the point's (its name in its label): typed into
   // before then, the figure went into the dialog as it last was, made new

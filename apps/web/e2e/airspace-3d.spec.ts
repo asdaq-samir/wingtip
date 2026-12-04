@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { settle, slow } from "./helpers";
+import { settle } from "./helpers";
 import { tapMap3d } from "./mapCard";
 import { extrasOn } from "./extras";
 import { watchFor } from "./pacing";
@@ -70,13 +70,11 @@ test(
     await page.goto("/app/plan?dep=KDPA&dest=KPWK");
     await settle(page);
     await tapMap3d(page, true);
-    await expect(map(page)).toHaveAttribute("data-terrain", "3d", { timeout: slow(20_000) });
-    await expect(map(page)).toHaveAttribute("data-layers", /airspace-3d-labels/, { timeout: slow(20_000) });
+    await expect(map(page)).toHaveAttribute("data-terrain", "3d", { timeout: 20_000 });
+    await expect(map(page)).toHaveAttribute("data-layers", /airspace-3d-labels/, { timeout: 20_000 });
     // Each shelf's altitudes at its top, as the sectional writes them ("100" over "SFC").
     await expect(map(page)).toHaveAttribute("data-layers", /airspace-3d-shelves/);
-    await expect
-      .poll(async () => Number((await map(page).getAttribute("data-airspace3d")) ?? 0), { timeout: slow(60_000) })
-      .toBeGreaterThan(0);
+    await expect.poll(async () => Number((await map(page).getAttribute("data-airspace3d")) ?? 0), { timeout: 60_000 }).toBeGreaterThan(0);
 
     // Panned, the volumes stand on through the terrain's tiles coming in:
     // none dropped while the ground under them loads (airspaceHeights'

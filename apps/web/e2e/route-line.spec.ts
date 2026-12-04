@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { drawn, openPanel, settle, sheetFoot, sideDrawer, slow, suggestedRoutes } from "./helpers";
+import { drawn, openPanel, settle, sheetFoot, sideDrawer, suggestedRoutes } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { pickAirplane } from "./startState";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
@@ -129,7 +129,7 @@ test(
     // routes canvas, 2026-11-16): None, the route as typed, planned at once
     // and filled; its miles, fuel and what it meets said in its name (WCAG
     // 2.5.3, Label in Name: RouteLine's label).
-    await expect(chips).toHaveText([/^As typed/, /^Avoid Weather/, /^Fastest/], { timeout: slow(30_000) });
+    await expect(chips).toHaveText([/^As typed/, /^Avoid Weather/, /^Fastest/], { timeout: 30_000 });
     await expect(chips.first()).toHaveAttribute("data-pressed", "");
     await expect(chips.first()).toHaveAccessibleName(/^As typed, the route as typed, .*\d+ nm.*crosses storms/);
     await expect(chips.nth(1)).toHaveAccessibleName(/^Avoid Weather, .*\d+ nm, \d+\.\d gal/);
@@ -143,7 +143,7 @@ test(
       last = (await sideDrawer(page).getByTestId("route-summary").getByTestId("timeline-line").last().boundingBox())!;
     expect(lineBox.y, "below the route's line").toBeGreaterThanOrEqual(last.y + last.height - 1);
     await expect(sideDrawer(page).getByTestId("route-field")).toHaveCount(0);
-    await expect.poll(() => planned.length, { timeout: slow(15_000) }).toBeGreaterThan(0);
+    await expect.poll(() => planned.length, { timeout: 15_000 }).toBeGreaterThan(0);
     // Every way drawn on the chart beside the course, as the chips' probe says (WaysGl).
     await expect.poll(async () => (await drawn(page, "route-way-chips")).length).toBe(2);
     // Named on the chart in the map's sentence case, the sheet's chip in
@@ -154,7 +154,7 @@ test(
     await chips.filter({ hasText: "Avoid Weather" }).click();
     await expect(page).toHaveURL(stopsAre("KEAU"));
     await expect(page).toHaveURL(/[?&]fuel=KEAU(&|$)/);
-    await expect.poll(() => planned.some((stops) => stops.includes("KEAU")), { timeout: slow(15_000) }).toBe(true);
+    await expect.poll(() => planned.some((stops) => stops.includes("KEAU")), { timeout: 15_000 }).toBe(true);
     await expect(chips.filter({ hasText: "Avoid Weather" })).toHaveAttribute("data-pressed", "");
 
     // As typed: the route as typed again.
@@ -171,10 +171,7 @@ test("the routes' chips and their ways stay, whichever is picked", async ({ page
   await settle(page);
   await openPanel(page);
   const line = await suggestedRoutes(page);
-  await line
-    .getByTestId("route-line-chip")
-    .filter({ hasText: "Fastest" })
-    .click({ timeout: slow(30_000) });
+  await line.getByTestId("route-line-chip").filter({ hasText: "Fastest" }).click({ timeout: 30_000 });
   // Left alone, they stay, their ways on the chart (the owner, 2026-10-28:
   // "Keep the routes and runway opened until folded"; they fold no more).
   await watchFor(page, 3000);
@@ -196,7 +193,7 @@ test.describe("on a phone", () => {
     await openPanel(page);
     const foot = page.getByTestId("foot-bar");
     const tabs = page.getByTestId("fpl-actions");
-    await expect(foot.getByTestId("flight-line")).toBeVisible({ timeout: slow(30_000) });
+    await expect(foot.getByTestId("flight-line")).toBeVisible({ timeout: 30_000 });
     const before = (await tabs.boundingBox())!;
     const line = await suggestedRoutes(page);
     await expect(foot.getByTestId("route-line")).toBeVisible();
@@ -204,10 +201,7 @@ test.describe("on a phone", () => {
     expect((await tabs.boundingBox())!.y, "the tabs stay put").toBeCloseTo(before.y, 0);
     const strip = (await foot.locator("[data-foot-strip]").boundingBox())!;
     expect(strip.y + strip.height, "the chips over the tabs").toBeLessThanOrEqual(before.y + 1);
-    await line
-      .getByTestId("route-line-chip")
-      .filter({ hasText: "Fastest" })
-      .click({ timeout: slow(30_000) });
+    await line.getByTestId("route-line-chip").filter({ hasText: "Fastest" }).click({ timeout: 30_000 });
     await expect(line.getByTestId("route-line-chip").filter({ hasText: "Fastest" })).toHaveAttribute("data-pressed", "");
     await expect(page.getByTestId("routes-toggle")).toHaveAttribute("aria-pressed", "true");
     await page.getByTestId("routes-toggle").click();
@@ -237,7 +231,7 @@ test("another airplane picked keeps the Routes row in its place, dimmed, till it
   await settle(page);
   await openPanel(page);
   const line = await suggestedRoutes(page);
-  await expect(line.getByTestId("route-line-chip").first()).toHaveText(/^As typed/, { timeout: slow(30_000) });
+  await expect(line.getByTestId("route-line-chip").first()).toHaveText(/^As typed/, { timeout: 30_000 });
   // Whether the row is on the page, every frame from the pick on: it went
   // for half a second at every change of airplane, the list under it
   // jumping up and back (the flicker audit's FL-12).
@@ -260,7 +254,7 @@ test("another airplane picked keeps the Routes row in its place, dimmed, till it
       // Kept, dimmed and not to be picked, while the new airplane's come.
       await expect(line).toHaveAttribute("data-stale", "");
       next.release();
-      await expect(line).not.toHaveAttribute("data-stale", { timeout: slow(10_000) });
+      await expect(line).not.toHaveAttribute("data-stale", { timeout: 10_000 });
     },
     // Nothing moves but the figures' own widths as the plan comes in.
     { maxMoves: 0, shiftBudget: 0.005, settleMs: 1000 },
@@ -279,7 +273,7 @@ test("a way that is the best of several kinds is named short on its chip, in ful
   await settle(page);
   await openPanel(page);
   const chip = (await suggestedRoutes(page)).getByTestId("route-line-chip").nth(1);
-  await expect(chip).toHaveText(/^Avoid Weather \+2/, { timeout: slow(30_000) });
+  await expect(chip).toHaveText(/^Avoid Weather \+2/, { timeout: 30_000 });
   await expect(chip).toHaveAccessibleName(/^Avoid Weather & Fastest & Over Land, /);
 });
 
@@ -319,11 +313,11 @@ test("Avoid Class B is asked at the planned altitude, shown as a chip like the o
   await settle(page);
   await openPanel(page);
   const chips = (await suggestedRoutes(page)).getByTestId("route-line-chip");
-  await expect(chips).toHaveText([/^As typed/, /^Avoid Weather/, /^Fastest/, /^Avoid Class B/], { timeout: slow(30_000) });
+  await expect(chips).toHaveText([/^As typed/, /^Avoid Weather/, /^Fastest/, /^Avoid Class B/], { timeout: 30_000 });
   // Its own miles and fuel, as every way's.
   await expect(chips.last()).toHaveAccessibleName(/^Avoid Class B, .*360 nm, 26\.2 gal/);
   // Asked again at the plan's altitude once it is planned.
-  await expect.poll(() => asked.some((ft) => ft !== null && Number(ft) > 0), { timeout: slow(30_000) }).toBe(true);
+  await expect.poll(() => asked.some((ft) => ft !== null && Number(ft) > 0), { timeout: 30_000 }).toBe(true);
   await chips.filter({ hasText: "Avoid Class B" }).click();
   await expect(page).toHaveURL(stopsAre("BAE"));
   await expect(chips.filter({ hasText: "Avoid Class B" })).toHaveAttribute("data-pressed", "");
@@ -353,7 +347,7 @@ test("a route short of fuel is offered With Fuel Stops, tapped the route with th
   await settle(page);
   await openPanel(page);
   const chips = (await suggestedRoutes(page)).getByTestId("route-line-chip");
-  await expect(chips).toHaveText([/^As typed/, /^With Fuel Stops/, /^Fastest/], { timeout: slow(30_000) });
+  await expect(chips).toHaveText([/^As typed/, /^With Fuel Stops/, /^Fastest/], { timeout: 30_000 });
   await expect(chips.nth(1)).toHaveAccessibleName(/^With Fuel Stops, .*\d+ nm, \d+\.\d gal/);
   await chips.filter({ hasText: "With Fuel Stops" }).click();
   await expect(page).toHaveURL(stopsAre("KEAU"));

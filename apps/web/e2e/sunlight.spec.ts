@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { openMapSettings, pickControl, settle, slow } from "./helpers";
+import { openMapSettings, pickControl, settle } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 
@@ -28,7 +28,7 @@ test.beforeEach(async ({ page }) => {
 test("Sunlight On: the page is marked bright, the figure strip is solid white with black figures, and Off takes it away", async ({
   page,
 }) => {
-  test.setTimeout(slow(60_000));
+  test.setTimeout(60_000);
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   const html = page.locator("html");
@@ -41,7 +41,7 @@ test("Sunlight On: the page is marked bright, the figure strip is solid white wi
 
   // The tiles at more contrast, by the map's own raster paint (ChartGl's
   // data-chart-look).
-  await expect(page.getByTestId("gl-map")).toHaveAttribute("data-chart-look", "bright", { timeout: slow(15_000) });
+  await expect(page.getByTestId("gl-map")).toHaveAttribute("data-chart-look", "bright", { timeout: 15_000 });
 
   // Off, from the Map card's Sunlight row: the page as it was, and kept so.
   await openMapSettings(page);
@@ -57,7 +57,7 @@ test("Sunlight On: the page is marked bright, the figure strip is solid white wi
 });
 
 test("Sunlight at night keeps the dark sheets: no white page in a dark cockpit (AIM 8-1-6)", async ({ page }) => {
-  test.setTimeout(slow(60_000));
+  test.setTimeout(60_000);
   // The device dark, the app's Appearance System: the night theme.
   await page.emulateMedia({ colorScheme: "dark" });
   await page.goto("/app/plan?dep=C81&dest=KDLH");

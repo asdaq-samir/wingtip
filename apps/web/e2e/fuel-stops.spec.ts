@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { inSheet, mapStill, openPanel, settle, sideDrawer, slow, typeRoute } from "./helpers";
+import { inSheet, mapStill, openPanel, settle, sideDrawer, typeRoute } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { drawnMarks } from "./marks";
 import { noCheckpoints } from "./startState";
@@ -81,7 +81,7 @@ test("a fuel stop the planner suggests is dashed in the route's box and pinned o
   await settle(page);
   await openPanel(page);
   await typeRoute(page);
-  await expect(sideDrawer(page).getByTestId("route-fuel-stop")).toHaveText("KRPD", { timeout: slow(60_000) });
+  await expect(sideDrawer(page).getByTestId("route-fuel-stop")).toHaveText("KRPD", { timeout: 60_000 });
   await expect.poll(() => pinned(page)).toBe(1);
   // No cards of it in FPL's list: the route line does their job.
   await expect(sideDrawer(page).getByTestId("fuel-stop-card")).toHaveCount(0);
@@ -98,7 +98,7 @@ test("a stop suggested on a flight from a present position is dashed in the rout
   await settle(page);
   await openPanel(page);
   await typeRoute(page);
-  await expect(sideDrawer(page).getByTestId("route-fuel-stop")).toHaveText("KRPD", { timeout: slow(60_000) });
+  await expect(sideDrawer(page).getByTestId("route-fuel-stop")).toHaveText("KRPD", { timeout: 60_000 });
   await expect.poll(() => pinned(page)).toBe(1);
 });
 
@@ -113,7 +113,7 @@ test("a suggested fuel stop is dismissed from its menu or by Delete and comes ba
   await openPanel(page);
   await typeRoute(page);
   const chip = sideDrawer(page).getByTestId("route-fuel-stop");
-  await expect(chip).toHaveText("KRPD", { timeout: slow(60_000) });
+  await expect(chip).toHaveText("KRPD", { timeout: 60_000 });
   // Its menu's Dismiss takes it out of the box.
   await chip.click({ button: "right" });
   await page.getByTestId("route-fuel-stop-remove").click();
@@ -123,7 +123,7 @@ test("a suggested fuel stop is dismissed from its menu or by Delete and comes ba
   await settle(page);
   await openPanel(page);
   await typeRoute(page);
-  await expect(chip).toHaveText("KRPD", { timeout: slow(60_000) });
+  await expect(chip).toHaveText("KRPD", { timeout: 60_000 });
   await chip.focus();
   await page.keyboard.press("Delete");
   await expect(chip).toHaveCount(0);
@@ -132,7 +132,7 @@ test("a suggested fuel stop is dismissed from its menu or by Delete and comes ba
   await settle(page);
   await openPanel(page);
   await typeRoute(page);
-  await expect(chip).toHaveText("KRPD", { timeout: slow(60_000) });
+  await expect(chip).toHaveText("KRPD", { timeout: 60_000 });
   await chip.click();
   await expect(page).toHaveURL(stopsAre("KRPD"));
 });
@@ -174,7 +174,7 @@ test("a suggested stop's pin opens its card with its figures", { tag: "@layout" 
   );
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
-  await expect.poll(() => pinned(page), { timeout: slow(60_000) }).toBe(1);
+  await expect.poll(() => pinned(page), { timeout: 60_000 }).toBe(1);
   await mapStill(page);
   const pin = (await drawnMarks(page, "fuel-stops")).find((m) => m.title === "Suggested fuel stop KRPD")!;
   await page.mouse.click(pin.x, pin.y);
@@ -198,7 +198,7 @@ test("the airport's Info says its fuel in its details, and what is on the field 
   );
   await page.goto("/app/plan?place=KRPD");
   const card = page.getByTestId("place-card");
-  await expect(card).toBeVisible({ timeout: slow(30_000) });
+  await expect(card).toBeVisible({ timeout: 30_000 });
   // Fuel first in On the field (the owner, 2026-11-11), its remarks in
   // words under it in sight and only the remarks as sent folded (e1c0cd7dd).
   const services = card.getByTestId("place-services");
@@ -231,7 +231,7 @@ test("a long flight the tanks hold is offered a break about half way, kept as th
   await openPanel(page);
   await typeRoute(page);
   const chip = sideDrawer(page).getByTestId("route-fuel-stop");
-  await expect(chip).toHaveAccessibleName("Suggested stop KRPD: add it to the route", { timeout: slow(60_000) });
+  await expect(chip).toHaveAccessibleName("Suggested stop KRPD: add it to the route", { timeout: 60_000 });
   await chip.click();
   await expect(page).toHaveURL(stopsAre("KRPD"));
   await expect(page).not.toHaveURL(/[?&]fuel=/);
@@ -245,13 +245,13 @@ test("FPL's Add a Stop row has the fuel glyph's Add Stops, and once they are in,
   await settle(page);
   await openPanel(page);
   const pill = sideDrawer(page).getByTestId("timeline-add-stop").locator("..").getByTestId("timeline-fuel-stops");
-  await expect(pill).toHaveText("Add Stops", { timeout: slow(60_000) });
+  await expect(pill).toHaveText("Add Stops", { timeout: 60_000 });
   await expect(pill).toHaveAccessibleName("Add Stops for fuel");
   await inSheet(page, pill);
   await page.screenshot({ path: "test-results/fuel-pill-add.png" });
   await pill.click();
   await expect(page).toHaveURL((u) => u.searchParams.get("fuel") === "KRPD");
-  await expect(pill).toHaveText("Remove Stops", { timeout: slow(60_000) });
+  await expect(pill).toHaveText("Remove Stops", { timeout: 60_000 });
   await expect(pill).toHaveAccessibleName("Remove Stops for fuel");
   await inSheet(page, pill);
   await page.screenshot({ path: "test-results/fuel-pill-remove.png" });
@@ -273,7 +273,7 @@ test("Add Stops puts in every flight's suggested stops, a later flight's too", a
   await settle(page);
   await openPanel(page);
   const pill = sideDrawer(page).getByTestId("timeline-add-stop").locator("..").getByTestId("timeline-fuel-stops");
-  await expect(pill).toHaveText("Add Stops", { timeout: slow(60_000) });
+  await expect(pill).toHaveText("Add Stops", { timeout: 60_000 });
   // Two flights' rows put Add a Stop under the half sheet's edge, where a
   // click finds the pill outside the viewport and retries till the test's
   // end: brought up first, as the test above does.
@@ -281,7 +281,7 @@ test("Add Stops puts in every flight's suggested stops, a later flight's too", a
   await pill.click();
   await expect(page).toHaveURL(stopsAre("KJVL,KMSN,KRPD"));
   await expect(page).toHaveURL((u) => u.searchParams.get("fuel") === "KJVL,KRPD");
-  await expect(pill).toHaveText("Remove Stops", { timeout: slow(60_000) });
+  await expect(pill).toHaveText("Remove Stops", { timeout: 60_000 });
 });
 
 test("a flight short with no stop offered says why where the pill would be", async ({ page }) => {
@@ -298,7 +298,7 @@ test("a flight short with no stop offered says why where the pill would be", asy
   await settle(page);
   await openPanel(page);
   const note = sideDrawer(page).getByTestId("timeline-no-fuel-stop");
-  await expect(note).toHaveText("Too little fuel on board for C81 → KDLH", { timeout: slow(60_000) });
+  await expect(note).toHaveText("Too little fuel on board for C81 → KDLH", { timeout: 60_000 });
   await expect(sideDrawer(page).getByTestId("timeline-fuel-stops")).toHaveCount(0);
 });
 
@@ -321,7 +321,7 @@ for (const width of [375, 393])
       await openPanel(page);
       const drawer = sideDrawer(page);
       const pill = drawer.getByTestId("timeline-add-stop").locator("..").getByTestId("timeline-fuel-stops");
-      await expect(pill).toHaveText("Add Stops", { timeout: slow(60_000) });
+      await expect(pill).toHaveText("Add Stops", { timeout: 60_000 });
       // `under`: the chips on a line of their own under the words.
       const row = async (under = false) => {
         const boxes = await Promise.all(
@@ -365,7 +365,7 @@ for (const width of [375, 393])
       await row(true);
       await inSheet(page, pill);
       await pill.click();
-      await expect(pill).toHaveText("Remove Stops", { timeout: slow(60_000) });
+      await expect(pill).toHaveText("Remove Stops", { timeout: 60_000 });
       await row(true);
     });
   });

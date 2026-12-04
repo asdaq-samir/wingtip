@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page, NOON } from "./test";
-import { frontSheet, grabberTo, searchAirports, settle, settled, sheetUpToType, showTabs, slow, withFoot, boxOf } from "./helpers";
+import { frontSheet, grabberTo, searchAirports, settle, settled, sheetUpToType, showTabs, withFoot, boxOf } from "./helpers";
 import { card } from "./placeCard";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { showPage } from "./oneSearch";
@@ -68,7 +68,7 @@ test(
     await settle(page);
     await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
     const bar = withFoot(card(page)).getByRole("tablist");
-    await expect(bar).toBeInViewport({ ratio: 1, timeout: slow(15000) });
+    await expect(bar).toBeInViewport({ ratio: 1, timeout: 15000 });
     await expect(withFoot(card(page)).getByTestId("place-tab-radio")).toBeEnabled();
 
     // The facts, a grey name over a value each, in the card's words: always the five, in this order
@@ -188,7 +188,7 @@ test("with no report of its own the Weather tab has no dot and the facts' Weathe
   await kdlh(page, { metar: null, procedures: [], airport_diagram_url: null });
   await page.goto("/app/plan?place=KDLH");
   await settle(page);
-  await expect(withFoot(card(page)).getByTestId("place-tab-radio")).toBeEnabled({ timeout: slow(15000) });
+  await expect(withFoot(card(page)).getByTestId("place-tab-radio")).toBeEnabled({ timeout: 15000 });
   await expect(withFoot(card(page)).getByTestId("place-tab-weather")).toHaveAccessibleName("Weather");
   await expect(withFoot(card(page)).getByTestId("place-tab-diagrams")).toHaveAccessibleName("Charts");
   await expect(withFoot(card(page)).getByTestId("place-tab-category")).toHaveCount(0);
@@ -249,7 +249,7 @@ async function drawnStill(canvas: Locator): Promise<Buffer> {
         last = now;
         return same;
       },
-      { timeout: slow(15000), intervals: [300] },
+      { timeout: 15000, intervals: [300] },
     )
     .toBe(true);
   return last;
@@ -273,7 +273,7 @@ test(
     );
     await page.goto("/app/plan?place=KDLH");
     await settle(page);
-    await expect(card(page).getByTestId("fly-here")).toBeEnabled({ timeout: slow(15000) });
+    await expect(card(page).getByTestId("fly-here")).toBeEnabled({ timeout: 15000 });
     const viewer = page.getByTestId("airport-diagram-viewer");
     for (const tile of ["place-aerial-open", "place-diagram-open"]) {
       await card(page).getByTestId(tile).click();
@@ -281,12 +281,12 @@ test(
       // The whole screen, over the card.
       await expect.poll(async () => (await viewer.boundingBox())?.width).toBe(page.viewportSize()!.width);
       const canvas = viewer.locator("canvas");
-      await expect(canvas).toBeVisible({ timeout: slow(15000) });
+      await expect(canvas).toBeVisible({ timeout: 15000 });
       // Its pages drawn (ChartPages' data-drawn), not only the paper they lie
       // on: the diagram's page, drawn by the planner from the FAA's PDF, came
       // after a still screenshot of the bare paper, and the pinch zoomed the
       // paper alone, the same picture (PR #589's run on 36a311a4a).
-      await expect(viewer.locator("[data-drawn]")).toBeAttached({ timeout: slow(15000) });
+      await expect(viewer.locator("[data-drawn]")).toBeAttached({ timeout: 15000 });
       const whole = await drawnStill(canvas);
       await pinchOut(canvas);
       const zoomed = await drawnStill(canvas);
@@ -353,7 +353,7 @@ test(
     await page.goto("/app/plan?place=KDLH");
     await settle(page);
     const tile = card(page).getByTestId("place-fact-airspace");
-    await expect(tile.getByTestId("place-fact-airspace-note")).toHaveText(/^(E after|D from) \d\d:00 local$/, { timeout: slow(15000) });
+    await expect(tile.getByTestId("place-fact-airspace-note")).toHaveText(/^(E after|D from) \d\d:00 local$/, { timeout: 15000 });
     await tile.getByTestId("place-fact-airspace-open").click();
     await expect(card(page).getByTestId("place-airspace-day")).toHaveText(["Mon – Fri06:00–22:00", "Sat – Sun07:00–22:00"]);
     // Frequencies, then the hours, then the Details.

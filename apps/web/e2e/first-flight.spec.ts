@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { frontSheet, grabberTo, searchAirports, settle, slow } from "./helpers";
+import { frontSheet, grabberTo, searchAirports, settle } from "./helpers";
 import { expectPage, expectSearchInUse, showPage, toggle } from "./sheetPages";
 import { watchFor } from "./pacing";
 
@@ -58,11 +58,11 @@ test(
   "a new pilot is welcomed, Later leaves the one search ready, the pick is planned from where the airplane is and the FPL toggle is pointed out once",
   { tag: "@layout" },
   async ({ page }) => {
-    test.setTimeout(slow(90_000));
+    test.setTimeout(90_000);
     await page.goto("/app/plan");
     await settle(page);
     const welcome = page.getByTestId("first-flight");
-    await expect(welcome).toBeVisible({ timeout: slow(15_000) });
+    await expect(welcome).toBeVisible({ timeout: 15_000 });
     await expect(welcome.getByRole("heading", { name: "Welcome to Wingtip Maps" })).toBeVisible();
     for (const row of ["Search, Like Maps", "FPL, Like Your EFB", "FAA Charts That Move Like Maps"])
       await expect(welcome.getByText(row)).toBeVisible();
@@ -111,11 +111,8 @@ test(
     await expectSearchInUse(page);
     await expect(search).toHaveAccessibleName(/destination/i);
     await search.fill("KOSH");
-    await searchAirports(page)
-      .filter({ hasText: "KOSH" })
-      .first()
-      .click({ timeout: slow(15_000) });
-    await expect(page).toHaveURL(/dest=KOSH/, { timeout: slow(30_000) });
+    await searchAirports(page).filter({ hasText: "KOSH" }).first().click({ timeout: 15_000 });
+    await expect(page).toHaveURL(/dest=KOSH/, { timeout: 30_000 });
     await expectPage(page, 1);
     // The tip waits for the toggle, which Search alone has: none on FPL. Search
     // at rest again by its deep link (FPL's Search button goes there too).
@@ -167,7 +164,7 @@ test(
     // the first row, and the toggle at its end, are in sight.
     await grabberTo(page, "half");
     await expectPage(page, 0);
-    await expect(tip).toBeVisible({ timeout: slow(15_000) });
+    await expect(tip).toBeVisible({ timeout: 15_000 });
     // All the way up the toggle is at the screen's top, with no room over it:
     // the tip is not drawn there, over Nearest (the UI audit's B5).
     await grabberTo(page, "full");
@@ -192,20 +189,20 @@ test("on the first flight a Nearest airport tapped opens its card, and Fly Here 
   // flight's ask waits for the field to be used (lib/oneSearch's
   // pickInUse); until then a tile opens the airport's card, as outside a
   // pick (rules.md, the one search), and its Fly Here makes the route.
-  test.setTimeout(slow(90_000));
+  test.setTimeout(90_000);
   await page.goto("/app/plan");
   await settle(page);
   await page.getByTestId("first-flight-later").click();
   // Fields off where the airplane is (C81, the departure).
   const fields = page.getByTestId("nearest-strip-field").filter({ hasNotText: /C81/ });
-  await expect(fields.nth(1)).toBeVisible({ timeout: slow(30_000) });
+  await expect(fields.nth(1)).toBeVisible({ timeout: 30_000 });
   await fields.first().click();
   const card = page.getByTestId("place-card");
-  await expect(card).toBeVisible({ timeout: slow(15_000) });
+  await expect(card).toBeVisible({ timeout: 15_000 });
   await expect(page).not.toHaveURL(/dest=/);
   await card.getByTestId("fly-here").click();
   // Planned to it, from where the airplane is (its position, or the field
   // it is at), and no card left over the route.
-  await expect(page).toHaveURL(/dest=(?!C81)[A-Z0-9]+/, { timeout: slow(30_000) });
+  await expect(page).toHaveURL(/dest=(?!C81)[A-Z0-9]+/, { timeout: 30_000 });
   await expect(page).toHaveURL(/[?&]dep=(C81|%40|@)/);
 });

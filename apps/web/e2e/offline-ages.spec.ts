@@ -1,5 +1,5 @@
 import { test, expect, NOON } from "./test";
-import { settle, sideDrawer, slow, withFoot } from "./helpers";
+import { settle, sideDrawer, withFoot } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 
@@ -31,10 +31,10 @@ test("a TAF kept past its valid period says it has expired, in the caution colou
   await page.goto("/app/plan?place=KDLH");
   await settle(page);
   const card = sideDrawer(page).getByTestId("place-card");
-  await expect(card).toBeVisible({ timeout: slow(30_000) });
+  await expect(card).toBeVisible({ timeout: 30_000 });
   await withFoot(card).getByTestId("place-tab-weather").click();
   const line = card.getByTestId("place-taf-valid");
-  await expect(line).toHaveAttribute("data-state", "expired", { timeout: slow(20_000) });
+  await expect(line).toHaveAttribute("data-state", "expired", { timeout: 20_000 });
   await expect(line).toContainText(`TAF expired ${ended.getUTCDate()} 0600Z: no forecast in force`);
   await expect(line).toHaveClass(/text-caution-ink/);
 });
@@ -48,14 +48,14 @@ test("an airport card nothing was kept for says No connection, and fills once th
   await page.goto("/app/plan?place=KMSN");
   await settle(page);
   const card = sideDrawer(page).getByTestId("place-card");
-  await expect(card).toBeVisible({ timeout: slow(30_000) });
-  await expect(card.getByTestId("place-line")).toHaveText("No connection", { timeout: slow(20_000) });
+  await expect(card).toBeVisible({ timeout: 30_000 });
+  await expect(card.getByTestId("place-line")).toHaveText("No connection", { timeout: 20_000 });
   await expect(card.getByText("Fetching the airport…")).toHaveCount(0);
 
   // Back: the browser's online event asks it again at once.
   await context.setOffline(true);
   offline = false;
   await context.setOffline(false);
-  await expect(card.getByTestId("place-line")).toHaveCount(0, { timeout: slow(45_000) });
+  await expect(card.getByTestId("place-line")).toHaveCount(0, { timeout: 45_000 });
   await expect(withFoot(card).getByTestId("place-tab-weather")).toBeEnabled();
 });

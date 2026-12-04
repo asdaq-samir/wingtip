@@ -1,5 +1,5 @@
 import { test, expect, NOON } from "./test";
-import { settle, sideDrawer, slow, openTab, openSection, controlsInSight, openBriefMenu } from "./helpers";
+import { settle, sideDrawer, openTab, openSection, controlsInSight, openBriefMenu } from "./helpers";
 import { pickAirplane } from "./startState";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
@@ -62,7 +62,7 @@ test("a quiet day is low, what the pilot ticks raises it, and Save files it with
   // shortfall a no-go, 91.151), which is not the quiet day this means.
   await page.goto("/app/plan?dep=C81&dest=KMSN&view=full");
   await settle(page);
-  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: 120000 });
   const drawer = sideDrawer(page);
   await openTab(page, "Brief");
   await openSection(page, "Risk Assessment");
