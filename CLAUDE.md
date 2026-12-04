@@ -58,6 +58,18 @@ Functional core, imperative shell, four layers, each with one job
 
 ## Simplicity rules
 
+**Stock first, a hard rule** (the owner, 2026-12-04: "push back on
+non-stock changes. Instead give me stock options that maybe look or
+behave a bit different"): before building what's asked, check whether it
+needs home-made code (its own timing, gestures, focus, animation, stores,
+waits, servers or scripts). If it does, say so and offer one to three stock
+options (Base UI, React Aria, MapLibre, Motion, TanStack, Playwright,
+Spring, the platform's own APIs), each with how it looks or behaves
+differently, the recommended one first. Home-made code only where no stock
+option exists, shown from the library's own docs or source, as small as it
+can be, and why in its comment. Most of the flaky tests fixed in December
+2026 came from home-made glue and waits.
+
 Hard rules, checked as you write (the edit-time hook), at the push and in
 `guards` (docs/CI.md, "Guards"). Each names its one home:
 
