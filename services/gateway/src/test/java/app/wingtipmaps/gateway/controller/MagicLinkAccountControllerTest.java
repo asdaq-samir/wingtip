@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import app.wingtipmaps.gateway.domain.MagicLink;
 import app.wingtipmaps.gateway.repository.MagicLinkRepository;
+import app.wingtipmaps.gateway.security.HashedOneTimeTokens;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
@@ -64,7 +65,7 @@ class MagicLinkAccountControllerTest {
 
     @Test
     void aUsableLinkNamesItsAccountMaskedAndIsNotSpent() throws Exception {
-        given(magicLinks.findByTokenHash(MagicLinkController.hash(GOOD)))
+        given(magicLinks.findByTokenHash(HashedOneTimeTokens.hash(GOOD)))
                 .willReturn(Optional.of(link(Instant.now().plus(Duration.ofMinutes(10)), null)));
         ask(GOOD, "203.0.113.1")
                 .andExpect(status().isOk())
@@ -74,9 +75,9 @@ class MagicLinkAccountControllerTest {
 
     @Test
     void aUsedExpiredOrUnknownLinkAnswersNothingAlike() throws Exception {
-        given(magicLinks.findByTokenHash(MagicLinkController.hash(USED)))
+        given(magicLinks.findByTokenHash(HashedOneTimeTokens.hash(USED)))
                 .willReturn(Optional.of(link(Instant.now().plus(Duration.ofMinutes(10)), Instant.now())));
-        given(magicLinks.findByTokenHash(MagicLinkController.hash(OLD)))
+        given(magicLinks.findByTokenHash(HashedOneTimeTokens.hash(OLD)))
                 .willReturn(Optional.of(link(Instant.now().minusSeconds(1), null)));
         for (String token : new String[] {USED, OLD, UNKNOWN}) {
             ask(token, "203.0.113.2")
@@ -89,8 +90,8 @@ class MagicLinkAccountControllerTest {
     void aTokenOfAnyOtherShapeIsNoLinksWhateverRowItsHashMatches() throws Exception {
         // A deletion link's row is hashed over "delete-account:" and its
         // token (DeleteAccountController): sent whole, it is not a sign-in link.
-        String deletion = DeleteAccountController.PURPOSE + GOOD;
-        given(magicLinks.findByTokenHash(MagicLinkController.hash(deletion)))
+        String deletion = "delete-account:" + GOOD;
+        given(magicLinks.findByTokenHash(HashedOneTimeTokens.hash(deletion)))
                 .willReturn(Optional.of(link(Instant.now().plus(Duration.ofMinutes(10)), null)));
         ask(deletion, "203.0.113.5").andExpect(status().isNotFound());
     }

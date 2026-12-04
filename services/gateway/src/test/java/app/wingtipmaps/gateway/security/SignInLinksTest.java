@@ -1,15 +1,18 @@
-package app.wingtipmaps.gateway.controller;
+package app.wingtipmaps.gateway.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import app.wingtipmaps.gateway.controller.MagicLinkController;
 import app.wingtipmaps.gateway.domain.MagicLink;
 import app.wingtipmaps.gateway.domain.Pilot;
 import app.wingtipmaps.gateway.repository.MagicLinkRepository;
@@ -25,7 +28,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -39,19 +41,13 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * The magic-link flow, which is the one way into this app that does not
- * go through Spring Security's own filter chain: the verify endpoint is
- * its own success handler, so everything that chain would normally do on
- * a successful authentication has to be done here instead. These pin the
- * parts that are easy to leave out and expensive to leave out.
- *
- * <p>Deliberately run with the security filters off, because that is the
- * condition under test: what the controller does on its own, not what
- * the chain would have done around it.
+ * The emailed sign-in link, Spring Security's one-time-token login on the
+ * app's own chain (SignInLinks): the token kept only as a hash, the same
+ * answer for every address, CSRF, a new session on sign-in, and where it
+ * lands. Run with the app's security filters, which are what answer.
  */
 @WebMvcTest(MagicLinkController.class)
-@Import(Mailer.class)
-@AutoConfigureMockMvc(addFilters = false)
+@Import({SecurityConfig.class, SignInLinks.class, Mailer.class})
 @TestPropertySource(
         properties = {
             "app.public-base-url=https://planner.example.com",
@@ -60,7 +56,7 @@ import org.springframework.test.web.servlet.MockMvc;
             "app.magic-link.per-address-per-hour=1000",
             "app.magic-link.per-client-per-hour=1000"
         })
-class MagicLinkControllerTest {
+class SignInLinksTest {
 
     private static final String EMAIL = "pilot@example.com";
 
@@ -78,7 +74,12 @@ class MagicLinkControllerTest {
 
     @BeforeEach
     void pilotExists() {
-        given(pilots.fromVerifiedEmail(anyString())).willReturn(new Pilot(EMAIL, "A Pilot", null));
+        signedInAs(new Pilot(EMAIL, "A Pilot", null));
+    }
+
+    private void signedInAs(Pilot pilot) {
+        given(pilots.fromVerifiedEmail(anyString())).willReturn(pilot);
+        given(pilots.current(any())).willReturn(Optional.of(pilot));
     }
 
     private static String hash(String token) throws Exception {
@@ -90,6 +91,7 @@ class MagicLinkControllerTest {
      *  the controller asked to be sent. */
     private String requestAndReadTheEmailedToken() throws Exception {
         mockMvc.perform(post("/api/auth/magic-link")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + EMAIL + "\"}"))
                 .andExpect(status().isAccepted());
@@ -105,6 +107,7 @@ class MagicLinkControllerTest {
         // Answering differently for a known and an unknown address would
         // let a caller enumerate who has an account here.
         mockMvc.perform(post("/api/auth/magic-link")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"nobody@example.com\"}"))
                 .andExpect(status().isAccepted());
@@ -150,7 +153,7 @@ class MagicLinkControllerTest {
         String token = requestAndReadTheEmailedToken();
         Pilot developer = new Pilot(EMAIL, "A Developer", null);
         developer.grantDeveloper();
-        given(pilots.fromVerifiedEmail(anyString())).willReturn(developer);
+        signedInAs(developer);
         given(magicLinks.consumeIfUsable(anyString(), any())).willReturn(1);
         given(magicLinks.findByTokenHash(anyString())).willReturn(Optional.of(link()));
 
@@ -161,14 +164,13 @@ class MagicLinkControllerTest {
 
     @Test
     void signingInGivesANewSessionAndEndsTheOldOne() throws Exception {
-        // Session fixation. This endpoint is outside the filter chain, so
-        // nothing else applies Spring Security's own session-fixation
-        // strategy to it: without this, someone who can plant a session
-        // cookie on a pilot's browser before they click the link keeps a
+        // Session fixation: someone who can plant a session cookie on a
+        // pilot's browser before they click the link must not hold a
         // signed-in session afterwards. A new session rather than the old
         // one renamed: with sessions in Postgres, a request still running
         // on the old one writes its id back over a renamed row when it
-        // ends, and the pilot reads as signed out.
+        // ends, and the pilot reads as signed out (SecurityConfig's
+        // migrateSession).
         String token = requestAndReadTheEmailedToken();
         given(magicLinks.consumeIfUsable(anyString(), any())).willReturn(1);
         given(magicLinks.findByTokenHash(anyString())).willReturn(Optional.of(link()));
@@ -214,11 +216,57 @@ class MagicLinkControllerTest {
         given(magicLinks.consumeIfUsable(anyString(), any())).willReturn(0);
 
         mockMvc.perform(signInWith("not-a-real-token")).andExpect(status().isBadRequest());
+        mockMvc.perform(post("/api/auth/magic-link/verify").with(csrf())).andExpect(status().isBadRequest());
+    }
+
+    /** Both POSTs carry the session's CSRF token: without it, a page
+     *  elsewhere could ask for links in a pilot's name or sign their
+     *  browser in to an account of its choosing. */
+    @Test
+    void withoutTheCsrfTokenNothingIsSentOrSpent() throws Exception {
+        mockMvc.perform(post("/api/auth/magic-link")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"" + EMAIL + "\"}"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/auth/magic-link/verify")
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("token", "t".repeat(43)))
+                .andExpect(status().isForbidden());
+        verify(mailSender, never()).send(any(SimpleMailMessage.class));
+        verify(magicLinks, never()).consumeIfUsable(anyString(), any());
+    }
+
+    /** The one-time-token login brings no page of Spring's own -- no
+     *  /login, no token submit page -- and a signed-out call to the API is
+     *  still a bare 401, not a redirect to a sign-in page. */
+    @Test
+    void itAddsNoSignInPageAndNoRedirect() throws Exception {
+        mockMvc.perform(get("/login")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/login/ott").param("token", "x")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/flights").accept(MediaType.TEXT_HTML)).andExpect(status().isUnauthorized());
+    }
+
+    /** The /connect page's form, which runs no script, is answered with
+     *  that page again; a malformed address is refused before anything. */
+    @Test
+    void theConnectPagesFormIsSentBackToIt() throws Exception {
+        mockMvc.perform(post("/api/auth/magic-link")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("email", EMAIL))
+                .andExpect(status().isSeeOther())
+                .andExpect(header().string("Location", "/connect?sent=1"));
+        mockMvc.perform(post("/api/auth/magic-link")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"not an address\"}"))
+                .andExpect(status().isBadRequest());
     }
 
     @Test
     void theEmailedLinkPointsAtTheVerifyEndpoint() throws Exception {
         mockMvc.perform(post("/api/auth/magic-link")
+                        .with(csrf())
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"" + EMAIL + "\"}"))
                 .andExpect(status().isAccepted());
@@ -238,7 +286,7 @@ class MagicLinkControllerTest {
         mockMvc.perform(get("/api/auth/magic-link/verify").param("token", "abc<script>&x"))
                 .andExpect(status().isFound())
                 .andExpect(header().string("Location", "/app/plan#signin=abc%3Cscript%3E%26x"));
-        org.mockito.Mockito.verify(magicLinks, org.mockito.Mockito.never()).consumeIfUsable(anyString(), any());
+        verify(magicLinks, never()).consumeIfUsable(anyString(), any());
     }
 
     /** The link's host is the configured one, whatever the request that
@@ -246,6 +294,7 @@ class MagicLinkControllerTest {
     @Test
     void theLinkIgnoresTheHostTheCallerClaimed() throws Exception {
         mockMvc.perform(post("/api/auth/magic-link")
+                        .with(csrf())
                         .header("Host", "evil.example")
                         .header("X-Forwarded-Host", "evil.example")
                         .contentType(MediaType.APPLICATION_JSON)
@@ -253,7 +302,7 @@ class MagicLinkControllerTest {
                 .andExpect(status().isAccepted());
 
         ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
-        org.mockito.Mockito.verify(mailSender).send(sent.capture());
+        verify(mailSender).send(sent.capture());
         assertThat(sent.getValue().getText())
                 .contains("https://planner.example.com/api/auth/magic-link/verify?token=")
                 .doesNotContain("evil.example");
@@ -261,6 +310,7 @@ class MagicLinkControllerTest {
 
     private static org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder signInWith(String token) {
         return post("/api/auth/magic-link/verify")
+                .with(csrf())
                 .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                 .param("token", token);
     }
