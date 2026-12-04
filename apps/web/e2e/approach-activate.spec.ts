@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { openRoute, openTab, settle, settled, sideDrawer } from "./helpers";
+import { openRoute, openTab, settle, settled, sideDrawer, undoFromToast } from "./helpers";
 import { pickAirplane } from "./startState";
 import { DRAWN, LIST, pickTransition, unfoldProcedure } from "./procedureStubs";
 
@@ -96,8 +96,7 @@ test("an approach picked loads off the line, is activated onto it and back off, 
   await kdlh.locator("[data-testid=procedure-kind][data-kind=approach]").click();
   await page.getByTestId("procedure-menu-none").click();
   await expect(page).not.toHaveURL(/[?&]procs=/);
-  const bar = page.locator("[data-slot=toast]").filter({ hasText: "Procedure Removed" });
-  await bar.getByRole("button", { name: "Undo" }).click();
+  await undoFromToast(page, "Procedure Removed");
   await expect(page).toHaveURL(/[?&]procs=KDLH(%3A|:)I09(%3A|:)DLH(%3A|:){2}L(&|$)/);
 });
 
