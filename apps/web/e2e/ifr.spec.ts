@@ -123,11 +123,16 @@ test(
     await openPanel(page);
     await openNavLog(page);
     const log = page.getByRole("table", { name: /Navigation log from/i });
-    await expect(log).toContainText("CORIR", { timeout: slow(90000) });
+    await expect(log).toContainText("CORIR");
     await expect(log).toContainText("OSH");
     // The airway and its published altitudes on the rail where it is
-    // joined, as a paper IFR log's route column has them.
-    await expect(log.getByTestId("navlog-airway").first()).toContainText(/^V191 · (GNSS )?MEA [\d,]+/);
+    // joined, as a paper IFR log's route column has them. They come with
+    // the planner's IFR nav log, which the 90 s are for: the rows' idents
+    // are the route's, drawn from the course while each leg still says
+    // "Working out" (FigureWait), so waiting on CORIR left the nav log the
+    // default 30 s (the night's run 47386957178, mobile: CORIR in, the
+    // navlog request still open when the airway's wait ran out).
+    await expect(log.getByTestId("navlog-airway").first()).toContainText(/^V191 · (GNSS )?MEA [\d,]+/, { timeout: slow(90000) });
     await closeNavLog(page);
     await controlsInSight(page);
     const why = page.getByTestId("altitude-why");
