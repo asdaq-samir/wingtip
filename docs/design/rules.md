@@ -1842,7 +1842,11 @@ recommendation.
    middle above the card's half detent, otherwise left where it is
    (MapLibre's own easeTo, 2026-12-03); one picked anywhere else (a list, the Nav Log's row, a
    timeline line, a link) is brought in to level 9 at least, centred
-   above the half detent, and flown to where it is off the screen.
+   above the half detent, and flown to where it is off the screen. A follow (own ship, the dry run, an airplane
+   tracked, a replay) glides with one linear ease a fix; under Reduce
+   Motion it jumps once a fix instead, as every map move does that is not
+   the sheet's own (MapLibre's reduced motion; Apple's HIG; the owner,
+   2026-12-03: "Glide; Reduce Motion").
 6. **Own ship opens a card**, as Apple Maps' My Location does: "My
    Location", where it is and the GPS's altitude and speed, Nearest (the
    fields nearest it) and Direct To (the one search asked for the field).

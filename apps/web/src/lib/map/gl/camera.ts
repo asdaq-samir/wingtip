@@ -73,7 +73,7 @@ export function padOf(map: GlMap): Pad {
 }
 
 /** Whether `at` is in the room `pad` leaves, clear of the map's buttons. */
-export function inRoom(map: GlMap, at: Point, pad: Pad = padOf(map)): boolean {
+function inRoom(map: GlMap, at: Point, pad: Pad = padOf(map)): boolean {
   const p = map.project(at);
   const { clientWidth: w, clientHeight: h } = map.getContainer();
   const m = FIT_MARGIN;
@@ -198,6 +198,7 @@ export function follow(map: GlMap, at: Point, o: { keep?: "middle" | "place"; ed
   if (step < 1) return void (o.keep === "place" && last && steps.set(map, { t: now, at: last.at }));
   if (step < (o.jumpUnderPx ?? 0)) return void map.jumpTo({ center: to });
   // The time since the last point, so each ease lands as the next comes; a stream begun again starts on a quarter second.
+  // Not essential: under Reduce Motion MapLibre makes it a jump, one draw a fix (Apple's HIG; the owner, 2026-12-03).
   const since = last && now - last.t < 3000 ? now - last.t : 250;
   map.easeTo({ center: to, duration: Math.min(1500, Math.max(100, since)), easing: linear });
 }

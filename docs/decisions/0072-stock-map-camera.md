@@ -18,3 +18,5 @@ Apple Maps' model, with MapLibre's own API only (`lib/map/gl/camera`, `component
 4. **Follows** (own ship, the dry run, an airplane tracked, a replay): a linear `easeTo` a fix, ended by the pilot's drag.
 
 A newer move stops an older one, as MapLibre's do. One rule is kept so a GPS fix does not stop a move to a place half way: a pick or a fit lands before a follow's next step or the sheet's room moves the map. No arbitration table.
+
+**The dry run's glide (the owner, 2026-12-03: "Glide; Reduce Motion").** A follow keeps its linear glide, which MapLibre draws every frame (6.5 cores of Chromium's GPU process on software GL during a dry run, measured). Under Reduce Motion it jumps once a fix: the follow's `easeTo` is not `essential`, so MapLibre gives it no duration, as Apple's HIG asks. The browser suite runs under Reduce Motion by default (`e2e/test.ts`'s `motion` option sets Playwright's `reducedMotion: "reduce"`); a spec about the glide or other motion opts in with `test.use({ motion: true })`.
