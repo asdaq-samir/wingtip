@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api, describeError, isUnknownPlace } from "../../lib/api/client";
 import type { Candidate, Course, Leg, Totals } from "../../lib/api/types";
 import { useSaved } from "../../lib/fromCache";
+import { NO_CONNECTION, noConnection } from "../../lib/problems";
 import { briefingLegs } from "./briefingLegs";
 import { sameRoute } from "./planMessages";
 import type { BriefingState } from "./planQuery";
@@ -158,6 +159,7 @@ export function useRouteBriefing({
   const hasCourse = !!course;
   // A kept briefing's time is the network's, not the reload's (lib/fromCache).
   const briefingSavedAt = useSaved((v) => v.saved["/api/planner/briefing"] ?? NaN);
+  const offline = noConnection(briefing);
   const briefingState = useMemo((): BriefingState => {
     if (!briefable || !hasCourse) return { state: "waiting" };
     if (briefing.data) {
@@ -170,7 +172,12 @@ export function useRouteBriefing({
       };
     }
     if (briefing.error) return { state: "failed", detail: describeError(briefing.error, "could not load the briefing") };
+    // Its last ask found no connection: said so in place, not "Fetching
+    // Weather…" for as long as TanStack asks again, every half minute
+    // the whole flight out of coverage (lib/queryRetry; ios/audit's route
+    // box with stops, whose briefing is dropped, run 47277037047).
+    if (offline) return { state: "failed", detail: NO_CONNECTION };
     return { state: "loading" };
-  }, [briefable, hasCourse, briefing.data, briefing.dataUpdatedAt, briefing.error, briefingSavedAt, final]);
+  }, [briefable, hasCourse, briefing.data, briefing.dataUpdatedAt, briefing.error, briefingSavedAt, final, offline]);
   return briefingState;
 }

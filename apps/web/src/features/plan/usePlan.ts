@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { ApiError, api, isUnknownPlace, plannerUnreachable, unknownPlaceIn } from "../../lib/api/client";
 import { chartQuery, checkpointsQuery, courseQuery } from "../../lib/queryClient";
+import { noConnection } from "../../lib/problems";
 import { identOf, routeOf } from "../../lib/identSchema";
 import type { Candidate, Leg, NavLogAltitude, NavLogMessage, Totals } from "../../lib/api/types";
 import { useCheckpointNotes } from "./useCheckpointNotes";
@@ -232,10 +233,16 @@ export function usePlan({
   const stages = (navlog.data ?? []).filter((m) => m.type === "stage");
   const navStage = navlog.isFetching && !holding ? ((stages.at(-1) as { detail?: string } | undefined)?.detail ?? null) : null;
 
-  // Which stage is outstanding, for the progress toast.
+  // Which stage is outstanding, for the progress toast. Not the
+  // checkpoints while their last ask found no connection: TanStack asks
+  // again every half minute for as long as the route is open (lib/
+  // queryRetry), and the toast said "Finding Checkpoints…" all that time,
+  // the whole flight out of coverage (ios/audit's route box with stops,
+  // whose checkpoints are dropped, run 47277037047); the route shows what
+  // it has, the Status page what is missing.
   const stage: "course" | "checkpoints" | "navlog" | null = here.courseLoading
     ? "course"
-    : checkpoints.isLoading
+    : checkpoints.isLoading && !noConnection(checkpoints)
       ? "checkpoints"
       : navlog.isFetching && !holding
         ? "navlog"
