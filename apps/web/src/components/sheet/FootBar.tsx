@@ -34,8 +34,9 @@ function foldedHeight(el: HTMLElement): number | undefined {
 }
 
 /**
- * FPL's foot on a phone's bottom sheet: the figures strip over the tab bar
- * (Brief, Nav Log, Routes, More), ONE fixed bar over the screen's foot,
+ * FPL's foot on a phone's bottom sheet: the tab bar (Brief, Nav Log,
+ * Routes, More) over the figures strip, the screen's last line (the owner,
+ * 2026-12-01), ONE fixed bar over the screen's foot,
  * outside the sliding Drawer -- a sibling of its popup in its viewport, as
  * iOS 26 puts a tab bar's bottom accessory over its tab bar -- so the sheet
  * slides behind it and nothing in it follows the sheet (option B, the owner's pick, 2026-11-23):
@@ -47,7 +48,7 @@ function foldedHeight(el: HTMLElement): number | undefined {
  * let-go sets from the Drawer's onSnapPointChange (SheetDrawer) and a
  * tap sets at once: at the pill the figures alone, the
  * pill's size, the tabs folded away; at half and all the way up the thin
- * strip on the tab bar. So it changes once, as the finger lifts, never
+ * strip under the tab bar. So it changes once, as the finger lifts, never
  * with the finger, and the sheet slides behind what it will rest under. A
  * short fade of what it holds as it changes; its ground never fades, so
  * the route behind it never shows through. Folded, its height is the

@@ -5,8 +5,7 @@ import { findingRows } from "../vm/planWords";
 import { FloatingBar, FloatingBarButton, TabCount } from "../../../components/FloatingBar";
 import { ICON } from "../../../lib/icons";
 import type { PlanSlices } from "../vm/planSlices";
-import { EDGE_ROOM } from "../../../components/sheet/insets";
-import { FLOATING_BAR_ROOM, FLOATING_BAR_SHEET_ROOM } from "../../../components/floatingBarLook";
+import { FLOATING_BAR_ROOM } from "../../../components/floatingBarLook";
 import { cn } from "cn";
 
 /**
@@ -22,7 +21,8 @@ import { cn } from "cn";
  * bar with a ... instead of share"), which holds only Route Options, Share
  * link and Open in ForeFlight (RouteMore, the owner, 2026-11-21), File its
  * own button beside the bar.
- * From half up, under the figures; at the pill the figures alone, large (FlightFoot).
+ * From half up, over the figures (the owner, 2026-12-01: "Actually put it
+ * above the figures"); at the pill the figures alone, large (FlightFoot).
  * What the Brief found to act on is counted on its glyph's corner, red
  * where one is a stop, amber where all are cautions (CardTabBar's
  * FloatingBar's TabCount, the one badge, each colour one meaning): the findings themselves
@@ -60,20 +60,13 @@ export function FplTabBar({
   return (
     // Glass, as the airport card's bar is (CardTabBar; the owner,
     // 2026-11-18: "Is it different then airport card?"), on the foot's own
-    // solid ground now, the figures over it, so no route runs under it and
+    // solid ground now, the figures under it, so no route runs under it and
     // nothing behind it is dimmed. Across the sheet's whole width, out over the foot's 16-point
-    // sides (SheetParts' px-4); only the capsule takes taps. Under the
+    // sides (SheetParts' px-4); only the capsule takes taps. Over the
     // figures in FPL's foot, one stack (FlightFoot's GroundFoot; on a phone
     // the fixed bar beside the sheet, sheet/FootBar), folded away at the
-    // pill.
-    // Its room under it the floating bar's (FLOATING_BAR_SHEET_ROOM), in
-    // place of the sheet's 8-point edge (EDGE_ROOM) under the foot: the
-    // margin takes back the difference, 4 points with no home indicator.
-    <div
-      className={cn("pointer-events-none -mx-4 flex justify-center gap-2 px-4 pt-2", FLOATING_BAR_ROOM)}
-      style={{ marginBottom: `calc(${FLOATING_BAR_SHEET_ROOM} - ${EDGE_ROOM})` }}
-      data-testid="fpl-actions"
-    >
+    // pill; the figures, the screen's last line, take the foot's edge room.
+    <div className={cn("pointer-events-none -mx-4 flex justify-center gap-2 px-4 pt-2", FLOATING_BAR_ROOM)} data-testid="fpl-actions">
       {/* The one floating bar's capsule (FloatingBar), the airport
           card's too: glass only on what floats (rules.md). As wide as its
           buttons and centred, as the airport card's is, not stretched
