@@ -27,9 +27,11 @@ test.beforeEach(async ({ page }) => {
 });
 
 /** Dev mode, Developer in the console's role menu: the console and the
- *  menu opened first. Present or absent, it is looked for there. */
-async function devSwitchInSettings(page: Page) {
-  return (await roleMenu(page)).developer;
+ *  menu opened first. Present or absent, it is looked for there. The menu
+ *  is drawn for whoever is signed in or may use dev mode (AccountGroup), so
+ *  the caller says which it is: signed out here is no menu at all. */
+async function devSwitchInSettings(page: Page, { signedIn }: { signedIn: boolean }) {
+  return (await roleMenu(page, { menu: signedIn })).developer;
 }
 
 /** One pilot per test and project, the same on every run: a fresh
@@ -46,7 +48,7 @@ test("signed out, the planner opens on the map, and the sign-in is in the pilot 
   await expect(page.getByTestId("account-button")).toBeVisible();
   await watchFor(page, 500); // a moment for a console that was coming down by itself
   await expect(consoleSheet(page)).toHaveCount(0);
-  await expect(await devSwitchInSettings(page)).toHaveCount(0);
+  await expect(await devSwitchInSettings(page, { signedIn: false })).toHaveCount(0);
   await closeConsole(page);
 
   await showTabs(page);
@@ -112,7 +114,7 @@ test("signed out, the dev page sends you to the planner", async ({ page }) => {
   await page.waitForURL(/\/app\/plan/);
   await showTabs(page);
   await expect(page.getByTestId("account-button")).toBeVisible();
-  await expect(await devSwitchInSettings(page)).toHaveCount(0);
+  await expect(await devSwitchInSettings(page, { signedIn: false })).toHaveCount(0);
   await closeConsole(page);
 });
 
@@ -165,7 +167,7 @@ test("a pilot's link lands on the planner, with no dev switch, and the pilot con
   await expect(sideDrawer(page).getByTestId("search-airports")).toBeVisible();
   await watchFor(page, 500); // a moment for a console that was coming down by itself
   await expect(consoleSheet(page)).toHaveCount(0);
-  await expect(await devSwitchInSettings(page)).toHaveCount(0);
+  await expect(await devSwitchInSettings(page, { signedIn: true })).toHaveCount(0);
   await closeConsole(page);
 
   await showTabs(page);
@@ -197,7 +199,7 @@ test("a developer's link lands in dev mode, and the dev console logs out to the 
   await signInByEmail(page, DEVELOPER);
 
   await page.waitForURL((url) => url.pathname.startsWith("/app/dev"));
-  await expect(await devSwitchInSettings(page)).toHaveAttribute("aria-checked", "true");
+  await expect(await devSwitchInSettings(page, { signedIn: true })).toHaveAttribute("aria-checked", "true");
   await page.keyboard.press("Escape");
   // Gone, not just closing: a tap on the trigger while the menu animates
   // out is the closing menu's tap outside as well, and the menu opens and
@@ -219,6 +221,6 @@ test("a developer's link lands in dev mode, and the dev console logs out to the 
   await showTabs(page);
   await expect(page.getByTestId("account-button")).toBeVisible();
   await expect(consoleSheet(page)).toHaveCount(0);
-  await expect(await devSwitchInSettings(page)).toHaveCount(0);
+  await expect(await devSwitchInSettings(page, { signedIn: false })).toHaveCount(0);
   await closeConsole(page);
 });

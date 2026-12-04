@@ -40,8 +40,10 @@ export async function pressDryRunStart(page: Page, start: Locator) {
   await expect(start, "Dry run is enabled once every leg of the nav log is in").toBeEnabled();
   await start.click();
   const prompt = page.getByTestId("ready-prompt");
-  await prompt.waitFor({ timeout: slow(3000) }).catch(() => {});
-  if (await prompt.count()) {
+  // Either the prompt, or the run begun with none (the own-ship arrow on the
+  // map): one of the two must come, so a start that does neither fails here.
+  await expect(prompt.or(page.locator('[data-own-ship="on"]')).first()).toBeVisible({ timeout: slow(15_000) });
+  if (await prompt.isVisible()) {
     await prompt.getByTestId("ready-fly-anyway").click();
     await expect(prompt).toHaveCount(0);
   }

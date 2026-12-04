@@ -31,10 +31,10 @@ const devSwitch = (page: Page) => page.getByRole("menuitemradio", { name: "Devel
  *  header has rendered with who is signed in known), the role menu
  *  opened if there is one, and Developer has not followed within a
  *  moment. It used to be a flat three seconds. */
-async function noDevSwitch(page: Page) {
+async function noDevSwitch(page: Page, { signedIn }: { signedIn: boolean }) {
   await showTabs(page);
   await expect(page.getByTestId("account-button")).toBeVisible();
-  await roleMenu(page);
+  await roleMenu(page, { menu: signedIn });
   await watchFor(page, 500);
   await expect(devSwitch(page)).toHaveCount(0);
 }
@@ -69,13 +69,13 @@ test("with no way to sign in and nothing opened, it is not: every developer path
   // workspace whose every write and status read was refused.
   await withAuth(page, { access: "CLOSED", pilot: null });
   await page.goto("/app/plan");
-  await noDevSwitch(page);
+  await noDevSwitch(page, { signedIn: false });
 });
 
 test("where signing in is possible, a caller with no session does not get it", async ({ page }) => {
   await withAuth(page, { access: "SIGN_IN", pilot: null });
   await page.goto("/app/plan");
-  await noDevSwitch(page);
+  await noDevSwitch(page, { signedIn: false });
 });
 
 test("a signed-in developer does", async ({ page }) => {
@@ -91,7 +91,7 @@ test("the header holds together without it", { tag: "@layout" }, async ({ page }
   // they belong, and the page no wider than the screen.
   await withAuth(page, { access: "SIGN_IN", pilot: A_PILOT });
   await page.goto("/app/plan");
-  await noDevSwitch(page);
+  await noDevSwitch(page, { signedIn: true });
   await closeConsole(page);
 
   await expect(devSwitch(page)).toHaveCount(0);
