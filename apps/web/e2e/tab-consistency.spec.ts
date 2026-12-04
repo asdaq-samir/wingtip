@@ -124,9 +124,20 @@ async function floatingBar(page: Page) {
     const box = bar.getBoundingClientRect();
     // FPL's File button stands beside the bar and the pair is centred.
     const file = document.querySelector("[data-single]")?.getBoundingClientRect();
+    // FPL's figures strip under its bar, the screen's last line (the owner,
+    // 2026-12-01: "Actually put it above the figures"): the bar stands on
+    // it, the last line of its foot, nothing under it but the foot's own
+    // room (a phone's foot bar's EDGE_ROOM, the side panel's over its
+    // grabber), where the card's glass bar sits lower, as iOS 26's tab bar
+    // does (floatingBarLook's FLOATING_BAR_FOOT_ROOM).
+    const stripEl = [...document.querySelectorAll<HTMLElement>("[data-foot-strip]")].find((e) => e.getBoundingClientRect().height > 0);
+    const strip = stripEl?.getBoundingClientRect();
+    const foot = stripEl?.closest<HTMLElement>("[data-foot-bar], [data-testid=panel-foot]");
+    const under = strip && foot ? foot.getBoundingClientRect().bottom - parseFloat(getComputedStyle(foot).paddingBottom) - strip.bottom : null;
     return {
       centre: file ? (box.left + file.right) / 2 : box.left + box.width / 2,
-      foot: innerHeight - box.bottom,
+      under,
+      gap: strip ? strip.top - box.bottom : null,
       height: box.height,
       items: items.map((i) => {
         const b = i.getBoundingClientRect();
@@ -139,7 +150,7 @@ async function floatingBar(page: Page) {
 }
 
 test(
-  "FPL's floating bar and the airport card's sit in one place and look alike: foot, height, centre, items, glyph and word",
+  "FPL's floating bar, on its figures, and the airport card's end at one foot and look alike: height, centre, items, glyph and word",
   { tag: "@layout" },
   async ({ page }) => {
     test.setTimeout(240000);
@@ -166,7 +177,12 @@ test(
         NonNullable<Awaited<ReturnType<typeof floatingBar>>>,
       ];
       const where = root || "the default size";
-      expect(fpl.foot, `${where}: foot`).toBeCloseTo(card.foot, 0);
+      // FPL's bar on its figures.
+      expect(fpl.gap, `${where}: FPL's bar on its figures`).not.toBeNull();
+      expect(Math.abs(fpl.gap!), `${where}: FPL's bar on its figures`).toBeLessThanOrEqual(1);
+      expect(card.gap, `${where}: the card's bar, the last line`).toBeNull();
+      expect(fpl.under, `${where}: FPL's figures, its foot's last line`).not.toBeNull();
+      expect(Math.abs(fpl.under!), `${where}: FPL's figures, its foot's last line`).toBeLessThanOrEqual(1);
       expect(fpl.height, `${where}: height`).toBeCloseTo(card.height, 0);
       expect(fpl.centre, `${where}: centre`).toBeCloseTo(card.centre, 0);
       for (const item of [...fpl.items, ...card.items]) {
