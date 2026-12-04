@@ -4,6 +4,7 @@ import { routeKeyOf, useBriefPlan } from "../../lib/briefPlan";
 import { lazyModule } from "../../lib/lazyModule";
 import { underway } from "../../lib/map/position/glide";
 import { useOwnShip } from "../../lib/map/position/ownShip";
+import { useReadyCheck } from "./readyCheck";
 import { useReadyToFly } from "./useReadyToFly";
 
 /** The prompt's actions, the Brief's own rows (ReadyToFly), on the Brief's
@@ -56,6 +57,14 @@ export function ReadyToFlyPrompt({ dryPlaying }: { /** A dry run playing (the pl
   useEffect(() => {
     if (open && route) asked.add(route);
   }, [open, route]);
+  // What a dry run started now meets, by the rule above, for Dry run's
+  // mark (readyCheck): undecided until the route's findings are in.
+  const decided = !!ready.answer;
+  useEffect(() => {
+    const check = !route ? "clear" : !decided ? null : caution && !asked.has(route) && !open ? "ask" : "clear";
+    useReadyCheck.setState({ check });
+  }, [route, decided, caution, open]);
+  useEffect(() => () => useReadyCheck.setState({ check: null }), []);
   const ReadyAction = useRows(open)?.ReadyAction;
   const answer = ready.answer;
   if (!answer) return null;
