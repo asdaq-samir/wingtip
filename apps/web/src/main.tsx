@@ -291,6 +291,10 @@ const render = () =>
           2026-11-23, M1). Only the provider's context is on the first
           load; the tooltips themselves stay in the popups' chunk. */}
           <TooltipProvider>
+            {/* Before the pages, so its Providers' effects run before
+            theirs: Base UI's toast manager keeps no toast asked for
+            before a Provider listens (lib/toast). */}
+            <AppToaster />
             {/* The address's keys read and written by nuqs (lib/address),
             by its plain React adapter, from the browser's address itself
             (useSyncExternalStore): React Router's adapter kept its own copy
@@ -299,7 +303,6 @@ const render = () =>
             Fly Here came back over the route for a moment (the owner's
             iPhone, 2026-11-14). */}
             <NuqsAdapter>{routes}</NuqsAdapter>
-            <AppToaster />
             <ErrorAlert />
             <BrandLook />
             <SafariEdges />

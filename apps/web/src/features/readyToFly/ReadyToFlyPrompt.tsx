@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import SheetDialog from "../../components/SheetDialog";
 import { routeKeyOf, useBriefPlan } from "../../lib/briefPlan";
 import { lazyModule } from "../../lib/lazyModule";
 import { underway } from "../../lib/map/position/glide";
 import { useOwnShip } from "../../lib/map/position/ownShip";
+import { useReadyCheck } from "./readyCheck";
 import { useReadyToFly } from "./useReadyToFly";
 
 /** The prompt's actions, the Brief's own rows (ReadyToFly), on the Brief's
@@ -34,21 +35,39 @@ export function ReadyToFlyPrompt({ dryPlaying }: { /** A dry run playing (the pl
   // (locateOnOpen) is no start, or every open on the ground would ask.
   const ownShip = useOwnShip((s) => s.enabled && !s.byPage);
   const started = dryPlaying || ownShip;
-  const was = useRef(started);
+  const [was, setWas] = useState(started);
   const [open, setOpen] = useState(false);
   const caution = ready.answer?.finding === "caution";
-  useEffect(() => {
-    const begun = started && !was.current;
-    was.current = started;
+  // Opened in the render the start is seen in (React's state set while
+  // rendering), so the question stands over the run from its first frame:
+  // set from an effect, it came a commit after the run had begun and its
+  // own-ship arrow was drawn, and the run moved under nothing for that
+  // moment (emergency.spec and dry-run.spec on desktop, run 47277037047:
+  // the arrow seen, the prompt not yet, the run's Play then under it).
+  if (started !== was) {
+    setWas(started);
     // Own ship turned on in the air (a GPS fix already at flying speed)
     // is not a start on the ground: nothing then.
     const fix = useOwnShip.getState().fix;
     const onGround = dryPlaying || !(fix && underway(fix));
-    if (begun && onGround && route && caution && !asked.has(route)) {
-      asked.add(route);
-      setOpen(true);
-    }
-  }, [started, dryPlaying, route, caution]);
+    if (started && onGround && route && caution && !asked.has(route)) setOpen(true);
+  }
+  // Once a route: kept as it opens (an effect, not the render, which may
+  // be drawn again or thrown away).
+  useEffect(() => {
+    if (open && route) asked.add(route);
+  }, [open, route]);
+  // What a dry run started now meets, by the rule above, for Dry run's
+  // mark (readyCheck): undecided until the route's findings are in, and
+  // nothing where the pilot has started already -- own ship on from the
+  // GPS, a start that asked or did not then (auto-logbook:123, run
+  // 47289194790: the GPS on, the mark said ask, no prompt came).
+  const decided = !!ready.answer;
+  useEffect(() => {
+    const check = !route || started ? "clear" : !decided ? null : caution && !asked.has(route) && !open ? "ask" : "clear";
+    useReadyCheck.setState({ check });
+  }, [route, decided, caution, open, started]);
+  useEffect(() => () => useReadyCheck.setState({ check: null }), []);
   const ReadyAction = useRows(open)?.ReadyAction;
   const answer = ready.answer;
   if (!answer) return null;

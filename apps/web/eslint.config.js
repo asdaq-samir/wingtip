@@ -5,6 +5,7 @@ import reactRefresh from "eslint-plugin-react-refresh";
 // jsx-a11y-x/...), which runs on ESLint 10; the original stops at 9.
 import jsxA11y from "eslint-plugin-jsx-a11y-x";
 import vitest from "@vitest/eslint-plugin";
+import playwright from "eslint-plugin-playwright";
 import testingLibrary from "eslint-plugin-testing-library";
 import { defineConfig } from "eslint/config";
 import globals from "globals";
@@ -64,6 +65,27 @@ const HAND_BUILT_KEPT = [
 const HAND_SLEEPS = [
   "AwaitExpression > NewExpression[callee.name='Promise'] :not(ArrowFunctionExpression) > CallExpression:matches([callee.name='setTimeout'], [callee.property.name='setTimeout'])",
   "NewExpression[callee.name='Promise']:not(ArrayExpression > *) > ArrowFunctionExpression > CallExpression:matches([callee.name='setTimeout'], [callee.property.name='setTimeout'])",
+];
+
+// The patterns that made the browser specs flaky, kept out for good (CI audit
+// 2026-11-23; docs/CI.md, "Flaky tests"): a wait whose failure is swallowed
+// passes on a page that never came, and polls nested in polls or a screenshot
+// taken in a poll multiply their own timeouts.
+const FLAKY_BANS = [
+  {
+    selector:
+      "CallExpression[callee.property.name='catch'][callee.object.callee.name=/^wait/], CallExpression[callee.property.name='catch'][callee.object.callee.property.name=/^wait/]",
+    message:
+      "A wait's failure swallowed (`.catch(() => {})` on a wait*): it passes on a page that never came. Assert the state, or let the wait fail.",
+  },
+  {
+    selector: "CallExpression[callee.property.name='toPass'] CallExpression[callee.object.name='expect'][callee.property.name='poll']",
+    message: "expect.poll inside toPass: two retry loops in one, each with its own timeout. Use one of them.",
+  },
+  {
+    selector: "CallExpression[callee.object.name='expect'][callee.property.name='poll'] CallExpression[callee.property.name='screenshot']",
+    message: "A screenshot inside expect.poll: a picture per retry, slow and never the same twice. Use toHaveScreenshot, or settle first.",
+  },
 ];
 
 export default defineConfig(
@@ -200,6 +222,57 @@ export default defineConfig(
       "testing-library/no-unnecessary-act": "off",
     },
   },
+  // Playwright's own rules for the browser specs (eslint-plugin-playwright's
+  // recommended set, and the ones that name a flake's usual cause as errors).
+  // No-raw-locators and no-nth-methods stay off: the specs reach the map and
+  // its canvas by structure. Today's hits are held in eslint-suppressions.json,
+  // which only shrinks (never add to it to pass).
+  {
+    ...playwright.configs["flat/recommended"],
+    files: ["e2e/**/*.ts"],
+    languageOptions: {
+      ...playwright.configs["flat/recommended"].languageOptions,
+      parserOptions: { project: ["./tsconfig.e2e.json"], tsconfigRootDir: import.meta.dirname },
+    },
+    rules: {
+      ...playwright.configs["flat/recommended"].rules,
+      ...Object.fromEntries(
+        [
+          "prefer-web-first-assertions",
+          "prefer-to-have-count",
+          "prefer-to-have-length",
+          "no-wait-for-timeout",
+          "no-wait-for-selector",
+          "no-networkidle",
+          "no-force-option",
+          "no-element-handle",
+          "no-eval",
+          "missing-playwright-await",
+          "no-useless-await",
+          "no-unsafe-references",
+          "valid-expect-in-promise",
+          "require-to-pass-timeout",
+          "no-slowed-test",
+          "prefer-native-locators",
+        ].map((rule) => [`playwright/${rule}`, "error"]),
+      ),
+      // The preset's warnings, which --max-warnings 0 would fail: the three
+      // small ones that name a real fault are errors (held below), the rest are
+      // style or deliberate here (a spec skips itself by viewport, branches on
+      // it and asserts in each branch; docs/CI.md) and stay off.
+      "playwright/expect-expect": "error",
+      "playwright/no-identical-title": "error",
+      "playwright/prefer-locator": "error",
+      "playwright/no-conditional-in-test": "off",
+      "playwright/no-conditional-expect": "off",
+      "playwright/no-skipped-test": "off",
+      "playwright/no-duplicate-hooks": "off",
+      "playwright/consistent-spacing-between-blocks": "off",
+      "playwright/no-raw-locators": "off",
+      "playwright/no-nth-methods": "off",
+      "@typescript-eslint/no-floating-promises": "error",
+    },
+  },
   // And no .only in the browser specs (Playwright's forbidOnly catches it
   // in CI too; this catches it before the push).
   {
@@ -215,6 +288,7 @@ export default defineConfig(
           selector: "MemberExpression[object.object.name='test'][object.property.name='describe'][property.name='only']",
           message: "A focused test runs alone: remove .only before committing.",
         },
+        ...FLAKY_BANS,
         // A glob's "**" spans a slash only as a whole segment: "**/api/x**"
         // reads its tail as [^/]*, so a stub of /api/x lets /api/x/y through
         // to the real server, and the test fails without saying its mock was

@@ -1,5 +1,5 @@
 import { test, expect, type Page, NOON } from "./test";
-import { controlsInSight, grabberTo, settle, sideDrawer, slow, withFoot } from "./helpers";
+import { controlsInSight, grabberTo, settle, sideDrawer, withFoot } from "./helpers";
 import { NO_OWN_FIGURES } from "./airplaneMocks";
 import { showSearch } from "./oneSearch";
 import { FAA } from "./faaRecord";
@@ -101,17 +101,17 @@ test("an N-number's FAA record shows at once, whether it is in the air when the 
   await page.getByTestId("search-airports").fill("N654FL");
   const row = sideDrawer(page).getByTestId("search-airplane").filter({ hasText: "N654FL" });
   // The record before the live find is back, and the find said to be out, in place.
-  await expect(row).toContainText("Piper PA-28-140, 1971 · FAA registry", { timeout: slow(15_000) });
+  await expect(row).toContainText("Piper PA-28-140, 1971 · FAA registry", { timeout: 15_000 });
   await expect(row.getByTestId("search-airplane-live")).toHaveText("Checking whether it's in the air…");
   answer({ aircraft: [], checked: true, source: "ADS-B Exchange", license: "ADS-B Exchange terms" });
-  await expect(row.getByTestId("search-airplane-live")).toHaveText("Not in the air now", { timeout: slow(10_000) });
+  await expect(row.getByTestId("search-airplane-live")).toHaveText("Not in the air now", { timeout: 10_000 });
 
   // Its card, the one airplane card (the owner's design, 2026-11-26): make, model and year under its
   // name, Share at the head's start, on the ground Fly This, Alerts and Favorite, one status line, and
   // the tabs Flights, Info and Figures in the bar at its foot, opened from the search on Info.
   await row.click();
   const card = page.getByTestId("airplane-profile");
-  await expect(card).toContainText("Piper PA-28, 1971", { timeout: slow(15_000) });
+  await expect(card).toContainText("Piper PA-28, 1971", { timeout: 15_000 });
   for (const id of ["fly-this-airplane", "airplane-alerts", "airplane-favorite"])
     await expect(card.getByTestId("airplane-actions").getByTestId(id)).toBeVisible();
   await expect(card.getByTestId("airplane-track")).toHaveCount(0);
@@ -120,18 +120,18 @@ test("an N-number's FAA record shows at once, whether it is in the air when the 
   // No tab bar: one page, its Figures the fourth button's card (the owner, 2026-11-26).
   await expect(card.getByTestId("airplane-actions").getByTestId("airplane-figures-open")).toBeVisible();
   // Under the buttons, over its two tabs, Info open (the owner, 2026-11-27).
-  await expect(card.getByTestId("airplane-facts")).toBeVisible({ timeout: slow(15_000) });
+  await expect(card.getByTestId("airplane-facts")).toBeVisible({ timeout: 15_000 });
   await expect(withFoot(card).getByTestId("airplane-tab-bar")).toBeVisible();
   // Flights: its status at the head, then its flights, each ▶ its replay over this card.
   await withFoot(card).getByTestId("airplane-tab-flights").click();
-  await expect(card.getByTestId("airplane-status")).toHaveText(/^On the ground landed LWM /, { timeout: slow(15_000) });
+  await expect(card.getByTestId("airplane-status")).toHaveText(/^On the ground landed LWM /, { timeout: 15_000 });
   const flight = card.getByTestId("past-flight").first();
-  await expect(flight).toContainText("LCI", { timeout: slow(15_000) });
+  await expect(flight).toContainText("LCI", { timeout: 15_000 });
   await expect(flight.getByTestId("past-flight-play")).toBeVisible();
   await flight.click();
   await expect(page).toHaveURL(new RegExp(`[?&]past=${OFF}`));
   await expect(page).toHaveURL(/[?&]flight=a89c1e/);
-  await expect(page.getByTestId("past-flight-card").getByTestId("past-flight-name")).toHaveText("LCI → LWM", { timeout: slow(15_000) });
+  await expect(page.getByTestId("past-flight-card").getByTestId("past-flight-name")).toHaveText("LCI → LWM", { timeout: 15_000 });
 });
 
 test("the airplane card's Info is the FAA's record, its owner named for an airplane not the pilot's", async ({ page }) => {
@@ -202,7 +202,7 @@ test("the airplane card's Info is the FAA's record, its owner named for an airpl
   await settle(page);
   const card = page.getByTestId("airplane-profile");
   const info = card.getByTestId("airplane-info");
-  await expect(info.getByTestId("airplane-info-model")).toContainText("Piper PA-28-140", { timeout: slow(15_000) });
+  await expect(info.getByTestId("airplane-info-model")).toContainText("Piper PA-28-140", { timeout: 15_000 });
   // Each section its first three rows, its title the rest (FirstFew): the address the Airplane section's 12th.
   await info.getByTestId("airplane-info-airplane-more").click();
   await expect(info).toContainText("A89C1E");
@@ -242,7 +242,7 @@ test("an N-number in the air says so, with its height and speed, and Track opens
   await showSearch(page);
   await page.getByTestId("search-airports").fill("N654FL");
   const row = sideDrawer(page).getByTestId("search-airplane").filter({ hasText: "N654FL" });
-  await expect(row.getByTestId("search-airplane-live")).toHaveText("Checking whether it's in the air…", { timeout: slow(15_000) });
+  await expect(row.getByTestId("search-airplane-live")).toHaveText("Checking whether it's in the air…", { timeout: 15_000 });
   const flying = {
     hex: "a89c1e",
     registration: "N654FL",
@@ -255,7 +255,7 @@ test("an N-number in the air says so, with its height and speed, and Track opens
     track_deg: 90,
   };
   answer({ aircraft: [flying], checked: true, source: "ADS-B Exchange", license: "ADS-B Exchange terms" });
-  await expect(row.getByTestId("search-airplane-live")).toHaveText("In the air 4,500 ft · 108 kt", { timeout: slow(10_000) });
+  await expect(row.getByTestId("search-airplane-live")).toHaveText("In the air 4,500 ft · 108 kt", { timeout: 10_000 });
   // Its Track beside the row's option, not in it (ResultRow: no button inside an option). The
   // row's option matched inside the result's row, as `has` looks: `row`, from the side drawer,
   // looked for a side drawer inside it and found none.
@@ -268,7 +268,7 @@ test("an N-number in the air says so, with its height and speed, and Track opens
   // One card for it (the owner's design, 2026-11-26): its N-number's, in the air Track first, no Fly
   // This, its flight now at the head of its Flights tab (the owner, 2026-11-27).
   const card = page.getByTestId("airplane-profile");
-  await expect(card).toContainText("N654FL", { timeout: slow(15_000) });
+  await expect(card).toContainText("N654FL", { timeout: 15_000 });
   await expect(card.getByTestId("airplane-track")).toBeVisible();
   await expect(card.getByTestId("fly-this-airplane")).toHaveCount(0);
   await withFoot(card).getByTestId("airplane-tab-flights").click();
@@ -291,7 +291,7 @@ test("an airliner the map's traffic does not carry, opened by its address, can b
   await page.goto("/app/plan?flight=a89c1e");
   await settle(page);
   const card = page.getByTestId("airplane-profile");
-  await expect(card).toContainText("N654FL", { timeout: slow(15_000) });
+  await expect(card).toContainText("N654FL", { timeout: 15_000 });
   const far = { hex: "a89c1e", callsign: "ASA323", registration: "N654FL", type: "B739", lat: 35.87, lon: -88.04, altitude_ft: 37350 };
   answer({
     aircraft: [{ ...far, pressure_altitude: false, speed_kt: 480, track_deg: 126, seen_s: 0.1 }],
@@ -300,15 +300,15 @@ test("an airliner the map's traffic does not carry, opened by its address, can b
     license: "ADS-B Exchange terms",
   });
   const trackButton = card.getByTestId("airplane-track");
-  await expect(trackButton).toBeEnabled({ timeout: slow(10_000) });
+  await expect(trackButton).toBeEnabled({ timeout: 10_000 });
   // Opened by its address, followed: the map's poll asked where it is, and its route by its call sign.
   await expect(trackButton).toHaveAttribute("aria-pressed", "true");
   await expect
     .poll(() => asked.some((u) => u.pathname.endsWith("/traffic") && Math.abs(Number(u.searchParams.get("lat")) - far.lat) < 0.1), {
-      timeout: slow(15_000),
+      timeout: 15_000,
     })
     .toBe(true);
-  await expect.poll(() => asked.some((u) => u.searchParams.get("callsign") === "ASA323"), { timeout: slow(10_000) }).toBe(true);
+  await expect.poll(() => asked.some((u) => u.searchParams.get("callsign") === "ASA323"), { timeout: 10_000 }).toBe(true);
   // Let go and taken up again, as any tracked airplane.
   await trackButton.click();
   await expect(trackButton).toHaveAttribute("aria-pressed", "false");
@@ -350,13 +350,11 @@ test(
     await field.pressSequentially("65");
     // Typed "N65": the pilot's own airplane, and the registry's row asking for the rest.
     const list = page.getByTestId("aircraft-suggestions");
-    await expect(list.getByTestId("aircraft-suggestions-your")).toContainText("N65AB", { timeout: slow(15_000) });
+    await expect(list.getByTestId("aircraft-suggestions-your")).toContainText("N65AB", { timeout: 15_000 });
     await expect(list.getByTestId("aircraft-suggestions-faa")).toContainText("Type the rest to look it up");
     // The whole N-number: the registry's record, its type and year.
     await field.pressSequentially("4FL");
-    await expect(list.getByTestId("aircraft-suggestions-faa")).toContainText("Piper PA-28-140, 1971 · FAA registry", {
-      timeout: slow(15_000),
-    });
+    await expect(list.getByTestId("aircraft-suggestions-faa")).toContainText("Piper PA-28-140, 1971 · FAA registry", { timeout: 15_000 });
     await list.getByTestId("aircraft-suggestions-faa").getByTestId("aircraft-suggestion").click();
     // Picked: the FPL flies it, the list gone.
     await expect(field).toHaveValue("654FL");
@@ -365,7 +363,7 @@ test(
     await field.click();
     await field.press("End");
     await field.press("Backspace");
-    await expect(list.getByTestId("aircraft-suggestions-faa")).toBeVisible({ timeout: slow(15_000) });
+    await expect(list.getByTestId("aircraft-suggestions-faa")).toBeVisible({ timeout: 15_000 });
     await field.press("Escape");
     await expect(list).toHaveCount(0);
   },

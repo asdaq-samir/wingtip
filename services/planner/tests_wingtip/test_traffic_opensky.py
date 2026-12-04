@@ -22,14 +22,12 @@ def _resp(code, body=None, headers=None):
 
 @pytest.fixture
 def sky(monkeypatch):
-    """OpenSky set up, nothing kept (the live store is the test's own) or spent, its token given, every GET recorded."""
+    """OpenSky set up, nothing kept (the live store is the test's own) or spent, signed in (conftest), every GET recorded."""
     monkeypatch.setenv("OPENSKY_CLIENT_ID", "id")
     monkeypatch.setenv("OPENSKY_CLIENT_SECRET", "secret")
     get_settings.cache_clear()
     gate = {"hold_most_s": opensky_api.REFUSED_MOST_S, "reserve": opensky_api.RESERVE}
     monkeypatch.setattr(opensky_api, "_BUDGET", {"flights": ratelimit.Gate(**gate), "tracks": ratelimit.Gate(**gate)})
-    monkeypatch.setattr(opensky_api, "_TOKEN", {"value": None, "until": 0.0})
-    monkeypatch.setattr(opensky_api.requests, "post", lambda *a, **k: _resp(200, {"access_token": "t", "expires_in": 1800}))
     places = {
         "KORD": {
             "ident": "KORD",

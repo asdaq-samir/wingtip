@@ -1,24 +1,31 @@
 package app.wingtipmaps.gateway.contract;
 
-import com.sun.net.httpserver.HttpExchange;
-import com.sun.net.httpserver.HttpServer;
-import java.io.IOException;
-import java.io.UncheckedIOException;
-import java.net.InetSocketAddress;
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.any;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
+import static com.github.tomakehurst.wiremock.core.WireMockConfiguration.wireMockConfig;
+
+import com.github.tomakehurst.wiremock.WireMockServer;
+import com.github.tomakehurst.wiremock.client.ResponseDefinitionBuilder;
+import com.github.tomakehurst.wiremock.extension.ResponseDefinitionTransformerV2;
+import com.github.tomakehurst.wiremock.http.HttpHeader;
+import com.github.tomakehurst.wiremock.http.ResponseDefinition;
+import com.github.tomakehurst.wiremock.stubbing.ServeEvent;
+import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CopyOnWriteArrayList;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * A service as its OpenAPI document says it is: every operation the
- * document has answers 200 with a sample of its answer, anything else 404,
- * and every request is kept as it was sent.
+ * A service as its OpenAPI document says it is, as a WireMock server:
+ * every operation the document has answers 200 with a sample of its
+ * answer, anything else 404, and every request is kept as it was sent.
  */
 final class Stub implements AutoCloseable {
 
@@ -39,46 +46,79 @@ final class Stub implements AutoCloseable {
 
     final String service;
     final OpenApiContract contract;
-    final List<Asked> asked = new CopyOnWriteArrayList<>();
-    private final HttpServer server;
+    private final WireMockServer server;
 
     Stub(String service, OpenApiContract contract) {
         this.service = service;
         this.contract = contract;
-        try {
-            server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        } catch (IOException e) {
-            throw new UncheckedIOException(e);
-        }
-        server.createContext("/", this::answer);
+        server = new WireMockServer(wireMockConfig().dynamicPort().extensions(new Answers()));
         server.start();
+        server.stubFor(any(anyUrl()).willReturn(aResponse().withTransformers(Answers.NAME)));
     }
 
     String url() {
-        return "http://127.0.0.1:" + server.getAddress().getPort();
+        return server.baseUrl();
     }
 
-    private void answer(HttpExchange exchange) throws IOException {
-        String method = exchange.getRequestMethod();
-        String path = exchange.getRequestURI().getRawPath();
+    /** What was asked since the last {@link #forget}, in order. */
+    List<Asked> asked() {
+        return server.findAll(anyRequestedFor(anyUrl())).stream()
+                .map(this::asked)
+                .toList();
+    }
+
+    void forget() {
+        server.resetRequests();
+    }
+
+    private Asked asked(LoggedRequest request) {
+        String url = request.getUrl();
+        int mark = url.indexOf('?');
         Map<String, String> headers = new LinkedHashMap<>();
-        exchange.getRequestHeaders().forEach((name, values) -> headers.put(name, values.getFirst()));
-        String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-        asked.add(new Asked(this, method, path, query(exchange.getRequestURI().getRawQuery()), headers, body));
-        byte[] answer = contract.operation(method, path)
-                .map(op -> OpenApiContract.answerSchema(op)
-                        .map(s -> new AnswerContract(contract).sample(s).toString())
-                        .orElse("{}"))
-                .map(s -> s.getBytes(StandardCharsets.UTF_8))
-                .orElse(null);
-        if (answer == null) {
-            exchange.sendResponseHeaders(404, -1);
-        } else {
-            exchange.getResponseHeaders().add("Content-Type", "application/json");
-            exchange.sendResponseHeaders(200, answer.length);
-            exchange.getResponseBody().write(answer);
+        for (HttpHeader header : request.getHeaders().all()) {
+            headers.put(header.key(), header.firstValue());
         }
-        exchange.close();
+        return new Asked(
+                this,
+                request.getMethod().getName(),
+                mark < 0 ? url : url.substring(0, mark),
+                query(mark < 0 ? null : url.substring(mark + 1)),
+                headers,
+                request.getBodyAsString());
+    }
+
+    /** The sample of the operation's answer the document gives, or a 404. */
+    private final class Answers implements ResponseDefinitionTransformerV2 {
+
+        static final String NAME = "openapi-answers";
+
+        @Override
+        public String getName() {
+            return NAME;
+        }
+
+        @Override
+        public boolean applyGlobally() {
+            return false;
+        }
+
+        @Override
+        public ResponseDefinition transform(ServeEvent serveEvent) {
+            LoggedRequest request = serveEvent.getRequest();
+            String path = request.getUrl().replaceFirst("\\?.*", "");
+            return contract.operation(request.getMethod().getName(), path)
+                    .map(op -> OpenApiContract.answerSchema(op)
+                            .map(s -> new AnswerContract(contract).sample(s).toString())
+                            .orElse("{}"))
+                    .map(sample -> ResponseDefinitionBuilder.responseDefinition()
+                            .withStatus(200)
+                            .withHeader("Content-Type", "application/json")
+                            .withBody(sample)
+                            .build())
+                    .orElseGet(() -> ResponseDefinitionBuilder.responseDefinition()
+                            .withStatus(404)
+                            .build());
+        }
     }
 
     private static Map<String, String> query(String raw) {
@@ -103,6 +143,6 @@ final class Stub implements AutoCloseable {
 
     @Override
     public void close() {
-        server.stop(0);
+        server.stop();
     }
 }

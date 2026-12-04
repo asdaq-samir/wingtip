@@ -21,7 +21,7 @@ export const onSheetMoving = (told: () => void) => useSheetMoving.subscribe(told
 /** The Drawer's own snap offset on a sheet's or a card's popup, as Base UI
  *  writes it (--drawer-snap-point-offset): where it rests, or is going to
  *  rest, not where a finger has it. Read here alone. */
-export function snapOffset(popup: HTMLElement | null | undefined): string | undefined {
+function snapOffset(popup: HTMLElement | null | undefined): string | undefined {
   return popup?.style.getPropertyValue("--drawer-snap-point-offset") || undefined;
 }
 
@@ -32,7 +32,7 @@ export function useSheetRestOffset(): number {
   return useSheetMoving((s) => s.offset);
 }
 
-/** Follows a drawer's popup (the sheet's, a card's) from Base UI's own
+/** Follows the sheet's popup from Base UI's own
  *  signals: `told(moving)` at each of them, `moving` while a finger has it
  *  (data-swiping) or its own slide runs (its transform's transitionrun to
  *  transitionend or transitioncancel). Answers the watch's end. */
@@ -88,34 +88,6 @@ export function watchSheetMotion(popup: HTMLElement): () => void {
     stop();
     useSheetMoving.setState({ moving: false, offset: 0 });
   };
-}
-
-/**
- * Whether a card's popup is still, `wanted` and the card neither under a
- * finger nor sliding (followPopup): false at once as either starts, true
- * two frames after both end, so a slide a tap or an opening has just set
- * going (its transitionrun a frame on) is seen first, as useRestSize's
- * size is. A card's tab bar at the screen's foot (sheet/CardFoot) goes
- * once its card has come to rest at the pill.
- */
-export function usePopupStill(popup: HTMLElement | null, wanted: boolean): boolean {
-  const [moving, setMoving] = useState(true);
-  useEffect(() => (popup ? followPopup(popup, setMoving) : undefined), [popup]);
-  const [still, setStill] = useState(false);
-  const want = wanted && !moving && !!popup;
-  if (!want && still) setStill(false);
-  useEffect(() => {
-    if (!want) return;
-    let second = 0;
-    const first = requestAnimationFrame(() => {
-      second = requestAnimationFrame(() => setStill(true));
-    });
-    return () => {
-      cancelAnimationFrame(first);
-      cancelAnimationFrame(second);
-    };
-  }, [want]);
-  return want && still;
 }
 
 /**

@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { controlsInSight, grabberTo, sheetFoot, slow } from "./helpers";
+import { controlsInSight, grabberTo, sheetFoot } from "./helpers";
 import { pickAirplane } from "./startState";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
@@ -16,7 +16,7 @@ test("a pick-one is the pull-down: a list of the choices, the picked one's tick 
   test.skip(info.project.name !== "mobile", "judged as a phone");
   await page.goto("/app/plan?dep=C81&dest=C81");
   await grabberTo(page, "full");
-  await expect(sheetFoot(page).getByTestId("navlog-ete")).toHaveText("1h", { timeout: slow(30000) });
+  await expect(sheetFoot(page).getByTestId("navlog-ete")).toHaveText("1h", { timeout: 30000 });
   await controlsInSight(page);
 
   const trigger = page.getByTestId("local-duration");
@@ -28,7 +28,7 @@ test("a pick-one is the pull-down: a list of the choices, the picked one's tick 
   // The app's menu look, the same as every action menu's (ui/menuLook), on
   // the popup the listbox sits in (Base UI's Select.List inside its Popup).
   const popup = page.locator("[data-slot=select-content]").filter({ has: menu });
-  expect(await popup.evaluate((el) => getComputedStyle(el).borderTopLeftRadius)).toBe("14px");
+  await expect(popup).toHaveCSS("border-top-left-radius", "14px");
   // The one picked ticked, its tick at the row's left and its words after.
   const picked = menu.getByRole("option", { name: "1h", exact: true });
   await expect(picked).toHaveAttribute("aria-selected", "true");

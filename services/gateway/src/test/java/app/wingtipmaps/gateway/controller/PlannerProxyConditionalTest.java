@@ -1,5 +1,10 @@
 package app.wingtipmaps.gateway.controller;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.any;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
+import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -8,45 +13,39 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import app.wingtipmaps.gateway.service.PilotService;
-import com.sun.net.httpserver.HttpServer;
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
+import com.github.tomakehurst.wiremock.WireMockServer;
 import java.util.List;
-import java.util.concurrent.CopyOnWriteArrayList;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.wiremock.spring.ConfigureWireMock;
+import org.wiremock.spring.EnableWireMock;
+import org.wiremock.spring.InjectWireMock;
 
 /**
  * The browser's copy named through the front door: a route the same for
  * every pilot (x-gateway's cache) passes If-None-Match up and its ETag and
  * a 304 back, as the planner's /api/tfrs answers them; any other route
  * passes neither, as no request header but Content-Type is forwarded.
- * Against a real upstream on a socket, as PlannerProxyControllerTest is,
+ * Against a WireMock upstream on a socket, as PlannerProxyControllerTest is,
  * since what is tested is HTTP.
  */
 @WebMvcTest(PlannerProxyController.class)
 @Import(StreamingProxy.class)
 @AutoConfigureMockMvc(addFilters = false)
+@EnableWireMock(@ConfigureWireMock(name = "planner", baseUrlProperties = "app.planner.base-url"))
 class PlannerProxyConditionalTest {
 
     private static final String ETAG = "\"0f3a\"";
 
-    private static HttpServer upstream;
-
-    /** The If-None-Match each upstream request carried ("none" without). */
-    private static final List<String> asked = new CopyOnWriteArrayList<>();
+    @InjectWireMock("planner")
+    private WireMockServer planner;
 
     @Autowired
     private MockMvc mockMvc;
@@ -56,42 +55,27 @@ class PlannerProxyConditionalTest {
 
     /** A planner that answers as /api/tfrs does: a 304 for the list held,
      *  the list with its ETag otherwise. */
-    @BeforeAll
-    static void startUpstream() throws IOException {
-        upstream = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        upstream.createContext("/", exchange -> {
-            String named = exchange.getRequestHeaders().getFirst("If-None-Match");
-            asked.add(named == null ? "none" : named);
-            exchange.getResponseHeaders().add("ETag", ETAG);
-            exchange.getResponseHeaders().add("Cache-Control", "public, max-age=60");
-            if (ETAG.equals(named)) {
-                exchange.sendResponseHeaders(304, -1);
-            } else {
-                byte[] body = "{\"tfrs\":[]}".getBytes(StandardCharsets.UTF_8);
-                exchange.getResponseHeaders().add("Content-Type", "application/json");
-                exchange.sendResponseHeaders(200, body.length);
-                exchange.getResponseBody().write(body);
-            }
-            exchange.close();
-        });
-        upstream.start();
-    }
-
-    @AfterAll
-    static void stopUpstream() {
-        upstream.stop(0);
-    }
-
-    @DynamicPropertySource
-    static void plannerUrl(DynamicPropertyRegistry registry) {
-        registry.add(
-                "app.planner.base-url",
-                () -> "http://127.0.0.1:" + upstream.getAddress().getPort());
-    }
-
     @BeforeEach
-    void reset() {
-        asked.clear();
+    void plannerAnswers() {
+        planner.stubFor(any(anyUrl())
+                .willReturn(aResponse()
+                        .withHeader("ETag", ETAG)
+                        .withHeader("Cache-Control", "public, max-age=60")
+                        .withHeader("Content-Type", "application/json")
+                        .withBody("{\"tfrs\":[]}")));
+        planner.stubFor(any(anyUrl())
+                .withHeader("If-None-Match", equalTo(ETAG))
+                .willReturn(aResponse()
+                        .withStatus(304)
+                        .withHeader("ETag", ETAG)
+                        .withHeader("Cache-Control", "public, max-age=60")));
+    }
+
+    /** The If-None-Match each upstream request carried ("none" without). */
+    private List<String> asked() {
+        return planner.findAll(anyRequestedFor(anyUrl())).stream()
+                .map(request -> request.containsHeader("If-None-Match") ? request.getHeader("If-None-Match") : "none")
+                .toList();
     }
 
     @Test
@@ -104,7 +88,7 @@ class PlannerProxyConditionalTest {
                 .andExpect(status().isNotModified())
                 .andExpect(header().string("ETag", ETAG))
                 .andExpect(header().string("Cache-Control", "public, max-age=60"));
-        assertThat(asked).containsExactly(ETAG);
+        assertThat(asked()).containsExactly(ETAG);
     }
 
     @Test
@@ -114,7 +98,7 @@ class PlannerProxyConditionalTest {
                 .andReturn();
 
         mockMvc.perform(asyncDispatch(started)).andExpect(status().isOk()).andExpect(header().string("ETag", ETAG));
-        assertThat(asked).containsExactly("none");
+        assertThat(asked()).containsExactly("none");
     }
 
     @Test
@@ -129,7 +113,7 @@ class PlannerProxyConditionalTest {
         mockMvc.perform(asyncDispatch(started))
                 .andExpect(status().isNotModified())
                 .andExpect(header().string("ETag", ETAG));
-        assertThat(asked).containsExactly(ETAG);
+        assertThat(asked()).containsExactly(ETAG);
     }
 
     @Test
@@ -142,6 +126,6 @@ class PlannerProxyConditionalTest {
                 .andReturn();
 
         mockMvc.perform(asyncDispatch(started)).andExpect(status().isOk()).andExpect(header().doesNotExist("ETag"));
-        assertThat(asked).containsExactly("none");
+        assertThat(asked()).containsExactly("none");
     }
 }

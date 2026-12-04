@@ -1,80 +1,61 @@
 package app.wingtipmaps.gateway.controller;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import io.github.bucket4j.Bandwidth;
+import io.github.bucket4j.Bucket;
 import jakarta.servlet.http.HttpServletRequest;
 import java.net.Inet6Address;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
 import java.time.Duration;
-import java.time.Instant;
-import java.util.ArrayDeque;
 import java.util.Arrays;
-import java.util.Deque;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
- * How many times a key has asked within a sliding window, and whether
- * one more fits: the magic-link throttle and the paid calls' daily
- * allowance both count this way, and each kept its own copy before.
+ * How many times a key has asked within a window, and whether one more
+ * fits: the magic-link throttle and the paid calls' daily allowance both
+ * count this way. One Bucket4j bucket a key, held in a Caffeine cache.
+ *
+ * <p>Each bucket holds `limit` tokens and refills all of them once per
+ * window ({@code refillIntervally}), so a key gets `limit` asks a window
+ * and a refused one waits out the window, as the sliding log it replaces
+ * made it. The log counted exactly in any window; a bucket counts from
+ * its first ask, so a burst across a refill can reach twice the limit.
  *
  * <p>In memory, so a restart forgets what it counted. That is the right
  * trade for a limit that only has to hold back a burst or a runaway day,
  * not account for every call.
- *
- * <p>Kept by hand rather than Bucket4j, which isn't a dependency, since a token bucket refills and counts differently from the sliding window SlidingWindowLimiterTest and MagicLinkThrottleTest pin.
  */
 public final class SlidingWindowLimiter {
 
-    /** How often the keys with nothing in the window are let go, at most,
-     *  once there are over MOST_KEYS: past that every allow() scanned the
-     *  whole map, and while every key was recent the scan let none go, so
-     *  the next call scanned it all again (10,000 checks a request on the
-     *  open speed and diagnostics endpoints under a spray of addresses). */
-    static final Duration PRUNE_EVERY = Duration.ofMinutes(1);
-
-    static final int MOST_KEYS = 10_000;
+    /** The most keys held; Caffeine evicts the least recently asked past it. */
+    static final int MOST_KEYS = 100_000;
 
     private final Duration window;
-    private final Map<String, Deque<Instant>> recent = new ConcurrentHashMap<>();
-    private final AtomicReference<Instant> prunedAt = new AtomicReference<>(Instant.MIN);
+    /** A key idle for a window has a full bucket again, so it is let go. */
+    private final Cache<String, Bucket> buckets;
 
     public SlidingWindowLimiter(Duration window) {
         this.window = window;
+        this.buckets = Caffeine.newBuilder()
+                .maximumSize(MOST_KEYS)
+                .expireAfterAccess(window)
+                .build();
     }
 
     /** Whether one more request for `key` fits within the window, and if
-     *  so, count it. */
-    public boolean allow(String key, int limit, Instant now) {
-        Instant since = now.minus(window);
-        Instant pruned = prunedAt.get();
-        if (recent.size() > MOST_KEYS
-                && !now.isBefore(pruned.plus(PRUNE_EVERY))
-                && prunedAt.compareAndSet(pruned, now)) {
-            // Forget keys with nothing in the window, so a spray of one-off
-            // callers cannot grow this without bound.
-            recent.values().removeIf(times -> {
-                synchronized (times) {
-                    return times.isEmpty() || times.peekLast().isBefore(since);
-                }
-            });
-        }
-        Deque<Instant> times = recent.computeIfAbsent(key, k -> new ArrayDeque<>());
-        synchronized (times) {
-            while (!times.isEmpty() && times.peekFirst().isBefore(since)) {
-                times.pollFirst();
-            }
-            if (times.size() >= limit) {
-                return false;
-            }
-            times.addLast(now);
-            return true;
-        }
+     *  so, count it. A key's limit is the one it was first asked with. */
+    public boolean allow(String key, int limit) {
+        return buckets.get(key, k -> newBucket(limit)).tryConsume(1);
     }
 
-    /** For tests: how many keys are held. */
-    int keys() {
-        return recent.size();
+    private Bucket newBucket(int limit) {
+        return Bucket.builder()
+                .addLimit(Bandwidth.builder()
+                        .capacity(limit)
+                        .refillIntervally(limit, window)
+                        .build())
+                .build();
     }
 
     /**
@@ -128,10 +109,9 @@ public final class SlidingWindowLimiter {
      * own share of an address, so locking its pilot out takes that many
      * callers.
      */
-    public boolean allowLink(
-            String address, String client, int perClient, int perAddress, int addressCallers, Instant now) {
-        return allow("client:" + client, perClient, now)
-                && allow(address + " from " + client, perAddress, now)
-                && allow(address, perAddress * addressCallers, now);
+    public boolean allowLink(String address, String client, int perClient, int perAddress, int addressCallers) {
+        return allow("client:" + client, perClient)
+                && allow(address + " from " + client, perAddress)
+                && allow(address, perAddress * addressCallers);
     }
 }

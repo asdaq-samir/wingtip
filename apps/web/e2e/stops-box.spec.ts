@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { controlsInSight, openPanel, settle, sideDrawer, sheetFoot, slow, openRoute, typeRoute, openBriefMenu } from "./helpers";
+import { controlsInSight, openPanel, settle, sideDrawer, sheetFoot, openRoute, typeRoute, openBriefMenu } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { pickAirplane } from "./startState";
 
@@ -28,10 +28,11 @@ test(
     await controlsInSight(page);
     // Save, in the Brief's Share menu.
     await openBriefMenu(page);
-    await expect(save).toBeEnabled({ timeout: slow(30000) });
+    await expect(save).toBeEnabled({ timeout: 30000 });
+    const posted = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/api/flights"));
     await save.click();
-
-    await expect.poll(() => filed.length).toBe(1);
+    await posted;
+    expect(filed).toHaveLength(1);
     expect(filed[0]!.stops).toEqual(["KMSN"]);
     // With the altitude the pilot set there, to be planned at again.
     expect(filed[0]!.altitudes).toBe("KMSN:2400");
@@ -95,10 +96,10 @@ test(
     // answer (with the waypoints) a debounce and a request later; Enter
     // before it keeps what was typed (useAirportSearch `answered`), so on a
     // slow CI stack the first row showing was not yet the one Enter takes.
-    const answer = page.waitForResponse((r) => /\/airports\/search\?/i.test(r.url()) && /madison/i.test(r.url()), { timeout: slow(15000) });
+    const answer = page.waitForResponse((r) => /\/airports\/search\?/i.test(r.url()) && /madison/i.test(r.url()), { timeout: 15000 });
     await field.fill("madison");
     const first = page.getByRole("option").first();
-    await expect(first).toContainText("KMSN", { timeout: slow(10000) });
+    await expect(first).toContainText("KMSN", { timeout: 10000 });
     await answer;
     // The rows the planner's answer, not the airports' copy: the list says
     // so (AirportResults' aria-busy, `answered`), rather than a fixed wait.
@@ -130,7 +131,7 @@ test("a town's name typed with the airports shown takes the first of them at Ent
   // stop on the way.
   const field = sideDrawer(page).getByTestId("route-type");
   await field.fill("madison");
-  await expect(page.getByTestId("route-suggestions").getByRole("option").first()).toContainText("KMSN", { timeout: slow(10000) });
+  await expect(page.getByTestId("route-suggestions").getByRole("option").first()).toContainText("KMSN", { timeout: 10000 });
   await field.press("Enter");
   await expect(page).toHaveURL(/[?&]dest=KMSN(&|$)/);
   await expect(page).toHaveURL(stopsAre("KDLH"));
@@ -151,7 +152,7 @@ test("a short town's name (four letters) takes the first airport shown at Enter,
   const field = sideDrawer(page).getByTestId("route-type");
   await field.fill("reno");
   const first = page.getByTestId("route-suggestions").getByRole("option").first();
-  await expect(first).toBeVisible({ timeout: slow(10000) });
+  await expect(first).toBeVisible({ timeout: 10000 });
   const ident = (await first.innerText()).match(/\b[A-Z0-9]{3,4}\b/)?.[0];
   await field.press("Enter");
   await expect(page).toHaveURL(new RegExp(`[?&]dest=${ident}(&|$)`));
@@ -203,7 +204,7 @@ test(
   { tag: "@layout" },
   async ({ page }) => {
     await page.goto("/app/plan?dep=C81&dest=KMSN&place=KMSN");
-    await expect(page.getByTestId("place-card")).toBeVisible({ timeout: slow(30000) });
+    await expect(page.getByTestId("place-card")).toBeVisible({ timeout: 30000 });
     await expect(page.getByTestId("fly-here")).toBeVisible();
     // Not offered, Address at the row's end instead (the owner, 2026-11-20).
     await expect(page.getByTestId("place-address-action")).toBeVisible();
@@ -211,7 +212,7 @@ test(
 
     await page.goto("/app/plan?dep=C81&stops=KJVL&dest=KMSN&place=KDLH");
     const add = page.getByTestId("place-add-stop");
-    await expect(add).toBeVisible({ timeout: slow(30000) });
+    await expect(add).toBeVisible({ timeout: 30000 });
     // Its name, not its text: on a desktop its key, Alt+S, is shown beside
     // the word (the owner, 2026-11-09), hidden from the name it is read by
     // (CardAction's aria-hidden Kbd, its aria-keyshortcuts).
@@ -243,8 +244,8 @@ test("a round trip's field is a Depart step and an Arrive step, each with its ru
   await openPanel(page);
   await openRoute(page);
   const route = sideDrawer(page).getByTestId("procedures");
-  await expect(route.getByRole("region", { name: "C81 · Depart" })).toBeVisible({ timeout: slow(60000) });
-  await expect(route.getByRole("region", { name: "C81 · Arrive" })).toBeVisible({ timeout: slow(60000) });
+  await expect(route.getByRole("region", { name: "C81 · Depart" })).toBeVisible({ timeout: 60000 });
+  await expect(route.getByRole("region", { name: "C81 · Arrive" })).toBeVisible({ timeout: 60000 });
   // Its takeoff runway a pill of its own on its line (RunwayPill).
   await expect(route.getByRole("region", { name: "C81 · Depart" }).getByTestId("runway-pill")).toHaveAccessibleName(
     /, C81 takeoff runway, /,

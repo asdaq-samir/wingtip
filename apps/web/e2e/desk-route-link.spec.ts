@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { settle, sideDrawer, slow } from "./helpers";
+import { settle, sideDrawer } from "./helpers";
 import { courseBox } from "./mapProbes";
 import { origin } from "./routeFitProbes";
 import { watchFor } from "./pacing";
@@ -56,7 +56,7 @@ for (const late of [false, true]) {
       await page.goto(LINK);
       await settle(page);
       // Polled: the map's fit beside the panel, until the route has been fitted.
-      await expect(() => fittedBesidePanel(page)).toPass({ timeout: slow(20_000) });
+      await expect(() => fittedBesidePanel(page)).toPass({ timeout: 20_000 });
       // And kept there past the first fix.
       await watchFor(page, 5_000);
       if (late) await expect(page.locator('[data-own-ship="on"]')).toHaveCount(1);

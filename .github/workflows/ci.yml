@@ -7,8 +7,8 @@ on:
     branches: [main, "claude/check-*"]
   workflow_dispatch:
     inputs:
-      full: { description: Every area, type: boolean, default: true }
-      stress: { description: "With full, the night's flake hunt: the browser suite twice over on busier runners, the iPhone's and iPad's tests in random order", type: boolean, default: false }
+      full: { description: "Every area, as the night runs them; without it, the areas this branch changes against main, each in full", type: boolean, default: false }
+      stress: { description: "The night's flake hunt: the browser suite twice over on busier runners, the iPhone's and iPad's tests in random order", type: boolean, default: false }
   # An odd minute: GitHub delays runs set on the hour.
   schedule:
     - cron: "47 8 * * *"
@@ -25,9 +25,12 @@ jobs:
     runs-on: ubuntu-latest
     permissions: { contents: read, pull-requests: read }
     outputs:
-      # all: every area runs (a full run, or CI itself changed); full: the
-      # heavy suites too, the browser and the phones' UI (the night and a
-      # full dispatch alone, decision 0068).
+      # all: every area runs (the night, a `full` dispatch, or ci.yml or
+      # filters.yml changed, which wire every area); full: the heavy suites
+      # of the areas that run, the browser and the phones' UI (the night and
+      # a dispatch alone, decision 0068). A dispatch without `full` is a
+      # validation of what the branch changes: an untouched area, the iPhone
+      # most of all, waits for the night (docs/CI.md, "Validating a wave").
       all: ${{ steps.all.outputs.all }}
       full: ${{ steps.all.outputs.full }}
       # stress: the night (or a dispatch's `stress`) hunts flaky tests
@@ -51,10 +54,10 @@ jobs:
         # main's own push, with the commit before it (paths-filter's rule).
         with: { filters: .github/filters.yml, base: main }
       - id: all
-        env: { FULL: "${{ inputs.full || github.event_name == 'schedule' }}", CI_CHANGED: "${{ steps.f.outputs.ci }}" }
+        env: { FULL: "${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' }}", EVERY: "${{ github.event_name == 'schedule' || inputs.full == true }}", CI_CHANGED: "${{ steps.f.outputs.ci }}" }
         run: |
           echo "full=$FULL" >> "$GITHUB_OUTPUT"
-          echo "all=$([ "$FULL" = true ] || [ "$CI_CHANGED" = true ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "all=$([ "$EVERY" = true ] || [ "$CI_CHANGED" = true ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
 
   guards:
     uses: ./.github/workflows/guards.yml
@@ -109,14 +112,15 @@ jobs:
       full: ${{ needs.changes.outputs.full == 'true' }}
       stress: ${{ needs.changes.outputs.stress == 'true' }}
 
-  # The whole suite on a full run; on a pull request reaching the web, the
-  # specs its change reaches (`changed`; docs/CI.md, "e2e"; the owner,
-  # 2026-12-03), on main's stack images unless it changes them.
+  # The whole suite on the night and a dispatch reaching it; on a pull
+  # request reaching the web, the specs its change reaches (`changed`;
+  # docs/CI.md, "e2e"; the owner, 2026-12-03), on main's stack images unless
+  # it changes them.
   e2e:
     needs: changes
-    if: needs.changes.outputs.full == 'true' || (github.event_name == 'pull_request' && (needs.changes.outputs.web == 'true' || needs.changes.outputs.e2e == 'true'))
+    if: (needs.changes.outputs.full == 'true' && (needs.changes.outputs.all == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.e2e == 'true')) || (github.event_name == 'pull_request' && (needs.changes.outputs.web == 'true' || needs.changes.outputs.e2e == 'true'))
     uses: ./.github/workflows/e2e.yml
-    permissions: { contents: read, checks: write, packages: write }
+    permissions: { contents: read, checks: write, packages: write, actions: read }
     with:
       full: ${{ needs.changes.outputs.full == 'true' }}
       changed: ${{ needs.changes.outputs.full != 'true' }}

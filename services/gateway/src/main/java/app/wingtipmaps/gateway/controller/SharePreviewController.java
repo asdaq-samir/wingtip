@@ -22,6 +22,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.util.HtmlUtils;
 
 /**
  * A shared flight's link ({@code /app/plan?open=shared&...}, design/screens.json)
@@ -190,10 +191,8 @@ public class SharePreviewController {
         return IDENT.matcher(text).matches() ? text : null;
     }
 
+    /** Spring's own escape; UTF-8 so only &, <, >, quotes are turned, not the letters. */
     private static String escaped(String text) {
-        return text.replace("&", "&amp;")
-                .replace("\"", "&quot;")
-                .replace("<", "&lt;")
-                .replace(">", "&gt;");
+        return HtmlUtils.htmlEscape(text, StandardCharsets.UTF_8.name());
     }
 }

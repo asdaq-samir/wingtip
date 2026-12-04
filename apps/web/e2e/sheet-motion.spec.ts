@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "./test";
 import { showPage } from "./oneSearch";
-import { closeCard, frontSheet, grabberTo, searchAirports, settle, settled, sheetUpToType, showTabs, slow } from "./helpers";
+import { closeCard, frontSheet, grabberTo, searchAirports, settle, settled, sheetUpToType, showTabs } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 
@@ -31,7 +31,7 @@ test.beforeEach(({ page }) => {
  * both ends, the card's close unseen, the foot bar still at half). Never
  * past `cap`, so a sheet that never gets there fails on what it read.
  */
-function frames<T>(page: Page, read: string, done: string, cap = slow(10_000)): Promise<T[]> {
+function frames<T>(page: Page, read: string, done: string, cap = 10_000): Promise<T[]> {
   return page.evaluate(
     ([body, until, cap]) =>
       new Promise<T[]>((resolve) => {
@@ -135,50 +135,46 @@ test.describe("by a pointer's drag", () => {
   });
 });
 
-test("an airport's card closed by its ✕ goes with its face on it, fading, not cut in one frame", { tag: "@layout" }, async ({ page }) => {
-  await page.goto("/app/plan");
-  await settle(page);
-  await grabberTo(page, "peek");
-  await showTabs(page);
-  await page.getByTestId("search-airports").click();
-  await sheetUpToType(page);
-  await page.getByTestId("search-airports").fill("KUGN");
-  await searchAirports(page).filter({ hasText: "KUGN" }).first().click();
-  const card = page.getByTestId("place-card");
-  await expect(card.getByTestId("fly-here")).toBeEnabled();
-  await settled(frontSheet(page));
-  // The fade read from the browser's own transition events on the card,
-  // with the words it has at each, as ipad-motion.spec reads an iPad's:
-  // sampled a frame at a time, a 0.25 s fade on CI's runner, carrying the
-  // stack, fell between two frames some 200 ms apart (PR #591's run of
-  // 73ead7fe2, and 3 of 3 with the browsers held to one CPU: opacity 1,
-  // then 1, then 0, the card there and faded each time).
-  await page.evaluate(() => {
-    const w = window as unknown as { fade: string[] };
-    w.fade = [];
-    const words = (el: HTMLElement) => (el.innerText.trim().length > 0 ? "words" : "blank");
-    document.addEventListener("transitionrun", (e) => {
-      const el = e.target as HTMLElement;
-      if (e.propertyName !== "opacity" || !el.matches("[data-sheet-card]")) return;
-      w.fade.push(`run:${getComputedStyle(el).transitionDuration}:${words(el)}`);
-      // Its end, from the transition itself: the Drawer takes the card out
-      // in the task it ends in, before a transitionend could be sent; a
-      // card cut before then cancels it, and its promise is refused.
-      const fade = el.getAnimations().find((a) => (a as CSSTransition).transitionProperty === "opacity");
-      fade?.finished.then(
-        () => w.fade.push(`end:${words(el)}`),
-        () => w.fade.push("cut"),
-      );
+/**
+ * A card's content is its caller's, drawn into its drawer by a React
+ * portal (useCardFrame), so a card whose caller goes with its close (an
+ * airport's ✕) has nothing on it to slide away: it is gone at once
+ * (cardMotion's GONE), Base UI's close run with no animation, and the
+ * search fades back in under it. Once a cloned copy of its face slid
+ * down; never an empty card fading.
+ */
+test(
+  "an airport's card closed by its ✕ is gone at once, never an empty card fading, and the search is back",
+  { tag: "@layout" },
+  async ({ page }) => {
+    await page.goto("/app/plan");
+    await settle(page);
+    await grabberTo(page, "peek");
+    await showTabs(page);
+    await page.getByTestId("search-airports").click();
+    await sheetUpToType(page);
+    await page.getByTestId("search-airports").fill("KUGN");
+    await searchAirports(page).filter({ hasText: "KUGN" }).first().click();
+    const card = page.getByTestId("place-card");
+    await expect(card.getByTestId("fly-here")).toBeEnabled();
+    await settled(frontSheet(page));
+    // Every opacity transition a card starts from here, from the browser's
+    // own events (a sampled frame misses a short fade on CI's runner).
+    await page.evaluate(() => {
+      const w = window as unknown as { fade: string[] };
+      w.fade = [];
+      document.addEventListener("transitionrun", (e) => {
+        const el = e.target as HTMLElement;
+        if (e.propertyName === "opacity" && el.matches("[data-sheet-card]")) w.fade.push(el.innerText.trim() ? "words" : "blank");
+      });
     });
-  });
-  await closeCard(page, "place-close");
-  await expect(card).toHaveCount(0);
-  // Faded on a page's time (cardMotion's AWAY, --motion-page) with its
-  // words on it as it began and as it ended, and run to its end, not cut.
-  await expect
-    .poll(() => page.evaluate(() => (window as unknown as { fade: string[] }).fade), { message: "fading with its words on it" })
-    .toEqual(["run:0.25s:words", "end:words"]);
-});
+    await closeCard(page, "place-close");
+    await expect(page.locator("[data-sheet-card]").filter({ has: card })).toHaveCount(0);
+    await expect(page.locator("[data-sheet-card]")).toHaveCount(0);
+    await expect(page.getByTestId("search-airports")).toBeVisible();
+    expect(await page.evaluate(() => (window as unknown as { fade: string[] }).fade), "no card faded out").toEqual([]);
+  },
+);
 
 test.describe("with Reduce Motion", () => {
   test.use({ reducedMotion: "reduce" });

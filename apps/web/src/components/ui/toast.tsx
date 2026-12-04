@@ -1,10 +1,9 @@
-import { useEffect, type CSSProperties } from "react";
+import type { CSSProperties } from "react";
 import { Toast } from "@base-ui/react/toast";
 import { Check } from "lucide-react";
 import { cn } from "cn";
 import { Spinner } from "./spinner";
 import { anchoredManager, toastManager } from "../../lib/toastManager";
-import { toasterReady } from "../../lib/toast";
 
 /**
  * The stock Base UI Toast, as shadcn's toast page now builds it
@@ -32,7 +31,6 @@ export function Toaster({ position, style, className }: { position: "top" | "bot
 function Stacked({ position, style, className }: { position: "top" | "bottom"; style?: CSSProperties; className?: string }) {
   return (
     <Toast.Provider toastManager={toastManager} limit={3}>
-      <Ready />
       <Toast.Portal>
         <Toast.Viewport
           data-slot="toast-viewport"
@@ -49,16 +47,6 @@ function Stacked({ position, style, className }: { position: "top" | "bottom"; s
       </Toast.Portal>
     </Toast.Provider>
   );
-}
-
-/** Tells lib/toast the Provider is listening: its own effect runs after
- *  its children's, so the word goes once this commit is done. */
-function Ready() {
-  useEffect(() => {
-    const later = window.setTimeout(toasterReady, 0);
-    return () => window.clearTimeout(later);
-  }, []);
-  return null;
 }
 
 /**

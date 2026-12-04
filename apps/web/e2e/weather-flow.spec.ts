@@ -1,5 +1,5 @@
 import { test, expect, type Page, NOON } from "./test";
-import { grabberTo, openMapSettings, settle, slow, tapTheChart } from "./helpers";
+import { grabberTo, openMapSettings, settle, tapTheChart } from "./helpers";
 import { extrasOn } from "./extras";
 import { watchFor } from "./pacing";
 
@@ -174,7 +174,7 @@ test(
     // Its own chunk loaded and drawing: the legend, the timeline, deck.gl's
     // layers inside the map's own canvas, the wind's picture asked for.
     const legend = page.getByTestId("weather-flow-legend");
-    await expect(legend).toBeVisible({ timeout: slow(15000) });
+    await expect(legend).toBeVisible({ timeout: 15000 });
     await expect(legend).toContainText("Wind (kt)");
     // Whose it is, the Aviation Weather Center's, and its cycle's hour: no
     // "not an observation" caveat (the owner, 2026-11-12). The timeline has
@@ -277,7 +277,7 @@ test("under Reduce Motion the timeline does not play by itself", async ({ page }
   );
   await page.goto("/app/plan");
   await settle(page);
-  await expect(page.getByTestId("weather-flow-legend")).toBeVisible({ timeout: slow(15000) });
+  await expect(page.getByTestId("weather-flow-legend")).toBeVisible({ timeout: 15000 });
   await expect(page.getByTestId("weather-flow-play")).toHaveAttribute("aria-pressed", "false");
   await watchFor(page, 1500);
   await expect(page.getByTestId("weather-flow-play")).toHaveAttribute("aria-pressed", "false");

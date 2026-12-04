@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { closeCard, grabberTo, settle, showPlan, showSearch, sideDrawer, slow, frontSheet } from "./helpers";
+import { closeCard, grabberTo, settle, showPlan, showSearch, sideDrawer, frontSheet } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 // Not for the test of a place typed: the nearest airports recorded are
 // C81's, whatever place is asked.
@@ -63,14 +63,14 @@ test(
       .click({ trial: true });
     if (await sideDrawer(page).getByTestId("nearest-strip-position").isVisible())
       await sideDrawer(page).getByTestId("nearest-strip-position").click();
-    await expect(sideDrawer(page).getByTestId("nearest-strip-field").first()).toBeVisible({ timeout: slow(15000) });
+    await expect(sideDrawer(page).getByTestId("nearest-strip-field").first()).toBeVisible({ timeout: 15000 });
     await sideDrawer(page).getByTestId("pill-section-nearest-more").click();
     const card = sideDrawer(page).getByTestId("nearest-card");
     await expect(card).toBeVisible();
     // At half, as every card opens (the owner, 2026-11-11).
     await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
     const rows = card.getByTestId("nearest-airport");
-    await expect(rows).toHaveCount(3, { timeout: slow(15000) });
+    await expect(rows).toHaveCount(3, { timeout: 15000 });
     // Nearest first, measured from the airplane's own fix (the engine's
     // geodesic), not the planner's rounded point (WEB-3): Libby AAF, 8.9 nm,
     // before Waukegan's 11.
@@ -182,7 +182,7 @@ test.describe("with no position", () => {
       await grabberTo(page, "half");
       await showSearch(page);
       const drawer = sideDrawer(page);
-      await expect(drawer.getByTestId("nearest-strip-field").first()).toBeVisible({ timeout: slow(15000) });
+      await expect(drawer.getByTestId("nearest-strip-field").first()).toBeVisible({ timeout: 15000 });
       await expect(drawer.getByTestId("nearest-strip-near-map")).toHaveText("Near the middle of the map.");
       await expect(drawer.getByTestId("nearest-strip-position")).toBeVisible();
     },

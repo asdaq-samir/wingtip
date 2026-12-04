@@ -14,42 +14,38 @@ const AWAY = "data-ending-style:duration-(--motion-page)";
 export const EASE = `transition-[transform,opacity] duration-(--motion-drawer) ease-(--motion-drawer-ease) ${AWAY} data-swiping:transition-none ${SHEET_SLIDE}`;
 
 /**
- * A card comes up where the front sheet's top is -- the sheet's, or the
- * card's under it that the map's buttons ride -- and eases from there to
- * its own size, as Apple Maps' place card takes over its sheet at the
- * height the sheet is: its popup placed there while the Drawer marks it
- * starting (--card-from, the front's own snap offset as the card opened,
- * less the sheet's offset it is drawn in, --sheet-base, SheetDrawer). So
- * the map's buttons ride its top from its first frame and only glide if
- * its height changes (sheetTopSlot). It rose from the screen's foot once,
- * Base UI's Snap points demo's entry, and the buttons gave way while it
- * slid (the owner's iPhone, 2026-11-13: they "redraw" at every card).
- * Base UI writes --drawer-snap-point-offset as 0 until it has measured, so
- * with no starting place a new card was drawn all the way up and slid
- * down to half (the owner, 2026-11-11). Faded in as it comes, and put
- * away the way it came: back down to the top of the sheet in front of it
- * once it is gone (--card-to, set as it closes, sheetTopSlot's
- * frontUnder) and faded out, the sheet's content fading back in under it
- * (SheetDrawer's GIVE_WAY) -- only its face fades, the map's buttons
- * riding its top from the first frame as before (it came in with a cut and left with a fade in place).
- * Swiped away (a settings card at half), --card-to is the screen's foot,
- * so it carries on down from where the finger let it go, as the stock
- * PhoneSheet does, rather than going back up as it fades (CardStack sets it).
+ * A card comes up where the sheet's top is and eases from there to its
+ * own size, as Apple Maps' place card takes over its sheet at the height
+ * the sheet is, faded in; put away, it goes back to the sheet's top and
+ * fades. Base UI's own data-starting-style and data-ending-style, with no
+ * figure read by hand: the card's popup is drawn inside the sheet's, at
+ * its top, so no move at all (translateY(0)) is the sheet's top. So the
+ * map's buttons ride its top from its first frame (sheetTopSlot). Swiped
+ * away it carries on down off the screen -- from the let-go on Base UI's
+ * own data-swipe-dismiss, which it clears once the page's close comes,
+ * then CardStack's data-swiped --
+ * as the stock PhoneSheet does, rather than going back up as it fades.
+ * It once read the front sheet's and the sheet under it's snap offsets
+ * off their popups to come from and go to (frontOffset, frontUnder).
  *
  * Base UI plays that entry only for a drawer that opens after it has
  * mounted; one mounted already open is drawn where it rests from its first
- * frame (its useTransitionStatus), which before it has measured itself is
- * all the way up. Every card opened anew -- a tap on the chart, a place, a
- * NOTAM -- mounted open, and came in at the top and dropped to half (the
- * owner's iPhone, 2026-11-12, TFR 6/2478; in WebKit at 390x844 its top at
- * 8 px in its first frame, then easing down to 476). So a card's drawer
- * opens the render after its size is set (CardDrawer's `open`), and is
- * never drawn anew after that (CardStack).
+ * frame, which before it has measured itself is all the way up. So a
+ * card's drawer opens the render after its size is set (CardDrawer's
+ * `open`), and is never drawn anew after that (CardStack).
  */
 export const RISE = cn(
-  "data-starting-style:[transform:translateY(calc(var(--card-from,var(--sheet-base,0px))_-_var(--sheet-base,0px)))] data-starting-style:opacity-0",
-  "data-ending-style:[transform:translateY(calc(var(--card-to,var(--sheet-base,0px))_-_var(--sheet-base,0px)))] data-ending-style:opacity-0",
+  "data-starting-style:[transform:translateY(0)] data-starting-style:opacity-0",
+  "data-ending-style:[transform:translateY(0)] data-ending-style:opacity-0",
+  "data-swiped:data-ending-style:[transform:translateY(100%)] data-swipe-dismiss:data-ending-style:[transform:translateY(100%)]",
 );
+
+/** A card whose caller has gone (an airport's ✕, a card swiped away):
+ *  its content went with the caller, so it is gone at once rather than
+ *  an empty card sliding away; the sheet or the card under it fades back
+ *  in on its own time (SheetDrawer's GIVE_WAY). Base UI's close still
+ *  runs, with no animation to wait for. */
+export const GONE = "data-ending-style:transition-none data-ending-style:opacity-0";
 
 /** From `md` up a card has no sizes to slide between: it comes in and goes
  *  with a fade and a short move from where it stands -- from the right

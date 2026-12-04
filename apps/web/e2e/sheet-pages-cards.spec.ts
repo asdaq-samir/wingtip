@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { clearTheRoute, grabberTo, settle, sideDrawer, frontSheet, slow } from "./helpers";
+import { clearTheRoute, grabberTo, settle, sideDrawer, frontSheet } from "./helpers";
 import { expectPage, expectSearchInUse, expectShown, openAirport, showPage } from "./sheetPages";
 
 /**
@@ -34,7 +34,7 @@ test.describe("cards over the pages", () => {
     await grabberTo(page, "half");
     await sideDrawer(page).getByRole("button", { name: /^Fuel/ }).first().click();
     const stops = sideDrawer(page).getByTestId("stops-card");
-    await expect(stops).toBeVisible({ timeout: slow(10_000) });
+    await expect(stops).toBeVisible({ timeout: 10_000 });
     await expectPage(page, 0);
     await page.getByTestId("stops-close").click();
     await expect(stops).toBeHidden();
@@ -47,10 +47,10 @@ test.describe("cards over the pages", () => {
     await grabberTo(page, "half");
     await openAirport(page, "KOSH");
     await sideDrawer(page).getByTestId("place-card").getByTestId("fly-here").click();
-    await expect(page).toHaveURL(/[?&]dest=KOSH/, { timeout: slow(15_000) });
+    await expect(page).toHaveURL(/[?&]dest=KOSH/, { timeout: 15_000 });
     // Flown to from where the airplane is, a whole route: cleared from its
     // ••• (half a route has the route box's own ✕, the owner, 2026-11-18).
-    await expect(sideDrawer(page).getByTestId("timeline-ident")).toHaveText(["POS0", "KOSH"], { timeout: slow(15_000) });
+    await expect(sideDrawer(page).getByTestId("timeline-ident")).toHaveText(["POS0", "KOSH"], { timeout: 15_000 });
     await clearTheRoute(page);
     await expect(page).not.toHaveURL(/[?&]dest=/);
     await expectShown(page, 1);

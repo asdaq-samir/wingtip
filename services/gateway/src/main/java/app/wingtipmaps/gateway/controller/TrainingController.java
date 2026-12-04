@@ -106,7 +106,7 @@ public class TrainingController {
     public ResponseEntity<TrainingDto> askInstructor(
             Pilot pilot, @Valid @RequestBody AskInstructorRequest request, HttpServletRequest caller) {
         Instant now = Instant.now();
-        if (!asksByCaller.allow("instructor:" + SlidingWindowLimiter.clientOf(caller), CALLER_ASKS_A_DAY, now)) {
+        if (!asksByCaller.allow("instructor:" + SlidingWindowLimiter.clientOf(caller), CALLER_ASKS_A_DAY)) {
             throw new InstructorRefusedException(
                     HttpStatus.TOO_MANY_REQUESTS,
                     "Too many instructors were asked from here today: ask again tomorrow.");

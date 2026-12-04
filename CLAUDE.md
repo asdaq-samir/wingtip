@@ -58,6 +58,21 @@ Functional core, imperative shell, four layers, each with one job
 
 ## Simplicity rules
 
+**Stock first, a hard rule** (the owner, 2026-12-04: "push back on
+non-stock changes. Instead give me stock options that maybe look or
+behave a bit different"): before building what's asked, check whether it
+needs home-made code (its own timing, gestures, focus, animation, stores,
+waits, servers or scripts). If it does, say so and offer one to three stock
+options (Base UI, React Aria, MapLibre, Motion, TanStack, Playwright,
+Spring, the platform's own APIs), each with how it looks or behaves
+differently, the recommended one first. Home-made code only where no stock
+option exists, shown from the library's own docs or source, as small as it
+can be, and why in its comment. Most of the flaky tests fixed in December
+2026 came from home-made glue and waits.
+And while working on anything, home-made code that a stock option
+could replace is raised with the owner at once, and its swap goes first,
+ahead of the task at hand (also the owner's hard rule, 2026-12-04).
+
 Hard rules, checked as you write (the edit-time hook), at the push and in
 `guards` (docs/CI.md, "Guards"). Each names its one home:
 
@@ -186,6 +201,9 @@ integration branch"):
   arguments for e2e.yml, `-only-testing` for ios.yml, Gradle's `--tests`
   for android.yml, the named unit command otherwise), and a branch is
   proved by its `claude/check-<topic>` push before its pull request opens.
+  A wave is validated by the normal full run, `gh workflow run ci.yml`
+  on its branch: only the areas it changed, in full, no stress (the
+  night's alone); a red shard reruns with e2e.yml's `rerun=<run id>`.
 - Never push to `main`. Never force-push. Merge to bring a branch up to
   date; never rebase a pushed one.
 - Claude's review is on demand (the "review" label), not a gate. The

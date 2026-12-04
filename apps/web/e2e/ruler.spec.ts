@@ -1,6 +1,6 @@
 import type { CDPSession } from "@playwright/test";
 import { test, expect, type Page } from "./test";
-import { chartZoom, mapStill, settle, slow } from "./helpers";
+import { chartZoom, mapStill, settle } from "./helpers";
 import { hold, watchFor } from "./pacing";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
@@ -43,7 +43,7 @@ test("two fingers held on the chart bring up the ruler, with its course magnetic
   // country as the fingers came down, the ruler 1,105 nm across, and it
   // went on in to C81 under them, so the level read after was not the one
   // read before (run 41014180625).
-  await expect.poll(() => tileLevel(page), { timeout: slow(15000) }).toBeGreaterThan(4);
+  await expect.poll(() => tileLevel(page), { timeout: 15000 }).toBeGreaterThan(4);
   await mapStill(page);
   const { touch, map } = await fingers(page);
   // Over the chart, above the sheet.
@@ -57,9 +57,9 @@ test("two fingers held on the chart bring up the ruler, with its course magnetic
   await hold(page, 150);
   await touch("touchMove", [{ x: at[0].x + 2, y: at[0].y + 1 }, at[1]]);
   const ruler = page.getByTestId("map-ruler");
-  await expect(ruler).toBeVisible({ timeout: slow(3000) });
+  await expect(ruler).toBeVisible({ timeout: 3000 });
   await expect(ruler).toContainText("nm");
-  await expect(ruler).toContainText("°M", { timeout: slow(5000) });
+  await expect(ruler).toContainText("°M", { timeout: 5000 });
   await expect(ruler).toContainText(/\d{3}°M →/);
   await expect(ruler).toContainText(/← \d{3}°M/);
   // VoiceOver is told as it comes.
@@ -87,7 +87,7 @@ test("a pinch that moves at once still zooms the chart, with no ruler", async ({
   test.skip(page.viewportSize()!.width >= 660, "a phone's fingers");
   await page.goto("/app/plan?place=C81");
   await settle(page);
-  await expect.poll(() => tileLevel(page), { timeout: slow(15000) }).toBeGreaterThan(4);
+  await expect.poll(() => tileLevel(page), { timeout: 15000 }).toBeGreaterThan(4);
   const before = await tileLevel(page);
   const { touch, map } = await fingers(page);
   const middle = { x: map.x + map.width / 2, y: map.y + 220 };
@@ -100,7 +100,7 @@ test("a pinch that moves at once still zooms the chart, with no ruler", async ({
   for (let d = 280; d >= 40; d -= 20) await touch("touchMove", apart(d));
   await expect(page.getByTestId("map-ruler")).toHaveCount(0);
   await touch("touchEnd");
-  await expect.poll(() => tileLevel(page), { timeout: slow(10000) }).toBeLessThan(before);
+  await expect.poll(() => tileLevel(page), { timeout: 10000 }).toBeLessThan(before);
   // Past the ruler's hold, still none: the pinch was the map's.
   await watchFor(page, 500);
   await expect(page.getByTestId("map-ruler")).toHaveCount(0);

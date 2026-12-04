@@ -1,14 +1,16 @@
 package app.wingtipmaps.gateway.security.mcp;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import com.github.benmanes.caffeine.cache.Expiry;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
-import java.util.Map;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicLong;
 import org.springframework.stereotype.Component;
 
@@ -51,10 +53,12 @@ public class LiveConnections {
         }
     }
 
-    /** Beyond this many kept, the run-out ones are dropped as one is kept. */
+    /** The most answers kept; Caffeine evicts the least recently used past it. */
     private static final int MANY = 10_000;
 
-    private final Map<Key, Instant> liveUntil = new ConcurrentHashMap<>();
+    /** Each answer lives as long as its own lifetime (KEPT, or the token's
+     *  remaining life if shorter): Caffeine drops it then, on this clock. */
+    private final Cache<Key, Duration> liveFor;
     /** Raised by every forget: an answer read from the tables while one
      *  happened is not kept, as it may be from before the change. */
     private final AtomicLong changes = new AtomicLong();
@@ -67,20 +71,16 @@ public class LiveConnections {
 
     LiveConnections(Clock clock) {
         this.clock = clock;
+        this.liveFor = Caffeine.newBuilder()
+                .maximumSize(MANY)
+                .ticker(() -> ChronoUnit.NANOS.between(Instant.EPOCH, clock.instant()))
+                .expireAfter(Expiry.<Key, Duration>writing((key, lifetime) -> lifetime))
+                .build();
     }
 
     /** Whether a live answer is kept for this token, still in time. */
     boolean isLive(long pilotId, String clientId, String accessToken) {
-        Key key = Key.of(pilotId, clientId, accessToken);
-        Instant until = liveUntil.get(key);
-        if (until == null) {
-            return false;
-        }
-        if (!clock.instant().isBefore(until)) {
-            liveUntil.remove(key, until);
-            return false;
-        }
-        return true;
+        return liveFor.getIfPresent(Key.of(pilotId, clientId, accessToken)) != null;
     }
 
     /** Taken before the tables are read, and handed to {@link #live}. */
@@ -93,24 +93,26 @@ public class LiveConnections {
      *  expiry; null for none) or {@link #KEPT}, the sooner; not kept where
      *  a forget came in between. */
     void live(long pilotId, String clientId, String accessToken, Instant firstExpiry, long seen) {
-        Instant now = clock.instant();
-        Instant until = now.plus(KEPT);
-        if (firstExpiry != null && firstExpiry.isBefore(until)) {
-            until = firstExpiry;
+        Duration lifetime = KEPT;
+        if (firstExpiry != null) {
+            Duration untilExpiry = Duration.between(clock.instant(), firstExpiry);
+            if (untilExpiry.compareTo(lifetime) < 0) {
+                lifetime = untilExpiry;
+            }
         }
-        if (liveUntil.size() > MANY) {
-            liveUntil.values().removeIf(u -> !now.isBefore(u));
+        if (lifetime.isNegative() || lifetime.isZero()) {
+            return;
         }
         Key key = Key.of(pilotId, clientId, accessToken);
-        liveUntil.put(key, until);
+        liveFor.put(key, lifetime);
         if (changes.get() != seen) {
-            liveUntil.remove(key, until);
+            liveFor.invalidate(key);
         }
     }
 
     /** Every answer kept for the principal (the pilot's id) forgotten. */
     void forget(String principal) {
         changes.incrementAndGet();
-        liveUntil.keySet().removeIf(k -> k.principal().equals(principal));
+        liveFor.asMap().keySet().removeIf(k -> k.principal().equals(principal));
     }
 }

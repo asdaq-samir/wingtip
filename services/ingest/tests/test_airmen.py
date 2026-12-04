@@ -78,3 +78,11 @@ def test_the_flight_instructors_alone_are_kept_without_their_addresses(monkeypat
 def test_no_store_yet_reads_as_unknown(monkeypatch, tmp_path):
     monkeypatch.setattr(store, "store_path", lambda: tmp_path / "none.sqlite")
     assert store.instructors_named("John Jones") is None
+
+
+def test_force_on_the_command_line_builds_again(monkeypatch):
+    asked = []
+    monkeypatch.setattr(airmen, "refresh", lambda force=False: asked.append(force))
+    airmen.main(["--force"])
+    airmen.main([])
+    assert asked == [True, False]

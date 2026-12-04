@@ -66,30 +66,21 @@ def configured() -> bool:
 
 
 class Client:
-    """NMS's API signed in: a bearer token asked for with the client's
-    credentials, asked again a minute before it ends."""
+    """NMS's API signed in (wingtip.outside.client_credentials, Authlib):
+    a bearer token asked for with the client's credentials, and again a
+    minute before it ends."""
 
-    def __init__(self, session=None):
+    def __init__(self):
         settings = get_settings()
         self.host = settings.nms_api_host.rstrip("/")
-        self.auth = (settings.nms_api_client_id, settings.nms_api_client_secret)
-        self.session = session or outside.session(pool=2)
-        self.token: str | None = None
-        self.until = 0.0
-
-    def _bearer(self) -> str:
-        if self.token is None or time.time() >= self.until:
-            resp = self.session.post(f"{self.host}/v1/auth/token", auth=self.auth, data={"grant_type": "client_credentials"}, timeout=30)
-            resp.raise_for_status()
-            body = resp.json()
-            self.token = body["access_token"]
-            self.until = time.time() + float(body.get("expires_in", 1800)) - 60
-        return self.token
+        self.session = outside.client_credentials(
+            f"{self.host}/v1/auth/token", settings.nms_api_client_id, settings.nms_api_client_secret, pool=2, timeout=30
+        )
 
     def get(self, path: str, **params):
         """A GET of the API's `path`, AIXM asked for: one under /nmsapi
         ("v1/notams"), or one from the host's root ("/nmsapi/v1/content/...")."""
-        headers = {"Authorization": f"Bearer {self._bearer()}", "nmsResponseFormat": "AIXM", "Accept": "*/*"}
+        headers = {"nmsResponseFormat": "AIXM", "Accept": "*/*"}
         url = urljoin(f"{self.host}/nmsapi/", path)
         resp = self.session.get(url, params=params, headers=headers, timeout=TIMEOUT_S)
         resp.raise_for_status()
@@ -143,9 +134,10 @@ def initial_load(client: Client) -> int:
         url = ((resp.json() or {}).get("data") or {}).get("url")
         if not url:
             raise ValueError("NMS's initial load gave no file")
-        # A link elsewhere (a signed download) is fetched as it is; one of
-        # the API's own, signed in.
-        resp = client.session.get(url, timeout=TIMEOUT_S) if url.startswith("http") else client.get(url)
+        # A link elsewhere (a signed download) is fetched as it is, without
+        # the API's token, which its own signature would refuse; one of the
+        # API's own, signed in.
+        resp = client.session.get(url, timeout=TIMEOUT_S, withhold_token=True) if url.startswith("http") else client.get(url)
         resp.raise_for_status()
     found = notams.loaded(chunks(_unpacked(resp.content)), asked=asked)
     log.info("NMS initial load: %d NOTAMs", found)

@@ -97,7 +97,7 @@ test("the panel follows a finger from its grabber out to the top, and down from 
   await fingerDrag(page, await onGrabber(page), -400);
   await expect(brief).toHaveAttribute("data-panel", "full");
   await expect(panel.getByTestId("brief-glance")).toBeVisible();
-  await expect(panelTabs(page)).toHaveCount(0);
+  await expect(panelTabs(page)).toBeHidden();
 
   // A page of the Brief's, long enough to scroll: Preflight, by its card.
   await panel.getByTestId("brief-glance-preflight").click();

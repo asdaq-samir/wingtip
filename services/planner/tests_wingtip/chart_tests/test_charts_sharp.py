@@ -71,10 +71,10 @@ def test_the_published_pointer_says_which_scales_the_map_may_ask_for(tmp_path, m
 
     monkeypatch.setattr(chart_serving.requests, "get", lambda url, **kw: Response())
     # A cycle published before there were any: the plain tiles alone.
-    monkeypatch.setattr(chart_serving, "_serving_cache", {"value": None, "at": 0.0})
+    chart_serving.forget_serving()
     assert chart_serving.tile_scales("sec") == [1]
     pointers.pop(0)
-    monkeypatch.setattr(chart_serving, "_serving_cache", {"value": None, "at": 0.0})
+    chart_serving.forget_serving()
     assert chart_serving.serving_cycle() == "12-24-2026"
     assert chart_serving.tile_scales("sec") == [1, 2] and chart_serving.tile_scales("tac") == [1]
     assert chart_serving.tile_scales("ifr_low") == [1]

@@ -11,7 +11,6 @@ import {
   settle,
   sideDrawer,
   sheetFoot,
-  slow,
   suggestedRoutes,
 } from "./helpers";
 import { planFromSearch } from "./oneSearch";
@@ -116,9 +115,9 @@ test.describe("/app/plan", () => {
       await expect(drawer.getByTestId("aircraft-input")).toHaveAccessibleName(/^Airplane, N-number/);
 
       const timeline = drawer.getByTestId("route-summary");
-      await expect(timeline).toBeVisible({ timeout: slow(30_000) });
+      await expect(timeline).toBeVisible({ timeout: 30_000 });
       // One stop is its own row at half, no stops' row for it.
-      await expect(timeline.getByTestId("timeline-ident")).toHaveText(["C81", "KMSN", "KDLH"], { timeout: slow(30_000) });
+      await expect(timeline.getByTestId("timeline-ident")).toHaveText(["C81", "KMSN", "KDLH"], { timeout: 30_000 });
       await expect(timeline.getByTestId("timeline-stops")).toHaveCount(0);
       // No city on a line (the owner: "We don't need to say the city name").
       await expect(timeline).not.toContainText("Madison");
@@ -208,7 +207,7 @@ test.describe("/app/plan", () => {
       await expect(field).toHaveValue("KMSN");
       await field.fill("KJVL");
       await page.keyboard.press("Enter");
-      await expect(timeline.getByTestId("timeline-ident")).toHaveText(["C81", "KJVL", "KDLH"], { timeout: slow(30_000) });
+      await expect(timeline.getByTestId("timeline-ident")).toHaveText(["C81", "KJVL", "KDLH"], { timeout: 30_000 });
     },
   );
 
@@ -228,13 +227,13 @@ test.describe("/app/plan", () => {
       // every stop is listed there.
       if (test.info().project.name !== "mobile") {
         await expect(timeline.getByTestId("timeline-ident")).toHaveText(["KORD", "KDSM", "KOMA", "KLNK", "KGRI", "KDEN"], {
-          timeout: slow(30_000),
+          timeout: 30_000,
         });
         await expect(timeline.getByTestId("timeline-stops")).toHaveCount(0);
         return;
       }
       await expect(drawer).toHaveAttribute("data-panel", "half");
-      await expect(timeline.getByTestId("timeline-ident")).toHaveText(["KORD", "KDEN"], { timeout: slow(30_000) });
+      await expect(timeline.getByTestId("timeline-ident")).toHaveText(["KORD", "KDEN"], { timeout: 30_000 });
       const stops = timeline.getByTestId("timeline-stops");
       await expect(stops).toHaveAccessibleName("4 stops: KDSM, KOMA, KLNK, KGRI. Show all");
       await expect(stops).toContainText("4 Stops");
@@ -264,7 +263,7 @@ test.describe("/app/plan", () => {
       await openPanel(page);
       const drawer = sideDrawer(page);
       const timeline = drawer.getByTestId("route-summary");
-      await expect(timeline.getByTestId("timeline-ident")).toHaveText(["POS0", "KUGN"], { timeout: slow(30_000) });
+      await expect(timeline.getByTestId("timeline-ident")).toHaveText(["POS0", "KUGN"], { timeout: 30_000 });
       await expect(timeline).not.toContainText("Present position");
       // The Direct to line over the figures.
       const direct = sheetFoot(page).getByTestId("direct-strip");
@@ -309,10 +308,10 @@ test.describe("/app/plan", () => {
       await expect(drawer.getByTestId("route-type")).toBeFocused();
       await page.keyboard.insertText("KORD KOMA KDEN");
       await page.keyboard.press("Enter");
-      await expect(drawer.locator('[data-testid="route-type-open"][aria-pressed="true"]')).toBeVisible({ timeout: slow(30_000) });
+      await expect(drawer.locator('[data-testid="route-type-open"][aria-pressed="true"]')).toBeVisible({ timeout: 30_000 });
       await foldRoute(page);
       // The route as pasted, its timeline back (its stops one row below full).
-      await expect(page).toHaveURL(/dep=KORD.*dest=KDEN|dest=KDEN.*dep=KORD/, { timeout: slow(30_000) });
+      await expect(page).toHaveURL(/dep=KORD.*dest=KDEN|dest=KDEN.*dep=KORD/, { timeout: 30_000 });
       await expect(page).toHaveURL(/stops=KOMA/);
       await expect(drawer.getByTestId("route-summary")).toBeVisible();
       await expect(drawer.getByTestId("route-box")).toHaveCount(0);
@@ -333,7 +332,7 @@ test.describe("/app/plan", () => {
     await openPanel(page);
     const drawer = sideDrawer(page);
     const here = drawer.getByTestId("timeline-line").first();
-    await expect(here.getByTestId("timeline-ident")).toHaveText("POS0", { timeout: slow(30_000) });
+    await expect(here.getByTestId("timeline-ident")).toHaveText("POS0", { timeout: 30_000 });
     await here.getByTestId("point-menu").click();
     await expect(page.getByTestId("point-menu-change")).toBeVisible();
     await expect(page.getByTestId("point-menu-move-down")).toHaveCount(0);
@@ -359,7 +358,7 @@ test.describe("/app/plan", () => {
       await drawer.getByTestId("route-type").click();
       await page.keyboard.insertText("KORD KMSP");
       await page.keyboard.press("Enter");
-      await expect(drawer.locator('[data-testid="route-type-open"][aria-pressed="true"]')).toBeVisible({ timeout: slow(30_000) });
+      await expect(drawer.locator('[data-testid="route-type-open"][aria-pressed="true"]')).toBeVisible({ timeout: 30_000 });
       await foldRoute(page);
       await expect(page).toHaveURL(/[?&]dest=KMSP(&|$)/);
       // Polled: the routes button's state, until the typed route has been planned.
@@ -367,7 +366,7 @@ test.describe("/app/plan", () => {
         const item = await routeOptionsItem(page);
         await expect(item).toBeVisible({ timeout: 2000 });
         await expect(item).toHaveAttribute("aria-pressed", "false");
-      }).toPass({ timeout: slow(30_000) });
+      }).toPass({ timeout: 30_000 });
       await expect(sheetFoot(page).getByTestId("route-group")).toHaveCount(0);
     },
   );

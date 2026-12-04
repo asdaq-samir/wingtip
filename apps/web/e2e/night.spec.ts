@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { mapLook, openMapSettings, pickControl, settle, slow } from "./helpers";
+import { mapLook, openMapSettings, pickControl, settle } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 
@@ -21,7 +21,7 @@ test.use({ colorScheme: "dark" });
 const lookOf = (page: Page) => page.getByTestId("gl-map").getAttribute("data-chart-look");
 
 test("in the dark theme the page is the night's navy and only the chart's tiles are dimmed, until the Dimmer is 0", async ({ page }) => {
-  test.setTimeout(slow(60000));
+  test.setTimeout(60000);
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   const html = page.locator("html");
@@ -33,10 +33,10 @@ test("in the dark theme the page is the night's navy and only the chart's tiles 
     return { background: s.getPropertyValue("--background").trim(), card: s.getPropertyValue("--card").trim() };
   });
   expect(tokens).toEqual({ background: "#0b1422", card: "#17283a" });
-  expect(await page.locator("body").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(11, 20, 34)");
+  await expect(page.locator("body")).toHaveCSS("background-color", "rgb(11, 20, 34)");
 
   // The chart's tiles dimmed, by the map's paint.
-  await expect.poll(() => lookOf(page), { timeout: slow(15000) }).toBe("dimmed");
+  await expect.poll(() => lookOf(page), { timeout: 15000 }).toBe("dimmed");
 
   // The Dimmer at 0: the chart as printed, and kept so across a reload.
   // The browser's dark on System is read as System, not Dark.
@@ -69,13 +69,13 @@ test("in the dark theme the page is the night's navy and only the chart's tiles 
 const brightnessOf = (page: Page) => page.getByTestId("gl-map").getAttribute("data-chart-brightness");
 
 test("at night the chart is dimmed at every zoom, the whole country and close in at a field alike", async ({ page }) => {
-  test.setTimeout(slow(60000));
+  test.setTimeout(60000);
   // The whole country, then close in at Oshkosh, where the sectional's own
   // tiles were drawn undimmed under the dimmed region's level (UI audit B10).
   for (const url of ["/app/plan?dep=KPWK&dest=KLAS", "/app/plan?place=KOSH"]) {
     await page.goto(url);
     await settle(page);
-    await expect.poll(() => lookOf(page), { timeout: slow(15000) }).toBe("dimmed");
+    await expect.poll(() => lookOf(page), { timeout: 15000 }).toBe("dimmed");
     await expect
       .poll(
         async () => {
@@ -83,7 +83,7 @@ test("at night the chart is dimmed at every zoom, the whole country and close in
           const each = drawn.split(",").filter(Boolean);
           return each.length > 0 && each.every((d) => d.endsWith(" 0.5"));
         },
-        { timeout: slow(15000) },
+        { timeout: 15000 },
       )
       .toBe(true);
     expect(await brightnessOf(page)).toContain("chart 0.5");

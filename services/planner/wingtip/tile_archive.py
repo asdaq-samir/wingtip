@@ -42,6 +42,7 @@ from pmtiles.tile import (
 )
 from pmtiles.writer import optimize_directories
 
+from . import reread
 from .atomic import atomic_path
 
 HEADER_BYTES = 127
@@ -217,40 +218,14 @@ def kept(path: Path, tiles: list, struck: list, zooms: range) -> list:
     return [t for t in archive.tiles() if (t[0], t[1], t[2]) not in said and t[0] in zooms]
 
 
-class _File:
-    """An archive on disk, mapped, and mapped again when a rewrite has
-    renamed a new one over it (its inode changes)."""
-
-    def __init__(self, path: Path):
-        self.path = path
-        self.key = None
-        self.archive: Archive | None = None
-        self.lock = threading.Lock()
-
-    def current(self) -> Archive | None:
-        try:
-            st = self.path.stat()
-        except OSError:
-            return None
-        key = (st.st_ino, st.st_mtime_ns, st.st_size)
-        with self.lock:
-            if key != self.key:
-                with open(self.path, "rb") as f:
-                    mapping = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
-                self.archive = Archive(lambda offset, length, m=mapping: m[offset : offset + length])
-                self.key = key
-            return self.archive
-
-
-_files: dict = {}
-_files_lock = threading.Lock()
-
-
-def on_disk(path: Path) -> Archive | None:
-    """The archive at path as it is now, or None where there is none."""
-    with _files_lock:
-        held = _files.setdefault(str(path), _File(path))
-    return held.current()
+@reread.when_changed(maxsize=64)
+def on_disk(path: Path) -> Archive:
+    """The archive at path as it is now, mapped, and mapped again when a
+    rewrite has renamed a new one over it (wingtip.reread); None where
+    there is none."""
+    with open(path, "rb") as f:
+        mapping = mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ)
+    return Archive(lambda offset, length, m=mapping: m[offset : offset + length])
 
 
 _remote: dict = {}

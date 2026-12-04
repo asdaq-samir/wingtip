@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { noTips, settle, slow } from "./helpers";
+import { noTips, settle } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 // The @e2e journey still walks the stack.
 test.beforeEach(async ({ planner }, info) => {
@@ -34,7 +34,7 @@ test("a shared plan opens as a preview, and Use This Plan plans it", { tag: ["@s
   await expect(sheet).toBeHidden();
   await expect(page).toHaveURL(/[?&]dep=C81/);
   await expect(page).toHaveURL(/[?&]altitude_ft=5500/);
-  await expect(page.getByRole("table", { name: /Navigation log from/i })).toBeVisible({ timeout: slow(30000) });
+  await expect(page.getByRole("table", { name: /Navigation log from/i })).toBeVisible({ timeout: 30000 });
 });
 
 test("Not Now keeps the receiver's plan", async ({ page }) => {

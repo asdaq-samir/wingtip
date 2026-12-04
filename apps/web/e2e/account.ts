@@ -9,7 +9,7 @@ import { DEVELOPER, DEVELOPER_STATE, signInByApi } from "./emailSignIn";
  * developer@example.com on one Postgres, two workers at once on CI and
  * up to nine on the Mac, so a test that set Home, a number or a record
  * on it changed what the next one, on any worker, opened with; and the
- * failure it caused passed when run alone (repro.sh, branch-specs.sh),
+ * failure it caused passed when run alone (branch-specs.sh),
  * since alone there was no test before it. Specs fenced the account off
  * one write at a time (oneSearch's ownHomeBase, flight-plan's "whatever
  * the shared developer account kept", auth.setup's blankHomeBase); here

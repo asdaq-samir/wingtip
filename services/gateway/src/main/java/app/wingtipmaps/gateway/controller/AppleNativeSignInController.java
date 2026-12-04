@@ -19,7 +19,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -167,7 +166,7 @@ public class AppleNativeSignInController {
         // route is open to anyone: unbounded, a script filled the session
         // table (the deep security review of 2026-11-21). A sign-in asks
         // for one; NONCES_PER_HOUR a client is far above any pilot's.
-        if (!nonces.allow("client:" + SlidingWindowLimiter.clientOf(request), NONCES_PER_HOUR, Instant.now())) {
+        if (!nonces.allow("client:" + SlidingWindowLimiter.clientOf(request), NONCES_PER_HOUR)) {
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "Too many sign-ins from here; try later.");
         }
         return new AppleNonceAnswer(AppleNonce.issue(request));

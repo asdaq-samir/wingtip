@@ -7,9 +7,8 @@ import { ResponsivePopover, ResponsivePopoverTrigger } from "./ResponsivePopover
 vi.mock("../hooks/use-mobile", () => ({ useIsMobile: () => true }));
 
 describe("ResponsivePopoverTrigger on a phone", () => {
-  // What holds still while a popup is open finds the open one by
-  // aria-haspopup and aria-expanded, as it finds Base UI's (RouteGrid's swap
-  // to its drag list took the Departure's open card away without it).
+  // An open popup is found by aria-haspopup and aria-expanded, as Base
+  // UI's is.
   it("says it opens a dialog, and that the dialog is open", () => {
     render(
       <ResponsivePopover>

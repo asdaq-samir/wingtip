@@ -21,14 +21,30 @@ shared session would ask again up to 30 s inside the request (Planespotters.net,
 
 Live traffic opts out (`live_get`, one kept-alive session that does not
 retry): a position a few seconds late is a wrong one. Calls to our own services
-keep their own clients."""
+keep their own clients.
+
+A host that cannot be reached at all -- no name for it, no connection
+in time, after those tries -- is held a minute for every session
+(`_HeldHosts`, a pybreaker breaker a host, SourceUnreached at once), so with no way out a plan's
+hundreds of points and tiles fail together, fast, rather than each
+waiting out its own tries.
+
+A source signed in with OAuth 2.0's client credentials (RFC 6749 4.4: the
+OpenSky Network, the FAA's NMS) asks through `client_credentials`, an
+Authlib OAuth2Session on the same adapters, which asks for its token and
+again a minute before it ends."""
 
 from __future__ import annotations
 
 import functools
+import threading
+from urllib.parse import urlsplit
 
+import pybreaker
 import requests
+from authlib.integrations.requests_client import OAuth2Session
 from requests.adapters import HTTPAdapter
+from urllib3.exceptions import ConnectTimeoutError, NewConnectionError
 from urllib3.util.retry import Retry
 
 # The answers worth asking again: too many requests, and a gateway or
@@ -52,15 +68,142 @@ RETRY = Retry(
 )
 
 
+#: How long a host that could not be reached at all is not asked, s
+#: (_HeldHosts): long enough for one plan's points and tiles to fail at
+#: once rather than each wait out its own tries, short enough that a
+#: connection come back is used within the minute.
+UNREACHED_HOLD_S = 60.0
+
+
+class SourceUnreached(requests.ConnectionError):
+    """A source whose host could not be reached, held (UNREACHED_HOLD_S):
+    raised at once and tried no more (wingtip.retry), so what waits on it
+    fails fast and says so. A requests ConnectionError, so every caller
+    that already takes a failed request as no answer takes this as one."""
+
+
+def unreached(err: requests.ConnectionError) -> bool:
+    """Whether a failed request never reached its host at all: no name for
+    it (urllib3's NameResolutionError, a NewConnectionError) or no
+    connection to it in time, after the session's own retries. A
+    connection dropped mid-answer is not this: the host was there."""
+    reason = getattr(err.args[0], "reason", None) if err.args else None
+    return isinstance(reason, (NewConnectionError, ConnectTimeoutError))
+
+
+class _HeldHosts(HTTPAdapter):
+    """requests' HTTPAdapter behind a pybreaker CircuitBreaker a host,
+    shared by every session of the process: a host that could not be
+    reached opens its breaker (fail_max=1) for UNREACHED_HOLD_S, and any
+    ask of it meanwhile is SourceUnreached at once. Only `unreached`
+    counts; an HTTP error or a read timeout is an answer. With no way out
+    (CI's stack, a pilot's laptop offline) a route's checkpoints asked
+    the terrain tiles' bucket 139 times and EPQS again for every point,
+    three tries each, and the FAA's chart PDFs held the planner's threads
+    and the browser's connections 3.5 s an ask: the checkpoints and the
+    emergency's fields never answered (run 47277037047)."""
+
+    _breakers: dict[str, pybreaker.CircuitBreaker] = {}
+    _lock = threading.Lock()
+
+    @classmethod
+    def breaker(cls, host: str) -> pybreaker.CircuitBreaker:
+        with cls._lock:
+            if host not in cls._breakers:
+                cls._breakers[host] = pybreaker.CircuitBreaker(
+                    fail_max=1,
+                    reset_timeout=UNREACHED_HOLD_S,
+                    # pybreaker takes a callable as an exclusion: what is
+                    # not a can't-reach error is not counted.
+                    exclude=[lambda err: not (isinstance(err, requests.ConnectionError) and unreached(err))],
+                    # The call that trips it raises its own error, which send turns into SourceUnreached.
+                    throw_new_error_on_trip=False,
+                    name=host,
+                )
+            return cls._breakers[host]
+
+    def send(self, request, *args, **kwargs):
+        host = urlsplit(request.url).hostname or ""
+        try:
+            return self.breaker(host).call(super().send, request, *args, **kwargs)
+        except pybreaker.CircuitBreakerError as err:
+            raise SourceUnreached(f"{host} could not be reached a moment ago; not asked again yet", request=request) from err
+        except requests.ConnectionError as err:
+            if not unreached(err):
+                raise
+            raise SourceUnreached(f"{host} could not be reached: {err}", request=request) from err
+
+
+def _mounted(shared: requests.Session, retries: bool, pool: int) -> requests.Session:
+    adapter = _HeldHosts(pool_connections=pool, pool_maxsize=pool, max_retries=RETRY if retries else 0)
+    shared.mount("https://", adapter)
+    shared.mount("http://", adapter)
+    return shared
+
+
 def session(*, retries: bool = True, pool: int = 10) -> requests.Session:
     """A requests Session for outside sources, `pool` connections kept
     per host, retrying as the module says unless `retries` is False
     (requests' own default then: one try)."""
-    adapter = HTTPAdapter(pool_connections=pool, pool_maxsize=pool, max_retries=RETRY if retries else 0)
-    shared = requests.Session()
-    shared.mount("https://", adapter)
-    shared.mount("http://", adapter)
-    return shared
+    return _mounted(requests.Session(), retries, pool)
+
+
+class _ClientCredentials(OAuth2Session):
+    """Authlib's session, its token asked for by one thread at a time.
+
+    Authlib asks for a client-credentials token again once the one held
+    is within `leeway` of its end, but with no lock: the threads asking at
+    once (OpenSky's days side by side) would each ask for one. Here one
+    asks and the rest wait and take its token, and the first ask, which
+    Authlib leaves to the caller, is made the same way."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._token_lock = threading.Lock()
+
+    def ensure_active_token(self, token=None):
+        # The token as it is once the lock is held, not the one the caller
+        # read before it waited: another thread may have renewed it.
+        with self._token_lock:
+            if not self.token:
+                self.fetch_token(self.metadata["token_endpoint"])
+                return True
+            return super().ensure_active_token()
+
+    def request(self, method, url, withhold_token=False, auth=None, **kwargs):
+        if not withhold_token and auth is None:
+            self.ensure_active_token()
+        return super().request(method, url, withhold_token=withhold_token, auth=auth, **kwargs)
+
+
+def client_credentials(
+    token_endpoint: str,
+    client_id: str,
+    client_secret: str,
+    *,
+    auth_method: str = "client_secret_basic",
+    retries: bool = True,
+    pool: int = 10,
+    timeout: float | None = None,
+) -> OAuth2Session:
+    """A session signed in with OAuth 2.0's client credentials (RFC 6749
+    4.4) at `token_endpoint`: each request carries the bearer token,
+    asked for on the first and again a minute before it ends, one thread
+    asking at a time; the client's secret sent as HTTP Basic or, with
+    auth_method="client_secret_post", in the form. `timeout` is every
+    request's, the token's included, where the caller gives none. A
+    request with withhold_token=True (a signed link to another host)
+    goes without it."""
+    signed = _ClientCredentials(
+        client_id,
+        client_secret,
+        token_endpoint=token_endpoint,
+        grant_type="client_credentials",
+        token_endpoint_auth_method=auth_method,
+        leeway=60,
+        default_timeout=timeout,
+    )
+    return _mounted(signed, retries, pool)
 
 
 @functools.cache
@@ -107,8 +250,3 @@ def once_get(url: str, **kwargs) -> requests.Response:
     """requests.get on a kept-alive session that does not retry, for a
     source a pilot's request waits on; the caller's timeout and headers."""
     return _once().get(url, **kwargs)
-
-
-def live_post(url: str, **kwargs) -> requests.Response:
-    """requests.post on the same session (OpenSky's token)."""
-    return _live().post(url, **kwargs)

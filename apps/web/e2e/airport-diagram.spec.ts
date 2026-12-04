@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { settle, settled, slow, frontSheet, withFoot, boxOf } from "./helpers";
+import { settle, settled, frontSheet, withFoot, boxOf } from "./helpers";
 import { card, noPhotos, toCharts, withDiagram, withChartPages } from "./airportDiagram";
 
 /**
@@ -59,7 +59,7 @@ test(
     await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
     const sketch = card(page).getByTestId("place-runway-sketch");
     // KDLH's runways, named for a screen reader.
-    await expect(sketch).toHaveAttribute("aria-label", /^KDLH runways .*09\/27.*, north up\./, { timeout: slow(15000) });
+    await expect(sketch).toHaveAttribute("aria-label", /^KDLH runways .*09\/27.*, north up\./, { timeout: 15000 });
     // The ident at the top, and no line under it for a public field
     // (places.spec has the distance, in the Details).
     await expect(card(page).getByTestId("place-name")).toHaveText("KDLH");
@@ -98,7 +98,7 @@ test(
     await page.goto("/app/plan?place=KDLH");
     await settle(page);
     const pages = card(page).getByTestId("place-pictures").locator('[data-slot="carousel-item"]');
-    await expect(pages.nth(0).getByTestId("place-aerial-unhad")).toHaveText("Photos could not be fetched", { timeout: slow(30000) });
+    await expect(pages.nth(0).getByTestId("place-aerial-unhad")).toHaveText("Photos could not be fetched", { timeout: 30000 });
     await expect(pages).toHaveCount(2);
     const [strip, runways] = await Promise.all([boxOf(card(page).getByTestId("place-pictures")), boxOf(pages.nth(1))]);
     expect(runways.width).toBeLessThan(strip.width * 0.8);
@@ -164,7 +164,7 @@ test(
     await toCharts(page);
     const panel = card(page).getByTestId("place-charts");
     // No link out of the app in the tab.
-    await expect(panel.getByTestId("terminal-chart")).toHaveText(/Takeoff minimums/, { timeout: slow(15000) });
+    await expect(panel.getByTestId("terminal-chart")).toHaveText(/Takeoff minimums/, { timeout: 15000 });
     await expect(panel.locator("a[href^='http']")).toHaveCount(0);
 
     await panel.getByTestId("terminal-chart").click();
@@ -194,7 +194,7 @@ test("the card's sketch draws a runway's turf green, C81's south-west 1,000 ft o
   await page.goto("/app/plan?place=C81");
   await settle(page);
   const turf = card(page).getByTestId("runway-sketch").locator("[data-turf]");
-  await expect(turf).toHaveCount(1, { timeout: slow(15000) });
+  await expect(turf).toHaveCount(1, { timeout: 15000 });
   // From 06's end, south-west of the field, a little over a quarter of
   // the runway's length.
   const [x1, y1, x2, y2] = await turf.evaluate(

@@ -14,7 +14,6 @@ import {
   showTabs,
   sideDrawer,
   sheetFoot,
-  slow,
   frontSheet,
 } from "./helpers";
 import { fromRest } from "./startState";
@@ -86,7 +85,7 @@ test.describe("/app/plan", () => {
       // row from half up; in the side panel they are pinned under the one
       // search. A no-break space between a figure and its unit, so \s.
       const figures = sheetFoot(page).getByTestId("flight-line");
-      await expect(figures).toContainText(/\d+\s*nm/, { timeout: slow(30000) });
+      await expect(figures).toContainText(/\d+\s*nm/, { timeout: 30000 });
       if ((page.viewportSize()?.width ?? 0) < 660) {
         await expect(sideDrawer(page).getByTestId("route-summary").or(sideDrawer(page).getByTestId("route-box")).first()).toBeHidden();
         // The pill no taller for them: the search's own 4.25 rem, on the
@@ -100,7 +99,7 @@ test.describe("/app/plan", () => {
       await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
       // The plan, the sheet's main content with a route.
       await expect(sideDrawer(page).getByTestId("route-summary").or(sideDrawer(page).getByTestId("route-box")).first()).toBeVisible();
-      await expect(sheetFoot(page).getByTestId("flight-line")).toContainText(/\d+\s*nm/, { timeout: slow(30000) });
+      await expect(sheetFoot(page).getByTestId("flight-line")).toContainText(/\d+\s*nm/, { timeout: 30000 });
       await expect(sideDrawer(page).getByTestId("route-summary")).toContainText("C81");
       expect(await page.getByTestId("toolbar-trigger").count()).toBe(0);
     },

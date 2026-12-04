@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "./test";
-import { frontSheet, grabberTo, settle, settled, slow, typeRoute } from "./helpers";
+import { frontSheet, grabberTo, settle, settled, typeRoute } from "./helpers";
 import { pickAirplane } from "./startState";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
@@ -14,7 +14,7 @@ test.beforeEach(({ page }) => pickAirplane(page));
  *  runner was still "Planning…", its rows not yet their planned height
  *  (CI's desktop, run 45152106014, shard 12). */
 async function planIn(strip: Locator) {
-  await expect(strip.locator("dt").last()).toContainText("Crs", { timeout: slow(45_000) });
+  await expect(strip.locator("dt").last()).toContainText("Crs", { timeout: 45_000 });
   await expect(strip.getByTestId("navlog-ete")).toBeVisible();
 }
 
@@ -54,7 +54,7 @@ test("a long route scrolled at full: the bar stays still at the screen's foot an
   await expect(async () => {
     const last = (await page.getByTestId("timeline-add-stop").boundingBox())!;
     expect(last.y + last.height, "the last row clear of the bar").toBeLessThanOrEqual((await bar(page).boundingBox())!.y + 1);
-  }).toPass({ timeout: slow(10_000) });
+  }).toPass({ timeout: 10_000 });
 });
 
 test("thin on the tab bar at half and all the way up, the figures alone at the pill's size at the pill", async ({ page }) => {
@@ -179,7 +179,7 @@ test("with the box turned into the route's field, typed in, the figures stay thi
       expect(figures.height, `thin at ${size}`).toBeLessThanOrEqual(32);
       const tabs = (await page.getByTestId("fpl-actions").boundingBox())!;
       expect(box.y + box.height, `on the tabs at ${size}`).toBeLessThanOrEqual(tabs.y + 1);
-    }).toPass({ timeout: slow(10_000) });
+    }).toPass({ timeout: 10_000 });
   }
 });
 

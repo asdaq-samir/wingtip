@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { settle, slow, controlsInSight, openNavLog } from "./helpers";
+import { settle, controlsInSight, openNavLog } from "./helpers";
 import { pickAirplane } from "./startState";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
@@ -21,13 +21,13 @@ test("Print offers the kneeboard card, and prints it alone on half-letter paper"
   });
   await page.goto("/app/plan?dep=C81&dest=KDLH&view=full");
   await settle(page);
-  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: 120000 });
 
   // Off screen until printed, and whole: every row of the log, both fields.
   const card = page.getByTestId("kneeboard");
   await expect(card).toBeHidden();
   // Drawn just after the log itself (PlanWorkspace's offscreen parts).
-  await expect.poll(() => card.locator("tbody tr").count()).toBeGreaterThan(5);
+  await expect(card.locator("tbody tr").nth(5)).toBeAttached();
   await expect(card).toContainText("KDLH · Duluth");
 
   // From the nav log's own Share, at the owner's ask ("printing navlog

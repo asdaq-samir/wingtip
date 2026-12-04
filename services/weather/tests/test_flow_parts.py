@@ -28,7 +28,7 @@ LEVELS = {
 
 @pytest.fixture(autouse=True)
 def _fresh(monkeypatch):
-    monkeypatch.setattr(flow_parts, "_failed", {})
+    monkeypatch.setattr(flow_parts, "_GATES", flow_parts.gates())
     monkeypatch.setattr(flow_nomads, "NOT_UP", {})
     monkeypatch.setattr(flow_dafs, "_NOT_UP", {})
 
@@ -125,6 +125,44 @@ def test_awc_down_serves_the_last_good_copy_and_backs_off(monkeypatch):
     # Backed off: the next fetch does not ask, and still serves the copy.
     assert flow_parts.awc(valid, latest, LEVELS, held) is held
     assert len(calls) == 1
+
+
+def test_a_backoff_doubles_in_a_row_to_its_most_and_an_answer_ends_it(monkeypatch):
+    monkeypatch.setattr(flow_parts.time, "time", lambda: 1000.0)
+    for held_s in (300, 600, 1200, 2400, 3600, 3600):
+        flow_parts._note("dafs", False)
+        assert flow_parts.backed_off("dafs", 1000.0 + held_s - 1) and not flow_parts.backed_off("dafs", 1000.0 + held_s)
+    flow_parts._note("dafs", True)
+    flow_parts._note("dafs", False)
+    assert flow_parts._GATES["dafs"].until == 1000.0 + 3600  # the longer hold already running is kept
+    assert flow_parts._GATES["dafs"].failures == 1
+
+
+def test_failures_on_three_threads_at_once_each_count():
+    # The frames are made on three threads, and the counts were a dict read
+    # then written again with no lock between: two failures could count once
+    # (3,763 of 6,000 here, with threads switched as often as they can be).
+    import sys
+    import threading
+
+    barrier = threading.Barrier(3)
+
+    def fail():
+        barrier.wait()
+        for _ in range(2000):
+            flow_parts._note("nomads", False)
+
+    threads = [threading.Thread(target=fail) for _ in range(3)]
+    interval = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    try:
+        for thread in threads:
+            thread.start()
+        for thread in threads:
+            thread.join(10)
+    finally:
+        sys.setswitchinterval(interval)
+    assert flow_parts._GATES["nomads"].failures == 6000
 
 
 def test_noaas_wind_stands_in_once_awcs_is_past_its_margin(monkeypatch):

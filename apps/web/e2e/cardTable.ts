@@ -14,7 +14,6 @@ import {
   showSearch,
   showTabs,
   sideDrawer,
-  slow,
   withFoot,
 } from "./helpers";
 import { tapMark } from "./marks";
@@ -339,9 +338,9 @@ export const CARDS: CardRow[] = [
           await openPanel(p);
           await openProfile(p);
           const start = sideDrawer(p).getByTestId("dry-run-start");
-          await expect(start).toBeVisible({ timeout: slow(60_000) });
+          await expect(start).toBeVisible({ timeout: 60_000 });
           await start.click();
-          await expect(p.getByTestId("ready-prompt")).toBeVisible({ timeout: slow(10_000) });
+          await expect(p.getByTestId("ready-prompt")).toBeVisible({ timeout: 10_000 });
         },
         // The Profile card the dry run was started from, as it was.
         back: "profile",

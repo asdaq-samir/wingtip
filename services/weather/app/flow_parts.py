@@ -20,7 +20,7 @@ from datetime import datetime, timedelta
 
 import numpy as np
 from cachetools import LRUCache
-from wingtip import utc, weather_store
+from wingtip import ratelimit, utc, weather_store
 from wingtip.units import M_PER_FT
 
 from . import flow_aloft, flow_awc, flow_dafs, flow_grid, flow_nomads, flow_store
@@ -34,7 +34,18 @@ REFRESH_H = 3
 #: each failure in a row to BACKOFF_MOST_S.
 BACKOFF_S = 300
 BACKOFF_MOST_S = 3600
-_failed: dict[str, tuple[int, float]] = {}
+#: The flow layer's sources, each backed off on a gate of its own.
+SOURCES = ("awc", "dafs", "nomads", "gfs-aloft")
+
+
+def gates() -> dict[str, ratelimit.Gate]:
+    return {source: ratelimit.Gate(hold_most_s=BACKOFF_MOST_S) for source in SOURCES}
+
+
+#: Each source's back-off (wingtip.ratelimit), shared by the threads that
+#: make the frames: a failure on two at once counts twice, as a dict of
+#: counts read and written again without a lock did not.
+_GATES = gates()
 #: The aloft part last made, by (run, step, fallback, the wind's levels):
 #: neighbouring hours of the timeline round to the same 3-hourly GFS step
 #: (flow_aloft.nearest_step), and the next frame is stored from what is
@@ -48,16 +59,14 @@ _ALOFT_MADE: LRUCache = LRUCache(maxsize=2)
 
 def backed_off(source: str, now: float | None = None) -> bool:
     """Whether `source` failed lately and waits out its backoff."""
-    count, until = _failed.get(source, (0, 0.0))
-    return count > 0 and (time.time() if now is None else now) < until
+    return _GATES[source].held(time.time() if now is None else now)
 
 
 def _note(source: str, ok: bool) -> None:
     if ok:
-        _failed.pop(source, None)
-        return
-    count = _failed.get(source, (0, 0.0))[0] + 1
-    _failed[source] = (count, time.time() + min(BACKOFF_S * 2 ** (count - 1), BACKOFF_MOST_S))
+        _GATES[source].answered()
+    else:
+        _GATES[source].failed(BACKOFF_S, time.time())
 
 
 def guarded(source: str, make, held: dict | None) -> dict | None:

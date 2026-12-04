@@ -10,6 +10,8 @@ import zipfile
 import requests
 from tenacity import Retrying, retry_if_exception_type, retry_if_not_exception_type, stop_after_attempt, wait_exponential_jitter
 
+from .outside import SourceUnreached
+
 
 #: What goes wrong reading a download's body after the request was
 #: answered, which wingtip.outside's session does not ask again for: the
@@ -43,12 +45,14 @@ def with_retries(
             stop=stop_after_attempt(retries),
             wait=wait_exponential_jitter(multiplier=backoff_s, jitter=1.0),
             # tenacity's conditions combine with & and | but have no ~ (9.2.1).
-            retry=retry_if_exception_type(transient) & retry_if_not_exception_type(requests.exceptions.SSLError),
+            # Nor a source held as unreached (outside.SourceUnreached): it
+            # fails the same way until its hold ends.
+            retry=retry_if_exception_type(transient) & retry_if_not_exception_type((requests.exceptions.SSLError, SourceUnreached)),
             reraise=True,
         ):
             with attempt:
                 return action()
-    except requests.exceptions.SSLError as err:
+    except (requests.exceptions.SSLError, SourceUnreached) as err:
         raise error(f"{describe} failed: {err}") from err
     except transient as err:
         raise error(f"{describe} failed after {retries} attempts: {err}") from err

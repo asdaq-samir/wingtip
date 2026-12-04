@@ -44,8 +44,8 @@ function foldedHeight(el: HTMLElement): number | undefined {
  * inside it.
  *
  * What it shows is the size the sheet is going to, the page's, which a
- * let-go sets from the Drawer's onSnapPointChange (SheetDrawer's
- * useSnapFirst) and a tap sets at once: at the pill the figures alone, the
+ * let-go sets from the Drawer's onSnapPointChange (SheetDrawer) and a
+ * tap sets at once: at the pill the figures alone, the
  * pill's size, the tabs folded away; at half and all the way up the thin
  * strip on the tab bar. So it changes once, as the finger lifts, never
  * with the finger, and the sheet slides behind what it will rest under. A

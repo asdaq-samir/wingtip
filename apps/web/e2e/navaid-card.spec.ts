@@ -1,5 +1,4 @@
 import { test, expect } from "./test";
-import { slow } from "./helpers";
 
 // The Northbrook VOR/DME as the suite's overlay tiles have it
 // (e2e/fixtures/overlay-tiles), from the owner's iPhone screenshot of its
@@ -14,7 +13,7 @@ test("a VOR's link opens its card, with its full row and every band of its servi
   const head = page.locator("[data-sheet-head]").filter({ visible: true }).last();
   // Its ident the name; what it is, its frequency as the dial shows it and
   // its name the line under it (the owner, 2026-11-18); Share at the start.
-  await expect(head.getByRole("heading")).toHaveText("OBK", { timeout: slow(20000) });
+  await expect(head.getByRole("heading")).toHaveText("OBK", { timeout: 20000 });
   await expect(head.getByTestId("card-sub")).toHaveText("VOR/DME · 113.0 · Northbrook");
   await expect(head.locator("[data-slot=head-start]").getByTestId("card-share")).toBeVisible();
   // Direct To, Add to Route and the frequency, each there with no route,

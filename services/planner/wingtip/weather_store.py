@@ -40,14 +40,13 @@ import gzip
 import hashlib
 import json
 import os
-import threading
 import time
 from pathlib import Path
 from typing import NamedTuple
 
 from cachetools import TTLCache
 
-from . import tracing
+from . import reread, tracing
 from .atomic import atomic_path
 from .config import get_settings
 
@@ -189,11 +188,6 @@ def remove_blobs(prefix: str, keep: set[str], suffix: str) -> None:
             path.unlink(missing_ok=True)
 
 
-# Each record decoded once per file written: path -> ((mtime_ns, size), Record).
-_READ: dict[str, tuple[tuple[int, int], Record]] = {}
-_READ_LOCK = threading.Lock()
-
-
 def read(name: str) -> Record | None:
     """The copy of `name` the service last wrote; None where it has written
     none. Decoded once per copy: a second read of the same file is a stat.
@@ -204,24 +198,18 @@ def read(name: str) -> Record | None:
 
 
 def _read(name: str) -> Record | None:
-    path = _path(name)
     try:
-        stat = path.stat()
+        return _decoded(_path(name))
     except FileNotFoundError:
         return None
-    key = (stat.st_mtime_ns, stat.st_size)
-    with _READ_LOCK:
-        held = _READ.get(str(path))
-    if held is not None and held[0] == key:
-        return held[1]
-    try:
-        raw = json.loads(gzip.decompress(path.read_bytes()))
-    except FileNotFoundError:
-        return None
-    record = Record(fetched_at=float(raw["fetched_at"]), until=raw.get("until"), data=raw.get("data"), meta=raw.get("meta") or {})
-    with _READ_LOCK:
-        _READ[str(path)] = (key, record)
-    return record
+
+
+# Each record decoded once per file written (wingtip.reread), at most one
+# copy a product: the products and their hours are a few hundred files.
+@reread.when_changed(maxsize=512)
+def _decoded(path: Path) -> Record:
+    raw = json.loads(gzip.decompress(path.read_bytes()))
+    return Record(fetched_at=float(raw["fetched_at"]), until=raw.get("until"), data=raw.get("data"), meta=raw.get("meta") or {})
 
 
 def attempt(name: str) -> dict | None:

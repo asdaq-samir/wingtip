@@ -4,6 +4,17 @@
 # simulators.sh), and on CI (`warm <Wingtip.app>`) its boot, the app's
 # install with the use of the position granted, and its first launch, done
 # before xcodebuild starts.
+#
+# Why no stock tool replaces the rest (looked at 2026-12-04): xcodebuild's
+# -destination by name finds and boots the device but only once the first
+# test asks, which is the stall `warm` exists to move out of XCTest's 60 s
+# launch limit; futureware-tech/simulator-action finds, makes and boots by
+# model and an os_version range, not by the Xcode's own SDK runtime, and
+# the tests once ran on another runtime than the Xcode's (d8bd06e88), so
+# `udid` keeps that pick, which the Mac's repro-ios.sh and simulators.sh
+# also need. What `warm` keeps is what no stock tool does: the app's warm
+# launch, the accessibility default, PosterBoard's KEYNOTE_MODE and
+# `simctl privacy grant`, each with its reason below.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 DEVICE=${DEVICE:-iPhone}

@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { inSheet, noTips, settle, sideDrawer, slow } from "./helpers";
+import { inSheet, noTips, settle, sideDrawer } from "./helpers";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
 test.beforeEach(({ planner }, testInfo) => (testInfo.tags.includes("@e2e") ? undefined : planner.routes()));
@@ -36,7 +36,7 @@ test("a link to the nav log waits for its route, and a field in it opens its car
   await page.goto("/app/plan?dep=C81&dest=KDLH&open=navlog");
   await settle(page);
   const table = page.getByRole("table", { name: /Navigation log from/i });
-  await expect(table).toBeVisible({ timeout: slow(30000) });
+  await expect(table).toBeVisible({ timeout: 30000 });
 
   // A field's name in the log opens its card: the destination's, at the
   // log's foot, under the half card's edge till the card is pulled up.

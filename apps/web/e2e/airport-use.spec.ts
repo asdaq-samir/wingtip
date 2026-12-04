@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { sideDrawer, slow } from "./helpers";
+import { sideDrawer } from "./helpers";
 
 const card = (page: Page) => sideDrawer(page).getByTestId("place-card");
 
@@ -23,7 +23,7 @@ test(
     await page.goto("/app/plan?place=KORD");
     const kind = card(page).getByTestId("place-kind");
     // The engine's card line, one for every app (airport_use_words, the owner's words of 2026-11-13).
-    await expect(kind).toHaveText("Military: prior permission required", { timeout: slow(15000) });
+    await expect(kind).toHaveText("Military: prior permission required", { timeout: 15000 });
     // Whole: nothing of it past its box, the name alone shrunk or cut.
     await expect(kind).toHaveJSProperty("scrollWidth", await kind.evaluate((el) => el.clientWidth));
   },
@@ -53,11 +53,11 @@ test(
     );
     await page.goto("/app/plan?place=IL11");
     const kind = card(page).getByTestId("place-kind");
-    await expect(kind).toHaveText("Private: permission required", { timeout: slow(15000) });
+    await expect(kind).toHaveText("Private: permission required", { timeout: 15000 });
     await expect(kind).toHaveJSProperty("scrollWidth", await kind.evaluate((el) => el.clientWidth));
     await expect(card(page).getByTestId("place-data-source")).toHaveText("Owner-reported, last updated Jun 2025");
     await expect(card(page).getByTestId("place-notams-none")).toHaveText("No NOTAMs are issued for this private-use field.", {
-      timeout: slow(15000),
+      timeout: 15000,
     });
   },
 );
@@ -70,13 +70,13 @@ test(
     // 00MO, Cooper Flying Service: ARPT_STATUS CI in cycle 2026-10-29. Never
     // offered to land at: neither flown to nor added as a stop.
     await page.goto("/app/plan?place=00MO");
-    await expect(card(page).getByTestId("place-kind")).toHaveText("Closed indefinitely", { timeout: slow(15000) });
+    await expect(card(page).getByTestId("place-kind")).toHaveText("Closed indefinitely", { timeout: 15000 });
     await expect(card(page).getByTestId("fly-here")).toBeDisabled();
     // With a route, no Add Stop at all: the row ends with Address in its
     // place (PlaceActions; the owner, 2026-11-20: "If add stop is disabled,
     // just show the address at the end instead"), Fly Here still greyed.
     await page.goto("/app/plan?dep=KMSN&dest=KOSH&place=00MO");
-    await expect(card(page).getByTestId("place-kind")).toHaveText("Closed indefinitely", { timeout: slow(15000) });
+    await expect(card(page).getByTestId("place-kind")).toHaveText("Closed indefinitely", { timeout: 15000 });
     const row = card(page).getByTestId("place-actions");
     await expect(row.getByTestId("place-address-action")).toBeVisible();
     await expect(row.getByTestId("place-add-stop")).toHaveCount(0);
@@ -96,6 +96,6 @@ test("a heliport's card says Heliport beside who may land there", async ({ page 
     },
   );
   await page.goto("/app/plan?place=IL11");
-  await expect(card(page).getByTestId("place-kind")).toHaveText("Private: permission required", { timeout: slow(15000) });
+  await expect(card(page).getByTestId("place-kind")).toHaveText("Private: permission required", { timeout: 15000 });
   await expect(card(page).getByTestId("place-site")).toHaveText("Heliport");
 });

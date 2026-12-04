@@ -220,7 +220,7 @@ def test_serving_cycle_is_the_newest_complete_pyramid(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "CHART_TILE_CACHE_DIR", tmp_path / "tiles")
     monkeypatch.setattr(config, "CHARTS_DIR", tmp_path / "charts")
     monkeypatch.setattr(chart_cycle, "current_cycle", lambda *a, **k: "10-29-2026")
-    monkeypatch.setattr(chart_serving, "_serving_cache", {"value": None, "at": 0.0})
+    chart_serving.forget_serving()
 
     # Nothing on disk: the FAA's current cycle, rendered on demand.
     assert chart_serving.serving_cycle() == "10-29-2026"

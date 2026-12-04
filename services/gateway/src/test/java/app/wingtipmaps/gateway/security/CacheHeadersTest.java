@@ -1,19 +1,18 @@
 package app.wingtipmaps.gateway.security;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.any;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.asyncDispatch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import app.wingtipmaps.gateway.SharedPostgres;
-import com.sun.net.httpserver.HttpServer;
+import com.github.tomakehurst.wiremock.WireMockServer;
 import jakarta.servlet.Filter;
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -22,12 +21,13 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.web.FilterChainProxy;
 import org.springframework.security.web.header.HeaderWriterFilter;
-import org.springframework.test.context.DynamicPropertyRegistry;
-import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.wiremock.spring.ConfigureWireMock;
+import org.wiremock.spring.EnableWireMock;
+import org.wiremock.spring.InjectWireMock;
 
 /**
  * What a browser and CloudFront may keep, through the whole filter chain
@@ -40,6 +40,7 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
  */
 @SpringBootTest
 @AutoConfigureMockMvc
+@EnableWireMock(@ConfigureWireMock(name = "planner", baseUrlProperties = "app.planner.base-url"))
 class CacheHeadersTest {
 
     @ServiceConnection
@@ -47,7 +48,8 @@ class CacheHeadersTest {
 
     /** A planner that says every answer may be kept, so it is this app
      *  that decides which ones are. */
-    private static HttpServer planner;
+    @InjectWireMock("planner")
+    private WireMockServer planner;
 
     @Autowired
     private MockMvc mockMvc;
@@ -55,40 +57,23 @@ class CacheHeadersTest {
     @Autowired
     private FilterChainProxy filterChains;
 
-    @BeforeAll
-    static void startPlanner() throws IOException {
-        planner = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        planner.createContext("/", exchange -> {
-            exchange.getResponseHeaders().add("Content-Type", "application/json");
-            exchange.getResponseHeaders().add("Cache-Control", "public, max-age=300, s-maxage=3600");
-            byte[] body = "{}".getBytes(StandardCharsets.UTF_8);
-            exchange.sendResponseHeaders(200, body.length);
-            exchange.getResponseBody().write(body);
-            exchange.close();
-        });
-        planner.start();
+    @BeforeEach
+    void plannerKeepsEverything() {
+        planner.stubFor(any(anyUrl())
+                .willReturn(aResponse()
+                        .withHeader("Content-Type", "application/json")
+                        .withHeader("Cache-Control", "public, max-age=300, s-maxage=3600")
+                        .withBody("{}")));
     }
 
-    @AfterAll
-    static void stopPlanner() {
-        planner.stop(0);
-    }
-
-    @DynamicPropertySource
-    static void plannerUrl(DynamicPropertyRegistry registry) {
-        registry.add(
-                "app.planner.base-url",
-                () -> "http://127.0.0.1:" + planner.getAddress().getPort());
-    }
-
-    private MockHttpServletResponse planner(String path) throws Exception {
+    private MockHttpServletResponse viaPlanner(String path) throws Exception {
         MvcResult started = mockMvc.perform(get(path)).andReturn();
         return mockMvc.perform(asyncDispatch(started)).andReturn().getResponse();
     }
 
     @Test
     void theAirportSearchMayBeKeptByEveryone() throws Exception {
-        MockHttpServletResponse search = planner("/api/planner/airports/search?q=KD");
+        MockHttpServletResponse search = viaPlanner("/api/planner/airports/search?q=KD");
         assertThat(search.getStatus()).isEqualTo(200);
         assertThat(search.getHeaders("Cache-Control")).containsExactly("public, max-age=300, s-maxage=3600");
         // Nothing of the no-store it replaced (SecurityConfig writes it as
@@ -121,7 +106,7 @@ class CacheHeadersTest {
 
     @Test
     void anAirportDiagramMayBeKeptByEveryone() throws Exception {
-        MockHttpServletResponse diagram = planner("/api/planner/airport-diagram/2610/KDLH.png");
+        MockHttpServletResponse diagram = viaPlanner("/api/planner/airport-diagram/2610/KDLH.png");
         assertThat(diagram.getStatus()).isEqualTo(200);
         assertThat(diagram.getHeaders("Cache-Control")).containsExactly("public, max-age=300, s-maxage=3600");
     }
@@ -132,7 +117,7 @@ class CacheHeadersTest {
             "/api/planner/faa-chart?url=https://aeronav.faa.gov/d-tpp/2610/EC3TO.PDF&airport=KMSN",
             "/api/planner/faa-chart/page/dtpp/2610/EC3TO.PDF/33.png"
         }) {
-            MockHttpServletResponse answer = planner(path);
+            MockHttpServletResponse answer = viaPlanner(path);
             assertThat(answer.getHeaders("Cache-Control"))
                     .as(path)
                     .containsExactly("public, max-age=300, s-maxage=3600");
@@ -144,7 +129,7 @@ class CacheHeadersTest {
         for (String path : new String[] {
             "/api/planner/airports/in-view?south=46&west=-93&north=47&east=-92", "/api/planner/course?dep=C81&dest=KDLH"
         }) {
-            MockHttpServletResponse answer = planner(path);
+            MockHttpServletResponse answer = viaPlanner(path);
             assertThat(String.join(", ", answer.getHeaders("Cache-Control")))
                     .as(path)
                     .contains("no-store")

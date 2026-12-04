@@ -100,3 +100,14 @@ def test_the_build_keeps_a_tile_whole_and_skips_the_sea(tmp_path, monkeypatch, s
     assert terrain_fine._fetch(Session(), 201, 101) is kept
     assert terrain_fine.tile_path(201, 101).exists() is kept
     assert not list(tmp_path.rglob("*.part"))
+
+
+def test_the_command_line_sizes_by_default_and_refuses_another_word(monkeypatch):
+    asked = []
+    monkeypatch.setattr(terrain_fine, "size", lambda: asked.append("size"))
+    monkeypatch.setattr(terrain_fine, "build", lambda: asked.append("build"))
+    terrain_fine.main([])
+    terrain_fine.main(["build"])
+    assert asked == ["size", "build"]
+    with pytest.raises(SystemExit):
+        terrain_fine.main(["bulid"])

@@ -1,6 +1,6 @@
 import { test, expect } from "./test";
 import { noTips } from "./helpers";
-import { slow } from "./sheetHelpers";
+
 import { pickAirplane } from "./startState";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 // The @e2e journey still walks the stack.
@@ -94,12 +94,12 @@ test("a route link loads no more JavaScript than its budget", { tag: ["@smoke", 
   const cdp = await page.context().newCDPSession(page);
   await cdp.send("Emulation.setCPUThrottlingRate", { rate: 4 });
   await page.goto("/app/plan?dep=KPWK&dest=KDLH");
-  await expect(page.getByTestId("navlog-ete").first()).toHaveText(/\d/, { timeout: slow(60_000) });
+  await expect(page.getByTestId("navlog-ete").first()).toHaveText(/\d/, { timeout: 60_000 });
   // Read once the route's panel has come too, as the page took it.
   const read = await page.waitForFunction(
     () => (window as Window & { routeLoadJs?: { file: string; bytes: number }[] }).routeLoadJs,
     null,
-    { timeout: slow(30_000) },
+    { timeout: 30_000 },
   );
   const js = (await read.jsonValue()) ?? [];
   const total = js.reduce((sum, e) => sum + e.bytes, 0);

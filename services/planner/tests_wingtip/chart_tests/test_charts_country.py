@@ -97,7 +97,7 @@ def test_a_second_pass_never_makes_a_complete_cycle_read_unfinished(two_sheet_co
     real_row = chart_pyramid._render_row
 
     def row(args):
-        chart_serving._serving_cache["at"] = 0.0
+        chart_serving.forget_serving()
         seen.append((chart_serving.pyramid_complete("10-29-2026", ("sec",)), chart_serving.serving_cycle()))
         return real_row(args)
 

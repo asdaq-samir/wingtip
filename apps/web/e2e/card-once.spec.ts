@@ -15,7 +15,6 @@ import {
   sheetUpToType,
   showTabs,
   sideDrawer,
-  slow,
 } from "./helpers";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { cardRecorded, courseRecorded } from "./fixtures/routes";
@@ -238,7 +237,7 @@ async function otherField(page: Page, not: string) {
   // time it was focused (KEED read over Kansas, KLWC focused at Waukegan).
   await mapStill(page);
   const marks = page.getByRole("navigation", { name: "Airports on the map" }).getByRole("button");
-  await expect(marks.first()).toBeAttached({ timeout: slow(30_000) });
+  await expect(marks.first()).toBeAttached({ timeout: 30_000 });
   const ident = (await marks.allTextContents())
     .map((words) => words.split(",")[0]!)
     .find((id) => id !== not && cardRecorded(id) && courseRecorded(`@${HERE.latitude},${HERE.longitude}`, id));

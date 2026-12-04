@@ -120,6 +120,12 @@ def latest_on_disk(kind: ChartKind, name: str) -> Chart | None:
     return None
 
 
+#: How long a second preparer waits for the first: one sheet's extraction
+#: and overviews take minutes, so a holder still at it after an hour is
+#: stuck, and the waiter fails (filelock.Timeout) instead of hanging.
+SHEET_LOCK_TIMEOUT_S = 3600.0
+
+
 @contextlib.contextmanager
 def directory_lock(directory: Path):
     """An exclusive lock on a chart's folder, held across processes:
@@ -127,7 +133,7 @@ def directory_lock(directory: Path):
     container can want the same sheet at the same moment, and two
     extractions plus two overview builds on one TIFF is a corrupt
     TIFF. The second one waits, then finds the sheet ready."""
-    with held(directory / ".lock"):
+    with held(directory / ".lock", timeout=SHEET_LOCK_TIMEOUT_S):
         yield
 
 

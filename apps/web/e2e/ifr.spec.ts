@@ -30,11 +30,6 @@ test(
   { tag: "@layout" },
   async ({ page }) => {
     test.slow();
-    const asked: string[] = [];
-    page.on("request", (r) => {
-      const url = new URL(r.url());
-      if (url.pathname.endsWith("/api/planner/navlog")) asked.push(url.searchParams.get("rules") ?? "vfr");
-    });
     await page.goto("/app/plan?dep=C81&dest=KDLH");
     await settle(page);
     await openPanel(page);
@@ -51,8 +46,9 @@ test(
     await expect(page.getByTestId("route-strip").getByTestId("flight-rules")).toHaveCount(0);
     const rules = popover.getByTestId("flight-rules");
     await expect(rules.getByRole("button", { name: "VFR" })).toHaveAttribute("aria-pressed", "true");
+    const ifrAsked = page.waitForRequest((r) => new URL(r.url()).pathname.endsWith("/api/planner/navlog"));
     await rules.getByRole("button", { name: "IFR" }).click();
-    await expect.poll(() => asked.at(-1)).toBe("ifr");
+    expect(new URL((await ifrAsked).url()).searchParams.get("rules")).toBe("ifr");
     // Put away to read the altitude, which the card covers.
     await closeCard(page, "profile-close");
     await expect(popover).toBeHidden();
@@ -77,9 +73,9 @@ test(
     await expect(page.getByTestId("fuel-detail")).toContainText("45 min IFR reserve (14 CFR 91.167)", { timeout: slow(60000) });
 
     // Kept: the next visit plans under IFR from the start.
-    asked.length = 0;
+    const first = page.waitForRequest((r) => new URL(r.url()).pathname.endsWith("/api/planner/navlog"), { timeout: slow(30000) });
     await page.goto("/app/plan?dep=C81&dest=KDLH");
-    await expect.poll(() => asked[0], { timeout: slow(30000) }).toBe("ifr");
+    expect(new URL((await first).url()).searchParams.get("rules")).toBe("ifr");
   },
 );
 
@@ -225,11 +221,6 @@ async function ifrAlternateStubbed(page: Page) {
     reasons: [],
     distance_nm: 230.4,
   };
-  const navlogs: string[] = [];
-  page.on("request", (r) => {
-    const url = new URL(r.url());
-    if (url.pathname.endsWith("/api/planner/navlog")) navlogs.push(url.searchParams.get("alternate") ?? "");
-  });
   await page.route(
     (url) => url.pathname.endsWith("/api/planner/alternate"),
     (route) => {
@@ -251,11 +242,10 @@ async function ifrAlternateStubbed(page: Page) {
       });
     },
   );
-  return navlogs;
 }
 
 test("under IFR the Weather tab says whether an alternate is needed and files one with a tap", async ({ page }) => {
-  const navlogs = await ifrAlternateStubbed(page);
+  await ifrAlternateStubbed(page);
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   await openPanel(page);
@@ -264,10 +254,11 @@ test("under IFR the Weather tab says whether an alternate is needed and files on
   const section = page.getByTestId("alternate");
   await expect(section.getByTestId("alternate-destination")).toContainText("An alternate is required", { timeout: slow(90000) });
   // Its row folds open what is known of it; its File chip files it.
+  const refiled = page.waitForRequest((r) => new URL(r.url()).pathname.endsWith("/api/planner/navlog"), { timeout: slow(30000) });
   await section.getByTestId("alternate-file-KMSN").click();
   await expect(page).toHaveURL(/[?&]alternate=KMSN/);
   await expect(section.getByTestId("alternate-filed")).toContainText("Meets 600-2");
-  await expect.poll(() => navlogs.at(-1), { timeout: slow(30000) }).toBe("KMSN");
+  expect(new URL((await refiled).url()).searchParams.get("alternate")).toBe("KMSN");
 });
 
 test("under IFR an alternate filed has the fuel fly on to it, and the flight plan carry it", async ({ page }) => {

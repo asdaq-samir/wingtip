@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { closeNavLog, frontSheet, grabberTo, navLogSheet, settle, settled, sideDrawer, sheetFoot, slow, tapTheChart } from "./helpers";
+import { closeNavLog, frontSheet, grabberTo, navLogSheet, settle, settled, sideDrawer, sheetFoot, tapTheChart } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 
@@ -21,7 +21,7 @@ test.beforeEach(({ page }) => {
 test("the Nav Log, a card of its own, opens at half from the pill and leaves the sheet where it was", async ({ page }) => {
   await page.goto(`${ROUTE}&open=navlog`);
   await settle(page);
-  await expect(navLogSheet(page)).toBeVisible({ timeout: slow(30_000) });
+  await expect(navLogSheet(page)).toBeVisible({ timeout: 30_000 });
   // Its own drawer at half (the card rule's 2); the sheet under it still at its pill.
   await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
   await expect(sideDrawer(page)).toHaveAttribute("data-panel", "peek");
@@ -37,9 +37,7 @@ test(
     await page.goto(ROUTE);
     await settle(page);
     await grabberTo(page, "full");
-    await sheetFoot(page)
-      .getByTestId("route-navlog")
-      .click({ timeout: slow(60_000) });
+    await sheetFoot(page).getByTestId("route-navlog").click({ timeout: 60_000 });
     await expect(navLogSheet(page)).toBeVisible();
     // Medium, whatever it covers (the owner, 2026-11-11: "I thought stock was to open each card medium by default").
     await expect(frontSheet(page)).toHaveAttribute("data-panel", "half");
@@ -60,7 +58,7 @@ test("a link to a list opens it half way, not all the way up", async ({ page }) 
 test("an airport's card closed by a tap on the chart leaves the sheet under it as it was", async ({ page }) => {
   await page.goto("/app/plan?place=KDLH");
   await settle(page);
-  await expect(page.getByTestId("place-card")).toBeVisible({ timeout: slow(30_000) });
+  await expect(page.getByTestId("place-card")).toBeVisible({ timeout: 30_000 });
   await expect(sideDrawer(page)).toHaveAttribute("data-panel", "half");
   await tapTheChart(page);
   await expect(page.getByTestId("place-card")).toHaveCount(0);

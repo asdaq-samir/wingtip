@@ -1,5 +1,5 @@
 import { test, expect, NOON, type Page } from "./test";
-import { inSheet, settle, slow, withFoot } from "./helpers";
+import { inSheet, settle, withFoot } from "./helpers";
 import { FAA } from "./faaRecord";
 
 /**
@@ -68,7 +68,7 @@ test(
     // One card for it (the owner's design, 2026-11-26), its N-number's: not
     // heard, on its one page, where its registry is said once.
     const card = page.getByTestId("airplane-profile");
-    await expect(card).toContainText("N654FL", { timeout: slow(15_000) });
+    await expect(card).toContainText("N654FL", { timeout: 15_000 });
     await expect(card.getByTestId("airplane-info-model")).toContainText("PA-28-140");
 
     // The owner's label and the long name never overlap, at the larger text the owner's iPhone uses too.
@@ -175,7 +175,7 @@ test(
     await settle(page);
     const card = page.getByTestId("airplane-profile");
     const facts = card.getByTestId("airplane-facts");
-    await expect(facts.getByTestId("airplane-facts-weight")).toHaveText("Weight Class≤12.5k lb", { timeout: slow(15_000) });
+    await expect(facts.getByTestId("airplane-facts-weight")).toHaveText("Weight Class≤12.5k lb", { timeout: 15_000 });
     // Its engines' count with their type in one word; the tip keeps the FAA's term.
     await expect(facts.getByTestId("airplane-facts-engines")).toHaveText("Engines1 Turboshaft");
     // One row, never two and never a sideways scroll, at the owner's larger text sizes too.
@@ -246,10 +246,10 @@ test("an airplane last heard on its way with no end known says when, how high an
   await page.goto("/app/plan?flight=a89c1e");
   await settle(page);
   const card = page.getByTestId("airplane-profile");
-  await expect(card).toContainText("N654FL", { timeout: slow(15_000) });
+  await expect(card).toContainText("N654FL", { timeout: 15_000 });
   await withFoot(card).getByTestId("airplane-tab-flights").click();
   const said = /^Last heard \d\d:\d\d today · 37,300 ft · 22 nm from KMKL$/;
-  await expect(card.getByTestId("airplane-status")).toHaveText(said, { timeout: slow(15_000) });
+  await expect(card.getByTestId("airplane-status")).toHaveText(said, { timeout: 15_000 });
   await expect(card.getByTestId("past-flights-last-heard")).toHaveText(said);
   await expect(card.getByTestId("past-flight")).toHaveCount(0);
 });

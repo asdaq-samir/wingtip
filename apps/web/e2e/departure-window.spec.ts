@@ -1,5 +1,5 @@
 import { test, expect, type Page, NOON } from "./test";
-import { grabberTo, settle, sideDrawer, slow, openBrief } from "./helpers";
+import { grabberTo, settle, sideDrawer, openBrief } from "./helpers";
 import { pickAirplane } from "./startState";
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 // The planner's answers for C81 to KDLH from recordings (e2e/recorded), not the stack's.
@@ -70,14 +70,14 @@ test(
     await signedInWithAnswer(page);
     await page.goto("/app/plan?dep=C81&dest=KDLH&view=full");
     await settle(page);
-    await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+    await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: 120000 });
     await openBrief(page);
     // The Brief's card opens half way, as every card does (e7bb15ec8), the
     // strip under its foot, where no scroll reaches: pulled all the way up.
     await grabberTo(page, "full");
     const glance = sideDrawer(page).getByTestId("brief-glance");
     const strip = glance.getByTestId("departure-window");
-    await expect(strip).toBeVisible({ timeout: slow(30_000) });
+    await expect(strip).toBeVisible({ timeout: 30_000 });
 
     // The verdict first, under the Brief's name, then the strip (the owner's "Verdict first").
     const top = async (id: string) => (await sideDrawer(page).getByTestId("brief-card").getByTestId(id).first().boundingBox())!.y;
@@ -120,9 +120,9 @@ test("signed out, the Brief has no When to go and the planner is not asked", asy
   );
   await page.goto("/app/plan?dep=C81&dest=KDLH&view=full");
   await settle(page);
-  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: 120000 });
   await openBrief(page);
-  await expect(sideDrawer(page).getByTestId("brief-glance")).toBeVisible({ timeout: slow(30_000) });
+  await expect(sideDrawer(page).getByTestId("brief-glance")).toBeVisible({ timeout: 30_000 });
   await expect(sideDrawer(page).getByTestId("departure-window")).toHaveCount(0);
   expect(asked).toBe(false);
 });

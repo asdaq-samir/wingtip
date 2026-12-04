@@ -193,6 +193,26 @@
             <artifactId>spring-boot-testcontainers</artifactId>
             <scope>test</scope>
         </dependency>
+        <!-- Bucket4j (Apache-2.0) over Caffeine (Apache-2.0, version from Spring
+             Boot's parent): SlidingWindowLimiter's per-key request limits. -->
+        <dependency>
+            <groupId>com.bucket4j</groupId>
+            <artifactId>bucket4j_jdk17-core</artifactId>
+            <version>8.23.0</version>
+        </dependency>
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
+        </dependency>
+        <!-- WireMock (Apache-2.0) with its Spring Boot integration: the
+             stand-in planner, Apple and avatar hosts the tests call, as
+             @EnableWireMock servers, replacing hand-made HttpServer stubs. -->
+        <dependency>
+            <groupId>org.wiremock.integrations</groupId>
+            <artifactId>wiremock-spring-boot</artifactId>
+            <version>4.4.3</version>
+            <scope>test</scope>
+        </dependency>
         <!-- ArchUnit (Apache-2.0), the gateway's architecture as tests
              (ArchitectureTest; CLAUDE.md, "Simplicity rules"): no aviation
              maths, and the planner reached through PlannerClient. -->

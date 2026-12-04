@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { closeCard, grabberTo, mapLayersOn, mapStill, settle, slow } from "./helpers";
+import { closeCard, grabberTo, mapLayersOn, mapStill, settle } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 
@@ -18,7 +18,7 @@ test(
   async ({ page }) => {
     await page.goto("/app/plan?at=42.3172,-88.0905");
     const card = page.getByTestId("airspace-card");
-    await expect(card.getByTestId("airspace-band").first()).toBeVisible({ timeout: slow(30000) });
+    await expect(card.getByTestId("airspace-band").first()).toBeVisible({ timeout: 30000 });
     // At the pill's size the lowest two; every one all the way up.
     await grabberTo(page, "full");
     await expect(card.getByTestId("airspace-class")).toHaveText(["G", "E", "B", "E", "A"]);
@@ -41,7 +41,7 @@ test("a right-click on the chart asks what is there, and Close puts the card awa
   await page.mouse.click(box.x + box.width * 0.5, box.y + box.height * 0.3, { button: "right" });
   await expect(page).toHaveURL(/[?&]at=-?\d+\.\d+(%2C|,)-?\d+\.\d+/);
   const card = page.getByTestId("airspace-card");
-  await expect(card.getByTestId("airspace-band").first()).toBeVisible({ timeout: slow(30000) });
+  await expect(card.getByTestId("airspace-band").first()).toBeVisible({ timeout: 30000 });
   await closeCard(page, "airspace-close");
   await expect(page).not.toHaveURL(/[?&]at=/);
   await expect(card).toHaveCount(0);
@@ -78,7 +78,7 @@ test("a point held on the chart goes into the route as the pilot's own point off
     const card = page.getByTestId("airspace-card");
     // Named off the fix, the name the card's own; the line under the head
     // says where it is off it.
-    await expect(card.getByTestId("airspace-name")).toHaveText("VPBNG/280/20", { timeout: slow(30000) });
+    await expect(card.getByTestId("airspace-name")).toHaveText("VPBNG/280/20", { timeout: 30000 });
     await expect(card.getByTestId("airspace-named")).toContainText("20 nm on 280° from VPBNG");
     return card;
   };
@@ -95,7 +95,7 @@ test("a point held on the chart goes into the route as the pilot's own point off
   await (await open()).getByTestId("point-hold").click();
   await expect(page).toHaveURL(stopsAre("VPBNG/280/20"));
   const sheet = page.getByTestId("hold-sheet");
-  await expect(sheet).toBeVisible({ timeout: slow(60000) });
+  await expect(sheet).toBeVisible({ timeout: 60000 });
   await expect(sheet.getByTestId("hold-course")).toHaveValue(/^\d{3}$/);
   await sheet.getByTestId("hold-set").click();
   await expect(page).toHaveURL(/[?&]holds=VPBNG(%2F|\/)280(%2F|\/)20(%3A|:)\d{3}(%3A|:)R(%3A|:)1M(%3A|:)2T(&|$)/);
@@ -124,7 +124,7 @@ test(
       page,
       async () => {
         await page.mouse.click(box.x + box.width * 0.45, box.y + box.height * 0.25, { button: "right" });
-        await expect(page.getByTestId("airspace-card").getByTestId("airspace-band").first()).toBeVisible({ timeout: slow(30000) });
+        await expect(page.getByTestId("airspace-card").getByTestId("airspace-band").first()).toBeVisible({ timeout: 30000 });
       },
       { card: "airspace-card", maxMoves: Number.POSITIVE_INFINITY, shiftBudget: 0.01 },
     );

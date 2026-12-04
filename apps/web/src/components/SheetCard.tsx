@@ -150,19 +150,11 @@ export function SheetCard({
     }
     onClose?.();
   };
-  // The focus to its name as it opens, which a screen reader then reads --
-  // once its name is drawn, the content put in its drawer a moment after
-  // the drawer -- unless the caller says where (a search's field).
-  const toName = () => {
-    let tries = 0;
-    const find = () => {
-      const name = document.getElementById(headingId);
-      if (name) name.focus({ preventScroll: true });
-      else if (tries++ < 5) requestAnimationFrame(find);
-    };
-    requestAnimationFrame(find);
-    return false;
-  };
+  // The focus to its name as it opens, which a screen reader then reads,
+  // unless the caller says where (a search's field): Base UI's own
+  // initialFocus, the name drawn into the drawer before it opens
+  // (CardStack opens it the render after it is mounted).
+  const toName = () => document.getElementById(headingId) ?? false;
   // The caller's place first; where it has none (`true`, Base UI's own
   // first control: the ✕, whose tooltip would then show as the card opens
   // and take the first Escape), the name.

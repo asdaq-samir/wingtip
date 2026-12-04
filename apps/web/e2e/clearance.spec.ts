@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { grabberTo, inSheet, openPanel, typeRoute, settle, sideDrawer, slow } from "./helpers";
+import { grabberTo, inSheet, openPanel, typeRoute, settle, sideDrawer } from "./helpers";
 import { extrasOn } from "./extras";
 import { tapRadio } from "./radioTap";
 import { watchFor } from "./pacing";
@@ -47,7 +47,7 @@ test("a clearance read is shown in its items and entered as the route", { tag: "
     );
   const body = page.getByTestId("clearance-body");
   const hear = body.getByTestId("clearance-detail-hear");
-  await expect(hear.getByText("GEP", { exact: true })).toBeVisible({ timeout: slow(20_000) });
+  await expect(hear.getByText("GEP", { exact: true })).toBeVisible({ timeout: 20_000 });
   await expect(hear).toContainText("KDLH");
   await expect(hear).toContainText("Maintain 3,000 ft, expect 7,000 ft 10 min after departure");
   await expect(hear).toContainText("Departure 125.35");
@@ -68,7 +68,7 @@ test("a clearance read is shown in its items and entered as the route", { tag: "
   await expect(enter).toBeEnabled();
   await inSheet(page, enter);
   await enter.click();
-  await expect(page).toHaveURL(/stops=GEP/, { timeout: slow(10_000) });
+  await expect(page).toHaveURL(/stops=GEP/, { timeout: 10_000 });
   await expect(page).toHaveURL(/altitude_ft=7000/);
   await expect(box).toContainText("GEP");
 });
@@ -98,12 +98,12 @@ test("Enter in the typed clearance reads it, and Use This Route enters it", asyn
   await expect(body.getByTestId("clearance-elements")).toContainText("4521");
   const use = body.getByTestId("clearance-enter");
   await expect(use).toHaveText("Use This Route");
-  await expect(use).toBeEnabled({ timeout: slow(20_000) });
+  await expect(use).toBeEnabled({ timeout: 20_000 });
   await expect(body.getByRole("button", { name: "Use This Route" })).toHaveCount(1);
   // Under the half card's edge: pulled up to reach.
   await inSheet(page, use);
   await use.click();
-  await expect(page).toHaveURL(/stops=GEP/, { timeout: slow(10_000) });
+  await expect(page).toHaveURL(/stops=GEP/, { timeout: 10_000 });
 });
 
 /**
@@ -144,12 +144,12 @@ test("the microphone listens once into a pill, and its chip flies the altitude s
   await settle(page);
   const pill = page.getByTestId("radio-pill");
   await tapRadio(page);
-  await expect(pill).toBeVisible({ timeout: slow(10_000) });
-  await expect(pill).toContainText("climb and maintain five thousand", { timeout: slow(10_000) });
+  await expect(pill).toBeVisible({ timeout: 10_000 });
+  await expect(pill).toContainText("climb and maintain five thousand", { timeout: 10_000 });
   // No card: the pill is the microphone's.
   await expect(page.getByTestId("clearance-card")).toHaveCount(0);
   const fly = pill.getByTestId("radio-fly");
-  await expect(fly).toHaveText("Fly 5,000 ft", { timeout: slow(10_000) });
+  await expect(fly).toHaveText("Fly 5,000 ft", { timeout: 10_000 });
   await fly.click();
   await expect(page).toHaveURL(/altitude_ft=5000/);
   await expect(pill).toHaveCount(0);
@@ -187,8 +187,8 @@ test("the pilot's own words are chips: the nearest airports and a timer", { tag:
   await settle(page);
   const pill = page.getByTestId("radio-pill");
   await tapRadio(page);
-  await expect(pill).toBeVisible({ timeout: slow(10_000) });
-  await expect(pill).toContainText("nearest airport", { timeout: slow(10_000) });
+  await expect(pill).toBeVisible({ timeout: 10_000 });
+  await expect(pill).toContainText("nearest airport", { timeout: 10_000 });
   // The timer counts in the pill once started, and stays as the chips go.
   await pill.getByTestId("radio-timer").click();
   await expect(pill.getByTestId("radio-timer-time")).toContainText(/Timer 0:0\d/);
@@ -225,8 +225,8 @@ test("with nothing heard the pill stays and says so until put away", async ({ pa
   await settle(page);
   const pill = page.getByTestId("radio-pill");
   await tapRadio(page);
-  await expect(pill).toBeVisible({ timeout: slow(10_000) });
-  await expect(pill).toContainText("No microphone could be used", { timeout: slow(10_000) });
+  await expect(pill).toBeVisible({ timeout: 10_000 });
+  await expect(pill).toContainText("No microphone could be used", { timeout: 10_000 });
   // Still there a while on.
   await watchFor(page, 3000);
   await expect(pill).toBeVisible();

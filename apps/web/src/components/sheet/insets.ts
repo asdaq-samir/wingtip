@@ -10,10 +10,6 @@ import { MOTION, SIZE } from "../../lib/tokens";
  *  the sheet on. */
 export const DRAWER_MS = MOTION.drawer * 1000;
 
-/** The Drawer's settle after a lift, and a frame to spare: how long what
- *  follows the sheet keeps following once the finger is off. */
-export const SETTLE_MS = DRAWER_MS + 50;
-
 /**
  * The sheet's three snap points in the stock Drawer's own units, the same
  * for the sheet and every card over it (the owner, 2026-11-11: the
@@ -78,7 +74,7 @@ export const AT_PILL = `${PILL_BODY} [&_[data-sheet-head]]:visible [&_[data-head
 /** What a sheet shows risen where its pill is not simply its top (FPL's
  *  bar and route, over the foot bar's figures, the pill: sheet/FootBar): laid out at the pill but out
  *  of sight (PILL_BODY), in sight as the finger takes it and held till the
- *  sheet has settled (the popup's data-risen, SheetDrawer), all in CSS,
+ *  sheet has settled (the popup's data-risen, SheetDrawer's useRisen), all in CSS,
  *  nothing built or swapped mid-drag -- the airport card's way. */
 export const RISEN_FACE = `${PILL_BODY} group-data-risen/sheet:visible`;
 /** Eight points at a bottom sheet's foot where there is no home indicator

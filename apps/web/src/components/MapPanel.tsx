@@ -15,7 +15,6 @@ import { useSheetCover } from "./sheet/useSheetCover";
 import { FootBar } from "./sheet/FootBar";
 import { SheetFoot } from "./sheet/SheetFoot";
 import { useFootBarHeight } from "./sheet/sheetMotion";
-import { useSideGlide } from "./sheet/useSideGlide";
 import { useDrawn } from "./sheet/useDrawn";
 import { SheetParts, type PartsProps } from "./sheet/SheetParts";
 import { SHEET_BELOW } from "./sheet/sheetLayout";
@@ -283,8 +282,6 @@ export default function MapPanel(props: Props) {
     below: SHEET_BELOW,
     inspector,
   };
-  // The side panel's edge glides as it is put in and out (useSideGlide).
-  useSideGlide(onPhone ? null : sheetNode, size, PILL_RADIUS);
 
   // The inspector's column, the window's height inside its float as the
   // side panel is, at the right inside the safe area: the cards' host,

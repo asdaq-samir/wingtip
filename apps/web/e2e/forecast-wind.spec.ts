@@ -1,5 +1,5 @@
 import { test, expect, NOON } from "./test";
-import { openTab, settle, sideDrawer, slow, openRoute } from "./helpers";
+import { openTab, settle, sideDrawer, openRoute } from "./helpers";
 import { pickAirplane } from "./startState";
 import { easterly } from "./procedureStubs";
 // An airplane, so the legs have their times and a field when it is reached
@@ -26,7 +26,7 @@ test("a field reached hours from now picks its runway into the forecast wind, an
   await openRoute(page);
   const kdlh = sideDrawer(page).getByRole("region", { name: "KDLH · Arrive" });
   // Duluth's 09 into the easterly.
-  await expect(kdlh.getByTestId("runway-pill")).toHaveAccessibleName(/^RWY 9, into the wind/, { timeout: slow(60_000) });
+  await expect(kdlh.getByTestId("runway-pill")).toHaveAccessibleName(/^RWY 9, into the wind/, { timeout: 60_000 });
   // The airport's wind at the head of its runway's menu (2026-11-25), the
   // forecast's for when it lands there, said so to VoiceOver.
   await expect(kdlh.getByTestId("field-wind")).toHaveCount(0);
@@ -50,7 +50,7 @@ test("a runway picked into an earlier wind follows the wind, where one the pilot
   await openTab(page, "Nav Log");
   await openRoute(page);
   const kdlh = sideDrawer(page).getByRole("region", { name: "KDLH · Arrive" });
-  await expect(kdlh.getByTestId("runway-pill")).toHaveAccessibleName(/^RWY 9, into the wind/, { timeout: slow(60_000) });
+  await expect(kdlh.getByTestId("runway-pill")).toHaveAccessibleName(/^RWY 9, into the wind/, { timeout: 60_000 });
   await expect(page).toHaveURL(/[?&]pattern=([^&]*(%2C|,))?KDLH(%3A|:)9(%2C|,|&|$)/);
 
   // Picked by the pilot: an address that says none was picked for the
@@ -60,8 +60,8 @@ test("a runway picked into an earlier wind follows the wind, where one the pilot
   await settle(page);
   await openTab(page, "Nav Log");
   await openRoute(page);
-  await kdlh.getByTestId("runway-pill").click({ timeout: slow(60_000) });
-  await expect(page.getByTestId("field-wind")).toContainText("090° 14 kt", { timeout: slow(60_000) });
+  await kdlh.getByTestId("runway-pill").click({ timeout: 60_000 });
+  await expect(page.getByTestId("field-wind")).toContainText("090° 14 kt", { timeout: 60_000 });
   await page.keyboard.press("Escape");
   await expect(kdlh.getByTestId("runway-pill")).toHaveAccessibleName(/^RWY 27\b/);
   await expect(page).not.toHaveURL(/land(%3A|:)KDLH/);
@@ -70,6 +70,6 @@ test("a runway picked into an earlier wind follows the wind, where one the pilot
   await settle(page);
   await openTab(page, "Nav Log");
   await openRoute(page);
-  await expect(kdlh.getByTestId("runway-pill")).toHaveAccessibleName(/^RWY 9, into the wind/, { timeout: slow(60_000) });
+  await expect(kdlh.getByTestId("runway-pill")).toHaveAccessibleName(/^RWY 9, into the wind/, { timeout: 60_000 });
   await expect(page).toHaveURL(/[?&]auto=[^&]*land(%3A|:)KDLH/);
 });

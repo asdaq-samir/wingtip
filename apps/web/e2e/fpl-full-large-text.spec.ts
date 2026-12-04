@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "./test";
-import { grabberTo, settle, slow } from "./helpers";
+import { grabberTo, settle } from "./helpers";
 import { pickAirplane } from "./startState";
 import { steady } from "./pacing";
 
@@ -58,7 +58,7 @@ for (const size of ["full", "half"] as const) {
     await settle(page);
     await grabberTo(page, size);
     const ete = page.locator("[data-foot-strip]").getByTestId("navlog-ete");
-    await expect(ete).toBeVisible({ timeout: slow(90_000) });
+    await expect(ete).toBeVisible({ timeout: 90_000 });
     const room = await scroller(page).evaluate((el) => el.scrollHeight - el.clientHeight);
     for (const at of size === "full" ? [0, 0.5, 1] : [0]) {
       await scroller(page).evaluate((el, y) => el.scrollTo(0, y), Math.round(room * at));

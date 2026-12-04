@@ -144,13 +144,6 @@
     }
   }
 }
-/* A closing card's still copy (sheet/useCardFrame's keepFace) replays
-   nothing: its figures' rolls and arrivals were done on the card itself. */
-[data-card-face],
-[data-card-face] * {
-  animation: none !important;
-  transition: none !important;
-}
 @keyframes figure-roll {
   from {
     opacity: 0;

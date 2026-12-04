@@ -1,4 +1,6 @@
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
+
+import { anchoredManager, toastManager } from "./toastManager";
 
 /**
  * Brief news that goes by itself -- the progress line, "Charts Saved
@@ -11,18 +13,12 @@ import { useSyncExternalStore, type ReactNode } from "react";
  * (lib/problems).
  *
  * The calls are Base UI's own (`toast.add` and `toast.close` take the
- * toast manager's options as they are), made through one queue: the
- * toast's code is fetched at the first toast, not in the first load
- * (issue #290) -- the managers and the Toaster are one chunk
- * (lib/toastManager, components/ui/toast), and AppToaster mounts the
- * Toaster once it is asked for. Base UI's manager tells only a Provider
- * already listening, so the calls made before then wait for it
- * (`toasterReady`) and are made in the order they were asked.
+ * toast manager's options as they are), on Base UI's managers
+ * (lib/toastManager, `createToastManager`), whose Toaster is in the first
+ * load and mounted before the pages (main.tsx, AppToaster), so its
+ * Providers are listening before any page's effect can ask for a toast:
+ * Base UI's manager keeps nothing for a Provider not yet listening.
  */
-type Managers = typeof import("./toastManager");
-/** Base UI's own options for a toast (its manager's `add`). */
-type ToastOptions = Parameters<Managers["toastManager"]["add"]>[0];
-
 /** How long an Undo stays: long enough to read its two or three words and
  *  reach it, and no longer, since on a phone it sits over FPL's head
  *  (Search, the title, the ✕) for as long as it is up (the HIG review,
@@ -36,68 +32,6 @@ export const UNDO_MS = 5_000;
 /** How long a confirmation by its control stays, as Apple's "Copied". */
 const DONE_MS = 2_000;
 
-let manager: Promise<Managers> | null = null;
-let ready: () => void = () => {};
-const mounted = new Promise<void>((resolve) => {
-  ready = resolve;
-});
-const listeners = new Set<() => void>();
-
-/** Settles as the browser next says it is online. */
-export const backOnline = () => new Promise<void>((resolve) => window.addEventListener("online", () => resolve(), { once: true }));
-
-/** The managers, asked for once; AppToaster mounts its Toaster from then
- *  on. A chunk that could not be had (the page went offline before it
- *  was idle) is asked for again as the connection comes back, so the
- *  queue below waits rather than failing every toast after it. */
-export function loadToasts(): Promise<Managers> {
-  if (!manager) {
-    const asked: Promise<Managers> = import("./toastManager").catch(() =>
-      backOnline().then(() => {
-        if (manager === asked) manager = null;
-        return loadToasts();
-      }),
-    );
-    manager = asked;
-    listeners.forEach((listener) => listener());
-  }
-  return manager;
-}
-
-/** The Toaster is listening (AppToaster, once its Provider has subscribed). */
-export const toasterReady = () => ready();
-
-/** Whether the toasts have been asked for, for AppToaster. */
-export function useToastsWanted(): boolean {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => manager != null,
-  );
-}
-
-// One queue, so a call made before the Toaster was ready keeps its place
-// before one made after it.
-let queue: Promise<unknown> = Promise.resolve();
-// The chunk asked for at once, so a dismiss right after a toast finds it
-// asked for and is queued behind it, never dropped.
-const later = (call: (m: Managers) => void) => {
-  const asked = loadToasts();
-  queue = queue.then(() => Promise.all([asked, mounted])).then(([m]) => call(m));
-};
-
-let next = 1;
-
-/** A toast, by Base UI's options; its id (one given, or its own), to
- *  update it in place or take it down by. */
-function add(options: ToastOptions): string {
-  const id = options.id ?? `toast-${next++}`;
-  later(({ toastManager: m }) => m.add({ ...options, id }));
-  return id;
-}
-
 /** Where a confirmation goes: by the control just used, or with none (one
  *  the tap took off the screen, a sheet closing) in the stack. */
 function anchorOf(near: Element | null | undefined): Element | null {
@@ -108,17 +42,14 @@ function anchorOf(near: Element | null | undefined): Element | null {
 }
 
 export const toast = {
-  add,
-  /** Nothing to take down before a toast was ever asked for. */
-  close(id?: string) {
-    if (manager) later(({ toastManager: m }) => m.close(id));
-  },
+  /** A toast, by Base UI's options; its id (one given, or Base UI's own),
+   *  to update it in place or take it down by. */
+  add: toastManager.add,
+  close: toastManager.close,
   /** What was just taken away and Undo, which gives it back: "KMSN
    *  Removed · Undo". Its id, to take it down when it no longer applies. */
   undo(title: ReactNode, onUndo: () => void, options: { testId?: string; onClose?: () => void } = {}): string {
-    const id = `toast-${next++}`;
-    return add({
-      id,
+    const id: string = toastManager.add({
       title,
       type: "undo",
       timeout: UNDO_MS,
@@ -133,6 +64,7 @@ export const toast = {
         ...(options.testId ? { "data-testid": options.testId } : {}),
       },
     });
+    return id;
   },
   /** A confirmation by the control that made it ("Flight Saved" by its
    *  Save, "Link Copied" by Share): Base UI's anchored toast, with the
@@ -141,17 +73,15 @@ export const toast = {
   done(title: ReactNode, options: { detail?: ReactNode; near?: Element | null } = {}) {
     const anchor = anchorOf(options.near);
     if (!anchor) {
-      add({ title, description: options.detail, type: "success", timeout: DONE_MS });
+      toastManager.add({ title, description: options.detail, type: "success", timeout: DONE_MS });
       return;
     }
-    later(({ anchoredManager: m }) =>
-      m.add({
-        title,
-        description: options.detail,
-        type: "success",
-        timeout: DONE_MS,
-        positionerProps: { anchor, side: "top", sideOffset: 8 },
-      }),
-    );
+    anchoredManager.add({
+      title,
+      description: options.detail,
+      type: "success",
+      timeout: DONE_MS,
+      positionerProps: { anchor, side: "top", sideOffset: 8 },
+    });
   },
 };

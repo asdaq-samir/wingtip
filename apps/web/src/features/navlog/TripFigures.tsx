@@ -58,8 +58,18 @@ const SHORT: Record<string, string> = { Dist: "Dist", Track: "Trk", Course: "Crs
 const AREA = "relative z-10 max-w-full hit-x-1 hover:no-underline hover:opacity-80";
 // Its area 44 points tall whatever the figure's size, as the timeline's
 // chips' (TimelineRows' CHIP_44): a band of 12 over and under a figure of
-// 16 to 25 made 40 to 49, under 44 on the thin strip. The figure itself never grows.
-const AREA_44 = { "--hit-y": "calc((100% - 44px) / 2)" } as CSSProperties;
+// 16 to 25 made 40 to 49, under 44 on the thin strip. And 44 wide at the
+// least: a figure narrower than that -- the dash before the route's
+// figures are in, 28 wide -- had an area of 36, and the tab bar's buttons
+// under the thin strip took the corners of its 44 (CI's iOS audit, run
+// 47347832931: Dist and ETE over "—" crowded by Nav Log, Routes and
+// More). Its column is 44 wide at the least (FigureStrip), so the wider
+// area stays inside it and still meets its neighbours' over the gap. The
+// figure itself never grows.
+const AREA_44 = {
+  "--hit-x": "min(calc(var(--spacing) * -1), calc((100% - var(--tap-target)) / 2))",
+  "--hit-y": "calc((100% - var(--tap-target)) / 2)",
+} as CSSProperties;
 
 /** A figure an airplane makes (the time, the fuel), with none picked: a
  *  dash, said as what it waits for. */

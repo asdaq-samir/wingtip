@@ -5,3 +5,5 @@ export { ReadyToFly, ReadyTodo } from "./ReadyToFlyLazy";
  *  own: it shows only once a dry run or own ship starts, so it is asked for
  *  after the first screen rather than in its load (scripts/first-load.mjs). */
 export const loadReadyToFlyPrompt = () => import("./ReadyToFlyPrompt");
+/** What a dry run started now would meet, for Dry run's mark (readyCheck). */
+export { useReadyCheck } from "./readyCheck";

@@ -9,6 +9,7 @@ import { bookOf, ownOf } from "../../../lib/airplane/figures";
 // The route from the side, drawn only in the Profile's card: out of the
 // first load as the lists are (navlog's MiniProfile, its own chunk).
 import { MiniProfile } from "../../navlog";
+import { useReadyCheck } from "../../readyToFly";
 
 /** The Profile card's body (AltitudeProfile): the side view with the
  *  altitude's wheel in its corner, its dry run at its top right, and under
@@ -20,6 +21,8 @@ export default function ProfileSideView({ vm }: { vm: PlanSlices<"brief" | "flig
   const { closeProfileCard } = vm.fpl;
   const { dryRunReady, dryRunning, startDryRun } = vm.flight;
   const { tightLeg, unflyable } = vm.brief;
+  // Whether a start now meets Ready to fly's prompt, as it decides it.
+  const readyCheck = useReadyCheck((r) => r.check);
   // The airplane as the engine reads it, for a leg's climb or descent
   // (altitude_change): its type's book figures with the pilot's own over
   // them; none picked, none.
@@ -47,6 +50,7 @@ export default function ProfileSideView({ vm }: { vm: PlanSlices<"brief" | "flig
             disabled={!dryRunReady}
             className="absolute top-1.5 right-1.5"
             data-testid="dry-run-start"
+            data-ready-check={readyCheck ?? undefined}
           >
             <Play className="size-5" />
           </IconButton>

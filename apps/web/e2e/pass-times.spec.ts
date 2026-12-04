@@ -1,5 +1,5 @@
 import { test, expect, NOON } from "./test";
-import { settle, sheetFoot, sideDrawer, slow, openTab, openSection } from "./helpers";
+import { settle, sheetFoot, sideDrawer, openTab, openSection } from "./helpers";
 import { pickAirplane } from "./startState";
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 // The planner's answers for C81 to KDLH from recordings (e2e/recorded), not the stack's.
@@ -78,7 +78,7 @@ test("a TFR in force when the flight gets there is flagged, one that starts late
 
   await page.goto("/app/plan?dep=C81&dest=KDLH&view=full");
   await settle(page);
-  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: slow(120000) });
+  await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: 120000 });
   // Counted on FPL's Brief button (FplTabBar), the Preflight marked for
   // it, and the flag on its section inside.
   await expect(sheetFoot(page).getByTestId("route-brief-count")).toBeVisible();

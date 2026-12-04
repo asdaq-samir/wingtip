@@ -1,44 +1,53 @@
 // @vitest-environment jsdom
 /**
- * FPL's plain rows give way to the drag list once its chunk is in, but
- * never under a press: the swap drew a new button under a finger already
- * down on the old one, the release landed elsewhere, and the tap was lost
- * (the night's iOS audit on WebKit, the Departure's "Now" pressed as the
- * chunk came in: its picker never opened).
+ * FPL's route list is drawn once, as React Aria's GridList with its drag
+ * and drop from its first render: no plain rows swapped for it later, so a
+ * control a pilot has pressed is the same element once the list is in and
+ * after (the swap lost the Departure's "Now" under a finger, the night's
+ * iOS audit on WebKit).
  */
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, expect, test, vi } from "vitest";
-import type { RouteGridProps } from "./RouteGridList";
+import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, expect, test } from "vitest";
+import { PointGrip, RouteGrid } from "./RouteGrid";
 
-let letIn: () => void = () => {};
-const chunk = new Promise<void>((resolve) => (letIn = resolve));
-vi.mock("./RouteGridList", async () => {
-  await chunk;
-  return { default: ({ items }: RouteGridProps) => <div data-testid="drag-list">{items.map((i) => i.node)}</div> };
-});
+afterEach(cleanup);
 
-afterEach(() => {
-  cleanup();
-  vi.useRealTimers();
-});
+const items = [
+  // React Aria asks a drag button of every row of a draggable list.
+  {
+    id: "C81",
+    label: "C81",
+    point: 0,
+    node: (
+      <>
+        <PointGrip ident="C81" />
+        <button data-testid="now">Now</button>
+      </>
+    ),
+  },
+  {
+    id: "hold",
+    label: "Hold",
+    node: (
+      <>
+        <PointGrip ident="HOLD" />
+        Hold
+      </>
+    ),
+  },
+  { id: "KDLH", label: "KDLH", point: 1, node: <PointGrip ident="KDLH" /> },
+];
 
-test("the drag list waits for a press on the rows to end", async () => {
-  vi.useFakeTimers();
-  const { RouteGrid } = await import("./RouteGrid");
-  render(<RouteGrid items={[{ id: "C81", label: "C81", node: <button data-testid="now">Now</button> }]} />);
-  const now = screen.getByTestId("now");
-  // The press begins, which asks for the chunk; it comes in while the
-  // finger is still down.
-  fireEvent.pointerDown(now);
-  await act(async () => {
-    letIn();
-    await vi.dynamicImportSettled();
-    await vi.runAllTimersAsync();
-  });
-  expect(screen.queryByTestId("drag-list")).toBeNull();
-  expect(now.isConnected).toBe(true);
-  // Let go: the list is drawn once the press's click has run.
-  fireEvent.pointerUp(now);
-  await act(() => vi.runAllTimersAsync());
-  expect(screen.getByTestId("drag-list")).toBeTruthy();
+test("the list is React Aria's GridList, its points draggable, from its first draw", async () => {
+  const { rerender } = render(<RouteGrid items={items} onMove={() => {}} />);
+  const now = await screen.findByTestId("now");
+  expect(screen.getByRole("grid", { name: "The route" })).toBeTruthy();
+  const rows = screen.getAllByRole("row");
+  // React Aria's own drag on every row (a row with no point is turned
+  // down at its drag start, RouteGridList's fixedDrag), only the points'
+  // its places.
+  expect(rows.map((row) => row.hasAttribute("data-allows-dragging"))).toEqual([true, true, true]);
+  expect(rows.map((row) => row.dataset.point)).toEqual(["0", undefined, "1"]);
+  rerender(<RouteGrid items={items} onMove={() => {}} />);
+  expect(screen.getByTestId("now")).toBe(now);
 });

@@ -1,20 +1,21 @@
 package app.wingtipmaps.gateway.service;
 
+import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyRequestedFor;
+import static com.github.tomakehurst.wiremock.client.WireMock.anyUrl;
+import static com.github.tomakehurst.wiremock.client.WireMock.post;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 
+import com.github.tomakehurst.wiremock.junit5.WireMockExtension;
+import com.github.tomakehurst.wiremock.verification.LoggedRequest;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.PlainJWT;
-import com.sun.net.httpserver.HttpServer;
-import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Optional;
-import java.util.concurrent.CopyOnWriteArrayList;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.RegisterExtension;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.InMemoryClientRegistrationRepository;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
@@ -26,9 +27,10 @@ import org.springframework.web.client.RestClient;
  */
 class AppleRevocationTest {
 
-    private HttpServer apple;
-    private final List<String> asked = new CopyOnWriteArrayList<>();
-    private volatile int answer = 200;
+    /** Apple, as a WireMock server of its own for each test. */
+    @RegisterExtension
+    final WireMockExtension apple = WireMockExtension.newInstance().build();
+
     /** Apple's answer to a code: its ID token names the Apple account. */
     private static String answerFor(String subject) {
         String idToken = new PlainJWT(new JWTClaimsSet.Builder()
@@ -39,32 +41,33 @@ class AppleRevocationTest {
         return "{\"access_token\":\"a\",\"refresh_token\":\"r.app\",\"id_token\":\"" + idToken + "\"}";
     }
 
-    private volatile String tokenAnswer = answerFor("apple-sub-1");
-
     @BeforeEach
-    void startApple() throws IOException {
-        apple = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
-        apple.createContext("/auth/revoke", exchange -> {
-            asked.add(exchange.getRequestMethod() + " "
-                    + exchange.getRequestHeaders().getFirst("Content-Type") + " "
-                    + new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            exchange.sendResponseHeaders(answer, -1);
-            exchange.close();
-        });
-        apple.createContext("/auth/token", exchange -> {
-            asked.add("TOKEN " + new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
-            byte[] body = tokenAnswer.getBytes(StandardCharsets.UTF_8);
-            exchange.getResponseHeaders().add("Content-Type", "application/json");
-            exchange.sendResponseHeaders(answer, body.length);
-            exchange.getResponseBody().write(body);
-            exchange.close();
-        });
-        apple.start();
+    void appleAnswers() {
+        apple(200, answerFor("apple-sub-1"));
     }
 
-    @AfterEach
-    void stopApple() {
-        apple.stop(0);
+    /** Apple's answer to a revoke (the status alone) and to a code (the status and body). */
+    private void apple(int status, String tokenAnswer) {
+        apple.stubFor(post("/auth/revoke").willReturn(aResponse().withStatus(status)));
+        apple.stubFor(post("/auth/token")
+                .willReturn(aResponse()
+                        .withStatus(status)
+                        .withHeader("Content-Type", "application/json")
+                        .withBody(tokenAnswer)));
+    }
+
+    /** What Apple was asked, in order: a revoke as method, content type and form;
+     *  a code's trade as TOKEN and the form. */
+    private List<String> asked() {
+        return apple.findAll(anyRequestedFor(anyUrl())).stream()
+                .map(AppleRevocationTest::line)
+                .toList();
+    }
+
+    private static String line(LoggedRequest request) {
+        return request.getUrl().equals("/auth/token")
+                ? "TOKEN " + request.getBodyAsString()
+                : request.getMethod() + " " + request.getHeader("Content-Type") + " " + request.getBodyAsString();
     }
 
     private AppleRevocation revocation(boolean configured) {
@@ -89,8 +92,8 @@ class AppleRevocationTest {
         return new AppleRevocation(
                 registrations.map(r -> r),
                 RestClient.builder(),
-                "http://127.0.0.1:" + apple.getAddress().getPort() + "/auth/revoke",
-                "http://127.0.0.1:" + apple.getAddress().getPort() + "/auth/token",
+                apple.url("/auth/revoke"),
+                apple.url("/auth/token"),
                 AppleAppTokensTest.app());
     }
 
@@ -98,7 +101,7 @@ class AppleRevocationTest {
     void sendsTheTokenWithTheServicesIdAndSecretAsAForm() {
         revocation(true).revoke("r.refresh+token");
 
-        assertThat(asked)
+        assertThat(asked())
                 .singleElement()
                 .satisfies(sent -> assertThat(sent)
                         .startsWith("POST application/x-www-form-urlencoded")
@@ -111,29 +114,29 @@ class AppleRevocationTest {
         revocation(true).revoke(null);
         revocation(true).revoke(" ");
 
-        assertThat(asked).isEmpty();
+        assertThat(asked()).isEmpty();
     }
 
     @Test
     void withoutAppleConfiguredNothingIsSent() {
         revocation(false).revoke("token");
 
-        assertThat(asked).isEmpty();
+        assertThat(asked()).isEmpty();
     }
 
     @Test
     void appleRefusingDoesNotRaise() {
-        answer = 400;
+        apple(400, "{}");
 
         assertThatCode(() -> revocation(true).revoke("token")).doesNotThrowAnyException();
-        assertThat(asked).hasSize(1);
+        assertThat(asked()).hasSize(1);
     }
 
     @Test
     void theAppsTokenGoesWithTheBundleIdAndASecretSignedForIt() {
         revocation(true).revoke("app.refresh", "app.wingtipmaps.ios");
 
-        assertThat(asked).singleElement().satisfies(sent -> {
+        assertThat(asked()).singleElement().satisfies(sent -> {
             assertThat(sent)
                     .startsWith(
                             "POST application/x-www-form-urlencoded" + " client_id=app.wingtipmaps.ios&client_secret=");
@@ -146,7 +149,7 @@ class AppleRevocationTest {
     void aTokenForAnotherClientIsNotSentWithTheAppsSecret() {
         revocation(true).revoke("app.refresh", "com.someone.else");
 
-        assertThat(asked).isEmpty();
+        assertThat(asked()).isEmpty();
     }
 
     // The iOS app's code traded for the token to revoke (5.1.1(v)).
@@ -155,7 +158,7 @@ class AppleRevocationTest {
     void theAppsCodeIsTradedWithTheBundleIdForTheRefreshToken() {
         assertThat(revocation(true).tradeAppCode("c.code", "apple-sub-1")).contains("r.app");
 
-        assertThat(asked).singleElement().satisfies(form -> {
+        assertThat(asked()).singleElement().satisfies(form -> {
             assertThat(form).startsWith("TOKEN client_id=app.wingtipmaps.ios&client_secret=");
             assertThat(form).endsWith("&code=c.code&grant_type=authorization_code");
             assertThat(AppleAppTokensTest.secretSubject(form)).isEqualTo("app.wingtipmaps.ios");
@@ -169,24 +172,23 @@ class AppleRevocationTest {
         var unset = new AppleRevocation(
                 Optional.empty(),
                 RestClient.builder(),
-                "http://127.0.0.1:" + apple.getAddress().getPort() + "/auth/revoke",
-                "http://127.0.0.1:" + apple.getAddress().getPort() + "/auth/token",
+                apple.url("/auth/revoke"),
+                apple.url("/auth/token"),
                 new AppleAppTokens("", "", "", "app.wingtipmaps.ios"));
         assertThat(unset.tradeAppCode("c.code", "apple-sub-1")).isEmpty();
-        assertThat(asked).isEmpty();
+        assertThat(asked()).isEmpty();
     }
 
     @Test
     void appleRefusingTheCodeGivesNoTokenAndNoFault() {
-        answer = 400;
-        tokenAnswer = "{\"error\":\"invalid_grant\"}";
+        apple(400, "{\"error\":\"invalid_grant\"}");
         assertThat(revocation(true).tradeAppCode("c.code", "apple-sub-1")).isEmpty();
-        assertThat(asked).hasSize(1);
+        assertThat(asked()).hasSize(1);
     }
 
     @Test
     void anAnswerWithoutARefreshTokenGivesNone() {
-        tokenAnswer = "{\"access_token\":\"a\"}";
+        apple(200, "{\"access_token\":\"a\"}");
         assertThat(revocation(true).tradeAppCode("c.code", "apple-sub-1")).isEmpty();
     }
 
@@ -199,13 +201,13 @@ class AppleRevocationTest {
      */
     @Test
     void aCodeAnotherAppleAccountsIsNotKept() {
-        tokenAnswer = answerFor("someone-else");
+        apple(200, answerFor("someone-else"));
         assertThat(revocation(true).tradeAppCode("c.code", "apple-sub-1")).isEmpty();
-        tokenAnswer = "{\"access_token\":\"a\",\"refresh_token\":\"r.app\",\"id_token\":\"not-a-jwt\"}";
+        apple(200, "{\"access_token\":\"a\",\"refresh_token\":\"r.app\",\"id_token\":\"not-a-jwt\"}");
         assertThat(revocation(true).tradeAppCode("c.code", "apple-sub-1")).isEmpty();
-        tokenAnswer = "{\"access_token\":\"a\",\"refresh_token\":\"r.app\"}";
+        apple(200, "{\"access_token\":\"a\",\"refresh_token\":\"r.app\"}");
         assertThat(revocation(true).tradeAppCode("c.code", "apple-sub-1")).isEmpty();
-        tokenAnswer = answerFor("apple-sub-1");
+        apple(200, answerFor("apple-sub-1"));
         assertThat(revocation(true).tradeAppCode("c.code", null)).isEmpty();
         assertThat(revocation(true).tradeAppCode("c.code", "apple-sub-1")).contains("r.app");
     }

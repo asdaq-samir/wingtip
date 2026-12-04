@@ -18,7 +18,7 @@ class PlannerProxyCachingTest extends PlannerProxyTestBase {
 
     @Test
     void aChartTileKeepsItsUpstreamCacheControl() throws Exception {
-        responseHeaders.put("Cache-Control", "public, max-age=604800");
+        answerHeader("Cache-Control", "public, max-age=604800");
 
         // The URL the map actually asks for (apps/web/src/lib/map/sources/tiles.ts),
         // which upstream is /api/chart-tile/... -- the rule is written
@@ -37,7 +37,7 @@ class PlannerProxyCachingTest extends PlannerProxyTestBase {
         assertThat(forwarded("GET", "/api/cycle-packs")).isTrue();
         assertThat(forwarded("GET", "/api/cycle-pack/2026-10-29/n40w092.pack")).isTrue();
         assertThat(forwarded("GET", "/api/cycle-pack/2026-10-29")).isFalse();
-        responseHeaders.put("Cache-Control", "public, max-age=2419200, immutable");
+        answerHeader("Cache-Control", "public, max-age=2419200, immutable");
 
         // A region's pack, its cycle in its address: kept the whole cycle
         // by the phone and by CloudFront, as an airport diagram is.
@@ -50,7 +50,7 @@ class PlannerProxyCachingTest extends PlannerProxyTestBase {
 
     @Test
     void theAnswersTheSameForEveryPilotKeepTheirUpstreamCacheControl() throws Exception {
-        responseHeaders.put("Cache-Control", "public, max-age=300, s-maxage=3600");
+        answerHeader("Cache-Control", "public, max-age=300, s-maxage=3600");
 
         // The chart, the airport search and the stock aircraft: what the
         // browser and CloudFront may keep (the planner's app.router_basics says
@@ -76,9 +76,9 @@ class PlannerProxyCachingTest extends PlannerProxyTestBase {
 
     @Test
     void theAirportIndexKeepsItsGzipEncodingAndCacheControlAndTheSearchDoesNotGetTheEncoding() throws Exception {
-        responseHeaders.put("Content-Encoding", "gzip");
-        responseHeaders.put("Vary", "Accept-Encoding");
-        responseHeaders.put("Cache-Control", "public, max-age=86400");
+        answerHeader("Content-Encoding", "gzip");
+        answerHeader("Vary", "Accept-Encoding");
+        answerHeader("Cache-Control", "public, max-age=86400");
 
         // The phone's own copy of the airport search: sent gzipped by the
         // planner, so the browser has to be told so, or it reads the bytes
@@ -101,9 +101,9 @@ class PlannerProxyCachingTest extends PlannerProxyTestBase {
 
     @Test
     void theForeFlightPackKeepsItsFileNameSizeAndRangeAndNoOtherPathDoes() throws Exception {
-        responseHeaders.put("Content-Disposition", "attachment; filename=\"C81-KDLH-checkpoints.zip\"");
-        responseHeaders.put("Content-Range", "bytes 0-1/2");
-        responseHeaders.put("Accept-Ranges", "bytes");
+        answerHeader("Content-Disposition", "attachment; filename=\"C81-KDLH-checkpoints.zip\"");
+        answerHeader("Content-Range", "bytes 0-1/2");
+        answerHeader("Accept-Ranges", "bytes");
         MvcResult pack = mockMvc.perform(get("/api/planner/foreflight-pack/C81-KDLH/C81-KDLH-checkpoints.zip")
                         .header("Range", "bytes=0-1"))
                 .andExpect(request().asyncStarted())
@@ -116,7 +116,7 @@ class PlannerProxyCachingTest extends PlannerProxyTestBase {
                 .andExpect(header().string("Content-Length", "2"))
                 .andExpect(header().string("Content-Range", "bytes 0-1/2"))
                 .andExpect(header().string("Accept-Ranges", "bytes"));
-        assertThat(received).contains("range=bytes=0-1");
+        assertThat(received()).contains("range=bytes=0-1");
 
         MvcResult course = mockMvc.perform(get("/api/planner/course?dep=C81&dest=KDLH"))
                 .andExpect(request().asyncStarted())
@@ -130,11 +130,11 @@ class PlannerProxyCachingTest extends PlannerProxyTestBase {
         assertThat(forwarded("GET", "/api/overlay-tiles/2026-10-29-v1-0badf00d.pmtiles"))
                 .isTrue();
         assertThat(forwarded("GET", "/api/overlay-tiles/a/b.pmtiles")).isFalse();
-        responseStatus = 206;
-        responseHeaders.put("Cache-Control", "public, max-age=2419200, immutable");
-        responseHeaders.put("Content-Range", "bytes 0-1/2");
-        responseHeaders.put("Accept-Ranges", "bytes");
-        responseHeaders.put("ETag", "\"abc\"");
+        answerStatus(206);
+        answerHeader("Cache-Control", "public, max-age=2419200, immutable");
+        answerHeader("Content-Range", "bytes 0-1/2");
+        answerHeader("Accept-Ranges", "bytes");
+        answerHeader("ETag", "\"abc\"");
         MvcResult started = mockMvc.perform(get("/api/planner/overlay-tiles/2026-10-29-v1-0badf00d.pmtiles")
                         .header("Range", "bytes=0-1"))
                 .andExpect(request().asyncStarted())
@@ -149,7 +149,7 @@ class PlannerProxyCachingTest extends PlannerProxyTestBase {
                 .andExpect(header().string("Accept-Ranges", "bytes"))
                 .andExpect(header().string("ETag", "\"abc\""))
                 .andExpect(header().string("Cache-Control", "public, max-age=2419200, immutable"));
-        assertThat(received).contains("range=bytes=0-1");
+        assertThat(received()).contains("range=bytes=0-1");
     }
 
     @Test
@@ -163,7 +163,7 @@ class PlannerProxyCachingTest extends PlannerProxyTestBase {
 
     @Test
     void everyOtherPathDropsAnUpstreamCacheControl() throws Exception {
-        responseHeaders.put("Cache-Control", "public, max-age=604800");
+        answerHeader("Cache-Control", "public, max-age=604800");
 
         MvcResult started = mockMvc.perform(get("/api/planner/course?dep=C81&dest=KDLH"))
                 .andExpect(request().asyncStarted())

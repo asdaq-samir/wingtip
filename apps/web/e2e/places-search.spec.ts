@@ -9,7 +9,6 @@ import {
   showTabs,
   sideDrawer,
   sheetFoot,
-  slow,
   frontSheet,
   withFoot,
 } from "./helpers";
@@ -50,7 +49,7 @@ test(
     // Downloaded once the page is idle, then read ahead at the next idle
     // (lib/airportIndex's warm and ahead), so the first focus finds it read
     // rather than asking for it as the keyboard comes up.
-    await expect.poll(() => fetched, { timeout: slow(30_000) }).toBe(2);
+    await expect.poll(() => fetched, { timeout: 30_000 }).toBe(2);
     // Out, on the one search.
     await grabberTo(page, "full");
     await showTabs(page);
@@ -105,7 +104,7 @@ test(
     await search.click();
     await search.fill("duluth");
     const first = searchAirports(page).first();
-    await expect(first).toContainText("KDLH", { timeout: slow(10000) });
+    await expect(first).toContainText("KDLH", { timeout: 10000 });
     await first.click();
     await expect(card(page).getByTestId("place-name")).toHaveText("KDLH");
     await card(page).getByTestId("place-favorite").click();
@@ -179,7 +178,7 @@ test(
     // 3CK, Lake in the Hills: its Chart Supplement remarks, from the FAA's
     // own airport data, read by the engine (lighting_read) and in plain English.
     await page.goto("/app/plan?place=3CK");
-    await expect(card(page).getByTestId("place-name")).not.toBeEmpty({ timeout: slow(15000) });
+    await expect(card(page).getByTestId("place-name")).not.toBeEmpty({ timeout: 15000 });
     // On Info, all the way up.
     await grabberTo(page, "full");
     // With the radio, under the frequencies: it is the mic that turns
@@ -237,11 +236,11 @@ test("the Weather tab listens to an ATIS and shows the runway in use and the alt
   // pulled up to its control, under the edge at half.
   await inSheet(page, listen);
   await listen.click();
-  await expect(listen).toContainText("Listening", { timeout: slow(5000) });
+  await expect(listen).toContainText("Listening", { timeout: 5000 });
   // The pause after the broadcast ends the hearing, and the engine's
   // reading is the line and the table.
   const glance = card(page).getByTestId("place-atis-glance");
-  await expect(glance).toContainText("Runway 27 · 29.92 inHg", { timeout: slow(15_000) });
+  await expect(glance).toContainText("Runway 27 · 29.92 inHg", { timeout: 15_000 });
   await expect(glance).toContainText("Information C");
   const rows = card(page).getByTestId("place-atis-row");
   await expect(rows).toHaveText([
