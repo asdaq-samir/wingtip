@@ -1,11 +1,11 @@
-import { startTransition, useCallback, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useCallback, useDeferredValue, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Drawer } from "@base-ui/react/drawer";
 import { cn } from "cn";
 import { PILL_RADIUS, usePanelDragging } from "../../lib/mapChrome";
-import { SETTLE_MS, SHEET_SLIDE } from "./insets";
+import { SHEET_SLIDE } from "./insets";
 import { sheetTopRef } from "./sheetTopSlot";
 import { cardFeetHost } from "./cardFeet";
-import { watchSheetMotion } from "./sheetMotion";
+import { onSheetMoving, sheetMoving, watchSheetMotion } from "./sheetMotion";
 import { SheetViewport } from "./SheetViewport";
 
 /** The Drawer's keyboard inset, 0 or a keyboard's height. */
@@ -102,7 +102,13 @@ export function SheetDrawer({
     },
     [popupRef],
   );
-  const { shown, letGo } = useSnapFirst(snapPoint, snapped);
+  const risen = useRisen();
+  // The workspace in the sheet drawn anew in the background once a let-go
+  // sets the page's size (useDeferredValue): the Drawer takes its snap
+  // point in the let-go's own render, and the slide starts while what
+  // reads the size catches up (drawn in that render, the whole workspace
+  // held the sheet still for 164 ms at 4x CPU).
+  const workspace = useDeferredValue(children);
   // The stock Drawer's own gaps, left to it, not drawn by hand (decision
   // 0016): a sheet caught as it settles jumps to where it was going, it
   // has no rubber band below the pill, and the 17 px before a swipe starts
@@ -116,8 +122,8 @@ export function SheetDrawer({
       snapPoints={snapPoints}
       // One size per swipe however fast, the Drawer's own option for it (the owner, 2026-11-11).
       snapToSequentialPoints
-      snapPoint={shown}
-      onSnapPointChange={letGo}
+      snapPoint={snapPoint}
+      onSnapPointChange={snapped}
       // Never closed. Its Escape, with no card over it (the card's own
       // drawer takes that), lowers it; taken, so a device's Back
       // (lib/backNavigation) goes no further.
@@ -141,8 +147,8 @@ export function SheetDrawer({
             <Drawer.Popup
               {...popup}
               ref={relayed}
-              // The Drawer's own word on a finger's drag, its or a card's on it.
-              render={(own, state) => <Told swiping={state.swiping || state.nestedDrawerSwiping} {...own} />}
+              // Marked while it moves, for sheet/insets' risen faces (useRisen).
+              data-risen={risen ? "" : undefined}
               initialFocus={false}
               finalFocus={false}
               style={{
@@ -203,7 +209,7 @@ export function SheetDrawer({
               <div className={GIVE_WAY}>{grabber}</div>
               {/* Clipped to its corners here, not on the popup, which the
                   parts over its top stand outside of. */}
-              <div className={cn("relative flex min-h-0 flex-1 flex-col overflow-clip rounded-[inherit]", GIVE_WAY)}>{children}</div>
+              <div className={cn("relative flex min-h-0 flex-1 flex-col overflow-clip rounded-[inherit]", GIVE_WAY)}>{workspace}</div>
               {cards}
             </Drawer.Popup>
             {/* Beside the popup, outside its slide: still at the viewport's
@@ -219,86 +225,32 @@ export function SheetDrawer({
   );
 }
 
-/** The popup's element, telling the page while a finger drags the sheet
- *  (usePanelDragging): what is drawn under the pill is drawn as it comes.
- *  Held from the finger's first move until the sheet has settled, the
- *  Drawer's own time after the lift (insets' SETTLE_MS), and marked on the
- *  popup (data-risen) for sheet/insets' faces: Base UI's data-swiping goes
- *  the moment the finger lifts, a frame before the sheet's new size is
- *  told, and what had risen with it dipped out and back (the owner,
- *  2026-11-16: "still not as seamless as the airport/search card"). */
-function Told({ swiping, ...own }: ComponentProps<"div"> & { swiping: boolean }) {
-  useEffect(() => {
-    if (swiping) {
-      usePanelDragging.setState({ dragging: true });
-      return;
-    }
-    const settle = setTimeout(() => usePanelDragging.setState({ dragging: false }), SETTLE_MS);
-    return () => clearTimeout(settle);
-  }, [swiping]);
-  // And over once the finger has lifted and the sheet settled, whatever the
-  // Drawer's state says: a press that never became a swipe left it
-  // "swiping", the pill drawn as risen with nothing moving (a touch drag in
-  // Chromium, 2026-11-16).
-  useEffect(() => {
-    if (!swiping) return;
-    let settle: ReturnType<typeof setTimeout> | undefined;
-    const over = () => {
-      clearTimeout(settle);
-      settle = setTimeout(() => usePanelDragging.setState({ dragging: false }), SETTLE_MS);
-    };
-    const ends = ["pointerup", "pointercancel", "touchend", "touchcancel"] as const;
-    for (const e of ends) window.addEventListener(e, over, true);
-    return () => {
-      for (const e of ends) window.removeEventListener(e, over, true);
-      clearTimeout(settle);
-    };
-  }, [swiping]);
-  const risen = usePanelDragging((d) => d.dragging);
-  return <div {...own} data-risen={risen ? "" : undefined} />;
-}
-
-type Snapped = (point: Drawer.Root.SnapPoint | null, details: Drawer.Root.SnapPointChangeEventDetails) => void;
-
 /**
- * A drag let go, the sheet's slide begun before the page hears of it: the
- * snap point the finger picked held here at once, a render of the Drawer
- * alone, and the page told (`snapped`, MapPanel's letGo, whose new size
- * re-renders the whole workspace) once the slide's first frame is drawn
- * (a frame, then a task), as a transition: told within the let-go, that
- * render held the sheet still for 164 ms at 4x CPU. The pick is held
- * only while the page's own snap point is the one it had when picked, so
- * the page's answer rules as soon as it comes; let go past the pill (no
- * snap point) the page is told at once, as it refuses the close there.
+ * Whether the sheet is moving, from Base UI's own signals (sheet/
+ * sheetMotion: its data-swiping, then its transform's transition), held two
+ * frames past their end, as useRestSize takes its size: what rose with the
+ * finger stays up until what rests in its place is drawn, never dipping out
+ * and back between the lift and the slide's first frame (the owner,
+ * 2026-11-16: "still not as seamless as the airport/search card"). Told
+ * the page too (usePanelDragging), which draws the strips under the pill
+ * as the sheet first moves (usePlanView).
  */
-function useSnapFirst(snapPoint: Drawer.Root.SnapPoint, snapped: Snapped) {
-  const [chosen, choose] = useState<{ point: Drawer.Root.SnapPoint; from: Drawer.Root.SnapPoint } | null>(null);
-  const later = useRef({ frame: 0, task: 0 });
+function useRisen(): boolean {
+  const moving = useSyncExternalStore(onSheetMoving, sheetMoving, () => false);
+  const [held, setHeld] = useState(false);
+  if (moving && !held) setHeld(true);
   useEffect(() => {
-    const pending = later.current;
-    return () => {
-      cancelAnimationFrame(pending.frame);
-      clearTimeout(pending.task);
-    };
-  }, []);
-  const letGo: Snapped = (point, details) => {
-    if (point === null) return snapped(point, details);
-    cancelAnimationFrame(later.current.frame);
-    clearTimeout(later.current.task);
-    choose({ point, from: snapPoint });
-    later.current.frame = requestAnimationFrame(() => {
-      later.current.task = window.setTimeout(() => {
-        // In a transition, so React yields while it draws the page anew and
-        // what follows the slide on the main thread (the map's room, the
-        // body's cut) keeps its frames; the pick let go in the same commit
-        // as the page's answer, so the sheet never shows the old size.
-        startTransition(() => {
-          snapped(point, details);
-          choose(null);
-        });
-      }, 0);
+    if (moving || !held) return;
+    let second = 0;
+    const first = requestAnimationFrame(() => {
+      second = requestAnimationFrame(() => setHeld(false));
     });
-  };
-  const shown = chosen && chosen.from === snapPoint ? chosen.point : snapPoint;
-  return { shown, letGo };
+    return () => {
+      cancelAnimationFrame(first);
+      cancelAnimationFrame(second);
+    };
+  }, [moving, held]);
+  const risen = moving || held;
+  useEffect(() => usePanelDragging.setState({ dragging: risen }), [risen]);
+  return risen;
 }
