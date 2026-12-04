@@ -1,46 +1,27 @@
 import { describe, expect, test } from "vitest";
 import { closedOf, indexOf, placeOf, searchIndex } from "./airportIndex";
+import search from "./fixtures/airportSearch.json";
 
-// The planner's own tests' fields (services/planner/tests_wingtip/test_airports.py), as its index
-// sends them: ident, name, town, state, size rank, other idents.
-const INDEX = indexOf([
-  ["KDLH", "Duluth Intl", "Duluth", "MN", 1, "DLH"],
-  ["C81", "Campbell Airport", "Grayslake", "IL", 2, "KC81"],
-  ["KMSP", "Minneapolis-St Paul", "Minneapolis", "MN", 0, "MSP"],
-  ["KPWK", "Chicago Executive", "Wheeling", "IL", 1, "PWK"],
-  ["2WN8", "Oshkosh Sky Ranch Airport", "Omro", "WI", 2],
-  ["KOSH", "Wittman Regional Airport", "Oshkosh", "WI", 1, "OSH"],
-  ["MN01", "A Helipad", "Duluth", "MN", 3],
-]);
-const idents = (typed: string) => searchIndex(INDEX, typed).map((r) => r.ident);
+// The shared fixture the engine's airport_search is held to
+// (engine/facade/tests/airport_search.rs), as the planner's index sends
+// its fields: ident, name, town, state, size rank, place, other idents.
+const INDEX = indexOf(
+  search.fields.map((f) => [f.ident, f.name, f.town, "", f.size, f.lat, f.lon, ...f.keys] as Parameters<typeof indexOf>[0][number]),
+  Object.fromEntries(search.fields.flatMap((f) => (f.closed ? [[f.ident, f.closed]] : []))),
+);
 
 describe("the phone's own airport search", () => {
-  test("finds a word of the name or the town, not only its start", () => {
-    expect(idents("exec")).toEqual(["KPWK"]);
-    expect(idents("paul")).toEqual(["KMSP"]);
-  });
-
-  test("puts an ident typed whole first, then the idents it starts, then names", () => {
-    expect(idents("kdlh")[0]).toBe("KDLH");
-    // By the ident OurAirports made up for it too.
-    expect(idents("KC8")).toEqual(["C81"]);
-    // By their town, Duluth's field before its helipad, the bigger first.
-    expect(idents("dulu")).toEqual(["KDLH", "MN01"]);
-  });
-
-  test("puts the bigger field first", () => {
-    expect(idents("oshkosh")).toEqual(["KOSH", "2WN8"]);
-  });
-
-  test("answers more than a word from the names, and nothing for nothing", () => {
-    expect(idents("chicago exec")).toEqual(["KPWK"]);
-    expect(idents("  ")).toEqual([]);
+  test.each(search.cases)("answers $query as the engine's airport_search does", (c) => {
+    const rows = searchIndex(INDEX, c.query, "limit" in c ? c.limit : 8, "near" in c ? c.near : []);
+    expect(rows.map((r) => r.ident)).toEqual(c.picks);
+    expect(rows.filter((r) => "whole" in r).map((r) => r.ident)).toEqual(c.whole);
   });
 
   test("names each row as the planner's search does", () => {
     // `whole`: an open field's ident typed whole, which a navaid of the
     // same ident is put after when the planner's waypoints come in.
-    expect(searchIndex(INDEX, "C81")[0]).toEqual({
+    const c81 = indexOf([["C81", "Campbell Airport", "Grayslake", "IL", 2, 42.32, -88.07, "KC81"]]);
+    expect(searchIndex(c81, "C81")[0]).toEqual({
       whole: true,
       ident: "C81",
       name: "Campbell Airport",
@@ -50,20 +31,6 @@ describe("the phone's own airport search", () => {
       closed: null,
       use: null,
     });
-  });
-
-  test("puts a name that starts with it, then the nearest, first among fields of a size", () => {
-    // The owner's ask (2026-10-22): "Campbell" at Grayslake was eight
-    // strips named or towned Campbell elsewhere, and not C81.
-    const placed = indexOf([
-      ["06XS", "Campbell Field", "Aubrey", "TX", 2, 33.3, -96.9],
-      ["1A3", "Martin Campbell Field", "Copperhill", "TN", 2, 35.0, -84.3],
-      ["C81", "Campbell Airport", "Grayslake", "IL", 2, 42.32, -88.07, "KC81"],
-    ]);
-    expect(searchIndex(placed, "campbell").map((r) => r.ident)).toEqual(["06XS", "C81", "1A3"]);
-    expect(searchIndex(placed, "campbell", 8, [{ lat: 42.3, lon: -88.0 }]).map((r) => r.ident)).toEqual(["C81", "06XS", "1A3"]);
-    // Still found by its other ident, after the place.
-    expect(searchIndex(placed, "KC81")[0]!.ident).toBe("C81");
   });
 });
 
@@ -80,19 +47,6 @@ describe("the search, letter by letter", () => {
     expect(searchIndex(index, "K01").map((r) => r.ident)).toEqual(searchIndex(fresh, "K01").map((r) => r.ident));
     // Taken back, every row is read again.
     expect(searchIndex(index, "K").map((r) => r.ident)).toEqual(searchIndex(indexOf(rows), "K").map((r) => r.ident));
-  });
-
-  test("keeps the best eight of many in the sorted order", () => {
-    const rows = Array.from(
-      { length: 30 },
-      (_, i) => [`K${String(29 - i).padStart(2, "0")}`, "Field", "Town", "WI", (i * 7) % 4] as [string, string, string, string, number],
-    );
-    const got = searchIndex(indexOf(rows), "K").map((r) => r.ident);
-    const sorted = [...rows]
-      .sort((a, b) => a[4] - b[4] || (a[0] < b[0] ? -1 : 1))
-      .slice(0, 8)
-      .map((r) => r[0]);
-    expect(got).toEqual(sorted);
   });
 });
 
@@ -125,13 +79,6 @@ describe("a field NASR lists as closed (decision 0043)", () => {
     expect(closedOf(index, "9ii2")).toBe("Closed indefinitely");
     expect(closedOf(index, "KC81")).toBeNull();
     expect(closedOf(index, "ZZZZ")).toBeNull();
-  });
-
-  test("comes after the open fields it is found with, never first", () => {
-    expect(searchIndex(index, "campbell").map((r) => [r.ident, r.closed])).toEqual([
-      ["C81", null],
-      ["9II2", "Closed indefinitely"],
-    ]);
   });
 });
 

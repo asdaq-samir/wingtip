@@ -15,16 +15,8 @@ vi.mock("./api/client", async (importOriginal) => ({
   api: { airportIndex: vi.fn(), airportSearch: vi.fn(), warmAirportIndex: vi.fn() },
 }));
 
-// Each test has lib/airportIndex afresh, as a page load does: it keeps the
-// index it read (and the download it warmed) in the module, so a test that
-// read it first left the next one nothing to warm. Shuffled, "is downloaded
-// once the page is idle" failed after "is read when something is typed".
-// Forgotten by forgetAirportIndex, not by importing every module again
-// (vi.resetModules) before each test, which on a loaded Mac took past the
-// hook's ten seconds (a run of 2026-11-10).
 const { api } = await import("./api/client");
 const { useAirportSearch } = await import("./useAirportSearch");
-const { forgetAirportIndex } = await import("./airportIndex");
 
 function wrapper() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -40,7 +32,6 @@ function wrapper() {
 afterEach(cleanup);
 
 beforeEach(() => {
-  forgetAirportIndex();
   vi.clearAllMocks();
   vi.mocked(api.warmAirportIndex).mockResolvedValue(true);
   vi.mocked(api.airportIndex).mockResolvedValue({ airports: [["KOSH", "Wittman Regional", "Oshkosh", "WI", 1]] } as never);
