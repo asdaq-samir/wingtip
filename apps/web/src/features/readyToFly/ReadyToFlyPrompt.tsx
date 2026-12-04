@@ -58,12 +58,15 @@ export function ReadyToFlyPrompt({ dryPlaying }: { /** A dry run playing (the pl
     if (open && route) asked.add(route);
   }, [open, route]);
   // What a dry run started now meets, by the rule above, for Dry run's
-  // mark (readyCheck): undecided until the route's findings are in.
+  // mark (readyCheck): undecided until the route's findings are in, and
+  // nothing where the pilot has started already -- own ship on from the
+  // GPS, a start that asked or did not then (auto-logbook:123, run
+  // 47289194790: the GPS on, the mark said ask, no prompt came).
   const decided = !!ready.answer;
   useEffect(() => {
-    const check = !route ? "clear" : !decided ? null : caution && !asked.has(route) && !open ? "ask" : "clear";
+    const check = !route || started ? "clear" : !decided ? null : caution && !asked.has(route) && !open ? "ask" : "clear";
     useReadyCheck.setState({ check });
-  }, [route, decided, caution, open]);
+  }, [route, decided, caution, open, started]);
   useEffect(() => () => useReadyCheck.setState({ check: null }), []);
   const ReadyAction = useRows(open)?.ReadyAction;
   const answer = ready.answer;
