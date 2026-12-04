@@ -127,8 +127,7 @@ public class MagicLinkController {
                 SlidingWindowLimiter.clientOf(request),
                 perClientPerHour,
                 perAddressPerHour,
-                ADDRESS_CALLERS,
-                now)) {
+                ADDRESS_CALLERS)) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS).build();
         }
         magicLinks.deleteExpiredBefore(now.minus(Duration.ofDays(1)));
@@ -193,8 +192,7 @@ public class MagicLinkController {
             @RequestParam String token, HttpServletRequest request, HttpServletResponse response) {
         // Every try counted per caller, a good link's too, so the review
         // code and a link's token cannot be guessed at speed: a pilot presses a link once or twice.
-        if (!recentRequests.allow(
-                "verify:" + SlidingWindowLimiter.clientOf(request), perClientPerHour, Instant.now())) {
+        if (!recentRequests.allow("verify:" + SlidingWindowLimiter.clientOf(request), perClientPerHour)) {
             return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
                     .body("Too many sign-in links were tried from here. Try again in an hour.");
         }

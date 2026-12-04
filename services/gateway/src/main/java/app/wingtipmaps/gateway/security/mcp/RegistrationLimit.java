@@ -11,7 +11,6 @@ import jakarta.servlet.http.HttpServletResponse;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.time.Duration;
-import java.time.Instant;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -44,7 +43,7 @@ final class RegistrationLimit extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        if (!recent.allow("client:" + SlidingWindowLimiter.clientOf(request), perHour, Instant.now())) {
+        if (!recent.allow("client:" + SlidingWindowLimiter.clientOf(request), perHour)) {
             response.setHeader("Retry-After", "3600");
             refuse(response, 429, "too many clients registered from this address; try again in an hour");
             return;

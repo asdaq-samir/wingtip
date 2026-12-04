@@ -119,8 +119,7 @@ public class DeleteAccountController {
                 SlidingWindowLimiter.clientOf(request),
                 perClientPerHour,
                 perAddressPerHour,
-                MagicLinkController.ADDRESS_CALLERS,
-                now)) {
+                MagicLinkController.ADDRESS_CALLERS)) {
             return seeOther("/delete-account?throttled=1");
         }
         // The look-up, the link's row and the mail all off the request's
@@ -214,8 +213,7 @@ public class DeleteAccountController {
 
     /** Past the hour's limit of links checked from one caller: answered as a dead link, so it tells nothing. */
     private boolean tooMany(HttpServletRequest request) {
-        return !recent.allow(
-                "check:" + SlidingWindowLimiter.clientOf(request), linkChecksPerClientPerHour, Instant.now());
+        return !recent.allow("check:" + SlidingWindowLimiter.clientOf(request), linkChecksPerClientPerHour);
     }
 
     private String token() {
