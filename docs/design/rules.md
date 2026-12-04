@@ -1842,7 +1842,12 @@ recommendation.
    middle above the card's half detent, otherwise left where it is
    (MapLibre's own easeTo, 2026-12-03); one picked anywhere else (a list, the Nav Log's row, a
    timeline line, a link) is brought in to level 9 at least, centred
-   above the half detent, and flown to where it is off the screen. A follow (own ship, the dry run, an airplane
+   above the half detent, and flown to where it is off the screen. Its
+   row in a list is brought into sight the browser's way once what is
+   round it has stopped moving (`lib/revealRow`: the animations'
+   `finished`, then `scrollIntoView` "nearest" with a line's
+   `scroll-margin`, the detent's offset added at the foot), and left where
+   it is when it is in sight already (2026-12-03). A follow (own ship, the dry run, an airplane
    tracked, a replay) glides with one linear ease a fix; under Reduce
    Motion it jumps once a fix instead, as every map move does that is not
    the sheet's own (MapLibre's reduced motion; Apple's HIG; the owner,

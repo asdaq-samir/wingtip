@@ -19,7 +19,7 @@ import {
 } from "./helpers";
 import { drawnMarks } from "./marks";
 import { zoomTo } from "./mapZoom";
-import { offMiddle } from "./offMiddle";
+import { inSight } from "./inSight";
 import { pickAirplane } from "./startState";
 import { steady } from "./pacing";
 
@@ -152,7 +152,7 @@ async function navLogWithCheckpoints(page: Page) {
 }
 
 test(
-  "plan page: a checkpoint picked on the map is brought to the middle of the nav log, and its card's close puts the selection away",
+  "plan page: a checkpoint picked on the map is brought into sight in the nav log, and its card's close puts the selection away",
   { tag: ["@smoke", "@e2e", "@layout"] },
   async ({ page }) => {
     // The Nav Log open over FPL, lowered to half, the route's map above it:
@@ -195,11 +195,9 @@ test(
     await expect(pickCard).toContainText(`Checkpoint ${mark.text}`);
     const selectedRow = table.locator('[role="row"][data-selected]');
     await expect(selectedRow).toHaveCount(1);
-    const middle = () => offMiddle(scroller);
-    // Its row brought to within a quarter of the scroller's height of its
-    // middle, where it used to come to rest at the bottom edge
-    // (scrollIntoView "nearest"), the last line in sight.
-    await expect.poll(middle, { timeout: slow(10000) }).toBe("middle");
+    // Its row brought wholly into what can be seen of the log, above the
+    // screen's foot at the half detent (revealRow).
+    await expect.poll(() => inSight(scroller), { timeout: slow(10000) }).toBe("in sight");
     // The card's close: the pick put away, its row's selection with it.
     await pickCard.getByTestId("sheet-card-close").click();
     await expect(selectedRow).toHaveCount(0);
