@@ -186,11 +186,18 @@ jobs:
           # shellcheck disable=SC2086 # the arguments are words
           mise run e2e:test ${ARGS:-$TESTS --shard=$((INDEX + 1))/$SHARDS} $LOAD --grep-invert "$(cd apps/web && node scripts/recorded-specs.mjs --stack-grep)" --pass-with-no-tests
         env:
-          # The night's flake hunt: each test twice, three browsers on the
-          # stack's four cores, where by day two keep its answers in time
-          # (playwright.config.ts's workers). A test that fails once of
-          # the four tries is flaky, and red (failOnFlakyTests).
-          LOAD: ${{ inputs.stress && '--repeat-each=2 --workers=3' || '' }}
+          # The night's flake hunt: each test twice, at the day's two
+          # browsers on the stack's four cores (playwright.config.ts's
+          # workers). Three made the flakes it hunted: the browsers draw
+          # the map in software (SwiftShader), and a page starved of CPU
+          # took 3.5 s for one locator and lost a card's nesting poll, an
+          # Undo toast and terrain's two minutes (runs 47283988713 and
+          # 47289194790). Playwright's CI advice is fewer workers on a
+          # shared runner, scaled out by sharding
+          # (https://playwright.dev/docs/ci), so the 32 shards stay.
+          # A test that fails once of its tries is flaky, and red
+          # (failOnFlakyTests).
+          LOAD: ${{ inputs.stress && '--repeat-each=2 --workers=2' || '' }}
           ARGS: ${{ matrix.leg.args }}
           INDEX: ${{ strategy.job-index }}
           SHARDS: ${{ strategy.job-total }}
@@ -250,9 +257,12 @@ jobs:
       - run: |
           # shellcheck disable=SC2086 # the arguments are words
           mise run e2e:recorded ${ARGS:-$TESTS --shard=$((INDEX + 1))/$SHARDS} $LOAD
-        # The night's flake hunt: each test twice, four browsers a runner,
-        # the load that turned those three red.
-        env: { ARGS: "${{ matrix.leg.args }}", INDEX: "${{ strategy.job-index }}", SHARDS: "${{ strategy.job-total }}", TESTS: "${{ inputs.tests }}", LOAD: "${{ inputs.stress && '--repeat-each=2 --workers=4' || '--workers=2' }}" }
+        # The night's flake hunt: each test twice, at the day's two
+        # browsers a runner: four starved the page of CPU (software GL)
+        # and failed tests on time alone (runs 47283988713, 47289194790;
+        # Playwright's CI advice, https://playwright.dev/docs/ci: fewer
+        # workers, more shards).
+        env: { ARGS: "${{ matrix.leg.args }}", INDEX: "${{ strategy.job-index }}", SHARDS: "${{ strategy.job-total }}", TESTS: "${{ inputs.tests }}", LOAD: "${{ inputs.stress && '--repeat-each=2 --workers=2' || '--workers=2' }}" }
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with: { name: "blob-report-recorded-${{ strategy.job-index }}", path: apps/web/blob-report, retention-days: 1 }

@@ -123,9 +123,14 @@ export default defineConfig({
   // late -- a route.fetch past its 30 s, a picker and a detent not come,
   // the dry run's pace -- in six specs over three shards, none of them
   // changed there, so the stack keeps its two cores.
-  // With no stack (E2E_NO_STACK, e2e/noStack.ts) the runner's four cores are
-  // the browsers' alone: four workers (docs/CI.md, "No-stack specs").
-  workers: ci ? (NO_STACK ? 4 : 2) : "75%",
+  // With no stack (E2E_NO_STACK, e2e/noStack.ts) two as well: the four
+  // cores are the browsers' alone, but each draws the map in software
+  // (SwiftShader), and four starved the page -- one locator 3.5 s, a
+  // card's nesting poll, an Undo toast and terrain's two minutes lost on
+  // time alone (runs 47283988713 and 47289194790). Playwright's CI advice
+  // is fewer workers, scaled by sharding (https://playwright.dev/docs/ci;
+  // docs/CI.md, "No-stack specs").
+  workers: ci ? 2 : "75%",
   // A whole run that is not done in 28 minutes is a stack that is not
   // answering, and the report of what did and did not pass is worth more
   // than a limit cutting it off unsaid: under e2e.yml's job limit, so

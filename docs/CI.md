@@ -76,9 +76,15 @@ sample PDF, 2026-12-03). Each flaky test the night finds is a finding to
 fix, never a retry to raise:
 
 - The browser suite (e2e.yml) runs every test twice (Playwright's
-  `--repeat-each=2`) with more browsers a runner than by day: three on the
-  stack's shards (two by day), four on the recordings' (two). Twice the
-  tests on 32 shards each, not 16, keep each job inside its own time;
+  `--repeat-each=2`) at the day's two browsers a runner, on the stack's
+  shards and the recordings'. Three and four were tried and made the
+  flakes they hunted: the browsers draw the map in software (SwiftShader),
+  and a starved page took 3.5 s for one locator, losing a card's nesting
+  poll, an Undo toast and terrain's two minutes on time alone (runs
+  47283988713 and 47289194790). Playwright's own advice for CI is fewer
+  workers on a shared runner, scaled out by sharding
+  (https://playwright.dev/docs/ci), so the owner took two (2026-12-04).
+  Twice the tests on 32 shards each, not 16, keep each job inside its own time;
   GitHub's 20 jobs at once queue the rest. `failOnFlakyTests` holds: a pass
   on the retry is red.
 - The iPhone and iPad (ios.yml) run each plan in XCTest's random order: its
