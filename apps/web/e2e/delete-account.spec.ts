@@ -46,7 +46,14 @@ test("Delete Account asks, then deletes the account and everything in it, and si
 
   await console.getByTestId("role-menu").click();
   await page.getByTestId("delete-account").click();
+  // Deleted, the page starts again (useDeleteAccount's location.assign to
+  // /app/plan, the address it is already on): its URL and the server's
+  // 204 are true before the new page loads, so the sign-in below found
+  // the old page's console open, and the load then shut it (PR #725's
+  // flaky run). It is the new page's load that is waited for.
+  const reloaded = page.waitForEvent("load");
   await page.getByRole("alertdialog").getByRole("button", { name: "Delete Account" }).click();
+  await reloaded;
 
   // Signed out, here and on the server.
   await expect(page).toHaveURL(/\/app\/plan/);
