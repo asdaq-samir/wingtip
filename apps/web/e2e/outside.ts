@@ -36,7 +36,10 @@ const PHOTO_HOST = "t.plnspttrs.net";
 const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /** One transparent pixel, a PNG: what MapLibre's raster source can decode. */
-const BLANK = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==", "base64");
+export const BLANK = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==",
+  "base64",
+);
 
 /** Every outside request the context was asked for and refused: "METHOD host". */
 export type Refused = Set<string>;

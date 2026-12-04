@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 import { DEVELOPER_STATE } from "./e2e/emailSignIn";
-import { NO_STACK, NO_STACK_BASE_URL } from "./e2e/noStack";
+import { HAR_PAGE_URL, NO_STACK, NO_STACK_BASE_URL } from "./e2e/noStack";
 
 /**
  * Layout tests, not the jsdom-based vitest suite above -- these exist
@@ -140,6 +140,18 @@ export default defineConfig({
   // With no stack, the asks a spec's own code makes (route.fetch,
   // page.request) answered from the recordings too (e2e/noStackServer.ts).
   globalSetup: NO_STACK ? "./e2e/noStackServer.ts" : undefined,
+  // The built page (apps/web/dist, vite build) for the specs answered from
+  // their HARs (e2e/test.ts's `har`), by vite's own preview: with no stack,
+  // and while recording them (HAR_UPDATE), its /api/ forwarded to the
+  // stack. Never another run's server: one already on the port fails.
+  webServer:
+    NO_STACK || process.env.HAR_UPDATE
+      ? {
+          command: `npx vite preview --outDir ${process.env.E2E_PAGE ?? "dist"} --port ${new URL(HAR_PAGE_URL).port} --strictPort`,
+          url: `${HAR_PAGE_URL}/app/`,
+          reuseExistingServer: false,
+        }
+      : undefined,
   // In CI, Playwright's sharding recipe: each shard's blob report, which
   // e2e.yml's report job merges into one HTML report (each failure's trace
   // in it) and a JUnit file; and the github reporter, each failure and
