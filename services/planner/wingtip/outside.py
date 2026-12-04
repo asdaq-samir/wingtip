@@ -21,13 +21,20 @@ shared session would ask again up to 30 s inside the request (Planespotters.net,
 
 Live traffic opts out (`live_get`, one kept-alive session that does not
 retry): a position a few seconds late is a wrong one. Calls to our own services
-keep their own clients."""
+keep their own clients.
+
+A source signed in with OAuth 2.0's client credentials (RFC 6749 4.4: the
+OpenSky Network, the FAA's NMS) asks through `client_credentials`, an
+Authlib OAuth2Session on the same adapters, which asks for its token and
+again a minute before it ends."""
 
 from __future__ import annotations
 
 import functools
+import threading
 
 import requests
+from authlib.integrations.requests_client import OAuth2Session
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
@@ -52,15 +59,76 @@ RETRY = Retry(
 )
 
 
+def _mounted(shared: requests.Session, retries: bool, pool: int) -> requests.Session:
+    adapter = HTTPAdapter(pool_connections=pool, pool_maxsize=pool, max_retries=RETRY if retries else 0)
+    shared.mount("https://", adapter)
+    shared.mount("http://", adapter)
+    return shared
+
+
 def session(*, retries: bool = True, pool: int = 10) -> requests.Session:
     """A requests Session for outside sources, `pool` connections kept
     per host, retrying as the module says unless `retries` is False
     (requests' own default then: one try)."""
-    adapter = HTTPAdapter(pool_connections=pool, pool_maxsize=pool, max_retries=RETRY if retries else 0)
-    shared = requests.Session()
-    shared.mount("https://", adapter)
-    shared.mount("http://", adapter)
-    return shared
+    return _mounted(requests.Session(), retries, pool)
+
+
+class _ClientCredentials(OAuth2Session):
+    """Authlib's session, its token asked for by one thread at a time.
+
+    Authlib asks for a client-credentials token again once the one held
+    is within `leeway` of its end, but with no lock: the threads asking at
+    once (OpenSky's days side by side) would each ask for one. Here one
+    asks and the rest wait and take its token, and the first ask, which
+    Authlib leaves to the caller, is made the same way."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._token_lock = threading.Lock()
+
+    def ensure_active_token(self, token=None):
+        # The token as it is once the lock is held, not the one the caller
+        # read before it waited: another thread may have renewed it.
+        with self._token_lock:
+            if not self.token:
+                self.fetch_token(self.metadata["token_endpoint"])
+                return True
+            return super().ensure_active_token()
+
+    def request(self, method, url, withhold_token=False, auth=None, **kwargs):
+        if not withhold_token and auth is None:
+            self.ensure_active_token()
+        return super().request(method, url, withhold_token=withhold_token, auth=auth, **kwargs)
+
+
+def client_credentials(
+    token_endpoint: str,
+    client_id: str,
+    client_secret: str,
+    *,
+    auth_method: str = "client_secret_basic",
+    retries: bool = True,
+    pool: int = 10,
+    timeout: float | None = None,
+) -> OAuth2Session:
+    """A session signed in with OAuth 2.0's client credentials (RFC 6749
+    4.4) at `token_endpoint`: each request carries the bearer token,
+    asked for on the first and again a minute before it ends, one thread
+    asking at a time; the client's secret sent as HTTP Basic or, with
+    auth_method="client_secret_post", in the form. `timeout` is every
+    request's, the token's included, where the caller gives none. A
+    request with withhold_token=True (a signed link to another host)
+    goes without it."""
+    signed = _ClientCredentials(
+        client_id,
+        client_secret,
+        token_endpoint=token_endpoint,
+        grant_type="client_credentials",
+        token_endpoint_auth_method=auth_method,
+        leeway=60,
+        default_timeout=timeout,
+    )
+    return _mounted(signed, retries, pool)
 
 
 @functools.cache
@@ -107,8 +175,3 @@ def once_get(url: str, **kwargs) -> requests.Response:
     """requests.get on a kept-alive session that does not retry, for a
     source a pilot's request waits on; the caller's timeout and headers."""
     return _once().get(url, **kwargs)
-
-
-def live_post(url: str, **kwargs) -> requests.Response:
-    """requests.post on the same session (OpenSky's token)."""
-    return _live().post(url, **kwargs)

@@ -8,7 +8,7 @@ import pytest
 import requests
 from pytest_guards import _module_doubles_restored, pytest_collection_modifyitems  # noqa: F401
 from wingtip import kept_answers, outside
-from wingtip.traffic import legs, store
+from wingtip.traffic import legs, opensky_api, store
 
 
 @pytest.fixture(autouse=True)
@@ -24,9 +24,11 @@ def _own_live_store(monkeypatch, tmp_path):
 
 @pytest.fixture(autouse=True)
 def _traffic_asks_through_requests(monkeypatch):
-    """The traffic sources' kept-alive session (outside.live_get) asks
-    through requests.get and requests.post, which the tests stand in for."""
+    """The traffic sources' kept-alive session (outside.live_get) and
+    OpenSky's signed-in one (its token is test_outside's) ask through
+    requests.get, which the tests stand in for."""
     monkeypatch.setattr(outside, "_live", lambda: requests)
+    monkeypatch.setattr(opensky_api, "_session", lambda: requests)
 
 
 @pytest.fixture(autouse=True)

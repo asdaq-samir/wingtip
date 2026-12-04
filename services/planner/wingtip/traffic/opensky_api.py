@@ -6,15 +6,15 @@ refusal waited out (openskynetwork.github.io/opensky-api/rest.html, read
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import logging
 
-import threading
-
 import requests
+from authlib.integrations.base_client import OAuthError
 
 from .. import outside, ratelimit
 from ..config import get_settings
-from .common import HEADERS, _LOCK, _clock, _number, _wall
+from .common import HEADERS, _clock, _number, _wall
 
 log = logging.getLogger(__name__)
 
@@ -45,10 +45,6 @@ FLIGHTS_TIMEOUT_S = 8.0
 #: card lists are asked ahead in the background, with TIMEOUT_S
 #: (opensky.warm), so most are kept before they are opened.
 TRACK_TIMEOUT_S = 8.0
-_TOKEN = {"value": None, "until": 0.0}
-#: One token asked for at a time: the days asked side by side
-#: (flights.history) all want one at once.
-_TOKEN_LOCK = threading.Lock()
 #: Each family's gate (wingtip.ratelimit): OpenSky's own count of what is
 #: left, and a refusal's wait.
 _BUDGET: dict[str, ratelimit.Gate] = {
@@ -66,30 +62,25 @@ def on() -> bool:
     return bool(settings.opensky_client_id and settings.opensky_client_secret)
 
 
-def _token() -> str:
-    """A bearer token, asked again a minute before the last runs out; one
-    caller asks, the rest wait for it and are given it."""
-    with _TOKEN_LOCK:
-        with _LOCK:
-            if _TOKEN["value"] and _clock() < _TOKEN["until"] - 60:
-                return _TOKEN["value"]
-        settings = get_settings()
-        resp = outside.live_post(
-            TOKEN_URL,
-            data={
-                "grant_type": "client_credentials",
-                "client_id": settings.opensky_client_id,
-                "client_secret": settings.opensky_client_secret,
-            },
-            headers=HEADERS,
-            timeout=TIMEOUT_S,
-        )
-        resp.raise_for_status()
-        answer = resp.json()
-        with _LOCK:
-            _TOKEN["value"] = answer["access_token"]
-            _TOKEN["until"] = _clock() + float(answer.get("expires_in") or 1800)
-            return _TOKEN["value"]
+@functools.cache
+def _session():
+    """OpenSky's API signed in (wingtip.outside.client_credentials): its
+    token asked for with the client's id and secret in the form, as
+    OpenSky's REST page shows, and again a minute before it ends, one
+    caller asking while the rest (the days asked side by side,
+    flights.history) wait and are given it. No retry: each family's gate
+    keeps OpenSky's manners."""
+    settings = get_settings()
+    signed = outside.client_credentials(
+        TOKEN_URL,
+        settings.opensky_client_id,
+        settings.opensky_client_secret,
+        auth_method="client_secret_post",
+        retries=False,
+        timeout=TIMEOUT_S,
+    )
+    signed.headers.update(HEADERS)
+    return signed
 
 
 def _today() -> dt.date:
@@ -113,8 +104,7 @@ def _get(path: str, params: dict, family: str, timeout: float = TIMEOUT_S):
     if gate.spent(_today()):
         raise _Unread(f"OpenSky's {family} credits for the day are spent")
     try:
-        token = _token()
-        resp = outside.live_get(f"{API}{path}", params=params, headers={**HEADERS, "Authorization": f"Bearer {token}"}, timeout=timeout)
+        resp = _session().get(f"{API}{path}", params=params, timeout=timeout)
         gate.counted(_number(resp.headers.get("X-Rate-Limit-Remaining")), _today())
         if resp.status_code == 429:
             # Held for the wait OpenSky names, and nothing asked again in it:
@@ -126,7 +116,7 @@ def _get(path: str, params: dict, family: str, timeout: float = TIMEOUT_S):
             return None
         resp.raise_for_status()
         return resp.json()
-    except (requests.RequestException, ValueError, KeyError) as err:
+    except (requests.RequestException, OAuthError, ValueError, KeyError) as err:
         log.info("OpenSky did not answer %s: %s", path, err)
         raise _Unread(str(err)) from err
 

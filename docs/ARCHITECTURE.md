@@ -123,7 +123,7 @@ store first, each a module-level object today:
   ask twice as often and be turned away for the day.
 - **ADS-B Exchange** (`traffic/adsbx.py`): its gap (`_ADSBX`); its month's
   count is a file, read and written again without a lock between processes.
-- **The OpenSky Network** (`traffic/opensky_api.py`): its token (`_TOKEN`)
+- **The OpenSky Network** (`traffic/opensky_api.py`): its token (`_session`'s, Authlib's)
   and the day's credits it says are left (`_BUDGET`); the paths asked
   ahead (`traffic/opensky.py`'s `_ASKING` and its pool).
 - **Short-lived answers**: a search's (`traffic/lookup.py`'s `_FOUND`),
