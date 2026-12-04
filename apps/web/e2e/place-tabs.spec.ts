@@ -248,17 +248,14 @@ async function pinchOut(target: Locator) {
  *  zooming): two shots alike, rather than a fixed wait for it. */
 async function drawnStill(canvas: Locator): Promise<Buffer> {
   let last = await canvas.screenshot();
-  await expect
-    .poll(
-      async () => {
-        const now = await canvas.screenshot();
-        const same = now.equals(last);
-        last = now;
-        return same;
-      },
-      { timeout: slow(15000), intervals: [300] },
-    )
-    .toBe(true);
+  // toPass, not expect.poll: a picture taken per try is an assertion's own
+  // retry (the lint bans a screenshot inside a poll).
+  await expect(async () => {
+    const now = await canvas.screenshot();
+    const same = now.equals(last);
+    last = now;
+    expect(same, "the canvas still changing").toBe(true);
+  }).toPass({ timeout: slow(15000), intervals: [300] });
   return last;
 }
 

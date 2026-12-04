@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page } from "@playwright/test";
-import { escapeAway, frontSheet, showTabs, grabberTo, inSheet } from "./sheetHelpers";
+import { escapeAway, frontSheet, showTabs, grabberTo, inSheet, slow } from "./sheetHelpers";
 import { showPage } from "./oneSearch";
 
 /** The account button in sight: at the end of the search's row (the
@@ -82,18 +82,21 @@ export async function expandConsole(page: Page) {
  *  with the console out first. Nobody signed in and no dev mode, there
  *  is no menu (the title is plain), and neither item is there. Escape
  *  closes the menu; closeConsole puts the console away after it. */
-export async function roleMenu(page: Page) {
+export async function roleMenu(page: Page, { menu = true }: { menu?: boolean } = {}) {
   const sheet = page.getByTestId("console-sheet");
   if (!(await sheet.isVisible())) await openConsole(page);
   await expect(sheet).toBeVisible();
   // In Pilot Details (AccountGroup), You's first row.
   await openAccount(page);
   const trigger = sheet.getByTestId("role-menu");
-  // The menu comes with who is signed in, or dev mode, once known.
-  await trigger.waitFor({ timeout: 3000 }).catch(() => {});
-  if (await trigger.count()) {
+  // The menu comes with who is signed in, or dev mode, once known; a caller
+  // that is neither says so ({ menu: false }) and the title stays plain.
+  if (menu) {
+    await expect(trigger).toBeVisible({ timeout: slow(15_000) });
     await trigger.click();
     await expect(page.getByRole("menu")).toBeVisible();
+  } else {
+    await expect(trigger).toHaveCount(0);
   }
   return { pilot: page.getByRole("menuitemradio", { name: "Pilot" }), developer: page.getByRole("menuitemradio", { name: "Developer" }) };
 }

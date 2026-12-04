@@ -34,7 +34,7 @@ const devSwitch = (page: Page) => page.getByRole("menuitemradio", { name: "Devel
 async function noDevSwitch(page: Page) {
   await showTabs(page);
   await expect(page.getByTestId("account-button")).toBeVisible();
-  await roleMenu(page);
+  await roleMenu(page, { menu: false });
   await watchFor(page, 500);
   await expect(devSwitch(page)).toHaveCount(0);
 }

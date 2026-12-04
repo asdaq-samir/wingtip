@@ -37,11 +37,6 @@
       "count": 10
     }
   },
-  "e2e/consoleHelpers.ts": {
-    "no-restricted-syntax": {
-      "count": 1
-    }
-  },
   "e2e/consoles.spec.ts": {
     "playwright/prefer-to-have-count": {
       "count": 1
@@ -55,11 +50,6 @@
   "e2e/devswitch.spec.ts": {
     "playwright/expect-expect": {
       "count": 2
-    }
-  },
-  "e2e/dryRun.ts": {
-    "no-restricted-syntax": {
-      "count": 1
     }
   },
   "e2e/emergency.spec.ts": {
@@ -112,11 +102,6 @@
       "count": 7
     },
     "playwright/prefer-native-locators": {
-      "count": 1
-    }
-  },
-  "e2e/ios/metrics.ts": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },
@@ -187,11 +172,6 @@
   },
   "e2e/passengers.spec.ts": {
     "playwright/no-slowed-test": {
-      "count": 1
-    }
-  },
-  "e2e/place-tabs.spec.ts": {
-    "no-restricted-syntax": {
       "count": 1
     }
   },
