@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { startTransition, useCallback, useEffect, useOptimistic, useState, useSyncExternalStore, type ReactNode } from "react";
 import { Drawer } from "@base-ui/react/drawer";
 import { cn } from "cn";
 import { PILL_RADIUS, usePanelDragging } from "../../lib/mapChrome";
@@ -103,12 +103,25 @@ export function SheetDrawer({
     [popupRef],
   );
   const risen = useRisen();
-  // The workspace in the sheet drawn anew in the background once a let-go
-  // sets the page's size (useDeferredValue): the Drawer takes its snap
-  // point in the let-go's own render, and the slide starts while what
-  // reads the size catches up (drawn in that render, the whole workspace
-  // held the sheet still for 164 ms at 4x CPU).
-  const workspace = useDeferredValue(children);
+  // A let-go's snap point shown at once (useOptimistic) while the page is
+  // told in a transition (startTransition), so the slide starts while what
+  // reads the new size draws in the background: told urgently, the whole
+  // workspace held the sheet still for 164 ms at 4x CPU. The page's own
+  // answer rules once it comes. Only the let-go waits: deferring the
+  // workspace itself (useDeferredValue on the children) drew every change
+  // in the sheet a render late, a flushSync'd field not yet there to take
+  // the focus (one-search.spec, fpl-one-layout.spec, run 47277037047), and
+  // the sheet's pages drawn at the old size and moved a frame on
+  // (brief-glance.spec, a layout shift of 0.118). Past the pill (no snap
+  // point) the page is told at once, as it cancels the change there.
+  const [shown, show] = useOptimistic(snapPoint);
+  const letGo = (point: Drawer.Root.SnapPoint | null, details: Drawer.Root.SnapPointChangeEventDetails) => {
+    if (point === null) return snapped(point, details);
+    startTransition(() => {
+      show(point);
+      snapped(point, details);
+    });
+  };
   // The stock Drawer's own gaps, left to it, not drawn by hand (decision
   // 0016): a sheet caught as it settles jumps to where it was going, it
   // has no rubber band below the pill, and the 17 px before a swipe starts
@@ -122,8 +135,8 @@ export function SheetDrawer({
       snapPoints={snapPoints}
       // One size per swipe however fast, the Drawer's own option for it (the owner, 2026-11-11).
       snapToSequentialPoints
-      snapPoint={snapPoint}
-      onSnapPointChange={snapped}
+      snapPoint={shown}
+      onSnapPointChange={letGo}
       // Never closed. Its Escape, with no card over it (the card's own
       // drawer takes that), lowers it; taken, so a device's Back
       // (lib/backNavigation) goes no further.
@@ -209,7 +222,7 @@ export function SheetDrawer({
               <div className={GIVE_WAY}>{grabber}</div>
               {/* Clipped to its corners here, not on the popup, which the
                   parts over its top stand outside of. */}
-              <div className={cn("relative flex min-h-0 flex-1 flex-col overflow-clip rounded-[inherit]", GIVE_WAY)}>{workspace}</div>
+              <div className={cn("relative flex min-h-0 flex-1 flex-col overflow-clip rounded-[inherit]", GIVE_WAY)}>{children}</div>
               {cards}
             </Drawer.Popup>
             {/* Beside the popup, outside its slide: still at the viewport's
