@@ -708,5 +708,13 @@ fits the planner's or the gateway's OpenAPI document, which takes over from
 `recorded-specs.mjs` lists a HAR spec with the specs on recordings, so it runs
 with no stack (`mise run e2e:recorded`) and the stack's shards leave it out.
 A spec's `route.fetch()` goes from Node straight to the network, past every
-route and so past the HAR: such a spec answers with its own changed copy in a
-`page.route` instead.
+route and so past the HAR: a spec that changes part of an answer asks
+`harFetch(route)` (`e2e/harFetch.ts`) instead, and changes it as before.
+Recording, it is `route.fetch()` of the ask as the HARs key it, its answer
+kept in the test's HAR as an `_apiRequest` entry (after the page's own, which
+the page's lookup takes first), its body in the store; replaying, it is that
+answer, found by the same rules as the page's (the ask as recorded, then
+method, URL and a POST's body), handed back as Playwright's own
+`APIResponse` from a server of the worker's, as `route.fulfill({ response })`
+reads one. One no HAR holds fails the test, named. Outside a `har` spec it is
+`route.fetch()`.

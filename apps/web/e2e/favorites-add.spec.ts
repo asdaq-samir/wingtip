@@ -2,8 +2,8 @@ import { test, expect } from "./test";
 import { grabberTo, inSheet, settle, showSearch, sideDrawer } from "./helpers";
 import { ownHomeBase } from "./oneSearch";
 
-// The planner's answers from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/favorites-add).
+test.use({ har: true });
 
 // Apple Maps' Favorites row has one Add at its end: the airports, then the
 // airplanes, then a menu offering what to add (the owner, 2026-11-13: two

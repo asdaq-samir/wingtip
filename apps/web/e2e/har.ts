@@ -91,17 +91,20 @@ function likeness(a: Box, b: Box) {
 }
 
 type Asked = { raw: string; url: URL };
-/** What a spec's HARs answer, this test's first: each "METHOD url", and its
- *  GETs, to fold an ask into. */
+/** What a spec's HARs answer, this test's first: each "METHOD url", its
+ *  GETs, to fold an ask into, and its entries, for harFetch. */
 function readHars(paths: string[]) {
   const asks = new Set<string>();
   const gets: Asked[] = [];
+  const entries: Entry[] = [];
   for (const path of paths)
-    for (const { request } of (JSON.parse(readFileSync(path, "utf8")) as Har).log.entries) {
+    for (const entry of (JSON.parse(readFileSync(path, "utf8")) as Har).log.entries) {
+      const { request } = entry;
+      entries.push(entry);
       asks.add(`${request.method} ${request.url}`);
       if (request.method === "GET") gets.push({ raw: request.url, url: new URL(request.url) });
     }
-  return { asks, gets };
+  return { asks, gets, entries };
 }
 
 /** The first of `found` by `score`, highest first (so this test's own on a tie). */
@@ -119,7 +122,7 @@ const best = <T>(found: T[], score: (t: T) => number) =>
  *    fewest more, which the page asks next.
  * Anything else stays as asked, and fails the test as unrecorded.
  */
-function asRecorded(asked: string, method: string, har: ReturnType<typeof readHars>) {
+export function asRecorded(asked: string, method: string, har: ReturnType<typeof readHars>) {
   const url = new URL(asked);
   for (const [key, value] of url.searchParams) if (INSTANT.test(value)) url.searchParams.set(key, `${value.slice(0, 13)}:00:00.000Z`);
   const now = url.toString();
@@ -140,8 +143,11 @@ function asRecorded(asked: string, method: string, har: ReturnType<typeof readHa
 }
 
 type Header = { name: string; value: string };
-type Content = { _file?: string; [key: string]: unknown };
-type Entry = {
+export type Content = { _file?: string; [key: string]: unknown };
+export type Entry = {
+  /** Playwright's: an ask of Node's (route.fetch), and a page's ask a route answered. */
+  _apiRequest?: boolean;
+  _wasFulfilled?: boolean;
   request: { method: string; url: string; headers: Header[]; cookies?: unknown[]; postData?: Content & { text?: string } };
   response: { status: number; headers: Header[]; cookies?: unknown[]; content: Content & { mimeType?: string } };
 };
@@ -164,12 +170,14 @@ function intoStore(content: Content | undefined, recorded: string) {
  * for a multipart boundary), an ask asked again kept once (the lookup
  * answers the first), and its bodies in the shared store.
  */
-function scrub(recorded: string, path: string) {
+function scrub(recorded: string, path: string, fetched: Entry[]) {
   const har = JSON.parse(readFileSync(recorded, "utf8")) as Har;
+  har.log.entries.push(...fetched);
   mkdirSync(join(HAR_DIR, BODIES), { recursive: true });
   const seen = new Set<string>();
-  har.log.entries = har.log.entries.filter(({ request, response }) => {
-    const key = `${request.method} ${request.url} ${request.postData?._file ?? request.postData?.text ?? ""}`;
+  har.log.entries = har.log.entries.filter(({ request, response, _apiRequest }) => {
+    // A route.fetch's answer is kept beside the page's changed copy of it.
+    const key = `${_apiRequest ? "fetch " : ""}${request.method} ${request.url} ${request.postData?._file ?? request.postData?.text ?? ""}`;
     if (seen.has(key)) return false;
     seen.add(key);
     request.headers = request.headers.filter((h) => h.name.toLowerCase() === "content-type");
@@ -180,9 +188,22 @@ function scrub(recorded: string, path: string) {
     intoStore(response.content, recorded);
     return true;
   });
+  // The route.fetch answers last: the HAR's lookup answers the page with
+  // an ask's first entry, the page's own (the chart's cycle pinned), and
+  // harFetch reads the fetched one. (Playwright's recorder keeps no
+  // route.fetch of a routeFromHAR context: harFetch adds them.)
+  har.log.entries.sort((a, b) => Number(!!a._apiRequest) - Number(!!b._apiRequest));
   writeFileSync(path, JSON.stringify(har));
   rmSync(dirname(recorded), { recursive: true, force: true });
 }
+
+/** A `har` context's HARs, what it asked them for that they do not hold,
+ *  and, recording, its route.fetch answers (e2e/harFetch.ts) and the
+ *  folder their bodies go to until scrub puts them in the store. */
+export const answering = new WeakMap<
+  BrowserContext,
+  { har: ReturnType<typeof readHars>; unrecorded: string[]; fetched: Entry[]; folder: string }
+>();
 
 /**
  * The context of a `har` spec answered from its HAR (or recording into it),
@@ -219,6 +240,8 @@ export async function routeFromHar(context: BrowserContext, testInfo: TestInfo) 
   // lookup and the recording then read. Recording, it is asked of the
   // stack as it is.
   const har = readHars(HAR_UPDATE ? [] : [path, ...siblings.map((f) => join(HAR_DIR, f))]);
+  const fetched: Entry[] = [];
+  answering.set(context, { har, unrecorded, fetched, folder: dirname(recorded) });
   await context.route(RECORDED, (route) => route.fallback({ url: asRecorded(route.request().url(), route.request().method(), har) }));
   await context.route(
     (url) => PICTURE.test(url.pathname),
@@ -239,7 +262,7 @@ export async function routeFromHar(context: BrowserContext, testInfo: TestInfo) 
       // The HAR is written as its context closes: closed here, so it can be
       // scrubbed before anything reads it.
       await context.close();
-      scrub(recorded, path);
+      scrub(recorded, path, fetched);
       return;
     }
     if (unrecorded.length)
