@@ -69,6 +69,9 @@ differently, the recommended one first. Home-made code only where no stock
 option exists, shown from the library's own docs or source, as small as it
 can be, and why in its comment. Most of the flaky tests fixed in December
 2026 came from home-made glue and waits.
+And while working on anything, home-made code that a stock option
+could replace is raised with the owner at once, and its swap goes first,
+ahead of the task at hand (also the owner's hard rule, 2026-12-04).
 
 Hard rules, checked as you write (the edit-time hook), at the push and in
 `guards` (docs/CI.md, "Guards"). Each names its one home:
