@@ -133,7 +133,8 @@ async function floatingBar(page: Page) {
     const stripEl = [...document.querySelectorAll<HTMLElement>("[data-foot-strip]")].find((e) => e.getBoundingClientRect().height > 0);
     const strip = stripEl?.getBoundingClientRect();
     const foot = stripEl?.closest<HTMLElement>("[data-foot-bar], [data-testid=panel-foot]");
-    const under = strip && foot ? foot.getBoundingClientRect().bottom - parseFloat(getComputedStyle(foot).paddingBottom) - strip.bottom : null;
+    const under =
+      strip && foot ? foot.getBoundingClientRect().bottom - parseFloat(getComputedStyle(foot).paddingBottom) - strip.bottom : null;
     return {
       centre: file ? (box.left + file.right) / 2 : box.left + box.width / 2,
       under,
