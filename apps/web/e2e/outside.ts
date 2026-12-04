@@ -3,8 +3,8 @@ import type { BrowserContext } from "@playwright/test";
 /*
  * No live internet in the browser suite (docs/CI.md, "Rules"): on CI a
  * request to any host but the stack's own is answered here and never sent.
- * A test that did go out could not be replayed from its HAR with the same
- * answer, and the host's bad hour was the test's (2026-11-30: the USGS's
+ * A test that did go out depended on that host's answer, and the host's
+ * bad hour was the test's (2026-11-30: the USGS's
  * tiles on every map spec). A spec's own page.route for a host still comes
  * first (a page's routes are asked before its context's); this answers
  * what no spec stubbed.
