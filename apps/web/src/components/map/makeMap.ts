@@ -181,7 +181,14 @@ export function makeMap(holder: HTMLDivElement, insets: MapInsets, ringsByField 
   const el = holder;
   m.on("movestart", () => {
     el.dataset.moving = "";
+    delete el.dataset.idle;
   });
+  // At rest, in MapLibre's own word for it (`idle`: no move, no tile, no
+  // fade left to draw), and drawn, at its first rest once loaded, as
+  // ChartPages marks its pages: the sign the browser tests and assistive
+  // tech wait on, not a guessed time (e2e helpers' settle and mapStill).
+  m.on("idle", () => (el.dataset.idle = ""));
+  m.once("load", () => m.once("idle", () => (el.dataset.drawn = "")));
   // And where it is: its middle, and where the point it opened on is on
   // the screen now, and the layers drawn
   // bottom to top.

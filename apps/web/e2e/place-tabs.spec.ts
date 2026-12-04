@@ -244,19 +244,12 @@ async function pinchOut(target: Locator) {
   });
 }
 
-/** The canvas's picture once it has stopped changing (drawn, or done
- *  zooming): two shots alike, rather than a fixed wait for it. */
+/** The canvas's picture once its map is at rest (drawn, or done
+ *  zooming): ChartPages' data-idle, from MapLibre's own idle after the
+ *  last move began, rather than two shots alike. */
 async function drawnStill(canvas: Locator): Promise<Buffer> {
-  let last = await canvas.screenshot();
-  // toPass, not expect.poll: a picture taken per try is an assertion's own
-  // retry (the lint bans a screenshot inside a poll).
-  await expect(async () => {
-    const now = await canvas.screenshot();
-    const same = now.equals(last);
-    last = now;
-    expect(same, "the canvas still changing").toBe(true);
-  }).toPass({ timeout: slow(15000), intervals: [300] });
-  return last;
+  await expect(canvas.locator("xpath=ancestor::*[@data-drawn][1]")).toHaveAttribute("data-idle", "", { timeout: slow(15000) });
+  return canvas.screenshot();
 }
 
 test(

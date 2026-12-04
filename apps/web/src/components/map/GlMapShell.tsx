@@ -309,8 +309,10 @@ export default function GlMapShell({ course, focus, focusZoom, place, children, 
   return (
     <div className="relative h-full w-full">
       {/* The map's own element (data-testid gl-map) is made with the map and
-          goes with it from tree to tree (makeMap, parked). */}
-      <div ref={box} className="h-full w-full bg-(--chart-map-ground) dark:bg-(--chart-map-ground-night)" />
+          goes with it from tree to tree (makeMap, parked); its host is
+          marked from the first render, so a page with a map is told from
+          one without before the map is made (e2e sheetHelpers' settle). */}
+      <div ref={box} data-map-host className="h-full w-full bg-(--chart-map-ground) dark:bg-(--chart-map-ground-night)" />
       <MapLoading shown={!revealed} insets={insets} />
       {api && (
         <GlMapContext.Provider value={api}>

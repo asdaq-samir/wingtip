@@ -1,17 +1,13 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { frontSheet, settled, sideDrawer, slow } from "./sheetHelpers";
-import { steady } from "./pacing";
 
-/** Once the map has stopped moving: not moving now nor 300 ms before
- *  (GlMapShell's data-moving). A route being fitted, or a card
- *  moving the map to keep the route clear of the panel, moves it after
- *  the page looks settled. */
+/** Once the map is at rest: MapLibre's own `idle` since its last move
+ *  began (makeMap's data-idle, taken off at movestart), so no move, tile
+ *  or fade is left to draw. A route being fitted, or a card moving the
+ *  map to keep the route clear of the panel, moves it after the page
+ *  looks settled. */
 export async function mapStill(page: Page) {
-  // Not moving, and still not in a read a moment on (pacing's steady).
-  const map = page.getByTestId("gl-map").first();
-  await expect(async () => expect(await steady(() => map.getAttribute("data-moving"), { timeout: 2000 })).toBeNull()).toPass({
-    timeout: slow(10000),
-  });
+  await expect(page.getByTestId("gl-map").first()).toHaveAttribute("data-idle", "", { timeout: slow(10000) });
 }
 
 /** Once the map's layers are on it, a right-click's or a held finger's

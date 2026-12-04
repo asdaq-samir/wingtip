@@ -110,6 +110,10 @@ export function Pages({ placed, all, mark, rings = NO_RINGS }: ReturnType<typeof
     // a pinch) waits for them, not for the paper they are laid on.
     const container = box.current;
     map.once("load", () => map.once("idle", () => (container.dataset.drawn = "")));
+    // And at rest, again after each move (MapLibre's idle), so a pinch's
+    // picture is read once it has come to rest.
+    map.on("idle", () => (container.dataset.idle = ""));
+    map.on("movestart", () => delete container.dataset.idle);
     shown.current = map;
     return () => {
       marker.current?.remove();
@@ -117,6 +121,7 @@ export function Pages({ placed, all, mark, rings = NO_RINGS }: ReturnType<typeof
       drawn.current = "";
       shown.current = null;
       delete container.dataset.drawn;
+      delete container.dataset.idle;
       map.remove();
     };
   }, [placed, all]);
