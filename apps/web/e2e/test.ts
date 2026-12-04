@@ -1,11 +1,10 @@
-import { readFileSync } from "node:fs";
-import { basename } from "node:path";
-import { test as base, type Page, type TestInfo } from "@playwright/test";
+import { test as base, type Page } from "@playwright/test";
 import { resetAccount, workerSession } from "./account";
 import { DEVELOPER_STATE } from "./emailSignIn";
 import { Planner } from "./fixtures/planner";
+import { HAR_UPDATE, routeFromHar } from "./har";
 import { HAR_PAGE_URL, NO_STACK, serveWithoutStack, unrecorded } from "./noStack";
-import { BLANK, closeTheOutside, outsideAsked, unlessLetGo } from "./outside";
+import { closeTheOutside, outsideAsked, unlessLetGo } from "./outside";
 
 export { expect, type Locator, type Page, type Route } from "@playwright/test";
 
@@ -97,54 +96,11 @@ function dayFrom({ noon, startedAt }: { noon: number; startedAt: number }) {
  *  stack's own host unanswered by a spec's stub or e2e/outside.ts. */
 const CLOSED = !!process.env.CI;
 
-/** HAR_UPDATE=1, against the live stack: each `har` spec's asks recorded
- *  again into its HARs, Playwright's own recording (routeFromHAR's update). */
-const HAR_UPDATE = !!process.env.HAR_UPDATE;
 /** Where a `har` spec's page is: Playwright's webServer, vite's preview
  *  of the built page, the same address recording (its /api/ forwarded to
  *  the stack, vite-plugins/devServer.ts) and replaying, as a HAR entry is
  *  found by its whole URL. */
 const HAR_PAGE = NO_STACK || HAR_UPDATE ? HAR_PAGE_URL : undefined;
-
-/** One HAR a test and project (a spec's tests run at once, and each
- *  context writes its HAR whole), under e2e/har/<spec>/, their bodies
- *  beside them, kept once by their hash for every test of the spec. */
-function harOf(testInfo: TestInfo) {
-  const slug = testInfo.title
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .slice(0, 60);
-  return `e2e/har/${basename(testInfo.file, ".spec.ts")}/${testInfo.project.name}-${slug}.har`;
-}
-
-/** The planner's pictures (the chart's tiles, a field's aerial, diagram and
- *  photo, a plate's page, an airplane's photo), a blank pixel in a HAR
- *  spec, as e2e/outside.ts answers the basemap's: the suite asserts on the
- *  map's structure, never a picture's pixels, and a HAR of every tile was
- *  most of its megabytes. */
-const PICTURE =
-  /^\/api\/planner\/(chart-tile|airport-aerial|airport-diagram|airport-photo|approach-plate(-page)?|faa-chart\/page)\/|^\/api\/planner\/airplanes\/[^/]+\/photo$/;
-
-/** The ground's tiles one flat terrarium tile (fixtures/flat-terrain.png,
- *  240 m, about C81's 788 ft, NASR): the relief and the 3D view have a
- *  surface, and which tiles a camera asks varies from run to run, which a
- *  HAR, keyed by the whole URL, cannot answer. */
-const FLAT = readFileSync(new URL("./fixtures/flat-terrain.png", import.meta.url));
-
-/** An instant in a query (a forecast "at" a leg's arrival): the page's day
- *  is pinned at NOON but runs on with the test's seconds, so it is put on
- *  its hour, recording and replaying alike. */
-const INSTANT = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/;
-
-/** An ask as its HAR keys it: what moves from run to run put the same
- *  each time. The map's boxes need nothing: the page asks them on a
- *  half-degree grid (airportsInView, obstacleBox, airspaceVolumes). */
-function asRecorded(asked: string) {
-  const url = new URL(asked);
-  for (const [key, value] of url.searchParams) if (INSTANT.test(value)) url.searchParams.set(key, `${value.slice(0, 13)}:00:00.000Z`);
-  return url.toString();
-}
 
 /**
  * The Mac's CPU slowed to a CI runner's, when E2E_CPU_THROTTLE names the
@@ -189,7 +145,8 @@ export const test = base.extend<Start & { har: boolean; planner: Planner; closed
   ],
   /** On for a spec answered from its own HARs (e2e/har; docs/CI.md,
    *  "HAR specs"): every /api/ ask the page makes is the HAR's, recorded
-   *  on the stack with HAR_UPDATE=1, and one it does not hold is aborted.
+   *  on the stack with HAR_UPDATE=1, and one it does not hold fails the
+   *  test, named (e2e/har.ts).
    *  The spec's own page.route answers still come first. */
   har: [false, { option: true }],
   baseURL: async ({ baseURL, har }, provide) => {
@@ -201,40 +158,9 @@ export const test = base.extend<Start & { har: boolean; planner: Planner; closed
     await provide(motion ? contextOptions : { ...contextOptions, reducedMotion: "reduce" as const });
   },
   context: async ({ context, har }, provide, testInfo) => {
-    if (har) {
-      await context.routeFromHAR(harOf(testInfo), {
-        url: /\/api\//,
-        update: HAR_UPDATE,
-        updateMode: "minimal",
-        updateContent: "attach",
-        notFound: "abort",
-      });
-      // After the HAR, so asked first: the ask as the HAR keys it, which
-      // the HAR's lookup (and its recording) then reads.
-      await context.route(/\/api\//, (route) => route.fallback({ url: asRecorded(route.request().url()) }));
-      await context.route(
-        (url) => PICTURE.test(url.pathname),
-        (route) => route.fulfill({ body: BLANK, contentType: "image/png" }),
-      );
-      // The page's own fault and speed reports (lib/diagnostics), different
-      // in every run and answered with nothing the page reads.
-      await context.route("**/api/diagnostics", (route) => route.fulfill({ status: 204 }));
-      await context.route(
-        (url) => url.pathname.startsWith("/api/planner/terrain-tile/"),
-        (route) => route.fulfill({ body: FLAT, contentType: "image/png" }),
-      );
-    }
-    // What the HAR does not hold it aborts, as Playwright's notFound
-    // "abort" does, and the page lives with it as with any failed ask: a
-    // box the camera passed through on its way to the route (asked or not,
-    // as the frames fell) is superseded by the next. Each such ask is in
-    // the test's annotations, so one the test needed is named in its report.
-    if (har && !HAR_UPDATE)
-      context.on("requestfailed", (request) => {
-        if (/\/api\//.test(request.url()) && request.failure()?.errorText === "net::ERR_FAILED")
-          testInfo.annotations.push({ type: "not in the HAR", description: `${request.method()} ${request.url()}` });
-      });
+    const after = har ? await routeFromHar(context, testInfo) : undefined;
     await provide(context);
+    await after?.();
   },
   page: async ({ page, browserName, motion, clock }, provide) => {
     await slowToCi(page, browserName);

@@ -347,6 +347,7 @@ fails.
 | One home per constant or helper, no aviation figure outside the engine, the shared parts | Semgrep (`scripts/ci/semgrep/*.yml`), `--baseline-commit --disable-nosem`, in its own image | `semgrep` |
 | No raw style value: the web's Tailwind classes and TypeScript, Android's Compose | Semgrep (`brand.yml`, tested by `semgrep --test` on `brand.tsx`, `brand.kt`) | `semgrep` |
 | No raw style value: the web's CSS | Stylelint (`apps/web/stylelint.config.mjs`: `color-no-hex`, `color-named`, `function-disallowed-list`, `declaration-strict-value`) | `stylelint` |
+| No secret in a committed HAR, no stray body, every answer as its OpenAPI document says ("HAR specs") | Vitest with Ajv (`apps/web/e2e/har.test.ts`) | `har` |
 | No raw style value: SwiftUI | SwiftLint's `brand_*` custom rules (`apps/ios/.swiftlint.yml`, its baseline), in the iOS area | |
 | No new copy-paste over 100 tokens | jscpd (`.jscpd.json`), `--baseline-from-ref BASE --fail-on-new-clones=0` | `jscpd` |
 | No new file over 300 lines, no grown one over 400 | the task's own shell (`git`, `awk`) | `sizes` |
@@ -662,23 +663,29 @@ leave them out with `--stack-grep`, so each test runs in one place.
 
 The stock way to the same end, taking over from the recordings above one
 spec at a time: a spec with `test.use({ har: true })` (`e2e/test.ts`) is
-answered by Playwright's own `context.routeFromHAR`, one HAR a test and
-project under `e2e/har/<spec>/`, its bodies beside it by their hash. Every
-`/api/` ask is the HAR's, after the spec's own `page.route` answers (a page's
-routes come first); one the HAR does not hold is aborted (`notFound:
-"abort"`) and listed in the test's annotations ("not in the HAR"). The page is
+answered by Playwright's own `context.routeFromHAR` (`e2e/har.ts`). One HAR
+a test and project, `e2e/har/<spec>.<project>-<test>.har`, all in the one
+folder, their bodies in `e2e/har/_bodies/` by their hash and shared by every
+spec (Playwright reads a body only from inside its HAR's folder). The page is
 vite's preview of the build (`E2E_PAGE`, else `dist`), Playwright's
-`webServer` on :4198, recording and replaying alike, since a HAR entry is found
-by its whole URL. The chart's tiles and the planner's pictures are a blank
-pixel, the ground one flat tile, and the page's diagnostics a 204, none of
-them recorded.
+`webServer` on :4198, recording and replaying alike, since a HAR entry is
+found by its whole URL. The chart's tiles and the planner's pictures are a
+blank pixel, the ground one flat tile, and the page's diagnostics a 204,
+none of them in a HAR.
 
-What moves from run to run is put the same before the lookup, by a context
-route registered after the HAR (so asked first) that falls back with the
-URL changed (`route.fallback({ url })`); the HAR's lookup and its recording
-both read that URL. Today that is an instant in a query (a forecast "at" an
-arrival), put on its hour. The map's boxes need nothing: the page asks them
-on a half-degree grid.
+Every `/api/` ask is the test's HAR's, then its spec's other HARs' (what the
+page asks ahead at idle falls in one test's recording and not another's),
+after the spec's own `page.route` answers. **An ask none of them holds fails
+the test**, each one named. What moves from run to run is put the same
+before the lookup, by a context route registered after the HARs (so asked
+first) that falls back with the URL changed (`route.fallback({ url })`),
+which the lookup and the recording both read:
+
+- an instant in a query (a forecast "at" an arrival) goes on its hour;
+- a map box not recorded (the camera's early boxes on its way to the route)
+  is the recorded box of its kind most like it;
+- a GET on the way to a fuller one (the briefing before the route's fixes)
+  is the recorded ask with all its parameters and the fewest more.
 
 Record a spec's HARs on the live stack, its page built (`vite build`):
 
@@ -687,6 +694,16 @@ docker run --rm --network host --ipc=host -e CI=1 -e HAR_UPDATE=1 \
   -e MAILPIT_URL=http://localhost:8025 -e MAILPIT_UI_AUTH=… -v "$PWD:/repo" -w /repo/apps/web \
   mcr.microsoft.com/playwright:v<version>-noble npx playwright test e2e/<spec>.spec.ts --retries=0
 ```
+
+Each test records into its own output folder, and its teardown writes the
+HAR fit to commit: no `cookie`, `set-cookie`, `authorization`, XSRF or
+session header, nor the gateway's identity headers (`SECRET_HEADER`), no
+`date` or request id, a repeated ask once, and its bodies copied into the
+store. `guards:har` (`e2e/har.test.ts`, on every pull request) fails on a
+secret header, on a body named and missing or stored and named by no HAR
+(`git rm` those after recording again), and on a JSON answer that no longer
+fits the planner's or the gateway's OpenAPI document, which takes over from
+`fixtures/planner.ts`'s compile-time check as the recordings go.
 
 `recorded-specs.mjs` lists a HAR spec with the specs on recordings, so it runs
 with no stack (`mise run e2e:recorded`) and the stack's shards leave it out.
