@@ -28,9 +28,8 @@ export async function mapLayersOn(page: Page) {
  *  measured: its layers on, the taps' listeners among them (mapLayersOn);
  *  the route drawn where the address asks for one, its first fit made as
  *  its course comes (useRouteFit); the panel and the card on top done
- *  moving, since their room eases the map and a fit just made is aimed
- *  again at it (lib/map/gl/camera's room); a card's pick landed; then
- *  still. Measured in a move or before the route's fit, a tap missed what
+ *  moving, since their room eases the map once they rest
+ *  (components/map/useMapRoom); a card's pick landed; then still. Measured in a move or before the route's fit, a tap missed what
  *  it was aimed at (PR #682's audit of the suite's taps). */
 export async function mapAtRest(page: Page) {
   await mapLayersOn(page);

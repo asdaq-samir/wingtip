@@ -2,9 +2,7 @@ import { useEffect, useEffectEvent, useRef } from "react";
 import { useMapInsets } from "../../lib/mapChrome";
 import { useGlMap } from "../../lib/map/gl/glLayer";
 import { glZoom } from "../../lib/map/gl/glStyle";
-import { picked, pilotMoved } from "../../lib/map/gl/pilotCamera";
-import { cameraOf } from "../../lib/map/gl/camera";
-import { CAMERA_MS } from "../../lib/map/gl/cameraRules";
+import { CAMERA_MS, fit as fitTo, picked, pilotMoved } from "../../lib/map/gl/camera";
 import { FIT_MARGIN } from "../../lib/map/clear";
 import { lonBounds } from "../../lib/geo";
 
@@ -13,13 +11,13 @@ import { lonBounds } from "../../lib/geo";
  * flown there in the camera's time (CAMERA_MS), once for each thing the pilot picks
  * (`subject`: Nearest opened, a leg, a procedure or a pattern picked, the
  * Stops, a search sent, a past flight): a pick is when the map is the
- * app's to move (lib/map/gl/pilotCamera). The points that come or change
+ * app's to move (lib/map/gl/camera's pilotMoved). The points that come or change
  * after -- the list refreshed, own ship moving Nearest's fields, a
  * search's results arriving after the pilot moved the map -- never move
  * it again, as Apple Maps leaves a map the pilot has in hand. A subject
  * `held` (the card a pick opened flies the map itself) counts as fitted.
- * Not past `maxZoom`, in the app's levels. Fitted by the camera's owner
- * (lib/map/gl/camera): every follow ends, as a route's fit ends it, and a
+ * Not past `maxZoom`, in the app's levels. Fitted by MapLibre's fitBounds
+ * (lib/map/gl/camera's fit): every follow ends, as a route's fit ends it, and a
  * single point is brought into sight only if it is out of the room, not
  * fitted as a box of no size.
  */
@@ -58,7 +56,8 @@ export function useGlFit(
     if (pilotMoved()) return;
     const lats = points.map((p) => p.lat),
       [west, east] = lonBounds(points.map((p) => p.lon));
-    cameraOf(map).fit(
+    fitTo(
+      map,
       [
         [west, Math.min(...lats)],
         [east, Math.max(...lats)],

@@ -47,7 +47,7 @@ export async function installFrameRecorder(page: Page) {
         const orig = m[name]!;
         m[name] = function (this: unknown, ...a: unknown[]) {
           const o = (a[0] ?? {}) as Record<string, unknown>;
-          // The map kept still under a new padding (cardRoom's keepStill, a
+          // The map kept still under a new padding (the camera's still room, a
           // jumpTo with the padding) moves nothing a pilot sees.
           const moves = name !== "jumpTo" || !("padding" in o);
           if (st.armed && moves)

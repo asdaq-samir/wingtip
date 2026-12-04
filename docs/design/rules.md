@@ -1262,7 +1262,7 @@ Class B has no setting (the owner, 2026-11-17: "We don't need the Class B whethe
    up, its ticks and a small red mark at north turning with the chart and
    the point of the compass the screen's top faces in its middle ("W"),
    and a tap eases it north up again as Apple Maps' does
-   (`components/CompassButton`, the camera's `northUp`; it ends no
+   (`components/CompassButton`, `lib/map/gl/camera`'s `northUp`; it ends no
    follow). What is drawn keeps its sense as the map turns: the chart and
    everything fixed to it (airspace tabs and their rings' labels, runway
    numbers, wind barbs, the pattern's arrows, traffic and own ship on
@@ -1279,7 +1279,7 @@ Class B has no setting (the owner, 2026-11-17: "We don't need the Class B whethe
 | Settings' foot          | `features/pilot/PilotPanel`'s "More" row, `settings-foot`; 44-point hit areas that meet (`PAGE_LINK`), a second line at a large text size                                                                                                                                                                                                                                                                                                                                         |                                                                                                                                                                                                                                                                                                                                                           |
 | Status                  | `components/StatusPanel`: FAA Data, On the Map (`lib/map/gl/creditStore`)                                                                                                                                                                                                                                                                                                                                                                                                         |                                                                                                                                                                                                                                                                                                                                                           |
 | Turning and the compass | `components/map/makeMap` (MapLibre's own rotation), `components/CompassButton` in `MapControls`, `lib/map/gl/camera`'s `northUp`                                                                                                                                                                                                                                                                                                                                                  |                                                                                                                                                                                                                                                                                                                                                           |
-| Tests                   | `e2e/map-rotation.spec.ts` (the keyboard's turn, the compass shown and its tap), `lib/map/gl/camera.test.ts` (a fit keeps the bearing; north up holds the camera); `e2e/sheet-webkit.spec.ts` (WebKit at an iPhone's size: heads pinned, nothing over or through them, the page toggle and the map's buttons 24 over the sheet and clear of each other, the radio's among the map's, Settings at the pill, its seven links, no credits row, Status's cycles), `e2e/legal.spec.ts` | `WingtipUITests/MapButtonsTests` (over the search at half and the pill, at the right edge, 44 points, out of reach at full)                                                                                                                                                                                                                               |
+| Tests                   | `e2e/map-rotation.spec.ts` (the keyboard's turn, the compass shown and its tap), `lib/map/gl/camera.test.ts` (a fit keeps the bearing; a follow waits for north up to land); `e2e/sheet-webkit.spec.ts` (WebKit at an iPhone's size: heads pinned, nothing over or through them, the page toggle and the map's buttons 24 over the sheet and clear of each other, the radio's among the map's, Settings at the pill, its seven links, no credits row, Status's cycles), `e2e/legal.spec.ts` | `WingtipUITests/MapButtonsTests` (over the search at half and the pill, at the right edge, 44 points, out of reach at full)                                                                                                                                                                                                                               |
 
 On Android the map's buttons (My Position, with Ask over it) ride the
 `BottomSheetScaffold`'s top at the right the same way, placed from the
@@ -1838,8 +1838,9 @@ recommendation.
    route's, a Class B field's, a Stops or fuel stop's -- whose ident is
    then the one; the tile layer leaves every chipped field out.
 5. **One way the map comes to a pick**: a thing tapped keeps the pilot's
-   zoom and, where it opens a card, is centred above the card's half
-   detent; one picked anywhere else (a list, the Nav Log's row, a
+   zoom and, where it opens a card that would hide it, is eased to the
+   middle above the card's half detent, otherwise left where it is
+   (MapLibre's own easeTo, 2026-12-03); one picked anywhere else (a list, the Nav Log's row, a
    timeline line, a link) is brought in to level 9 at least, centred
    above the half detent, and flown to where it is off the screen.
 6. **Own ship opens a card**, as Apple Maps' My Location does: "My

@@ -77,3 +77,4 @@ To change a decision, the owner says so in an issue (the `owner` label); then ad
 | 0069 | [CI fast, reproducible and iron-clad: what changed on 2026-11-30, and why](0069-ci-fast-reproducible-iron-clad.md) | 2026-11-30 | Accepted |
 | 0070 | [CI reports tests with a stock action, and has no watchdog, rerun or canary](0070-ci-reporting-by-stock-tools.md) | 2026-12-01 | Accepted |
 | 0071 | [The night runs everything, and CI keeps no home-made report, verdict or cache pruning](0071-ci-trim-stock-behaviour.md) | 2026-12-01 | Accepted |
+| 0072 | [The map's camera is MapLibre's own: still while the sheet moves, its room taken once it rests](0072-stock-map-camera.md) | 2026-12-03 | Accepted |

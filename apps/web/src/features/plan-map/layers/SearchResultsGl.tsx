@@ -2,7 +2,7 @@ import type { CircleLayerSpecification, GeoJSONSource, SymbolLayerSpecification 
 import { useMemo } from "react";
 import { CATEGORY, CHART } from "../../../lib/tokens";
 import { useGlData, useGlLayer, useGlMap, useGlTap } from "../../../lib/map/gl/glLayer";
-import { cameraOf } from "../../../lib/map/gl/camera";
+import { pick } from "../../../lib/map/gl/camera";
 import { TAP, labelText } from "../../../lib/map/gl/layers/common";
 import { useGlProbe } from "../../../lib/map/gl/useGlProbe";
 import { useSearchResultRows, useSearchResults } from "../../search";
@@ -121,7 +121,7 @@ export function SearchResultsGl() {
     const id = feature.properties.cluster_id as number | undefined;
     if (!source || id == null || feature.geometry.type !== "Point") return;
     const [lon, lat] = feature.geometry.coordinates as [number, number];
-    void source.getClusterExpansionZoom(id).then((zoom) => cameraOf(map).pick([lon, lat], { zoom }));
+    void source.getClusterExpansionZoom(id).then((zoom) => pick(map, [lon, lat], { zoom }));
   });
   return null;
 }

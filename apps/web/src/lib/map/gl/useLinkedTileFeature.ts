@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useState } from "react";
 import type { Map as MlMap } from "maplibre-gl";
-import { cameraOf } from "./camera";
+import { pick } from "./camera";
 import { glZoom } from "./glStyle";
 import { PICK_ZOOM } from "../mapPick";
 
@@ -25,7 +25,7 @@ export function useLinkedTileFeature<T>(
     lon = at?.lon ?? 0;
   useEffect(() => {
     if (!key) return;
-    if (!look()) cameraOf(map).pick([lon, lat], { zoom: Math.max(map.getZoom(), glZoom(PICK_ZOOM)), duration: 0 });
+    if (!look()) pick(map, [lon, lat], { zoom: Math.max(map.getZoom(), glZoom(PICK_ZOOM)), duration: 0 });
     const rest = () => setFound({ key, value: look() });
     map.once("idle", rest);
     map.triggerRepaint();

@@ -5,16 +5,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import MapControls from "../MapControls";
 import MapBanners from "../MapBanners";
 import MapLoading from "../MapLoading";
-import { SHEET_SECONDS, roomAsCardOpens, useMapInsets, type MapInsets } from "../../lib/mapChrome";
+import { SHEET_SECONDS, roomAsCardOpens, useMapInsets } from "../../lib/mapChrome";
 import { SheetCard } from "../SheetCard";
 import { DRAWER_MS } from "../sheet/insets";
 import { drawerEasing } from "./drawerEasing";
 import { useRouteFit } from "./useRouteFit";
 import { useIsMobile } from "../../hooks/use-mobile";
-import { useOwnShip } from "../../lib/map/position/ownShip";
-import { sameSpot, useTappedInSight } from "./cardRoom";
-import { useSheetSlide } from "./useSheetSlide";
-import { useRoomFollow } from "./useRoomFollow";
+import { sameSpot, useTapInSight } from "./cardRoom";
+import { useMapRoom } from "./useMapRoom";
 import { REVEAL_EVENT, loaded, makeMap, overlaysOf, padOf, picturesDrawn, picturesReady } from "./makeMap";
 import type { Course } from "../../lib/api/types";
 import { engineLoaded } from "../../lib/engine/engine";
@@ -25,7 +23,7 @@ import { OVERLAY_SOURCE, addOverlays } from "../../lib/map/gl/glOverlays";
 import { watchOverlayFilters } from "../../lib/map/gl/overlayFilters";
 import { glZoom } from "../../lib/map/gl/glStyle";
 import { RulerGl } from "../../lib/map/gl/layers/RulerGl";
-import { cameraOf } from "../../lib/map/gl/camera";
+import { pick, watchCamera } from "../../lib/map/gl/camera";
 import { PICK_ZOOM, pickOnMap, putAwayPicks, useMapPickOwner, type PickKind } from "../../lib/map/mapPick";
 
 /** The longest the map waits, before it is made, for the overlay tiles'
@@ -68,10 +66,9 @@ interface Props {
  * airspace, the route, own ship. Every map of the app is one: the planner's
  * (GlRouteMap) and the training page's (ChartMap).
  *
- * The map follows the sheet with MapLibre's own padding: the middle of
- * what the sheet leaves stays the middle, eased in the sheet's own time
- * as the sheet's snap point is set (MapPanel's insets), and a route is fitted to
- * what the sheet leaves, clear of the map's buttons.
+ * The map takes the sheet's room with MapLibre's own padding once the
+ * sheet rests at a detent (useMapRoom), still while it slides, and a
+ * route is fitted to what the sheet leaves, clear of the map's buttons.
  *
  * One MapLibre map lives on from one tree to the next: the map the page
  * draws while a route in the address waits for the engine (GlBootMap) is
@@ -85,13 +82,10 @@ export default function GlMapShell({ course, focus, focusZoom, place, children, 
   // Whether the map is shown yet: till then, the loading mark in its middle.
   const [revealed, setRevealed] = useState(() => !!parked && "revealed" in parked.holder.dataset);
   const insets = useMapInsets();
-  const insetsRef = useRef(insets);
-  // The room the map was last given, as it loads and as it follows (useRoomFollow).
-  const givenRef = useRef<MapInsets | null>(null);
   // Read as the map is made, once (a map lives on from tree to tree).
   const ringsRef = useRef(ringsByField);
-  // What a tap opened a card for, brought into sight once the card is up if it hides it.
-  const { note: noteTap, take: takeTap } = useTappedInSight(map, insetsRef, padOf);
+  // What a tap opened a card for, brought into sight as the card opens if it would hide it.
+  const { note: noteTap, take: takeTap, last: lastTap, bring: bringTap } = useTapInSight(map);
   const { data: chartOnly } = useQuery({ ...chartQuery, enabled: !course });
   const known = !!(course ?? chartOnly);
   // The overlay tiles' name and the overlays' pictures, for the map's
@@ -126,27 +120,25 @@ export default function GlMapShell({ course, focus, focusZoom, place, children, 
       host.appendChild(holder);
       adoptLayers(m);
       m.resize();
-      m.setPadding(padOf(insetsRef.current));
+      m.setPadding(padOf(useMapInsets.getState()));
     } else {
       holder = document.createElement("div");
       holder.className = "h-full w-full bg-(--chart-map-ground) dark:bg-(--chart-map-ground-night)";
       holder.dataset.testid = "gl-map";
       host.appendChild(holder);
-      m = makeMap(holder, insetsRef.current, ringsRef.current);
+      m = makeMap(holder, useMapInsets.getState(), ringsRef.current);
     }
     // Whether its first style has the overlay tiles: a map made without
     // them (no archive yet, or its name too slow to come) has them added
     // once they come (below), and draws no overlays till then.
     const take = () => {
-      // The sheet's room as it is now: follow() moves only a map it has,
-      // so a sheet that settled while this one loaded left it padded for
-      // the sheet as it was, and the pilot's position off the middle --
-      // below the loading mark (MapLoading), which keeps to the sheet.
-      m.setPadding(padOf(insetsRef.current));
-      givenRef.current = insetsRef.current;
-      // The camera's one owner (lib/map/gl/camera), made with the map so it
-      // hears the pilot's first drag.
-      cameraOf(m);
+      // The sheet's room as it is now: a sheet that settled while this one
+      // loaded left it padded for the sheet as it was, and the pilot's
+      // position off the middle -- below the loading mark (MapLoading),
+      // which keeps to the sheet.
+      m.setPadding(padOf(useMapInsets.getState()));
+      // The pilot's own moves heard from the map's first (lib/map/gl/camera).
+      if (!held) watchCamera(m);
       setOverlays(!!m.getSource(OVERLAY_SOURCE));
       setMap(m);
     };
@@ -272,82 +264,40 @@ export default function GlMapShell({ course, focus, focusZoom, place, children, 
   }, [api]);
 
   // Fit to the route: once for each set of its points, clear of the panel
-  // and the buttons, and aimed again as the sheet turns under it (the
-  // camera's room).
-  useRouteFit(map, course, insetsRef, flight());
+  // and the buttons.
+  useRouteFit(map, course, flight());
 
-  // The map follows the sheet: MapLibre's padding is what the panel
-  // covers, eased in the sheet's own time, so what was in the middle of
-  // the room left stays in the middle -- told as the sheet sets off, its
-  // snap point set (MapPanel's insets). Only padded, never fitted again:
-  // the sheet moving is no pick (the owner, 2026-11-11, "I like the stock
-  // behavior": Apple Maps slides its map with the sheet and leaves its
-  // zoom alone). A route's fit or a point picked still on its way is aimed
-  // again at the room now left by the camera's owner, not stopped by a
-  // second move.
-  const sliding = useSheetSlide(map, insetsRef);
-  const onPhone = useIsMobile();
-  const move = useCallback(
-    (m: maplibregl.Map, was: MapInsets, to: MapInsets) => {
-      // The sheet moving slides the map with it, frame by frame, and sets
-      // this room once it has settled (useSheetSlide).
-      if (sliding() && !to.card && !was.card) return;
-      // A card come or gone: its room is the map's from now on, the chart
-      // kept where it is under it, what was tapped brought into sight once
-      // the card is up if it hides it (useTappedInSight). Half way to all
-      // the way up and back the map stays put. A desktop's side panel put
-      // in to its pill or out again leaves the chart where it is too, as
-      // Maps on a Mac leaves its map as the sidebar comes and goes: its
-      // room's middle moves across and up the window, and eased there the
-      // route slid half under the pill, the pill's height told a render
-      // after its size (route-fit.spec's desktop runs, 2026-11-19). Own
-      // ship followed stays in the middle of the room, as on a phone.
-      const own = useOwnShip.getState();
-      const card = !!(to.card || was.card);
-      const still = card || (!onPhone && !(own.enabled && own.follow));
-      const how = still ? "still" : to.up !== was.up && to.out === was.out ? "set" : "ease";
-      cameraOf(m).room(padOf(to), how, { duration: DRAWER_MS, easing: drawerEasing }, card);
-    },
-    [sliding, onPhone],
-  );
-  useRoomFollow(map, insetsRef, givenRef, move);
+  // The map takes the sheet's room once the sheet rests (useMapRoom).
+  useMapRoom(map, useIsMobile());
 
   // A thing picked -- an airport's card, a route point's or a checkpoint's,
-  // the Nav Log's row -- centred in the room above the card's detent as the
-  // card starts up, in the commit that opens it: one move, centre and
+  // the Nav Log's row -- brought to the middle of the room above the card's
+  // detent as the card opens (roomAsCardOpens), one move, centre and
   // padding together, on the sheet's curve and time (the owner,
-  // 2026-11-17: "It should be instant"). The room is the detent the card
-  // opens at (half, cardOpening; or the inspector's column), known as it
-  // opens, not measured once it is up, as it was: the map waited for the
-  // card to settle and moved after it, 820 ms after the tap on a phone's
-  // CPU. One rule for every kind (rules.md
-  // §14):
-  // a thing tapped keeps the pilot's zoom; one picked elsewhere is
-  // brought in to `zoom` at least (PICK_ZOOM), and flown to if it is off
-  // the screen. A route point's was its own, in to the chart's last zoom
-  // at twice the sheet's time with no room for the card, so it could land
-  // under it.
+  // 2026-11-17: "It should be instant"). One tapped on the chart is moved
+  // only if its card would hide it, at the pilot's zoom (useTapInSight); one
+  // picked elsewhere is brought in to `zoom` at least (PICK_ZOOM), and
+  // flown to if it is off the screen (rules.md §14).
   const bringIn = useCallback(
     (point: { lat: number; lon: number } | null, zoom: number) => {
       if (!map || !point) return;
       const at: [number, number] = [point.lon, point.lat];
-      const tap = takeTap();
-      // The place tapped, its card up and the map seen to before the place
-      // was known: one move for one tap, so none now (useTappedInSight).
-      if (tap?.settled && sameSpot(map, tap.at, at)) return;
-      const tapped = tap && !tap.settled ? tap.at : null;
-      const pad = roomAsCardOpens(padOf(insetsRef.current));
+      const tap = lastTap();
+      if (tap && sameSpot(map, tap, at)) {
+        if (takeTap()) bringTap(at);
+        return;
+      }
       const p = map.project(at),
         box = map.getContainer();
-      const near = !!tapped || (p.x >= 0 && p.y >= 0 && p.x <= box.clientWidth && p.y <= box.clientHeight);
-      cameraOf(map).pick(at, {
-        zoom: tapped ? map.getZoom() : Math.max(map.getZoom(), glZoom(zoom)),
-        pad,
+      const near = p.x >= 0 && p.y >= 0 && p.x <= box.clientWidth && p.y <= box.clientHeight;
+      pick(map, at, {
+        zoom: Math.max(map.getZoom(), glZoom(zoom)),
+        pad: roomAsCardOpens(padOf(useMapInsets.getState())),
         duration: near ? DRAWER_MS : flight(),
         easing: drawerEasing,
       });
     },
-    [map, takeTap],
+    [map, lastTap, takeTap, bringTap],
   );
   useEffect(() => {
     bringIn(focus, focusZoom);

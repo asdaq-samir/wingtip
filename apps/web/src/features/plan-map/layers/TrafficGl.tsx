@@ -18,8 +18,7 @@ import { TAP } from "../../../lib/map/gl/layers/common";
 import { useGlProbe } from "../../../lib/map/gl/useGlProbe";
 import { useMapCredit } from "../../../lib/map/gl/creditStore";
 import { appZoomOf, glZoom } from "../../../lib/map/gl/glStyle";
-import { cameraOf } from "../../../lib/map/gl/camera";
-import { CAMERA_MS } from "../../../lib/map/gl/cameraRules";
+import { CAMERA_MS, follow as followTo, pick } from "../../../lib/map/gl/camera";
 import { useTerrainView } from "../terrain/useTerrainView";
 import { addTrafficPictures, trafficLayers, trafficPicture, type TrafficMarkProps } from "./trafficMarks";
 import { PastFlightGl, TrackedPathGl } from "./TracksGl";
@@ -110,7 +109,7 @@ function Traffic({ geo }: { geo: Geo }) {
   const follow = useTracking((s) => s.follow);
   const followed = useTracking((s) => (s.hex && s.follow && s.latest ? s.latest.plane : null));
   const [view, setView] = useState(() => viewOf(map));
-  // A drag ends the follow (the camera's owner, lib/map/gl/camera).
+  // A drag ends the follow (lib/map/gl/camera).
   useEffect(() => {
     const rest = () => setView(viewOf(map));
     map.on("moveend", rest);
@@ -241,7 +240,7 @@ function Traffic({ geo }: { geo: Geo }) {
 
   // The airplane tracked, followed: brought into sight as its first report
   // comes if it is out of sight, a pick that keeps the tracking's follow on; the follow's steps
-  // (drawTargets) wait behind it (the camera's owner), where its jump
+  // (drawTargets) wait for it to land (lib/map/gl/camera), where its jump
   // every frame stopped this flight 124 ms in.
   const heard = useTracking((s) => !!s.hex && s.latest?.plane.hex === s.hex);
   useEffect(() => {
@@ -251,7 +250,7 @@ function Traffic({ geo }: { geo: Geo }) {
     const latest = useTracking.getState().latest;
     if (!heard || !latest) return;
     // Only if it is out of the room: one tapped on the chart is in sight.
-    cameraOf(map).pick([latest.plane.lon, latest.plane.lat], {
+    pick(map, [latest.plane.lon, latest.plane.lat], {
       onlyIfHidden: true,
       zoom: Math.max(map.getZoom(), glZoom(9)),
       duration: CAMERA_MS,
@@ -352,8 +351,8 @@ function drawTargets(geo: Geo, map: MlMap, targets: Map<string, Target>) {
   const target = tracked && follow && !replaying ? targets.get(tracked) : undefined;
   // One linear ease a frame, lasting till the next, not a jump, keeping
   // the airplane where it is on the screen: the camera's follow, which
-  // waits behind a pick and the pilot's hand.
-  if (target?.pos) cameraOf(map).follow("track", [target.pos.lon, target.pos.lat], { keep: "place" });
+  // lets a pick land first and ends at the pilot's drag.
+  if (target?.pos) followTo(map, [target.pos.lon, target.pos.lat], { keep: "place" });
 }
 
 /** Own ship's fix while it is on, read once (useOwnFix's, not followed). */

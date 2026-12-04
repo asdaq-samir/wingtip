@@ -25,7 +25,7 @@ export function useSheetCover(
   fromBottom: boolean,
   /** FPL's pill on a bottom sheet, px (sheet/insets' footPillPx), 0 for the rem one. */
   pillPx = 0,
-): { cover: number; least: number; most: number; width: number } {
+): { cover: number; most: number; width: number } {
   // The sheet's height and, under a bottom sheet, the room its viewport
   // leaves at the foot: measured as they change. The cover is worked out
   // from them in the render the size changes in, so a card come or gone
@@ -49,12 +49,11 @@ export function useSheetCover(
     resize.observe(sheet);
     return () => resize.disconnect();
   }, [sheet, onPhone, fromBottom]);
-  if (!onPhone) return { cover: Math.round(box.height), least: 0, most: 0, width: Math.round(box.width) };
+  if (!onPhone) return { cover: Math.round(box.height), most: 0, width: Math.round(box.width) };
   // Not yet laid out (hidden as the page opens): nothing to say yet.
-  if (!box.height) return { cover: 0, least: 0, most: 0, width: 0 };
+  if (!box.height) return { cover: 0, most: 0, width: 0 };
   const at = (size: PanelState) =>
     Math.round(shownPx(size === "full" ? "half" : size, fromBottom, box.height, undefined, pillPx) + box.below);
-  // And the least and the most it covers, the pill's and half's, which the
-  // map slides between as the sheet moves (GlMapShell's useSheetSlide).
-  return { cover: at(front), least: at("peek"), most: at("half"), width: 0 };
+  // And the most it covers, half's, the room a card opens to (roomAsCardOpens).
+  return { cover: at(front), most: at("half"), width: 0 };
 }

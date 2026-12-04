@@ -147,7 +147,7 @@ test("an airport tapped low on the chart below zoom 9 is eased over its card onc
   // The flicker audit's FL-8 (2026-11-14): below the airport card's zoom a
   // field tapped on the chart was flown to, and the flight aimed again as
   // the card's room came, two moves for one tap; now a tap never flies
-  // (GlMapShell's place, the camera's owner).
+  // (components/map/cardRoom: one easeTo, only if its card would hide it).
   test.skip(page.viewportSize()!.width >= 660, "a phone's card over the chart");
   await installFrameRecorder(page);
   await standing(page);
@@ -165,6 +165,18 @@ test("an airport tapped low on the chart below zoom 9 is eased over its card onc
     (await airportMarks(page)).filter((m) => m.y > half + 40 && m.y < sheetTop - 40 && m.x > 60 && m.x < page.viewportSize()!.width - 60);
   await expect.poll(async () => (await low()).length, { timeout: slow(30000) }).toBeGreaterThan(0);
   const field = (await low()).sort((a, b) => b.y - a.y)[0]!;
+  // Each flight the map is asked for, as MapLibre is called (the map on
+  // window.__wingtipMaps in a browser a test drives).
+  await page.evaluate(() => {
+    const w = window as unknown as { __wingtipMaps: { flyTo: (...a: unknown[]) => unknown }[]; __flights: number };
+    const map = w.__wingtipMaps.at(-1)!;
+    const fly = map.flyTo.bind(map);
+    w.__flights = 0;
+    map.flyTo = (...a: unknown[]) => {
+      w.__flights++;
+      return fly(...a);
+    };
+  });
   await expectDrawnOnce(
     page,
     async () => {
@@ -174,8 +186,7 @@ test("an airport tapped low on the chart below zoom 9 is eased over its card onc
     { card: "place-card", maxMoves: 1, settleMs: 2000 },
   );
   // Eased, not flown, and in at the zoom it was tapped at.
-  const moves = await page.evaluate(() => (window as unknown as { __wingtipCamera?: { call: string }[] }).__wingtipCamera ?? []);
-  expect(moves.filter((m) => m.call === "flyTo")).toEqual([]);
+  expect(await page.evaluate(() => (window as unknown as { __flights: number }).__flights)).toBe(0);
   await mapStill(page);
   expect(Math.abs((await zoom()) - before)).toBeLessThan(0.01);
 });

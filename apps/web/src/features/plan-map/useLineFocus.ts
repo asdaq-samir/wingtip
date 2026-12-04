@@ -4,7 +4,7 @@ import { coursePoints } from "../../lib/course";
 import { roomAsCardOpens, useMapInsets } from "../../lib/mapChrome";
 import { useRouteOnly } from "../../lib/map/routeOnly";
 import { useGlMap } from "../../lib/map/gl/glLayer";
-import { cameraOf } from "../../lib/map/gl/camera";
+import { pick } from "../../lib/map/gl/camera";
 import { glZoom } from "../../lib/map/gl/glStyle";
 import { sameField } from "../../lib/procedures";
 import { PICK_ZOOM } from "../../lib/map/mapPick";
@@ -26,7 +26,7 @@ export function useLineFocus(course: Course | null) {
     if (!map || !course) return;
     const point = coursePoints(course).find((p) => sameField(p.ident, ident));
     if (!point) return;
-    cameraOf(map).pick([point.lon, point.lat], {
+    pick(map, [point.lon, point.lat], {
       zoom: Math.max(map.getZoom(), glZoom(PICK_ZOOM)),
       pad: roomAsCardOpens(padOf(useMapInsets.getState())),
       duration: DRAWER_MS,

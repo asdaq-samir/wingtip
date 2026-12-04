@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Map as GlMap } from "maplibre-gl";
 import { cn } from "cn";
-import { cameraOf } from "../lib/map/gl/camera";
+import { northUp } from "../lib/map/gl/camera";
 import { compassPoint } from "../lib/compass";
 import { GLASS } from "../lib/mapChrome";
 import { TEXT } from "../lib/text";
@@ -31,7 +31,7 @@ const TICKS = Array.from({ length: 12 }, (_, i) => i * 30);
  * small red mark at north turning with the chart, and in the middle the
  * point of the compass the top of the screen faces ("W"), the engine's
  * (lib/compass), where it was a red arrow alone. A tap turns the map
- * north up again (the camera's owner, `northUp`). MapLibre's
+ * north up again (lib/map/gl/camera's `northUp`). MapLibre's
  * NavigationControl has a compass, but always shown and drawn from a
  * picture of its own that no token reaches.
  */
@@ -48,7 +48,7 @@ export default function CompassButton({ map }: { map: GlMap | null }) {
         data-bearing={bearing}
         // 44 px whatever the text size, as the map's other buttons (MAP_BUTTON).
         className="relative size-(--size-map-button) rounded-full text-foreground"
-        onClick={() => cameraOf(map).northUp()}
+        onClick={() => northUp(map)}
       >
         <svg viewBox="-18 -18 36 36" className="absolute inset-0 size-full" style={{ rotate: `${-bearing}deg` }} aria-hidden="true">
           {TICKS.map((deg) => (

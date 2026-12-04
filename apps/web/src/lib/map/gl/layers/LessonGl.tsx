@@ -4,7 +4,7 @@ import { prefersReducedMotion } from "../../../motion";
 import { CHART } from "../../../tokens";
 import { useLessonMap } from "../../route/lessonMap";
 import { EMPTY, useGlData, useGlLayer, useGlMap } from "../glLayer";
-import { cameraOf } from "../camera";
+import { pick } from "../camera";
 import { pictureLayer } from "../markLayers";
 import { useGlLines, type GlRun } from "../useGlLines";
 import { useGlProbe } from "../useGlProbe";
@@ -66,7 +66,7 @@ export function LessonGl() {
   // which no symbol's or line's probe reads (approach-lesson.spec).
   useGlProbe("lesson-ring", [RING], (f) => ({ ident: f.properties.ident }));
   useEffect(() => {
-    if (fix) cameraOf(map).pick([fix.lon, fix.lat], { duration: 400 });
+    if (fix) pick(map, [fix.lon, fix.lat]);
   }, [map, fix]);
 
   // The airplane where the flight ends, flown there from the last fix over

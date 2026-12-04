@@ -178,7 +178,7 @@ function CardDrawer({
     swiped.current = false;
   }, [closing, popup, id]);
   const ask = useCallback((size: PanelState) => setCard(id, { at: size }), [id]);
-  // Gone, it is no longer up (the map's room, map/cardRoom).
+  // Gone, it is no longer up (useCardUp).
   useEffect(() => () => cardSettled(id, false), [id]);
   // Every card swiped down from half closes, as its ✕ does: the top card's
   // close (lib/openCards), so a form with an edit still asks first; the
@@ -215,7 +215,7 @@ function CardDrawer({
       snapToSequentialPoints
       snapPoint={onPhone ? snaps.at[at] : undefined}
       onSnapPointChange={snapped}
-      // Up: the map may bring what was tapped into sight (map/cardRoom).
+      // Up or down: what waits for a card at rest hears it (useCardUp).
       onOpenChangeComplete={(open) => {
         cardSettled(id, open);
         if (!open && entry.state === "leaving") dropCard(id);

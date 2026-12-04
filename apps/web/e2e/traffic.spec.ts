@@ -245,7 +245,7 @@ test(
     // map to the airplane at every frame, which stopped the flight to it
     // 124 ms in, seven camera calls in a second and a half. Now an airplane
     // tapped on the chart, in sight already, is not flown to, and the follow
-    // (the camera's owner) keeps it where it is on the screen, moving the map
+    // (lib/map/gl/camera's follow) keeps it where it is on the screen, moving the map
     // only as the airplane moves on it. The map opened over Lake Michigan, the
     // pilot's last position, with no card up; N174HA alone, 9 nm north of
     // it, clear of any field's mark.
