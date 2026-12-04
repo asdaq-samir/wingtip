@@ -4,6 +4,7 @@ import { airportMarks, mapStill, settle, sideDrawer } from "./helpers";
 import { mapZoom, wheelIn } from "./mapZoom";
 import { appMarks, markWith } from "./marks";
 import { hold, steady } from "./pacing";
+import { harFetch } from "./harFetch";
 
 /* The airport card's specs' own parts (places.spec): the card, its answer
  * stubbed with the weather a test gives, a TAF made for the hour, the
@@ -21,7 +22,7 @@ export async function cardWeather(
   await page.route(
     (url) => url.pathname.endsWith(`/api/planner/airport/${ident}`),
     async (route) => {
-      const answer = await route.fetch();
+      const answer = await harFetch(route);
       // Nothing modelled unless the test says: NOMADS' hour is not the suite's.
       await route.fulfill({
         response: answer,

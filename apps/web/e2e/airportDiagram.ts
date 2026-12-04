@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 import { grabberTo, sideDrawer, withFoot } from "./helpers";
+import { harFetch } from "./harFetch";
 
 /** The stubs airport-diagram.spec's tests stand on: the card's place
  *  answer with its diagram drawn or missing, the field's chart pages, no
@@ -33,7 +34,7 @@ export async function withDiagram(page: Page, picture: "drawn" | "missing", pdf 
   await page.route(
     (url) => url.pathname.endsWith("/api/planner/airport/KDLH"),
     async (route) => {
-      const answer = await route.fetch();
+      const answer = await harFetch(route);
       const place = await answer.json();
       // A report of its own, so the card wears its weather's chip whatever
       // aviationweather.gov says of KDLH today.

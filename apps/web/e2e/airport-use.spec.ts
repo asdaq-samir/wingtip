@@ -1,5 +1,9 @@
 import { test, expect, type Page } from "./test";
 import { sideDrawer } from "./helpers";
+import { harFetch } from "./harFetch";
+
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/airport-use).
+test.use({ har: true });
 
 const card = (page: Page) => sideDrawer(page).getByTestId("place-card");
 
@@ -16,7 +20,7 @@ test(
     await page.route(
       (url) => url.pathname.endsWith("/api/planner/airport/KORD"),
       async (route) => {
-        const answer = await route.fetch();
+        const answer = await harFetch(route);
         await route.fulfill({ response: answer, json: { ...(await answer.json()), military: "military" } });
       },
     );
@@ -39,7 +43,7 @@ test(
     await page.route(
       (url) => url.pathname.endsWith("/api/planner/airport/IL11"),
       async (route) => {
-        const answer = await route.fetch();
+        const answer = await harFetch(route);
         const json = {
           ...(await answer.json()),
           private: true,
@@ -91,7 +95,7 @@ test("a heliport's card says Heliport beside who may land there", async ({ page 
   await page.route(
     (url) => url.pathname.endsWith("/api/planner/airport/IL11"),
     async (route) => {
-      const answer = await route.fetch();
+      const answer = await harFetch(route);
       await route.fulfill({ response: answer, json: { ...(await answer.json()), private: true, site_type: "Heliport" } });
     },
   );

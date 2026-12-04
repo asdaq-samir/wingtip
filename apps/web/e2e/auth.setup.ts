@@ -5,7 +5,7 @@ import { test as setup } from "@playwright/test";
 import { DEVELOPER, DEVELOPER_STATE, blankHomeBase, signInByApi } from "./emailSignIn";
 import { NO_STACK_SESSION } from "./fixtures/gateway";
 import { noTips } from "./helpers";
-import { NO_STACK } from "./noStack";
+import { HAR_PAGE_URL, NO_STACK } from "./noStack";
 
 /** What `fill` leaves in a page's localStorage, run against an empty one:
  *  the suite's starting storage written by the same helpers a spec runs in
@@ -70,7 +70,13 @@ setup("the developer's session, signed in by its emailed link", async ({ request
   // assumes one): a spec that reads an airplane's times, fuel or figures
   // picks it itself (helpers' pickAirplane).
   mkdirSync(dirname(DEVELOPER_STATE), { recursive: true });
-  writeFileSync(DEVELOPER_STATE, JSON.stringify({ ...state, origins: [{ origin: new URL(baseURL!).origin, localStorage }] }));
+  writeFileSync(
+    DEVELOPER_STATE,
+    JSON.stringify({
+      ...state,
+      origins: [...new Set([baseURL!, HAR_PAGE_URL])].map((at) => ({ origin: new URL(at).origin, localStorage })),
+    }),
+  );
   // What draws the run's WebGL, and on how many cores, in its log: a map
   // or 3D spec's pace is SwiftShader's on CI's runner and in the Mac's
   // containers alike, its cores what differ (scripts/dev/branch-specs.sh's
