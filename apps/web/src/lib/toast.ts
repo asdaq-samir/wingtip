@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { anchoredManager, toastManager } from "./toastManager";
 
@@ -14,20 +14,11 @@ import { anchoredManager, toastManager } from "./toastManager";
  *
  * The calls are Base UI's own (`toast.add` and `toast.close` take the
  * toast manager's options as they are), on Base UI's managers
- * (lib/toastManager, `createToastManager`), which are in the first load: a
- * few lines, with nothing to fetch. Only the Toaster that draws them is on
- * a chunk of its own, fetched at the first toast or once the page is idle
- * (AppToaster, issue #290). Base UI's manager tells only a Provider
- * already listening (its `add` emits to its listeners and keeps nothing,
- * @base-ui/react 1.9's createToastManager), so a call made before the
- * Toaster is up waits in `pending`, in the order asked, and is made as its
- * Provider says it is listening (`toasterReady`). Nothing here fetches, so
- * nothing here can fail to: a page gone offline before the Toaster's chunk
- * came only waits for it (AppToaster).
+ * (lib/toastManager, `createToastManager`), whose Toaster is in the first
+ * load and mounted before the pages (main.tsx, AppToaster), so its
+ * Providers are listening before any page's effect can ask for a toast:
+ * Base UI's manager keeps nothing for a Provider not yet listening.
  */
-/** Base UI's own options for a toast (its manager's `add`). */
-type ToastOptions = Parameters<typeof toastManager.add>[0];
-
 /** How long an Undo stays: long enough to read its two or three words and
  *  reach it, and no longer, since on a phone it sits over FPL's head
  *  (Search, the title, the ✕) for as long as it is up (the HIG review,
@@ -41,54 +32,6 @@ export const UNDO_MS = 5_000;
 /** How long a confirmation by its control stays, as Apple's "Copied". */
 const DONE_MS = 2_000;
 
-/** The calls made before the Toaster listens, in order; null from then on. */
-let pending: (() => void)[] | null = [];
-let wanted = false;
-const listeners = new Set<() => void>();
-
-/** Asks for the Toaster: at the first toast, or once the page is idle. */
-export function wantToasts() {
-  if (wanted) return;
-  wanted = true;
-  listeners.forEach((listener) => listener());
-}
-
-/** Whether the Toaster has been asked for, for AppToaster. */
-export function useToastsWanted(): boolean {
-  return useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => wanted,
-  );
-}
-
-/** The Toaster is listening (its Provider has subscribed): the calls made
- *  before it, made now, in order. */
-export function toasterReady() {
-  const calls = pending ?? [];
-  pending = null;
-  calls.forEach((call) => call());
-}
-
-const later = (call: () => void) => {
-  if (pending) {
-    pending.push(call);
-    wantToasts();
-  } else call();
-};
-
-let next = 1;
-
-/** A toast, by Base UI's options; its id (one given, or its own), to
- *  update it in place or take it down by. */
-function add(options: ToastOptions): string {
-  const id = options.id ?? `toast-${next++}`;
-  later(() => toastManager.add({ ...options, id }));
-  return id;
-}
-
 /** Where a confirmation goes: by the control just used, or with none (one
  *  the tap took off the screen, a sheet closing) in the stack. */
 function anchorOf(near: Element | null | undefined): Element | null {
@@ -99,17 +42,14 @@ function anchorOf(near: Element | null | undefined): Element | null {
 }
 
 export const toast = {
-  add,
-  /** Nothing to take down before a toast was ever asked for. */
-  close(id?: string) {
-    if (wanted) later(() => toastManager.close(id));
-  },
+  /** A toast, by Base UI's options; its id (one given, or Base UI's own),
+   *  to update it in place or take it down by. */
+  add: toastManager.add,
+  close: toastManager.close,
   /** What was just taken away and Undo, which gives it back: "KMSN
    *  Removed · Undo". Its id, to take it down when it no longer applies. */
   undo(title: ReactNode, onUndo: () => void, options: { testId?: string; onClose?: () => void } = {}): string {
-    const id = `toast-${next++}`;
-    return add({
-      id,
+    const id: string = toastManager.add({
       title,
       type: "undo",
       timeout: UNDO_MS,
@@ -124,6 +64,7 @@ export const toast = {
         ...(options.testId ? { "data-testid": options.testId } : {}),
       },
     });
+    return id;
   },
   /** A confirmation by the control that made it ("Flight Saved" by its
    *  Save, "Link Copied" by Share): Base UI's anchored toast, with the
@@ -132,17 +73,15 @@ export const toast = {
   done(title: ReactNode, options: { detail?: ReactNode; near?: Element | null } = {}) {
     const anchor = anchorOf(options.near);
     if (!anchor) {
-      add({ title, description: options.detail, type: "success", timeout: DONE_MS });
+      toastManager.add({ title, description: options.detail, type: "success", timeout: DONE_MS });
       return;
     }
-    later(() =>
-      anchoredManager.add({
-        title,
-        description: options.detail,
-        type: "success",
-        timeout: DONE_MS,
-        positionerProps: { anchor, side: "top", sideOffset: 8 },
-      }),
-    );
+    anchoredManager.add({
+      title,
+      description: options.detail,
+      type: "success",
+      timeout: DONE_MS,
+      positionerProps: { anchor, side: "top", sideOffset: 8 },
+    });
   },
 };

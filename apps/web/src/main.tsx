@@ -27,6 +27,7 @@ import MapPage from "./features/shell/MapPage";
 import { prefetchRouteMap } from "./features/plan-map/routeMapChunk";
 import { prefetchRouteBox } from "./features/route/routeBoxChunk";
 import { prefetchTripFigures } from "./features/navlog";
+import { loadRouteGrid } from "./features/procedures";
 import { prefetchShareMenu } from "./features/share/shareMenuChunk";
 import { loadPopups } from "./components/popupsChunk";
 import { TooltipProvider } from "./components/ui/tooltip-provider";
@@ -71,6 +72,8 @@ prefetchRouteMap();
 prefetchRouteBox();
 // The figures strip at FPL's foot (TripFigures), drawn once the engine is in.
 prefetchTripFigures();
+// FPL's route list (routeListChunk), so the first route finds its rows in hand.
+loadRouteGrid();
 // The menus, popovers and tooltips (popupsChunk), and the route's menu.
 void loadPopups().catch(() => {});
 prefetchShareMenu();
@@ -291,6 +294,10 @@ const render = () =>
           2026-11-23, M1). Only the provider's context is on the first
           load; the tooltips themselves stay in the popups' chunk. */}
           <TooltipProvider>
+            {/* Before the pages, so its Providers' effects run before
+            theirs: Base UI's toast manager keeps no toast asked for
+            before a Provider listens (lib/toast). */}
+            <AppToaster />
             {/* The address's keys read and written by nuqs (lib/address),
             by its plain React adapter, from the browser's address itself
             (useSyncExternalStore): React Router's adapter kept its own copy
@@ -299,7 +306,6 @@ const render = () =>
             Fly Here came back over the route for a moment (the owner's
             iPhone, 2026-11-14). */}
             <NuqsAdapter>{routes}</NuqsAdapter>
-            <AppToaster />
             <ErrorAlert />
             <BrandLook />
             <SafariEdges />

@@ -611,12 +611,12 @@ is picked on the map at a time, in one yellow (rules.md, 14;
   stands at Base UI's own offset (`--toast-offset-y`, `--toast-index`) and
   slides there by a transform, so an Undo under a progress line that comes
   and goes moves smoothly, not laid out again (2026-11-21). Base UI's managers
-  (`createToastManager`, `lib/toastManager.ts`) are in the first load and
-  only the Toaster is on a chunk of its own; the manager keeps nothing for
-  a Provider not yet listening, so a toast asked for before the Toaster is
-  up waits in `lib/toast`'s list until its Provider says it listens
-  (2026-12-03, where a chunk of the managers fetched at the first toast,
-  retried online, once failed a whole page offline).
+  (`createToastManager`, `lib/toastManager.ts`) and its Toaster are in the
+  first load (43 KB, 1.06 of the 1.10 MB budget), the Toaster mounted
+  before the pages, so its Providers listen before any page asks for a
+  toast; Base UI's manager keeps nothing for a Provider not yet listening,
+  and the hand-made queue that held calls until a lazy Toaster listened
+  is gone (2026-12-04, stock over home-made).
 - **React Aria Components 1.22** adds a swipeable Sheet and positions
   overlays round the virtual keyboard ([React Aria 1.22][ra-122]). Its drag
   and drop works by keyboard (Enter to start, Tab between targets, arrows,
@@ -1445,7 +1445,7 @@ drag and screen reader announcements built in ([React Aria
 GridList][ra-gridlist], [React Aria DnD][ra-dnd]): FPL's list is
 `procedures/RouteGrid` (the stock audit's W3, the owner 2026-11-11), as
 Favorites' rows are `SortableRows`. It is one list, drawn once its
-chunk is in (`lib/lazyModule`, a store update, never a Suspense retry; kept off the first load), with its drag and
+chunk is in (`lib/lazyModule`, a store update, never a Suspense retry; kept off the first load and asked for at app start, `main.tsx`, beside the other chunks it prefetches), with its drag and
 drop from its first render, as React Aria asks: never plain rows swapped
 for the GridList later, which lost a press or a menu begun on them (the
 owner, 2026-12-03: "replace anything we can with stock"). Only the typed points are dragged and
