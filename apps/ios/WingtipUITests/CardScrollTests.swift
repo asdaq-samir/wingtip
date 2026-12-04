@@ -79,7 +79,15 @@ final class CardScrollTests: XCTestCase {
             let field = fields.firstMatch
             XCTAssertTrue(field.appears(timeout: 10), "no field to type in at \(size.name)")
             XCTAssertTrue(field.becomesHittable(timeout: 10), "the field is out of reach at \(size.name)")
-            field.tap()
+            // Tapped where its words are, a quarter of the way down its
+            // middle, not at XCTest's hit point: for this field that is its
+            // top-left corner, 5 points in, and run 47354094831's iPhone-1
+            // tapped (47.4, 671.08) on a field whose frame began at 671.1,
+            // its very edge, the card standing still in the recording, so
+            // the tap reached the row around it and the field took no focus.
+            // The lower half is the text view's horizontal scroll bar
+            // (accessibility's element), kept clear of.
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)).tap()
             XCTAssertTrue(field.takesFocus(timeout: 10), "the field took no focus at \(size.name)")
             field.typeText("CLEARED TO KOSH")
             // A swipe down is the iPhone's sheet's; the iPad's inspector
