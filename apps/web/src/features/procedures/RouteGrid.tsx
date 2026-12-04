@@ -1,6 +1,6 @@
-import { lazy, Suspense } from "react";
 import { Button } from "react-aria-components";
 import { GripVertical } from "lucide-react";
+import { lazyModule } from "../../lib/lazyModule";
 import { pointName } from "../../lib/identSchema";
 import type { RouteGridProps } from "./RouteGridList";
 
@@ -15,17 +15,21 @@ export type { RouteGridProps, RouteItem } from "./RouteGridList";
 // route-fields and procedures-route on CI), whatever guards were put
 // round it. React Aria asks the drag hooks to be there from a list's
 // first render or not at all, so the list cannot draw first and take
-// them later.
-const List = lazy(() => import("./RouteGridList"));
+// them later. Drawn by a store update once its module is in (lazyModule),
+// never by suspending: a Suspense boundary's retry waits on React's
+// lowest lane, which never expires, and behind a dry run's update every
+// frame SheetDialog's body stayed unseen for 18 s.
+const list = lazyModule(() => import("./RouteGridList"));
+/** The list's module once it is in, else null (and asked for); a hook by
+ *  name, as SheetDialog's, so the compiler keeps it one. */
+const useList = () => list.use();
 
 /** FPL's route list (RouteGridList, where its reading is): React Aria's
- *  GridList, drawn once its chunk is in, a moment after the route's panel. */
+ *  GridList, drawn once its chunk is in, a moment after the route's panel;
+ *  nothing until then. */
 export function RouteGrid(props: RouteGridProps) {
-  return (
-    <Suspense fallback={null}>
-      <List {...props} />
-    </Suspense>
-  );
+  const List = useList()?.default;
+  return List ? <List {...props} /> : null;
 }
 
 /** A typed point's drag button, React Aria's: Enter for the keyboard's and
