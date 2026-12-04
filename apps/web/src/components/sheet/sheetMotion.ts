@@ -13,6 +13,11 @@ import type { PanelState } from "../../lib/mapChrome";
  */
 const useSheetMoving = create<{ moving: boolean; offset: number }>(() => ({ moving: false, offset: 0 }));
 
+/** Whether the phone's sheet is moving now, and a watch of it: the map
+ *  takes its room once the sheet is at rest (map/useMapRoom). */
+export const sheetMoving = () => useSheetMoving.getState().moving;
+export const onSheetMoving = (told: () => void) => useSheetMoving.subscribe(told);
+
 /** The Drawer's own snap offset on a sheet's or a card's popup, as Base UI
  *  writes it (--drawer-snap-point-offset): where it rests, or is going to
  *  rest, not where a finger has it. Read here alone. */

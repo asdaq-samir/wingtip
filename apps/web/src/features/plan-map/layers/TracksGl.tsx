@@ -20,8 +20,7 @@ import { useTerrainView } from "../terrain/useTerrainView";
 import { useDrawnStretch } from "../terrain/heightStretch";
 import { standAtM } from "../terrain/trafficAloft";
 import { useGlFit } from "../useGlFit";
-import { picked, pilotMoved } from "../../../lib/map/gl/pilotCamera";
-import { cameraOf } from "../../../lib/map/gl/camera";
+import { follow, picked, pilotMoved } from "../../../lib/map/gl/camera";
 import { useGlLines, type GlRun } from "../../../lib/map/gl/useGlLines";
 import { CHART } from "../../../lib/tokens";
 
@@ -206,7 +205,7 @@ export function ReplayGl({ asOwnShip = false }: { asOwnShip?: boolean }) {
         return;
       }
       // Kept in sight while it plays, its Play being the pilot's pick
-      // (lib/map/gl/pilotCamera); not once they move the map by hand.
+      // (lib/map/gl/camera's pilotMoved); not once they move the map by hand.
       if (playing && !wasPlaying) picked();
       wasPlaying = playing;
       if (at === drawnAt && points === drawnPoints) return;
@@ -242,7 +241,7 @@ export function ReplayGl({ asOwnShip = false }: { asOwnShip?: boolean }) {
       if (!pilotMoved() && !map.getContainer().dataset.replayCamera) {
         // Put in the middle once within 15% of the screen's edge (the
         // camera's follow, with its edge).
-        cameraOf(map).follow("replay", [here.lon, here.lat], { edge: 0.15 });
+        follow(map, [here.lon, here.lat], { edge: 0.15 });
       }
     };
     // The clock stepped at each frame only while it plays; paused, the

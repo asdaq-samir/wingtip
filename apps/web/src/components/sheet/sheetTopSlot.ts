@@ -8,8 +8,7 @@ import { snapOffset } from "./sheetMotion";
 /** The room over a phone's bottom sheet's top edge, while there is one:
  *  the riding buttons' one container (OnSheetTop's portal), put in the
  *  front sheet's slot (MapPanel's, else the riding card's, CardStack);
- *  and the cards that have finished coming up (for the map's room,
- *  map/cardRoom). */
+ *  and the cards that have finished coming up (useCardUp). */
 export const useSheetTop = create<{ slot: HTMLElement | null; up: string[] }>(() => ({ slot: null, up: [] }));
 
 /** A card's drawer has finished opening or closing (the Drawer's

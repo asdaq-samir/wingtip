@@ -39,8 +39,8 @@ export interface MapInsets {
    *  pill's own height measured as it comes. */
   up: boolean;
   /** A card in front (CardStack): its coming and going leaves the chart
-   *  where it is (GlMapShell, cardRoom), where the sheet's own size moves
-   *  the map with it. */
+   *  where it is (map/useMapRoom), where the sheet's own size moves the
+   *  map once it rests. */
   card?: boolean;
 }
 const NO_INSETS: MapInsets = { top: 0, bottom: 0, left: 0, out: false, up: false };
@@ -66,25 +66,12 @@ export function setMapInsets(next: MapInsets) {
   if (!same) useMapInsets.setState(next, true);
 }
 
-/** A phone's bottom sheet, which the map slides with frame by frame as it
- *  moves (GlMapShell's useSheetSlide): its popup, and the least and the most
- *  of the map it covers, the pill's and half's (all the way up, the map is
- *  fitted to what half leaves). Null for a side panel, a top sheet, or with
- *  a card up, whose room the map takes as it settles. And `half`, what a
- *  phone's bottom sheet or a card covers at half, the detent a card opens
- *  at (cardOpening), and `side`, what the inspector's column covers at the
- *  map's right with a card in it, for a place picked to be centred beside
- *  its card as it opens (roomAsCardOpens); 0 where there is none. */
-export interface SlidingSheet {
-  node: HTMLElement;
-  least: number;
-  most: number;
-}
-export const useSlidingSheet = create<{ sheet: SlidingSheet | null; half: number; side: number }>(() => ({
-  sheet: null,
-  half: 0,
-  side: 0,
-}));
+/** `half`, what a phone's bottom sheet or a card covers at half, the
+ *  detent a card opens at (cardOpening), and `side`, what the inspector's
+ *  column covers at the map's right with a card in it, for a place picked
+ *  to be centred beside its card as it opens (roomAsCardOpens); 0 where
+ *  there is none. */
+export const useSlidingSheet = create<{ half: number; side: number }>(() => ({ half: 0, side: 0 }));
 
 /** The room `pad` leaves once the card a pick opens is up: above it at
  *  half on a phone, beside the inspector's column on a wide iPad. Known as

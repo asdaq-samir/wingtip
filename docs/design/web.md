@@ -114,24 +114,30 @@ These hold on every screen below and win over any reference app.
   engine's `.wasm` (`globPatterns`), so a second load is served from it
   (measured 2026-11-17: 185 responses from the worker, none from the
   network, 46 KB for `sw.js` and its Workbox runtime).
-- **The map slides with the sheet frame by frame** on a phone
-  (`components/map/useSheetSlide`): its padding is what the sheet covers
-  where it is drawn that frame, read off the popup's rect, between the
-  pill's and half's, from Base UI's `data-swiping` and the popup's
-  transform transition, so the two land on the same frame. A pick or a
-  fit under way is aimed again at the room once the sheet settles; a
-  card's room is taken as it opens. From md up the side panel going in
-  to its pill or out again leaves the chart where it is, as Maps on a
-  Mac leaves its map as the sidebar comes and goes, unless own ship is
-  followed, which stays in the middle of the room (GlMapShell). A route's
-  first fit, made at once as the page opens, is aimed again at the room
-  the panel settles in within a second (lib/map/gl/camera's `fresh`).
+- **The map stays still while the sheet moves, and takes its room once
+  it rests** (the owner, 2026-12-03: stock MapLibre over the home-made
+  camera glue, whose parts raced each other under a busy CPU and were
+  the source of most flaky browser specs). `components/map/useMapRoom`
+  waits for Base UI's own signals (`sheet/sheetMotion`: `data-swiping`
+  and the popup's transform transition) and then makes one move: an
+  `easeTo` of MapLibre's padding on the sheet's curve and time, the
+  centre kept in the middle of the room left, at the pilot's zoom; for a
+  card come or gone, and for a desktop's side panel unless own ship is followed
+  (as Maps on a Mac leaves its map as the sidebar comes and goes), the
+  padding set with the chart kept where it is. The camera
+  (`lib/map/gl/camera`) is MapLibre's own calls -- a pick's `easeTo` (a
+  `flyTo` off the screen), a fit's `fitBounds` over the room the sheet is
+  going to, a follow's linear `easeTo` a fix -- a newer move stopping an
+  older one, with two rules kept: the pilot's drag ends a follow, and a
+  pick or a fit lands before a follow's next step or the sheet's room
+  moves the map. A mark tapped is brought over its card as the card opens
+  only if the card would hide it (`components/map/cardRoom`).
 - **An airport's card centres its field as it opens** (the owner,
-  2026-11-17: "It should be instant"): tapped on the chart, picked in a
-  list, a route's row or the search, the map makes one move, centre and
-  padding together, to the middle of the room above half (the detent a
-  card opens at), in the commit that opens the card, on the sheet's curve
-  and time (GlMapShell's place). The field is placed from the airport
+  2026-11-17: "It should be instant"): picked in a list, a route's row or
+  the search, the map makes one move, centre and padding together, to the
+  middle of the room above half (the detent a card opens at), in the
+  commit that opens the card, on the sheet's curve and time (GlMapShell's
+  place); tapped on the chart, only if its card would hide it. The field is placed from the airport
   index the browser keeps where its card's answer is not in yet
   (`useMapPins`), and the sheet's insets are told in a layout effect so
   the room is known first.
@@ -1259,7 +1265,7 @@ mode keeps the screen on by the Screen Wake Lock API
 sight and let go on the ground or at Done flying; Done flying's words stay
 small but its target is the whole Flying row, 60 points tall, as every
 control in flight is; own ship's real-GPS follow jumps once a fix when the
-step is under 8 px (`cameraRules`' `followStep`), easing only larger steps,
+step is under 8 px (`lib/map/gl/camera`'s `follow`, `jumpUnderPx`), easing only larger steps,
 where a frame-rate ease redrew the map 60 times a second to move it a
 pixel; the dry run keeps its glide. Traffic is read against own ship's GPS
 height to the nearest 10 ft, and 3D traffic's step stops while the page is
@@ -2445,10 +2451,10 @@ weather marks' winds are asked once a rebuild for every field in view
 (`wind_marks`, the list form of `wind_arrow` and `wind_barb`); the next
 checkpoint in flight (`in_flight`) is asked once
 a fix. A pick's or a fit's camera move is 400 ms (`CAMERA_MS`), where it
-was 600 to 800, a follow's first ease a quarter second, and a replay
-scrubbed while paused keeps the airplane in sight with a jump, as a dry
-run's scrub does while the finger is down (the camera's follow with
-`jump`, `scrub.held`). An airport's card asks for its field as the
+was 600 to 800, a follow's first ease a quarter second, each later one
+as long as the time since the last point (a dry run's scrub under the
+finger with it), and a replay scrubbed while paused keeps the airplane
+in sight with a jump (the camera's follow with `edge`). An airport's card asks for its field as the
 finger goes down on the field's mark (`AirportsGl`'s
 `usePrefetchOnPress`) and as the one search's row is lit and stays lit
 150 ms (`usePrefetchHighlighted`), so it opens on its answer rather than

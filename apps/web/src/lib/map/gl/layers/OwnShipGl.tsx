@@ -7,8 +7,7 @@ import { drawOwnShip, ownShipMarker, placeOwnShip } from "./ownShipMarker";
 import { useOwnShip } from "../../position/ownShip";
 import { useGlMap } from "../glLayer";
 import { glZoom } from "../glStyle";
-import { cameraOf, scrub } from "../camera";
-import { CAMERA_MS } from "../cameraRules";
+import { CAMERA_MS, follow as followTo, pick } from "../camera";
 import { TAP } from "./common";
 import { pictureLayer } from "../markLayers";
 import { svgPicture, useGlSymbols, type GlSymbol } from "../useGlSymbols";
@@ -45,12 +44,12 @@ let flownRecentre = 0;
  * frame it draws the chart, so it stays on its point through a pinch, at
  * the GPS's heading on the map (rotationAlignment). Followed only while
  * the pilot's follow is on -- Apple Maps' tracking mode, which the
- * location arrow sets and a drag or a pick ends (the camera's owner,
- * lib/map/gl/camera) -- the arrow's tap bringing the map to it
- * (recentred), a pick; a drag before the first fix comes lets that go
- * too. Each fix is a step of the owner's follow, one linear ease lasting
- * till the next fix, so the dry run's four fixes a second move the map at
- * one steady pace rather than starting and stopping at each. Grey at its last place when own ship is turned off (the
+ * location arrow sets and a drag or a pick ends (lib/map/gl/camera) --
+ * the arrow's tap bringing the map to it (recentred), a pick; a drag
+ * before the first fix comes lets that go too. Each fix is a step of the
+ * camera's follow, one linear ease lasting till the next fix, so the dry
+ * run's four fixes a second move the map at one steady pace rather than
+ * starting and stopping at each. Grey at its last place when own ship is turned off (the
  * owner, 2026-10-06).
  */
 export function OwnShipGl({ card }: { card?: ReactNode } = {}) {
@@ -79,7 +78,7 @@ export function OwnShipGl({ card }: { card?: ReactNode } = {}) {
   const flown = useRef(flownRecentre);
   useEffect(() => {
     marker.current = ownShipMarker();
-    // A drag ends the follow (the camera's owner), and a flight to the
+    // A drag ends the follow (lib/map/gl/camera), and a flight to the
     // position still waiting on its fix is let go.
     const stop = (e: { originalEvent?: Event }) => {
       if (e.originalEvent) flown.current = flownRecentre = useOwnShip.getState().recentred;
@@ -106,8 +105,6 @@ export function OwnShipGl({ card }: { card?: ReactNode } = {}) {
   }, [map, fix, enabled, simulated, look]);
   useEffect(() => {
     if (!fix || !enabled) return;
-    const camera = cameraOf(map);
-    const intent = simulated ? "dry-run" : "own-ship";
     if (flown.current !== recentred) {
       flown.current = flownRecentre = recentred;
       // A recentre still waiting on its first fix is let go once the
@@ -119,20 +116,15 @@ export function OwnShipGl({ card }: { card?: ReactNode } = {}) {
       // endFollows); the recentre had asked for it before the route came.
       if (!follow) return;
       const zoom = recentreZoom !== null ? glZoom(recentreZoom) : Math.max(map.getZoom(), glZoom(LOCAL_ZOOM));
-      camera.pick([fix.lon, fix.lat], { zoom, duration: CAMERA_MS, keeps: intent });
+      pick(map, [fix.lon, fix.lat], { zoom, duration: CAMERA_MS, keeps: "own-ship" });
       return;
     }
-    // Not over the arrow's move in: the owner lets the follow's steps go
-    // by while a pick has the camera, as the next fix's ease, a quarter
-    // second on in a dry run, stopped it part way, the map left two
-    // levels short of the run's zoom (dry-run.spec, 2026-11-13).
-    // A dry run's scrub under the finger jumps with it, an ease behind it
-    // being a step late at every move (the speed work, 2026-11-27); its
-    // first step after the press glides, the press landing miles along.
-    if (!follow) return;
-    const scrubbed = simulated && scrub.held;
-    camera.follow(intent, [fix.lon, fix.lat], { jump: scrubbed && (scrub.moved || "glide") });
-    if (scrubbed) scrub.moved = true;
+    // Each fix a step of the follow, which lets the arrow's move in land
+    // first: the next fix, a quarter second on in a dry run, stopped it
+    // part way, two levels short of the run's zoom (dry-run.spec,
+    // 2026-11-13). A real GPS's step under 8 px is jumped, one redraw a
+    // fix (the owner's Q1, 2026-11-21); the dry run always eases.
+    if (follow) followTo(map, [fix.lon, fix.lat], { jumpUnderPx: simulated ? 0 : 8 });
   }, [map, fix, enabled, simulated, follow, recentred, recentreZoom]);
   // A tap on it its card (`card`), as Apple Maps' My Location opens one:
   // in the map's one tap, before anything under it, within a finger's

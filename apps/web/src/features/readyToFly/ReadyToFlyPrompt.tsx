@@ -1,14 +1,18 @@
-import { Suspense, lazy, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import SheetDialog from "../../components/SheetDialog";
 import { routeKeyOf, useBriefPlan } from "../../lib/briefPlan";
+import { lazyModule } from "../../lib/lazyModule";
 import { underway } from "../../lib/map/position/glide";
 import { useOwnShip } from "../../lib/map/position/ownShip";
 import { useReadyToFly } from "./useReadyToFly";
 
 /** The prompt's actions, the Brief's own rows (ReadyToFly), on the Brief's
  *  chunk: drawn only once a start finds something to fix, so they are not
- *  in the first load every pilot waits for (scripts/first-load.mjs). */
-const ReadyAction = lazy(() => import("./ReadyToFly").then((m) => ({ default: m.ReadyAction })));
+ *  in the first load every pilot waits for (scripts/first-load.mjs). Drawn
+ *  as their module comes in, not by suspending: a Suspense boundary's retry
+ *  waits behind any other work, a dry run's every frame (SheetDialog). */
+const rows = lazyModule(() => import("./ReadyToFly"));
+const useRows = (wanted: boolean) => rows.use(wanted);
 
 /** The routes already asked about, this visit: once per route, so a dry
  *  run played again or own ship turned off and on is not asked twice. */
@@ -45,6 +49,7 @@ export function ReadyToFlyPrompt({ dryPlaying }: { /** A dry run playing (the pl
       setOpen(true);
     }
   }, [started, dryPlaying, route, caution]);
+  const ReadyAction = useRows(open)?.ReadyAction;
   const answer = ready.answer;
   if (!answer) return null;
   // The app's one way of asking (SheetDialog): from the bottom on a phone,
@@ -60,11 +65,8 @@ export function ReadyToFlyPrompt({ dryPlaying }: { /** A dry run playing (the pl
       testId="ready-prompt"
     >
       <div className="flex flex-col gap-2 text-left">
-        <Suspense fallback={null}>
-          {answer.actions.map((item) => (
-            <ReadyAction key={item.key} item={item} ready={ready} onDone={() => setOpen(false)} />
-          ))}
-        </Suspense>
+        {ReadyAction &&
+          answer.actions.map((item) => <ReadyAction key={item.key} item={item} ready={ready} onDone={() => setOpen(false)} />)}
       </div>
     </SheetDialog>
   );

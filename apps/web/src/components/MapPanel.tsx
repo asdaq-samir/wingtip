@@ -165,20 +165,13 @@ export default function MapPanel(props: Props) {
   // text size grows taller than the pill (FlightFoot's min-height).
   const barRoom = footBarUp ? barHeight : 0;
   const cover = Math.max(sheetCover.cover, barRoom);
-  const least = Math.max(sheetCover.least, barRoom);
   // The inspector's column while a card is in it: the panel's width.
   const right = inspector && cardsUp ? CARD : 0;
-  // The sheet the map slides with, frame by frame (useSlidingSheet): a
-  // phone's bottom sheet with no card over it.
-  const slides = bottomSheet && !cardsUp && !!sheetNode && most > 0;
+  // The room a card opens to (roomAsCardOpens): half's, or beside the inspector's column.
   useEffect(() => {
-    useSlidingSheet.setState({
-      sheet: slides && sheetNode ? { node: sheetNode, least, most } : null,
-      half: bottomSheet ? most : 0,
-      side: inspector ? inspectorRoom(CARD) : 0,
-    });
-  }, [slides, sheetNode, least, most, bottomSheet, inspector]);
-  useEffect(() => () => useSlidingSheet.setState({ sheet: null, half: 0, side: 0 }), []);
+    useSlidingSheet.setState({ half: bottomSheet ? most : 0, side: inspector ? inspectorRoom(CARD) : 0 });
+  }, [most, bottomSheet, inspector]);
+  useEffect(() => () => useSlidingSheet.setState({ half: 0, side: 0 }), []);
   // The pages, drawn whenever the workspace has them and is not flying: a
   // card alone over them (`layer` "card") is drawn from inside one, the
   // Brief from FPL's (PlanPage), so put away with them it never opened.

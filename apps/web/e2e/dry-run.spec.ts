@@ -199,52 +199,61 @@ test(
   },
 );
 
-test(
-  "the dry run's airplane is kept in the middle of what the panel leaves as the sheet goes down and up; panned, it is the pilot's map until the arrow",
-  { tag: "@layout" },
-  async ({ page }) => {
-    // The owner's notice: "during dry run map should adjust as well to the
-    // pill and half card". A pan makes the map the pilot's, as Apple Maps'
-    // tracking ends on a drag (4087efc57, "I like the stock behavior"): the
-    // sheet then only pads it, and the location arrow takes it back.
-    await page.goto("/app/plan?dep=C81&dest=KDLH");
-    await settle(page);
-    await openPanel(page);
-    await openProfile(page);
-    const start = sideDrawer(page).getByTestId("dry-run-start");
-    await expect(start).toBeVisible({ timeout: slow(60_000) });
-    await pressDryRunStart(page, start);
-    await expect(page.locator('[data-own-ship="on"]')).toHaveCount(1);
-    const inTheMiddle = async () => {
-      await settled(frontSheet(page));
-      // Polled: the ship's place, until the map has followed it to the middle.
-      await expect(async () => {
-        const at = await shipAt(page, true),
-          middle = await middleOfFront(page);
-        expect(Math.abs(at.x - middle.x)).toBeLessThan(40);
-        expect(Math.abs(at.y - middle.y)).toBeLessThan(40);
-      }).toPass({ timeout: slow(10_000) });
-    };
-    await grabberTo(page, "peek");
-    await inTheMiddle();
-    await grabberTo(page, "half");
-    await inTheMiddle();
-    // Panned by hand, off the middle: the map no longer follows it, and the arrow offers to again.
-    const viewport = page.viewportSize()!;
-    const from = { x: viewport.width < 660 ? viewport.width / 2 : viewport.width * 0.75, y: 150 };
-    await page.mouse.move(from.x, from.y);
-    await page.mouse.down();
-    await page.mouse.move(from.x - 90, from.y - 60, { steps: 8 });
-    await page.mouse.up();
-    // Never the whole route in sight at the run's zoom: the route's first (MyPositionButton's routeAway).
-    const arrow = page.locator("[data-map-controls]").getByTestId("my-position-button");
-    await expect(arrow).toHaveAccessibleName("Show the whole route");
-    await arrow.click();
-    await expect(arrow).toHaveAccessibleName("Follow the airplane");
-    await arrow.click();
-    await inTheMiddle();
-  },
-);
+// Under Reduce Motion, as the suite runs by default: own ship's follow jumps
+// once a fix (MapLibre's own reduced motion), so the map is drawn four times
+// a second rather than every frame of a glide. On CI's software GL that glide
+// held Chromium's GPU process at six to seven cores, and this test ran out of
+// its time with three browsers on four cores. Where the airplane ends up is
+// the same either way; the glide is dry-run-follow.spec's.
+test.describe(() => {
+  test.use({ motion: false });
+  test(
+    "the dry run's airplane is kept in the middle of what the panel leaves as the sheet goes down and up; panned, it is the pilot's map until the arrow",
+    { tag: "@layout" },
+    async ({ page }) => {
+      // The owner's notice: "during dry run map should adjust as well to the
+      // pill and half card". A pan makes the map the pilot's, as Apple Maps'
+      // tracking ends on a drag (4087efc57, "I like the stock behavior"): the
+      // sheet then only pads it, and the location arrow takes it back.
+      await page.goto("/app/plan?dep=C81&dest=KDLH");
+      await settle(page);
+      await openPanel(page);
+      await openProfile(page);
+      const start = sideDrawer(page).getByTestId("dry-run-start");
+      await expect(start).toBeVisible({ timeout: slow(60_000) });
+      await pressDryRunStart(page, start);
+      await expect(page.locator('[data-own-ship="on"]')).toHaveCount(1);
+      const inTheMiddle = async () => {
+        await settled(frontSheet(page));
+        // Polled: the ship's place, until the map has followed it to the middle.
+        await expect(async () => {
+          const at = await shipAt(page, true),
+            middle = await middleOfFront(page);
+          expect(Math.abs(at.x - middle.x)).toBeLessThan(40);
+          expect(Math.abs(at.y - middle.y)).toBeLessThan(40);
+        }).toPass({ timeout: slow(10_000) });
+      };
+      await grabberTo(page, "peek");
+      await inTheMiddle();
+      await grabberTo(page, "half");
+      await inTheMiddle();
+      // Panned by hand, off the middle: the map no longer follows it, and the arrow offers to again.
+      const viewport = page.viewportSize()!;
+      const from = { x: viewport.width < 660 ? viewport.width / 2 : viewport.width * 0.75, y: 150 };
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(from.x - 90, from.y - 60, { steps: 8 });
+      await page.mouse.up();
+      // Never the whole route in sight at the run's zoom: the route's first (MyPositionButton's routeAway).
+      const arrow = page.locator("[data-map-controls]").getByTestId("my-position-button");
+      await expect(arrow).toHaveAccessibleName("Show the whole route");
+      await arrow.click();
+      await expect(arrow).toHaveAccessibleName("Follow the airplane");
+      await arrow.click();
+      await inTheMiddle();
+    },
+  );
+});
 
 test("half way a dry run started from the profile's card plays in the card, in on its airplane", async ({ page }) => {
   test.skip((page.viewportSize()?.width ?? 0) >= 660, "a phone's sheet");

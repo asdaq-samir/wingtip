@@ -124,7 +124,6 @@ export default defineConfig(
     files: ["src/**/*.{ts,tsx}"],
     ignores: [
       "src/lib/map/gl/camera.ts",
-      "src/lib/map/gl/cameraParts.ts",
       "src/features/plan-map/terrain/**",
       "src/features/replay/**",
       "src/components/ChartPages.tsx",
@@ -136,7 +135,8 @@ export default defineConfig(
         ...["easeTo", "flyTo", "jumpTo", "fitBounds"].map((property) => ({
           object: "map",
           property,
-          message: "Ask the camera's owner (cameraOf(map) in lib/map/gl/camera) with an intent instead of moving the map.",
+          message:
+            "Move the map through lib/map/gl/camera (pick, fit, follow, room), so a pick or a fit lands before a follow or the sheet moves it.",
         })),
       ],
     },

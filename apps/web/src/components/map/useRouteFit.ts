@@ -1,10 +1,10 @@
 import type * as maplibregl from "maplibre-gl";
-import { useCallback, useEffect, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import type { Course } from "../../lib/api/types";
-import type { MapInsets } from "../../lib/mapChrome";
+import { useMapInsets } from "../../lib/mapChrome";
 import { FIT_MARGIN } from "../../lib/map/clear";
 import { useOwnShip } from "../../lib/map/position/ownShip";
-import { cameraOf } from "../../lib/map/gl/camera";
+import { fit as fitTo } from "../../lib/map/gl/camera";
 import { coursePoints } from "../../lib/course";
 import { padOf } from "./makeMap";
 import { useIsMobile } from "../../hooks/use-mobile";
@@ -28,16 +28,14 @@ const routePointsKey = (course: Course) =>
  * buttons; and whether the route is out of sight, for the arrow to offer
  * it back.
  *
- * A fit still flying when the sheet turns is aimed again at the sheet's
- * new room by the camera's owner (lib/map/gl/camera's room), as a point
- * picked is: the sheet's own ease of the padding, a second camera move,
- * stopped MapLibre's fit where it was, so
- * a destination typed as the keyboard went, or a stop as the sheet came
- * down, left the course half fitted, its end at the map's edge or under
- * the sheet (the owner, 2026-11-11: "it didn't center the course on the
- * map").
+ * Fitted with MapLibre's fitBounds over the room the sheet is going to
+ * (the insets' store, told as its snap point is set), not the padding the
+ * map still has while the sheet slides; the sheet's room, once it
+ * settles, waits for the fit to land (lib/map/gl/camera), where its ease
+ * once stopped the fit half way (the owner, 2026-11-11: "it didn't
+ * center the course on the map").
  */
-export function useRouteFit(map: maplibregl.Map | null, course: Course | null, insets: RefObject<MapInsets>, duration: number) {
+export function useRouteFit(map: maplibregl.Map | null, course: Course | null, duration: number) {
   const wide = !useIsMobile();
   const routeKey = course ? routePointsKey(course) : null;
   const routeBounds = useCallback((): [[number, number], [number, number]] | null => {
@@ -59,9 +57,9 @@ export function useRouteFit(map: maplibregl.Map | null, course: Course | null, i
     (animate: boolean) => {
       const bounds = routeBounds();
       if (!map || !bounds) return;
-      cameraOf(map).fit(bounds, { margin: FIT_MARGIN, duration: animate ? duration : 0, pad: padOf(insets.current) });
+      fitTo(map, bounds, { margin: FIT_MARGIN, duration: animate ? duration : 0, pad: padOf(useMapInsets.getState()) });
     },
-    [map, routeBounds, duration, insets],
+    [map, routeBounds, duration],
   );
   const fitted = useRef<string | null>(null);
   useEffect(() => {
@@ -93,12 +91,13 @@ export function useRouteFit(map: maplibregl.Map | null, course: Course | null, i
     if (!map || !course) return;
     const line = course.course_line as [number, number][];
     const check = () => {
-      const { bottom, left } = insets.current;
+      const insets = useMapInsets.getState();
+      const { bottom, left } = insets;
       // A desktop's side panel at its pill covers only the window's top
       // left corner, not the width its top inset says: a route beside it
       // is in sight, and the arrow offered the route fitted already
       // (route-fit.spec's desktop runs). Out from it, its left inset says.
-      const top = wide ? 0 : insets.current.top;
+      const top = wide ? 0 : insets.top;
       const { clientWidth: w, clientHeight: h } = map.getContainer();
       const out = line.some(([lat, lon]) => {
         const p = map.project([lon, lat]);
@@ -111,5 +110,5 @@ export function useRouteFit(map: maplibregl.Map | null, course: Course | null, i
     return () => {
       map.off("moveend", check);
     };
-  }, [map, course, insets, wide]);
+  }, [map, course, wide]);
 }
