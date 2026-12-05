@@ -4,7 +4,7 @@ import type { ProcedureDrawing } from "../../lib/api/types";
 import { fieldListParams, fieldListsOf, prunedFieldLists, NO_DIRECT } from "../plan";
 import { MAX_STOPS, altitudesOf, altitudesParam, departureOf, identOf, routeOf, stopsOf } from "../../lib/identSchema";
 import { sameField, type PickedProcedure } from "../../lib/procedures";
-import { courseQuery, queryClient } from "../../lib/queryClient";
+import { prefetchCourse, queryClient } from "../../lib/queryClient";
 import { feel } from "../../lib/haptics";
 import { rebasedRoute } from "./routeRebase";
 import type { RouteParts } from "./RouteBox";
@@ -65,7 +65,7 @@ export function useRouteEdits({
       // answer starts the planner's chart read and ground (app.prefetch).
       const via = stopsOf(parts.stops.join(","));
       const whole = routeOf(dep, dest, via);
-      if (whole) void queryClient.prefetchQuery(courseQuery(whole.dep, whole.dest, via));
+      if (whole) prefetchCourse(whole.dep, whole.dest, via);
       void setAddress((prev) => {
         const { dep, stops, dest } = rebasedRoute(drawn, parts, {
           dep: departureOf(prev.dep),

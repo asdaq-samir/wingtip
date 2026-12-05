@@ -4,7 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from "react-router";
 import { NuqsAdapter, enableHistorySync } from "nuqs/adapters/react";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
-import { chartQuery, courseQuery, overlayTilesQuery, queryClient } from "./lib/queryClient";
+import { chartQuery, overlayTilesQuery, prefetchCourse, queryClient } from "./lib/queryClient";
 import { flightsQuery } from "./lib/queryClientRecords";
 import { api } from "./lib/api/client";
 import { flushPendingDeletes } from "./lib/pendingDeletes";
@@ -213,22 +213,18 @@ if (unshared) {
 const opening = unshared ?? new URLSearchParams(window.location.search);
 const openingDep = opening.get("dep")?.trim().toUpperCase();
 const openingDest = opening.get("dest")?.trim().toUpperCase();
-const prefetchCourse = () => {
+const prefetchOpening = () => {
   const openingStops = stopsOf(opening.get("stops"));
   if (routeOf(openingDep, openingDest, openingStops)) {
     // Quiet: if the planner is down, the page's own course query says so
     // once it mounts and asks again -- under the page's rule, not this one.
-    // With the chart's cycle in its key, as the page asks it (usePlan): on a
-    // first visit, none kept, the chart first (about a millisecond), where
-    // the course was asked without the cycle and again with it.
-    const ask = () => void queryClient.prefetchQuery({ ...courseQuery(openingDep!, openingDest!, openingStops), meta: { silent: true } });
-    void queryClient.ensureQueryData({ ...chartQuery, meta: { silent: true } }).then(ask, ask);
+    prefetchCourse(openingDep!, openingDest!, openingStops);
   }
 };
 // A stop's form is the engine's (lib/identSchema stopOf), so a route with
 // stops is asked for once the engine is there; one without, at once.
-if (opening.get("stops")) void engineLoaded.then(prefetchCourse, () => {});
-else prefetchCourse();
+if (opening.get("stops")) void engineLoaded.then(prefetchOpening, () => {});
+else prefetchOpening();
 
 // A chunk that will not load -- the deploy after this page's own replaced
 // it, or no signal -- recovered by itself where a newer build is served:
