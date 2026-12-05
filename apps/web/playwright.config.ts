@@ -85,6 +85,12 @@ const iosAudit = !iosOn ? [] : process.env.IOS_AUDIT ? iosDevices : iosDevices.f
 
 export default defineConfig({
   testDir: "./e2e",
+  // Specs only: e2e/har.test.ts is Vitest's (guards:har), which reads the
+  // services' OpenAPI documents an e2e runner has no copy of; Playwright's
+  // default pattern takes *.test.ts too, and a full run failed every shard
+  // loading it (run 47508617591). Projects with a testMatch of their own
+  // (setup, the WebKit sheet) keep it.
+  testMatch: "**/*.spec.ts",
   // 60s, not Playwright's 30s. The suite runs every test against the real
   // stack, both viewports at once, and a full run's slowest tests take
   // 25-31s there (the departure-time ETAs, the map's popups, the Class B
