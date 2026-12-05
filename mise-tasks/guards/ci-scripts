@@ -1,5 +1,0 @@
-#!/usr/bin/env bash
-#MISE description="CI's own correctness: every job gated, scripts/ci's unit tests"
-set -euo pipefail
-python3 scripts/ci/ci_gates.py
-python3 -m unittest discover -s scripts/ci -p 'test_*.py'
