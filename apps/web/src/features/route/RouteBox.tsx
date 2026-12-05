@@ -101,6 +101,7 @@ export default function RouteBox({
     onValue,
     onSubmit,
     onKeyDown,
+    onPillKeyDown,
     onFocus,
     onFieldClick,
     onPress,
@@ -246,6 +247,7 @@ export default function RouteBox({
                 {/* Wrapped, no wider than the box: Base UI's least width, fit-content, ran past its edge. */}
                 <ScrollArea.Content
                   ref={slideRow}
+                  onKeyDownCapture={onPillKeyDown}
                   style={wrapped ? { minWidth: 0 } : undefined}
                   className={cn("flex items-center py-1 pr-2", wrapped ? "flex-wrap" : "flex-nowrap")}
                 >

@@ -217,22 +217,33 @@ export function useRouteBox({
   // A point's menu (its pill's DropdownMenu, RoutePill) from the keyboard,
   // as a tap opens it: the pill is the menu's trigger.
   const openMenu = (pill: HTMLElement) => pill.click();
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+  // A focused pill's keys, taken before the field's own (RouteBox's
+  // capture, above the TokenField) and kept from it: the field's arrows
+  // move its caret from the page's selection, which a pill focused from
+  // outside the box (the one search put away) leaves outside the field,
+  // and React Aria's TokenField (react-aria 3.53.1 and 3.54.0) then climbs from that
+  // node for the field's root forever: the page froze at an ArrowRight
+  // (route-pills.spec, PR #763's run 47526797961).
+  const onPillKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const pill = (e.target as HTMLElement).closest<HTMLElement>("[data-point]");
-    // Delete (or Backspace) on a focused pill takes it out, as its menu
-    // does; Enter opens its menu; the arrows go from pill to pill in the
-    // route's order, as a toolbar's buttons do (WAI-ARIA's roving focus).
-    if (pill && (e.key === "Delete" || e.key === "Backspace")) {
-      e.preventDefault();
-      remove(Number(pill.dataset.point));
-    } else if (pill && (e.key === "ArrowLeft" || e.key === "ArrowRight")) {
-      e.preventDefault();
+    if (!pill) return;
+    // Delete (or Backspace) takes it out, as its menu does; Enter opens
+    // its menu; the arrows go from pill to pill in the route's order, as a
+    // toolbar's buttons do (WAI-ARIA's roving focus).
+    if (e.key === "Delete" || e.key === "Backspace") remove(Number(pill.dataset.point));
+    else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       const pills = [...(field.current?.querySelectorAll<HTMLElement>("[data-point]") ?? [])];
       pills[pills.indexOf(pill) + (e.key === "ArrowLeft" ? -1 : 1)]?.focus();
-    } else if (e.key === "Enter") {
+    } else if (e.key === "Enter") openMenu(pill);
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === "Enter") {
       // A point selected in the field (Shift and an arrow, or a tap on its
-      // token by a reader), or its pill focused: its menu, not Return's.
-      const selected = pill ? [pill] : [...(field.current?.querySelectorAll<HTMLElement>("[data-selected] [data-point]") ?? [])];
+      // token by a reader): its menu, not Return's.
+      const selected = [...(field.current?.querySelectorAll<HTMLElement>("[data-selected] [data-point]") ?? [])];
       if (selected.length !== 1) return;
       e.preventDefault();
       openMenu(selected[0]!);
@@ -291,6 +302,7 @@ export function useRouteBox({
     onValue,
     onSubmit,
     onKeyDown,
+    onPillKeyDown,
     onFocus,
     onFieldClick,
     onPress,
