@@ -5,7 +5,6 @@ import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import type { APIResponse, Request, Route } from "@playwright/test";
 import { answering, asRecorded, bodyOf, HAR_UPDATE, type Entry } from "./har";
-import { postedAs } from "./harPost";
 
 /* A `har` spec's route.fetch() (e2e/har.ts; docs/CI.md, "HAR specs"), beside
  * har.ts for its size: the spec's own "change part of it" code as it was,
@@ -26,8 +25,8 @@ const contextOf = (request: Request) => {
  * the HARs key it, its answer kept in the test's HAR as Playwright keeps
  * one of Node's (an `_apiRequest` entry, its body in the store), beside the
  * page's changed copy. Replaying, it is that answer, found as the HAR
- * fixture finds the page's: the ask as recorded (asRecorded), then its
- * method, URL and, for a POST, body; a page's unchanged answer to the same
+ * fixture finds the page's, as Playwright's lookup does: the ask as
+ * recorded (asRecorded), then its method, URL and, for a POST, body; a page's unchanged answer to the same
  * ask does as well. One no HAR holds fails the test, named. Outside a `har`
  * spec it is route.fetch.
  */
@@ -37,15 +36,15 @@ export async function harFetch(route: Route, options: { url?: string } = {}): Pr
   const kept = context && answering.get(context);
   if (!kept) return route.fetch(options);
   const method = request.method();
-  const url = asRecorded(options.url ?? request.url(), method, kept.har);
+  const url = asRecorded(options.url ?? request.url());
   if (HAR_UPDATE) {
     const answer = await route.fetch({ url });
     kept.fetched.push(await entryOf(request, method, url, answer, kept.folder));
     return answer;
   }
-  const posted = postedAs(url, request.postData(), kept.har.posts);
+  const posted = request.postData();
   const samePost = (e: Entry) => method !== "POST" || !posted || !e.request.postData || bodyOf(e.request.postData).toString() === posted;
-  const found = kept.har.entries
+  const found = kept.entries
     .filter((e) => e.request.method === method && e.request.url === url && !e._wasFulfilled && samePost(e))
     .sort((a, b) => Number(!!b._apiRequest) - Number(!!a._apiRequest))[0];
   if (!found) {
