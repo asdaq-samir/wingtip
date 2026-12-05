@@ -14,7 +14,7 @@ name = "wingtip_core"
 # default `accurate` feature off: that is the polygon area's sums, which
 # geo never asks.
 [dependencies]
-geographiclib-rs = { version = "0.2.7", default-features = false }
+geographiclib-rs = { version = "=0.2.7", default-features = false }
 
 [lints]
 workspace = true

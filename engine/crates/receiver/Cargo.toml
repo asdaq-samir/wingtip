@@ -15,7 +15,7 @@ name = "wingtip_receiver"
 # its default `simd-unsafe` feature off. The web asks no receiver rule, so
 # the WebAssembly carries none of it.
 [dependencies]
-base64 = { version = "0.23.1", default-features = false, features = ["alloc"] }
+base64 = { version = "=0.23.1", default-features = false, features = ["alloc"] }
 wingtip-core = { path = "../core" }
 wingtip-flight = { path = "../flight" }
 

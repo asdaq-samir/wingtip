@@ -13,8 +13,8 @@ name = "wingtip_airspace"
 # system library, so the phones carry it as it is; similar for how alike
 # two sounds are (spoken.rs), its diff alone, with none of its features.
 [dependencies]
-crc32fast = "1.5.5"
-similar = { version = "3.2.1", default-features = false }
+crc32fast = "=1.5.5"
+similar = { version = "=3.2.1", default-features = false }
 wingtip-core = { path = "../core" }
 wingtip-flight = { path = "../flight" }
 wingtip-procedures = { path = "../procedures" }
