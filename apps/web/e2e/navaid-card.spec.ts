@@ -1,4 +1,6 @@
 import { test, expect } from "./test";
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/navaid-card).
+test.use({ har: true });
 
 // The Northbrook VOR/DME as the suite's overlay tiles have it
 // (e2e/fixtures/overlay-tiles), from the owner's iPhone screenshot of its

@@ -22,7 +22,9 @@ import { inSight } from "./inSight";
 import { pickAirplane } from "./startState";
 import { steady } from "./pacing";
 
-test.beforeEach(({ page, planner }, info) => Promise.all([pickAirplane(page), info.tags.includes("@e2e") ? undefined : planner.routes()]));
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/checkpoints).
+test.use({ har: true });
+test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**
  * The nav log's checkpoints: selected by a click, by Enter or by a pick
@@ -150,58 +152,62 @@ async function navLogWithCheckpoints(page: Page) {
   return table;
 }
 
-test(
-  "plan page: a checkpoint picked on the map is brought into sight in the nav log, and its card's close puts the selection away",
-  { tag: ["@smoke", "@e2e", "@layout"] },
-  async ({ page }) => {
-    // The Nav Log open over FPL, lowered to half, the route's map above it:
-    // a pick on the map selects its row while the pick's card is up, and
-    // the card's close puts the selection away with its ring (rules.md §14,
-    // the owner, 2026-11-18), where the pick outlived its card before.
-    const table = await navLogWithCheckpoints(page);
-    await grabberTo(page, "half");
-    const logCard = page.locator("[data-sheet-card]").filter({ has: navLogSheet(page) });
-    const card = (await logCard.boundingBox())!;
-    // A checkpoint late on the route, so the log has rows above it: one
-    // the map shows clear of the card -- above a phone's, beside a
-    // desktop's side panel, which runs the window's height -- as its
-    // badges give way to each other and a phone's view leaves some out
-    // until closer in (MapLibre's collision).
-    // And one whose row is out of the log's sight: a row in sight already
-    // is left where it is (revealRow), so which badge the map happened to
-    // show decided whether there was a move to see (CI, 3b93f8d5a: 0.27).
-    const scroller = navLogScroller(page);
-    const rowOutOfSight = (n: string) =>
-      scroller.evaluate((box, n) => {
-        const view = box.getBoundingClientRect();
-        const mark = [...box.querySelectorAll('[role="row"] [data-mark="checkpoint"]')].find((e) => e.textContent?.trim() === n);
-        const row = mark?.closest('[role="row"]')?.getBoundingClientRect();
-        return !row || row.top < view.top || row.bottom > view.bottom;
-      }, n);
-    const late = async () => {
-      const marks = (await drawnMarks(page, "route-marks")).filter(
-        (m) => m.kind === "checkpoint" && Number(m.text) >= 8 && (m.y < card.y - 16 || m.x > card.x + card.width + 16),
-      );
-      for (const m of marks) if (await rowOutOfSight(m.text ?? "")) return m;
-      return null;
-    };
-    await mapStill(page);
-    await expect.poll(late, { timeout: 30_000 }).not.toBeNull();
-    const mark = (await late())!;
-    await page.mouse.click(mark.x, mark.y);
-    // Its card over the log's, the one picked.
-    const pickCard = page.locator("[data-sheet-card][data-open]").last();
-    await expect(pickCard).toContainText(`Checkpoint ${mark.text}`);
-    const selectedRow = table.locator('[role="row"][data-selected]');
-    await expect(selectedRow).toHaveCount(1);
-    // Its row brought wholly into what can be seen of the log, above the
-    // screen's foot at the half detent (revealRow).
-    await expect.poll(() => inSight(scroller), { timeout: 10000 }).toBe("in sight");
-    // The card's close: the pick put away, its row's selection with it.
-    await pickCard.getByTestId("sheet-card-close").click();
-    await expect(selectedRow).toHaveCount(0);
-  },
-);
+// The journey that walks the real stack (@e2e), not the HARs.
+test.describe(() => {
+  test.use({ har: false });
+  test(
+    "plan page: a checkpoint picked on the map is brought into sight in the nav log, and its card's close puts the selection away",
+    { tag: ["@smoke", "@e2e", "@layout"] },
+    async ({ page }) => {
+      // The Nav Log open over FPL, lowered to half, the route's map above it:
+      // a pick on the map selects its row while the pick's card is up, and
+      // the card's close puts the selection away with its ring (rules.md §14,
+      // the owner, 2026-11-18), where the pick outlived its card before.
+      const table = await navLogWithCheckpoints(page);
+      await grabberTo(page, "half");
+      const logCard = page.locator("[data-sheet-card]").filter({ has: navLogSheet(page) });
+      const card = (await logCard.boundingBox())!;
+      // A checkpoint late on the route, so the log has rows above it: one
+      // the map shows clear of the card -- above a phone's, beside a
+      // desktop's side panel, which runs the window's height -- as its
+      // badges give way to each other and a phone's view leaves some out
+      // until closer in (MapLibre's collision).
+      // And one whose row is out of the log's sight: a row in sight already
+      // is left where it is (revealRow), so which badge the map happened to
+      // show decided whether there was a move to see (CI, 3b93f8d5a: 0.27).
+      const scroller = navLogScroller(page);
+      const rowOutOfSight = (n: string) =>
+        scroller.evaluate((box, n) => {
+          const view = box.getBoundingClientRect();
+          const mark = [...box.querySelectorAll('[role="row"] [data-mark="checkpoint"]')].find((e) => e.textContent?.trim() === n);
+          const row = mark?.closest('[role="row"]')?.getBoundingClientRect();
+          return !row || row.top < view.top || row.bottom > view.bottom;
+        }, n);
+      const late = async () => {
+        const marks = (await drawnMarks(page, "route-marks")).filter(
+          (m) => m.kind === "checkpoint" && Number(m.text) >= 8 && (m.y < card.y - 16 || m.x > card.x + card.width + 16),
+        );
+        for (const m of marks) if (await rowOutOfSight(m.text ?? "")) return m;
+        return null;
+      };
+      await mapStill(page);
+      await expect.poll(late, { timeout: 30_000 }).not.toBeNull();
+      const mark = (await late())!;
+      await page.mouse.click(mark.x, mark.y);
+      // Its card over the log's, the one picked.
+      const pickCard = page.locator("[data-sheet-card][data-open]").last();
+      await expect(pickCard).toContainText(`Checkpoint ${mark.text}`);
+      const selectedRow = table.locator('[role="row"][data-selected]');
+      await expect(selectedRow).toHaveCount(1);
+      // Its row brought wholly into what can be seen of the log, above the
+      // screen's foot at the half detent (revealRow).
+      await expect.poll(() => inSight(scroller), { timeout: 10000 }).toBe("in sight");
+      // The card's close: the pick put away, its row's selection with it.
+      await pickCard.getByTestId("sheet-card-close").click();
+      await expect(selectedRow).toHaveCount(0);
+    },
+  );
+});
 
 test(
   "plan page: a nav log row clicked in view stays put, is kept over another tab, and clicked again is put away",

@@ -16,8 +16,17 @@ import {
 import { planFromSearch } from "./oneSearch";
 import { fromRest } from "./startState";
 
-// The planner's answers from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/fpl-one-layout).
+test.use({ har: true });
+// The one search answers from the phone's own copy; the planner's answer,
+// which a route typed and sent with Enter cancels or not as the frames
+// fall, never comes (as route-fields.spec has it).
+test.beforeEach(({ page }) =>
+  page.route(
+    (url) => url.pathname.endsWith("/api/planner/airports/search"),
+    (route) => route.abort(),
+  ),
+);
 
 /**
  * FPL's one layout (decision 0047, the owner's two-row timeline of

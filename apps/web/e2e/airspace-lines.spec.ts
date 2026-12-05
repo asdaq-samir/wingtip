@@ -2,6 +2,8 @@ import { test, expect, type Page } from "./test";
 import { airportMark, drawn, openMapSettings } from "./helpers";
 import { mapStill } from "./mapHelpers";
 import { wheelIn } from "./mapZoom";
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/airspace-lines).
+test.use({ har: true });
 
 /**
  * The Class B, C and D over the chart, with their altitudes as the
@@ -24,18 +26,22 @@ const vors = async (page: Page): Promise<string[]> =>
   (await drawn(page, "navaid-marks")).filter((m) => m.kind === "vor").map((m) => String(m.ident));
 
 test("Chicago's airspace is drawn over the chart with its altitudes, and the switch takes it off", { tag: "@layout" }, async ({ page }) => {
-  // The planner's overlay tiles, through the gateway: the cycle's archive
-  // and its airspace layer (in CI the suite's own, round Chicago).
-  const answer = await page.request.get("/api/planner/overlay-tiles");
-  expect(answer.ok()).toBe(true);
-  const tiles: { name: string; layers: { name: string; features: number }[] } = await answer.json();
-  expect(tiles.layers.find((l) => l.name === "airspace")!.features).toBeGreaterThan(10);
-  const header = await page.request.get(`/api/planner/overlay-tiles/${tiles.name}.pmtiles`, { headers: { Range: "bytes=0-6" } });
-  expect(header.status()).toBe(206);
-  expect((await header.body()).toString("latin1")).toBe("PMTiles");
-
   // O'Hare's card brings the map in on it, close enough for the labels.
   await page.goto("/app/plan?place=KORD");
+  // The planner's overlay tiles, asked from the page (a page.request goes
+  // from Node, past every route): the cycle's archive and its airspace
+  // layer (the suite's own, round Chicago), read by range.
+  const { tiles, status, header } = await page.evaluate(async () => {
+    const tiles = (await (await fetch("/api/planner/overlay-tiles")).json()) as {
+      name: string;
+      layers: { name: string; features: number }[];
+    };
+    const answer = await fetch(`/api/planner/overlay-tiles/${tiles.name}.pmtiles`, { headers: { Range: "bytes=0-6" } });
+    return { tiles, status: answer.status, header: await answer.text() };
+  });
+  expect(tiles.layers.find((l) => l.name === "airspace")!.features).toBeGreaterThan(10);
+  expect(status).toBe(206);
+  expect(header).toBe("PMTiles");
   await expect.poll(() => lines(page), { timeout: 30000 }).toBeGreaterThan(5);
   // The altitudes on the rings in their dark tabs, as the sectional
   // writes them (the engine's words in the tiles, the owner's pick,
