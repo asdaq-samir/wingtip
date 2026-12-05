@@ -1,6 +1,10 @@
 import { test, expect } from "./test";
 import { openSection, openTab, settle, slow, openPanel } from "./helpers";
 import { pickAirplane } from "./startState";
+import { harFetch } from "./harFetch";
+
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/ifr-icing).
+test.use({ har: true });
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
@@ -19,7 +23,7 @@ test("under IFR a leg in cloud at or above the freezing level is icing possible,
   // under any IFR altitude out of C81, a report of moderate icing, and no
   // hazard or alternate to say anything first.
   await page.route("**/api/planner/navlog?*", async (route) => {
-    const response = await route.fetch();
+    const response = await harFetch(route);
     const body = (await response.text())
       .split("\n")
       .map((line) => {
@@ -33,7 +37,7 @@ test("under IFR a leg in cloud at or above the freezing level is icing possible,
     await route.fulfill({ response, body });
   });
   await page.route("**/api/planner/briefing?*", async (route) => {
-    const response = await route.fetch();
+    const response = await harFetch(route);
     const json = await response.json();
     Object.assign(json, {
       hazards: [],
@@ -106,7 +110,7 @@ test("under IFR the AWC's forecast icing at the altitude flown is a caution, leg
   // Nothing else to say first: no freezing level in reach, no hazard, no
   // alternate needed.
   await page.route("**/api/planner/navlog?*", async (route) => {
-    const response = await route.fetch();
+    const response = await harFetch(route);
     const body = (await response.text())
       .split("\n")
       .map((line) => {
@@ -119,7 +123,7 @@ test("under IFR the AWC's forecast icing at the altitude flown is a caution, leg
     await route.fulfill({ response, body });
   });
   await page.route("**/api/planner/briefing?*", async (route) => {
-    const response = await route.fetch();
+    const response = await harFetch(route);
     const json = await response.json();
     Object.assign(json, { hazards: [], gairmets: [], vfr_not_recommended: [], pireps: [] });
     await route.fulfill({ response, json });

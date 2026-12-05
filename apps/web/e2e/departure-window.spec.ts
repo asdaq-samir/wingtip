@@ -2,8 +2,8 @@ import { test, expect, type Page, NOON } from "./test";
 import { grabberTo, settle, sideDrawer, openBrief } from "./helpers";
 import { pickAirplane } from "./startState";
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
-// The planner's answers for C81 to KDLH from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.briefed());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/departure-window).
+test.use({ har: true });
 
 /**
  * "When should I go?" in the Brief: under the verdict, which stays

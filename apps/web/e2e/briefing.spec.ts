@@ -25,11 +25,8 @@ import {
 } from "./helpers";
 import { watchFor } from "./pacing";
 
-// The planner's answers from recordings, but for the journey that walks the real stack (@e2e).
-test.beforeEach(async ({ planner }, info) => {
-  if (info.tags.includes("@e2e")) return;
-  await planner.briefed();
-});
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/briefing), but for the journey that walks the real stack (@e2e).
+test.use({ har: true });
 
 /**
  * The flight planning panel: how it opens -- from its grabber, a pasted
@@ -256,49 +253,53 @@ test("plan page: the drawer closes the way the stock components close, and nothi
   await expect(page).not.toHaveURL(/[?&]view=full/);
 });
 
-test(
-  "plan page: a pasted briefing link opens the panel, and its grabber closes and reopens it",
-  { tag: ["@smoke", "@e2e", "@layout"] },
-  async ({ page }) => {
-    await page.goto("/app/plan?dep=C81&dest=KDLH&view=full");
-    await settle(page);
-    const drawer = sideDrawer(page);
-    await expect(drawer).toBeVisible();
-    // All the way up the route's box and chips with Share, the figures
-    // pinned at the foot.
-    await expect(sheetFoot(page).getByTestId("flight-line")).toBeVisible();
-    await expect(sheetFoot(page).getByTestId("share-route")).toBeVisible();
-
-    // No letter shortcuts on this page any more: the arrows walk the
-    // checkpoints and everything else has a button. `n` used to toggle
-    // this drawer and now does nothing.
-    await page.keyboard.press("n");
-    await watchFor(page, 300);
-    await expect(page).toHaveURL(/[?&]view=full/);
-
-    const grabber = page.getByTestId("sidebar-trigger-button");
-    // Down a size at a tap: half, the address dropping the parameter, the
-    // route's line and its chips' Share in sight; then the pill, its one
-    // line; back all the way up. The side panel is in or out, half and all
-    // the way up one box there: a tap puts it away (sheet/grabberSizes).
-    const side = page.viewportSize()!.width >= 660;
-    if (!side) {
-      await grabber.click();
-      await expect(drawer).toHaveAttribute("data-panel", "half");
-      await expect(page).not.toHaveURL(/[?&]view=full/);
-      await expect(drawer.getByTestId("route-summary")).toBeVisible();
+// The journey that walks the real stack (@e2e), not the HARs.
+test.describe(() => {
+  test.use({ har: false });
+  test(
+    "plan page: a pasted briefing link opens the panel, and its grabber closes and reopens it",
+    { tag: ["@smoke", "@e2e", "@layout"] },
+    async ({ page }) => {
+      await page.goto("/app/plan?dep=C81&dest=KDLH&view=full");
+      await settle(page);
+      const drawer = sideDrawer(page);
+      await expect(drawer).toBeVisible();
+      // All the way up the route's box and chips with Share, the figures
+      // pinned at the foot.
+      await expect(sheetFoot(page).getByTestId("flight-line")).toBeVisible();
       await expect(sheetFoot(page).getByTestId("share-route")).toBeVisible();
-    }
-    await grabber.click();
-    await expectDrawerClosed(page);
-    await expect(page).not.toHaveURL(/[?&]view=full/);
-    await expect(sheetFoot(page).getByTestId("flight-line")).toBeVisible();
 
-    await grabberTo(page, "full");
-    await expect(page).toHaveURL(/[?&]view=full/);
-    await expect(sheetFoot(page).getByTestId("flight-line")).toBeVisible();
-  },
-);
+      // No letter shortcuts on this page any more: the arrows walk the
+      // checkpoints and everything else has a button. `n` used to toggle
+      // this drawer and now does nothing.
+      await page.keyboard.press("n");
+      await watchFor(page, 300);
+      await expect(page).toHaveURL(/[?&]view=full/);
+
+      const grabber = page.getByTestId("sidebar-trigger-button");
+      // Down a size at a tap: half, the address dropping the parameter, the
+      // route's line and its chips' Share in sight; then the pill, its one
+      // line; back all the way up. The side panel is in or out, half and all
+      // the way up one box there: a tap puts it away (sheet/grabberSizes).
+      const side = page.viewportSize()!.width >= 660;
+      if (!side) {
+        await grabber.click();
+        await expect(drawer).toHaveAttribute("data-panel", "half");
+        await expect(page).not.toHaveURL(/[?&]view=full/);
+        await expect(drawer.getByTestId("route-summary")).toBeVisible();
+        await expect(sheetFoot(page).getByTestId("share-route")).toBeVisible();
+      }
+      await grabber.click();
+      await expectDrawerClosed(page);
+      await expect(page).not.toHaveURL(/[?&]view=full/);
+      await expect(sheetFoot(page).getByTestId("flight-line")).toBeVisible();
+
+      await grabberTo(page, "full");
+      await expect(page).toHaveURL(/[?&]view=full/);
+      await expect(sheetFoot(page).getByTestId("flight-line")).toBeVisible();
+    },
+  );
+});
 
 // A tap on the grabber steps the three sizes up from the pill and back
 // down again, as the October 11 panel the owner picked back did.

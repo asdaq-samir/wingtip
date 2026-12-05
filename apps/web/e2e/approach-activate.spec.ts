@@ -3,8 +3,8 @@ import { openRoute, openTab, settle, settled, sideDrawer, undoFromToast } from "
 import { pickAirplane } from "./startState";
 import { DRAWN, LIST, pickTransition, unfoldProcedure } from "./procedureStubs";
 
-// The planner's answers from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/approach-activate).
+test.use({ har: true });
 
 // The owner's load-then-activate (2026-11-22), as a GPS navigator has it:
 // an approach picked loads as a box off the route's line, Activate joins it
