@@ -26,7 +26,7 @@ final class LaunchTests: XCTestCase {
         let anyText = app.descendants(matching: .any).matching(NSPredicate(
             format: "elementType == %d OR elementType == %d",
             XCUIElement.ElementType.staticText.rawValue, XCUIElement.ElementType.textField.rawValue)).firstMatch
-        XCTAssertTrue(anyText.appears(timeout: 20), "no text on the first screen")
+        XCTAssertTrue(anyText.waitForExistence(timeout: 20), "no text on the first screen")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "first screen"
         shot.lifetime = .keepAlways

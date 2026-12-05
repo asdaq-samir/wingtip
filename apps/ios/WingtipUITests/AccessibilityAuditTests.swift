@@ -23,7 +23,7 @@ final class AccessibilityAuditTests: XCTestCase {
         let readable = app.descendants(matching: .any).matching(NSPredicate(
             format: "elementType == %d OR elementType == %d",
             XCUIElement.ElementType.staticText.rawValue, XCUIElement.ElementType.textField.rawValue)).firstMatch
-        XCTAssertTrue(readable.appears(timeout: 20), "no text on the screen")
+        XCTAssertTrue(readable.waitForExistence(timeout: 20), "no text on the screen")
         return app
     }
 
@@ -221,21 +221,6 @@ final class AccessibilityAuditTests: XCTestCase {
     private static let groups: [XCUIAccessibilityAuditType] = [
         .contrast, .elementDetection, .sufficientElementDescription, .hitRegion, .trait, [.dynamicType, .textClipped],
     ]
-
-    /// Until the element is where it was a quarter of a second before:
-    /// the sheet's spring has stopped, so the audit's screenshot is of
-    /// the sheet at rest.
-    @MainActor
-    func settled(_ element: XCUIElement) {
-        var last = element.frame
-        for _ in 0..<40 {
-            usleep(250_000)
-            let now = element.frame
-            if now == last { return }
-            last = now
-        }
-        XCTFail("the sheet was still moving after 10 s")
-    }
 
     // @ipad: the plan and the search in the sidebar, the map beside them, audited
     /// The plan, the one search up with its suggestions (what was the

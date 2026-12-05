@@ -22,10 +22,10 @@ final class DocumentsIPadTests: XCTestCase {
     private func openReader() -> XCUIApplication {
         let app = CardTests.launch(["-screen", "documents", "-sample-document"], size: [])
         let row = app.buttons["own-document"].firstMatch
-        XCTAssertTrue(row.appears(timeout: 20), "the sample document is not among Your Documents")
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "the sample document is not among Your Documents")
         XCTAssertTrue(app.buttons["documents-add"].exists, "no Add a PDF")
         row.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["reader-pdf"].appears(timeout: 15), "the reader did not open the PDF")
+        XCTAssertTrue(app.descendants(matching: .any)["reader-pdf"].waitForExistence(timeout: 15), "the reader did not open the PDF")
         return app
     }
 
@@ -40,7 +40,7 @@ final class DocumentsIPadTests: XCTestCase {
         let overflow = app.buttons.matching(NSPredicate(format: "identifier ENDSWITH %@", "OverflowBarButtonItem")).firstMatch
         if !button.exists { overflow.tap() }
         let item = button.exists ? button : app.buttons["Contents"].firstMatch
-        XCTAssertTrue(item.appears(timeout: 5), "no Contents in the toolbar or its overflow")
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "no Contents in the toolbar or its overflow")
         item.tap()
     }
 
@@ -52,17 +52,17 @@ final class DocumentsIPadTests: XCTestCase {
         let app = openReader()
         contents(app)
         let heading = app.buttons["7-1-5. Preflight Briefings"].firstMatch
-        XCTAssertTrue(heading.appears(timeout: 10), "the outline is not in Contents")
+        XCTAssertTrue(heading.waitForExistence(timeout: 10), "the outline is not in Contents")
         heading.tap()
         let bookmark = app.buttons["reader-bookmark"].firstMatch
-        XCTAssertTrue(bookmark.appears(timeout: 5))
+        XCTAssertTrue(bookmark.waitForExistence(timeout: 5))
         bookmark.tap()
         if !CardTests.split {
             // On an iPhone Contents is a sheet, gone with the row's tap.
             contents(app)
         }
         app.buttons["Bookmarks"].firstMatch.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["reader-bookmarks"].appears(timeout: 5), "no bookmarks listed")
+        XCTAssertTrue(app.descendants(matching: .any)["reader-bookmarks"].waitForExistence(timeout: 5), "no bookmarks listed")
         XCTAssertTrue(app.buttons.containing(NSPredicate(format: "label CONTAINS %@", "Preflight Briefings")).firstMatch.exists,
                       "the bookmark is not named for its heading")
         let shot = XCTAttachment(screenshot: app.screenshot())
@@ -93,36 +93,36 @@ final class DocumentsIPadTests: XCTestCase {
         if !CardTests.split { throw XCTSkip("A hardware keyboard's keys: the iPad's") }
         let app = CardTests.launch(["-screen", "documents", "-sample-document"], size: [])
         let row = app.buttons["own-document"].firstMatch
-        XCTAssertTrue(row.appears(timeout: 20), "the sample document is not among Your Documents")
+        XCTAssertTrue(row.waitForExistence(timeout: 20), "the sample document is not among Your Documents")
         let fpl = app.textFields["To"]
         app.typeKey("2", modifierFlags: .command)
-        XCTAssertTrue(fpl.appears(timeout: 10), "⌘2 did not turn the plan to FPL")
+        XCTAssertTrue(fpl.waitForExistence(timeout: 10), "⌘2 did not turn the plan to FPL")
         app.typeKey("1", modifierFlags: .command)
-        XCTAssertTrue(fpl.waitForHittable(false, timeout: 10), "⌘1 did not turn the plan back to Search")
+        XCTAssertTrue(fpl.wait(for: \.isHittable, toEqual: false, timeout: 10), "⌘1 did not turn the plan back to Search")
         let account = app.buttons["account-button"]
-        XCTAssertTrue(account.appears(timeout: 10), "no account button beside the search")
+        XCTAssertTrue(account.waitForExistence(timeout: 10), "no account button beside the search")
         account.tap()
         let documents = CardTests.card(app, "card-setup").buttons["Documents"].firstMatch
-        XCTAssertTrue(documents.appears(timeout: 10), "no Documents in You")
+        XCTAssertTrue(documents.waitForExistence(timeout: 10), "no Documents in You")
         documents.tap()
-        XCTAssertTrue(row.appears(timeout: 10), "the sample document is not among Your Documents")
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "the sample document is not among Your Documents")
         row.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["reader-pdf"].appears(timeout: 15), "the reader did not open the PDF")
+        XCTAssertTrue(app.descendants(matching: .any)["reader-pdf"].waitForExistence(timeout: 15), "the reader did not open the PDF")
         let search = app.searchFields["Search This Document"].firstMatch
         app.typeKey("f", modifierFlags: .command)
-        XCTAssertTrue(search.appears(timeout: 10), "⌘F did not put the reader's search up")
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "⌘F did not put the reader's search up")
         search.typeText("Inflight")
         let matches = app.staticTexts["reader-matches"].firstMatch
-        XCTAssertTrue(matches.appears(timeout: 10), "no matches counted")
+        XCTAssertTrue(matches.waitForExistence(timeout: 10), "no matches counted")
         // The find starts a breath after the typing stops (ReaderView, 350
         // ms) and the count reads "Not found" until then, so the count is
         // waited for, not read the moment it shows.
         let found = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label BEGINSWITH %@", "1 of"), object: matches)
         XCTAssertEqual(XCTWaiter().wait(for: [found], timeout: 10), .completed, "the match was not found: \(matches.label)")
         let back = app.buttons["reader-back"].firstMatch
-        XCTAssertTrue(back.appears(timeout: 5))
+        XCTAssertTrue(back.waitForExistence(timeout: 5))
         app.typeKey("[", modifierFlags: .command)
-        XCTAssertTrue(app.buttons["reader-forward"].firstMatch.appears(timeout: 5))
+        XCTAssertTrue(app.buttons["reader-forward"].firstMatch.waitForExistence(timeout: 5))
         app.typeKey("]", modifierFlags: .command)
         Launch.end()
     }
@@ -132,7 +132,7 @@ final class DocumentsIPadTests: XCTestCase {
     func testTheReaderClosesBackToTheLibrary() throws {
         let app = openReader()
         app.buttons["Close"].firstMatch.tap()
-        XCTAssertTrue(app.buttons["own-document"].firstMatch.appears(timeout: 10), "the library is not back under the reader")
+        XCTAssertTrue(app.buttons["own-document"].firstMatch.waitForExistence(timeout: 10), "the library is not back under the reader")
         Launch.end()
     }
 }

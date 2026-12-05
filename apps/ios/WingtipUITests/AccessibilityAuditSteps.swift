@@ -32,7 +32,7 @@ extension AccessibilityAuditTests {
             return
         }
         let grabber = app.buttons["Sheet Grabber"]
-        XCTAssertTrue(grabber.appears(timeout: 20), "the sheet has no grabber to raise it by")
+        XCTAssertTrue(grabber.waitForExistence(timeout: 20), "the sheet has no grabber to raise it by")
         // Dragged again if the first drag left it at half: with no motion a
         // drag let go early can settle back (run 46456329118, the native
         // look's strip), where the sheet's spring had carried it up.
@@ -43,7 +43,8 @@ extension AccessibilityAuditTests {
             _ = XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: up, object: grabber)], timeout: 4)
         }
         XCTAssertEqual(grabber.value as? String, "Expanded", "the sheet did not come up: \(grabber.value ?? "no value")")
-        settled(grabber)
+        // The sheet at rest, so the audit's screenshot is of it still.
+        XCTAssertTrue(CardTests.settled(grabber, timeout: 10), "the sheet was still moving after 10 s")
     }
 
     /// The pages audited in one app, as a pilot opens them (a launch cost
@@ -77,7 +78,7 @@ extension AccessibilityAuditTests {
     func settle(_ app: XCUIApplication) {
         mapShown(app)
         let grabber = app.buttons["Sheet Grabber"]
-        if grabber.exists { settled(grabber) }
+        if grabber.exists { XCTAssertTrue(CardTests.settled(grabber, timeout: 10), "the sheet was still moving after 10 s") }
     }
 
     /// The emergency assistant's Best Fields with no fix says "Finding your
@@ -92,7 +93,7 @@ extension AccessibilityAuditTests {
     @MainActor
     func positionSaid(_ app: XCUIApplication) {
         let finding = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Finding your position")).firstMatch
-        XCTAssertTrue(finding.disappears(timeout: 20), "the emergency assistant was still finding the position")
+        XCTAssertTrue(finding.waitForNonExistence(timeout: 20), "the emergency assistant was still finding the position")
     }
 
     /// Until the map's loading mark is gone: the map is shown.
@@ -102,14 +103,14 @@ extension AccessibilityAuditTests {
         // tree at each poll, and the five rebuilt pages took 56 s longer
         // than with the fixed sleeps (run 46456329118).
         let loading = app.activityIndicators["map-loading"]
-        XCTAssertTrue(loading.disappears(timeout: 15), "the map did not show")
+        XCTAssertTrue(loading.waitForNonExistence(timeout: 15), "the map did not show")
         // On the iPad, the map beside the plan, the recorded airports' marks
         // drawn too: the map at rest as a pilot's warm app has it. CI's first
         // test on a cold simulator audited it while still drawing and the
         // audit ran out of its time (code -56, run 46542019024).
         // On the planner's servers (RecordedServers.live) none are drawn.
         if UIDevice.current.userInterfaceIdiom == .pad, !RecordedServers.live {
-            XCTAssertTrue(app.buttons["airport-mark"].firstMatch.appears(timeout: 30), "no airport drawn on the map")
+            XCTAssertTrue(app.buttons["airport-mark"].firstMatch.waitForExistence(timeout: 30), "no airport drawn on the map")
         }
     }
 }
