@@ -257,6 +257,12 @@ export async function routeFromHar(context: BrowserContext, testInfo: TestInfo) 
     (route) => unlessLetGo(() => route.fulfill({ status: 204 })),
   );
   return async () => {
+    // A test that skipped itself on this project (a desktop's layout) has
+    // no HAR of its own, recorded or not.
+    if (HAR_UPDATE && testInfo.status === "skipped") {
+      await context.close();
+      return void rmSync(dirname(recorded), { recursive: true, force: true });
+    }
     if (HAR_UPDATE) {
       // Its asks answered and none asked for QUIET_MS (a stream that never
       // ends, at most SETTLE_MS), so the HAR holds what the test's page
