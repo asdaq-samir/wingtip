@@ -1,6 +1,8 @@
 import { test, expect } from "./test";
 import { settle, sideDrawer } from "./helpers";
 import { closeMapSettings, openSettingsPage } from "./mapCard";
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/map-mic).
+test.use({ har: true });
 import { extrasOn } from "./extras";
 // The parked features it exercises, on (Settings' Extras, src/lib/extras).
 test.beforeEach(({ page }) => extrasOn(page, "atcCopilot", "threeD"));

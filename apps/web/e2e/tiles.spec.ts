@@ -2,8 +2,8 @@ import { test, expect } from "./test";
 import { chartZoom, grabberTo, mapStill, openMapSettings, settle } from "./helpers";
 import { zoomTo } from "./mapZoom";
 import { markWith } from "./marks";
-// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/tiles).
+test.use({ har: true });
 
 /**
  * The chart layers the map asks for: the terminal area chart over the

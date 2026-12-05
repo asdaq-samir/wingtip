@@ -1,7 +1,7 @@
 import { test, expect } from "./test";
 import { mapStill, settle } from "./helpers";
-// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/map-rotation).
+test.use({ har: true });
 
 /**
  * The chart turns as Apple Maps' map turns (the owner, 2026-11-17): two
