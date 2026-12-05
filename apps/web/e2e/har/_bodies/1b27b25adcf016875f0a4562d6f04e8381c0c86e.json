@@ -1,1 +1,0 @@
-{"airport":"KDLH","cycle":"261001","procedures":[{"kind":"approach","id":"I09","name":"ILS RWY 09","runway":"09","transitions":["DLH"],"runway_transitions":[]},{"kind":"arrival","id":"SKETC1","name":"SKETC1","runway":null,"transitions":[],"runway_transitions":["ALL"]}]}

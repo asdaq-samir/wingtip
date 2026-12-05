@@ -1,7 +1,9 @@
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import type { BrowserContext, TestInfo } from "@playwright/test";
-import { BLANK } from "./outside";
+import { expect, type BrowserContext, type Request, type TestInfo } from "@playwright/test";
+import { answerMapLayer } from "./fixtures/mapLayers";
+import { HAR_PAGE_URL, HAR_RECORDED_URL } from "./noStack";
+import { BLANK, unlessLetGo } from "./outside";
 
 /*
  * The specs answered from HARs (test.use({ har: true }); docs/CI.md, "HAR
@@ -14,6 +16,11 @@ import { BLANK } from "./outside";
 /** HAR_UPDATE=1, against the live stack: each `har` spec's asks recorded
  *  again into its HARs (routeFromHAR's update). */
 export const HAR_UPDATE = !!process.env.HAR_UPDATE;
+
+/** Recording, how long the page's asks are waited on after the test: none
+ *  out for QUIET_MS, at most SETTLE_MS. */
+const QUIET_MS = 2000;
+const SETTLE_MS = 30_000;
 
 /** Where the HARs are, and their bodies under it. A HAR's `_file` must stay
  *  inside the HAR's own folder (Playwright refuses one that escapes it), so
@@ -39,11 +46,18 @@ const PICTURE =
   /^\/api\/planner\/(chart-tile|airport-aerial|airport-diagram|airport-photo|approach-plate(-page)?|faa-chart\/page)\/|^\/api\/planner\/airplanes\/[^/]+\/photo$/;
 const TERRAIN = /^\/api\/planner\/terrain-tile\//;
 const DIAGNOSTICS = "/api/diagnostics";
+const CHART = "/api/planner/chart";
+/** Answered as with no stack (fixtures/mapLayers.ts), never recorded: the
+ *  overlay archive, read by byte range, of which a HAR keeps only the first
+ *  range read; and the airports in view, whose answer differs with every
+ *  box and every hour's weather (they were 34 MB of the HARs' 49 MB), one
+ *  recording of the specs' area for any box. */
+const LAYER = /^\/api\/planner\/(overlay-tiles(\/[^/]+\.pmtiles)?|airports\/in-view)$/;
 
 /** What the HAR holds: every /api/ ask but those answered here (above), so
  *  neither the recording nor the replay sees them. */
 const RECORDED =
-  /^https?:\/\/[^/]+\/api\/(?!diagnostics(?:[?#]|$)|planner\/(?:chart-tile|terrain-tile|airport-aerial|airport-diagram|airport-photo|approach-plate|approach-plate-page|faa-chart\/page)\/|planner\/airplanes\/[^/?#]+\/photo(?:[?#]|$))/;
+  /^https?:\/\/[^/]+\/api\/(?!diagnostics(?:[?#]|$)|planner\/(?:overlay-tiles|airports\/in-view)(?:[/?#]|$)|planner\/(?:chart-tile|terrain-tile|airport-aerial|airport-diagram|airport-photo|approach-plate|approach-plate-page|faa-chart\/page)\/|planner\/airplanes\/[^/?#]+\/photo(?:[?#]|$))/;
 
 /** The ground's tiles one flat terrarium tile (fixtures/flat-terrain.png,
  *  240 m, about C81's 788 ft, NASR): the relief and the 3D view have a
@@ -90,12 +104,25 @@ function likeness(a: Box, b: Box) {
   return overlap - apart * 1e-6;
 }
 
+/** What rides on an ask, there or not as the frames fell, and changes
+ *  nothing in its answer: the chart's cycle (`c`, a cache key the planner
+ *  does not read, there once /chart has answered) and `ahead` (the Recents
+ *  and Saved planned before the pilot asks, only queued behind the pilot's
+ *  own chart reads). Taken off, recording and replaying alike. */
+const RIDERS = ["c", "ahead"];
+/** `url` with RIDERS off; only where there, as a change writes the whole query again. */
+function offRiders(url: URL) {
+  for (const key of RIDERS) if (url.searchParams.has(key)) url.searchParams.delete(key);
+  return url;
+}
+
 type Asked = { raw: string; url: URL };
 /** What a spec's HARs answer, this test's first: each "METHOD url", its
  *  GETs, to fold an ask into, and its entries, for harFetch. */
 function readHars(paths: string[]) {
   const asks = new Set<string>();
   const gets: Asked[] = [];
+  const posts: { url: string; body: string }[] = [];
   const entries: Entry[] = [];
   for (const path of paths)
     for (const entry of (JSON.parse(readFileSync(path, "utf8")) as Har).log.entries) {
@@ -103,17 +130,58 @@ function readHars(paths: string[]) {
       entries.push(entry);
       asks.add(`${request.method} ${request.url}`);
       if (request.method === "GET") gets.push({ raw: request.url, url: new URL(request.url) });
+      if (request.method === "POST" && request.postData) posts.push({ url: request.url, body: bodyOf(request.postData).toString() });
     }
-  return { asks, gets, entries };
+  return { asks, gets, posts, entries };
 }
 
 /** The first of `found` by `score`, highest first (so this test's own on a tie). */
 const best = <T>(found: T[], score: (t: T) => number) =>
   found.reduce<T | undefined>((top, t) => (top === undefined || score(t) > score(top) ? t : top), undefined);
 
+/** A body as a HAR holds it: a file in the store, or its text. */
+export const bodyOf = (content: Content & { text?: string; encoding?: string }) =>
+  content._file
+    ? readFileSync(join(HAR_DIR, content._file))
+    : Buffer.from(content.text ?? "", content.encoding === "base64" ? "base64" : "utf8");
+
+/** A JSON object's fields, or nothing for a body that is not one (a file sent). */
+function fieldsOf(body: string): Record<string, unknown> | undefined {
+  try {
+    const json: unknown = JSON.parse(body);
+    return json && typeof json === "object" && !Array.isArray(json) ? (json as Record<string, unknown>) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * A POST's body as its HARs key it, `url` as they do (asRecorded): as sent
+ * where one holds it; else, for a JSON body, the recorded one to the same
+ * URL with the most fields the same. What the page posts as answers fall
+ * (the NOTAMs ranked by the nav log's time and the runways picked by the
+ * winds) differs with how fast the stack answered, which the replay's does
+ * at once.
+ */
+export function postedAs(url: string, body: string | null, har: ReturnType<typeof readHars>) {
+  const asked = body === null ? undefined : fieldsOf(body);
+  if (!asked || har.posts.some((p) => p.url === url && p.body === body)) return body;
+  const alike = (recorded: string) => {
+    const fields = fieldsOf(recorded);
+    return fields ? Object.keys(asked).filter((k) => JSON.stringify(asked[k]) === JSON.stringify(fields[k])).length : -1;
+  };
+  return (
+    best(
+      har.posts.filter((p) => p.url === url),
+      (p) => alike(p.body),
+    )?.body ?? body
+  );
+}
+
 /**
  * An ask as its HARs key it: what moves from run to run put the same each
- * time. An instant goes on its hour. A GET none of them holds, when the
+ * time. The page's address is the one recorded at, and RIDERS are taken
+ * off. An instant goes on its hour. A GET none of them holds, when the
  * recording is of a page that asked as the frames and the answers fell:
  *  - a map box (the camera's early boxes on its way to the route) is the
  *    recorded box of its kind most like it, which the next box supersedes;
@@ -123,7 +191,8 @@ const best = <T>(found: T[], score: (t: T) => number) =>
  * Anything else stays as asked, and fails the test as unrecorded.
  */
 export function asRecorded(asked: string, method: string, har: ReturnType<typeof readHars>) {
-  const url = new URL(asked);
+  const url = new URL(asked.startsWith(HAR_PAGE_URL) ? HAR_RECORDED_URL + asked.slice(HAR_PAGE_URL.length) : asked);
+  offRiders(url);
   for (const [key, value] of url.searchParams) if (INSTANT.test(value)) url.searchParams.set(key, `${value.slice(0, 13)}:00:00.000Z`);
   const now = url.toString();
   if (method !== "GET" || har.asks.has(`GET ${now}`)) return now;
@@ -180,16 +249,24 @@ function intoStore(content: Content | undefined, recorded: string) {
  * recording is half-written beside it), made fit to commit as `path`: no
  * secret header and no cookie (SECRET_HEADER), no header that only changes,
  * the request's headers but its type (Playwright's lookup reads only that,
- * for a multipart boundary), an ask asked again kept once (the lookup
- * answers the first), and its bodies in the shared store.
+ * for a multipart boundary), no answer of the spec's own, an ask asked
+ * again kept once (the lookup answers the first), and its bodies in the
+ * shared store.
  */
 function scrub(recorded: string, path: string, fetched: Entry[]) {
   const har = JSON.parse(readFileSync(recorded, "utf8")) as Har;
   har.log.entries.push(...fetched);
   mkdirSync(join(HAR_DIR, BODIES), { recursive: true });
   const seen = new Set<string>();
-  har.log.entries = har.log.entries.filter(({ request, response, _apiRequest }) => {
-    // A route.fetch's answer is kept beside the page's changed copy of it.
+  har.log.entries = har.log.entries.filter(({ request, response, _apiRequest, _wasFulfilled }) => {
+    // A spec's own answer (page.route's fulfil) is the spec's, answered by
+    // it again on replay, but the chart's with its cycle pinned (e2e/test.ts),
+    // which the replay's lookup answers.
+    if (_wasFulfilled && new URL(request.url).pathname !== CHART) return false;
+    // As the replay asks it: the recorder keeps the URL as the page asked
+    // it, not always as the route sent it on.
+    request.url = offRiders(new URL(request.url)).toString();
+    // A route.fetch's answer (harFetch) is kept apart from the page's own.
     const key = `${_apiRequest ? "fetch " : ""}${request.method} ${request.url} ${request.postData?._file ?? request.postData?.text ?? ""}`;
     if (seen.has(key)) return false;
     seen.add(key);
@@ -205,7 +282,11 @@ function scrub(recorded: string, path: string, fetched: Entry[]) {
   // an ask's first entry, the page's own (the chart's cycle pinned), and
   // harFetch reads the fetched one. (Playwright's recorder keeps no
   // route.fetch of a routeFromHAR context: harFetch adds them.)
-  har.log.entries.sort((a, b) => Number(!!a._apiRequest) - Number(!!b._apiRequest));
+  // And an ask the page gave up on before its answer came (status -1),
+  // after any answer to the same: the lookup gives the first, and one the
+  // RIDERS made the same as another must not be the one that hangs.
+  const last = (e: Entry) => 2 * Number(!!e._apiRequest) + Number(e.response.status < 0);
+  har.log.entries.sort((a, b) => last(a) - last(b));
   writeFileSync(path, JSON.stringify(har));
   rmSync(dirname(recorded), { recursive: true, force: true });
 }
@@ -231,9 +312,20 @@ export async function routeFromHar(context: BrowserContext, testInfo: TestInfo) 
   // below answered.
   if (!HAR_UPDATE)
     await context.route(/\/api\//, (route) => {
-      unrecorded.push(`${route.request().method()} ${route.request().url()}`);
+      const ask = route.request();
+      // A POST with its body, which the lookup matches whole.
+      unrecorded.push(`${ask.method()} ${ask.url()}${ask.postData() ? ` ${ask.postData()!.slice(0, 400)}` : ""}`);
       return route.abort("connectionrefused");
     });
+  // Recording, the asks still out (a nav log the stack is still working
+  // out, and the asks its answer brings: the NOTAMs ranked by its time),
+  // which the replay, answered at once, asks within the test.
+  const out = new Set<Request>();
+  if (HAR_UPDATE) {
+    context.on("request", (ask) => RECORDED.test(ask.url()) && out.add(ask));
+    context.on("requestfinished", (ask) => out.delete(ask));
+    context.on("requestfailed", (ask) => out.delete(ask));
+  }
   // The spec's other tests' HARs, then this test's own (so asked first):
   // what the page asks ahead at idle (the Saved and Recents) falls in one
   // test's recording and not another's, as the frames fell.
@@ -243,35 +335,62 @@ export async function routeFromHar(context: BrowserContext, testInfo: TestInfo) 
     : readdirSync(HAR_DIR).filter((f) => f.startsWith(spec) && f.endsWith(".har") && join(HAR_DIR, f) !== path);
   const options = { url: RECORDED, notFound: "fallback" } as const;
   for (const sibling of siblings) await context.routeFromHAR(join(HAR_DIR, sibling), options);
-  await context.routeFromHAR(HAR_UPDATE ? recorded : path, {
-    ...options,
-    update: HAR_UPDATE,
-    updateMode: "minimal",
-    updateContent: "attach",
-  });
+  // None of its own where the test skips itself on this project (a
+  // desktop's layout), which its beforeEach says after the context is made.
+  const own = HAR_UPDATE || existsSync(path);
+  if (own)
+    await context.routeFromHAR(HAR_UPDATE ? recorded : path, {
+      ...options,
+      update: HAR_UPDATE,
+      updateMode: "minimal",
+      updateContent: "attach",
+    });
   // After the HARs, so asked first: the ask as they key it, which their
   // lookup and the recording then read. Recording, it is asked of the
   // stack as it is.
-  const har = readHars(HAR_UPDATE ? [] : [path, ...siblings.map((f) => join(HAR_DIR, f))]);
+  const har = readHars(HAR_UPDATE ? [] : [...(own ? [path] : []), ...siblings.map((f) => join(HAR_DIR, f))]);
   const fetched: Entry[] = [];
   answering.set(context, { har, unrecorded, fetched, folder: dirname(recorded) });
-  await context.route(RECORDED, (route) => route.fallback({ url: asRecorded(route.request().url(), route.request().method(), har) }));
+  await context.route(RECORDED, (route) => {
+    const ask = route.request();
+    const url = asRecorded(ask.url(), ask.method(), har);
+    const posted = postedAs(url, ask.postData(), har);
+    return route.fallback({ url, ...(posted !== ask.postData() && { postData: posted! }) });
+  });
+  // Each let go where the test ends with the page still asking (outside.ts).
   await context.route(
     (url) => PICTURE.test(url.pathname),
-    (route) => route.fulfill({ body: BLANK, contentType: "image/png" }),
+    (route) => unlessLetGo(() => route.fulfill({ body: BLANK, contentType: "image/png" })),
+  );
+  await context.route(
+    (url) => LAYER.test(url.pathname),
+    (route) =>
+      unlessLetGo(async () => void ((await answerMapLayer(route, new URL(route.request().url()), "")) || (await route.fallback()))),
   );
   await context.route(
     (url) => TERRAIN.test(url.pathname),
-    (route) => route.fulfill({ body: FLAT, contentType: "image/png" }),
+    (route) => unlessLetGo(() => route.fulfill({ body: FLAT, contentType: "image/png" })),
   );
   // The page's own fault and speed reports (lib/diagnostics), different in
   // every run and answered with nothing the page reads.
   await context.route(
     (url) => url.pathname === DIAGNOSTICS,
-    (route) => route.fulfill({ status: 204 }),
+    (route) => unlessLetGo(() => route.fulfill({ status: 204 })),
   );
   return async () => {
     if (HAR_UPDATE) {
+      // Its asks answered and none asked for QUIET_MS (a stream that never
+      // ends, at most SETTLE_MS), so the HAR holds what the test's page
+      // would ask had the stack answered at once.
+      let since = Date.now();
+      const quiet = () => {
+        if (out.size) since = Date.now();
+        return Date.now() - since >= QUIET_MS;
+      };
+      await expect
+        .poll(quiet, { timeout: SETTLE_MS, intervals: [100] })
+        .toBe(true)
+        .catch(() => undefined); // a stream still open: the HAR as it is
       // The HAR is written as its context closes: closed here, so it can be
       // scrubbed before anything reads it.
       await context.close();

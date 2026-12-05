@@ -1,10 +1,10 @@
 import { createHash } from "node:crypto";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import type { APIResponse, Request, Route } from "@playwright/test";
-import { answering, asRecorded, HAR_DIR, HAR_UPDATE, type Content, type Entry } from "./har";
+import { answering, asRecorded, bodyOf, HAR_UPDATE, postedAs, type Entry } from "./har";
 
 /* A `har` spec's route.fetch() (e2e/har.ts; docs/CI.md, "HAR specs"), beside
  * har.ts for its size: the spec's own "change part of it" code as it was,
@@ -17,10 +17,6 @@ const contextOf = (request: Request) => {
     return undefined; // a service worker's ask: no page of a spec's
   }
 };
-const bodyOf = (content: Content & { text?: string; encoding?: string }) =>
-  content._file
-    ? readFileSync(join(HAR_DIR, content._file))
-    : Buffer.from(content.text ?? "", content.encoding === "base64" ? "base64" : "utf8");
 
 /**
  * route.fetch() for a spec that changes part of an answer on its way to the
@@ -46,8 +42,8 @@ export async function harFetch(route: Route, options: { url?: string } = {}): Pr
     kept.fetched.push(await entryOf(request, method, url, answer, kept.folder));
     return answer;
   }
-  const posted = request.postDataBuffer();
-  const samePost = (e: Entry) => method !== "POST" || !posted || !e.request.postData || bodyOf(e.request.postData).equals(posted);
+  const posted = postedAs(url, request.postData(), kept.har);
+  const samePost = (e: Entry) => method !== "POST" || !posted || !e.request.postData || bodyOf(e.request.postData).toString() === posted;
   const found = kept.har.entries
     .filter((e) => e.request.method === method && e.request.url === url && !e._wasFulfilled && samePost(e))
     .sort((a, b) => Number(!!b._apiRequest) - Number(!!a._apiRequest))[0];
