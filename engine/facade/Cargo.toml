@@ -28,7 +28,7 @@ wingtip-wording = { path = "../crates/wording" }
 # build.rs reads the rules' contract files: on the host only, so none of
 # it is in the engine's builds, the phones' or the WebAssembly.
 [build-dependencies]
-serde_json = "1.0.154"
+serde_json = "=1.0.154"
 
 # Route options (wingtip_route's `options`), which the planner asks and the
 # web does not: on by default, off in the WebAssembly (bindings/wasm).
@@ -39,16 +39,16 @@ route-options = ["wingtip-route/options"]
 # The shared fixtures (services/planner/tests_wingtip/fixtures/native) are gzip and JSON, which the
 # Python reads as well.
 [dev-dependencies]
-flate2 = "1.1"
+flate2 = "=1.1.11"
 # The parsers' fuzz tests (tests/fuzz.rs): stable Rust, where cargo-fuzz
 # needs nightly.
-proptest = { version = "1.12", default-features = false, features = ["std"] }
-serde_json = { version = "1.0", features = ["float_roundtrip"] }
+proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
+serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
 # The calls held to their contract (tests/contract.rs,
 # engine/contract/engine.schema.json): JSON Schema's own validator, with
 # no fetching of remote schemas, which the contract has none of.
-jsonschema = { version = "0.61", default-features = false }
-base64 = "0.23.1"
+jsonschema = { version = "=0.61.0", default-features = false }
+base64 = "=0.23.1"
 
 [lints]
 workspace = true

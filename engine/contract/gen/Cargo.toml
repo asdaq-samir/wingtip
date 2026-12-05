@@ -10,8 +10,8 @@ description = "Writes engine/contract/engine.schema.json from each rule's own co
 # preserve_order keeps each rule's members in the order its file gives
 # them, so the assembled schema reads as the files do.
 [dependencies]
-serde = "1.0"
-serde_json = { version = "1.0", features = ["preserve_order"] }
+serde = "=1.0.229"
+serde_json = { version = "=1.0.154", features = ["preserve_order"] }
 
 [lints]
 workspace = true
