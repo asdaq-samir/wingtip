@@ -1,6 +1,8 @@
 import { test, expect, type Page, NOON } from "./test";
 import { grabberTo, openMapSettings, settle } from "./helpers";
 import { watchFor } from "./pacing";
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/weather-loop).
+test.use({ har: true });
 
 // About motion: the page's transitions and animations as a pilot sees them (test.ts).
 test.use({ motion: true });

@@ -3,8 +3,8 @@ import { mapStill, settle } from "./helpers";
 import { drawnMarks } from "./marks";
 import { noCheckpoints, pickAirplane } from "./startState";
 import { zoomTo } from "./mapZoom";
-// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/map-clutter).
+test.use({ har: true });
 test.beforeEach(({ page }) => pickAirplane(page)); // its tops of climb and descent
 
 /**

@@ -1,0 +1,1 @@
+{"tfrs":[{"notam_id":"6/4116","title":"GRAND FORKS, ND","kind":"Security","effective":"2026-11-01T07:00:00Z","expires":"2027-03-14T06:59:00Z","rule":"special security instructions (99.7)","purpose":null,"floor_ft":0,"floor_ref":"MSL","ceiling_ft":18000,"ceiling_ref":"MSL","geometry":{"type":"MultiPolygon","coordinates":[[[[-130,20],[-60,20],[-60,55],[-130,55],[-130,20]]]]}}]}
