@@ -271,8 +271,10 @@ their last commit's times (`chetan/git-restore-mtime-action`) so a restored
 
 One version of each toolchain, in `.tool-versions` or the file that owns it;
 [versions.md](versions.md) has the rules and where each pin lives. Renovate
-opens one pull request at a time (`renovate.json`) and automerges minor and
-patch updates once CI passes; a major waits for a tick in its dashboard.
+(`renovate.json`, full mode) opens one pull request a week per ecosystem at
+the weekend, at most three at once and two an hour, and automerges patch,
+minor, digest and lock file updates once the required checks pass; a major
+is its own pull request, merged by a person.
 `scripts/build/toolchain.sh --check` (in `guards`) fails a copy that drifted.
 A security fix merges itself at any size. Linux jobs run on `ubuntu-latest`;
 the phones' on `xcode-27`, GitHub's Xcode 27 image, which has no

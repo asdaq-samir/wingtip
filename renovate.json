@@ -1,6 +1,7 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "description": "No upkeep for versions (the owner, 2026-12-01, replacing decision 0024's dashboard only): Renovate opens one pull request at a time, on Monday mornings, for every toolchain, library, image and pinned Action with a newer release, and merges it by itself once CI passes (GitHub's auto-merge). A major release waits for a tick in the Dependency Dashboard issue and is merged by a person; a security fix (GitHub's alerts and OSV's) comes at once, at any size, and merges itself once CI passes. Each tool's copies move in one pull request (the groups below), so scripts/build/toolchain.sh --check passes on it. One write at a time: the owner's GitHub account was suspended once for a burst of writes (October 2026). docs/versions.md says how it works.",
+  "description": "No upkeep for versions (the owner, 2026-12-01; full mode 2026-12-05: \"CI does the chores itself\"). Renovate runs in full mode, at the weekend, Chicago time (off the owner's working days), with one pull request a week per ecosystem: npm, Cargo, the Python packages, Maven, Gradle, Swift, the GitHub Actions (digests among them), the Docker images, and the toolchains, where each .tool-versions line moves with every copy of it (scripts/build/toolchain.sh --check passes on it). Patch, minor, digest and lock file updates merge by themselves once the required checks pass (GitHub's auto-merge); a major is its own pull request per ecosystem, merged by a person. A security fix comes at once, at any size, and merges itself once CI passes. At most three pull requests open at once and two an hour, so the runner pool is not flooded and GitHub is written to gently (the owner's account was suspended once for a burst, October 2026). docs/versions.md says how it works.",
+  "mode": "full",
   "extends": [
     "helpers:pinGitHubActionDigests"
   ],
@@ -10,14 +11,19 @@
   },
   "dependencyDashboardApproval": false,
   "prCreation": "immediate",
-  "prConcurrentLimit": 1,
-  "prHourlyLimit": 1,
-  "branchConcurrentLimit": 1,
+  "prConcurrentLimit": 3,
+  "prHourlyLimit": 2,
   "automerge": true,
+  "automergeType": "pr",
   "platformAutomerge": true,
   "configMigration": false,
   "lockFileMaintenance": {
-    "enabled": false
+    "description": "Every lockfile refreshed once a week (npm, Cargo, Package.resolved), in the same weekend window, merged by itself once CI passes.",
+    "enabled": true,
+    "automerge": true,
+    "schedule": [
+      "* * * * 0,6"
+    ]
   },
   "vulnerabilityAlerts": {
     "description": "A security fix: its own pull request at once, outside the Monday schedule, the one-at-a-time limit and the dashboard's tick (Renovate's defaults for these), at any update size, merged by itself once CI passes.",
@@ -26,14 +32,14 @@
   },
   "osvVulnerabilityAlerts": true,
   "schedule": [
-    "before 9am on monday"
+    "* * * * 0,6"
   ],
-  "timezone": "UTC",
+  "timezone": "America/Chicago",
   "labels": [],
   "rangeStrategy": "pin",
   "ignoreUnstable": false,
   "separateMajorMinor": true,
-  "separateMultipleMajor": true,
+  "separateMultipleMajor": false,
   "semanticCommits": "disabled",
   "github-actions": {
     "description": "A new Action release waits three days before it is proposed, so a hijacked one is pulled before it reaches a pull request.",
@@ -103,30 +109,75 @@
   ],
   "packageRules": [
     {
-      "description": "Merged by a person: a major release waits for a tick in the dashboard.",
-      "matchUpdateTypes": [
-        "major"
+      "description": "One pull request per ecosystem a week: each manager's updates grouped (majors apart, separateMajorMinor). The toolchain rule below takes a toolchain's copies out of these.",
+      "matchManagers": [
+        "npm"
       ],
-      "dependencyDashboardApproval": true,
-      "automerge": false
+      "groupName": "npm"
     },
     {
-      "description": "Each toolchain's copies in one pull request: .tool-versions, the images, the dev container, .nvmrc, rust-toolchain.toml and the Maven wrapper (not a package's requires-python).",
-      "matchDepNames": [
-        "python"
-      ],
       "matchManagers": [
-        "asdf",
-        "devcontainer",
+        "cargo"
+      ],
+      "groupName": "Cargo"
+    },
+    {
+      "matchManagers": [
+        "pip_requirements",
+        "pep621"
+      ],
+      "groupName": "Python packages"
+    },
+    {
+      "matchManagers": [
+        "maven"
+      ],
+      "groupName": "Maven packages"
+    },
+    {
+      "matchManagers": [
+        "gradle",
+        "gradle-wrapper"
+      ],
+      "groupName": "Gradle"
+    },
+    {
+      "matchManagers": [
+        "swift"
+      ],
+      "groupName": "Swift packages"
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "matchManagers": [
         "dockerfile",
         "docker-compose",
-        "custom.regex"
+        "devcontainer"
       ],
-      "groupName": "Python"
+      "groupName": "Docker images"
     },
     {
+      "matchManagers": [
+        "asdf",
+        "custom.regex",
+        "nvm",
+        "rust-toolchain",
+        "maven-wrapper"
+      ],
+      "groupName": "Toolchains"
+    },
+    {
+      "description": "A toolchain's copies with its .tool-versions line, in one pull request: the images, the dev container, .nvmrc, rust-toolchain.toml and the Maven wrapper (not a package's requires-python).",
       "matchDepNames": [
-        "node"
+        "python",
+        "node",
+        "rust",
+        "maven"
       ],
       "matchManagers": [
         "asdf",
@@ -134,32 +185,30 @@
         "dockerfile",
         "docker-compose",
         "nvm",
-        "custom.regex"
-      ],
-      "groupName": "Node"
-    },
-    {
-      "matchDepNames": [
-        "rust"
-      ],
-      "matchManagers": [
-        "asdf",
         "rust-toolchain",
-        "dockerfile",
+        "maven-wrapper",
         "custom.regex"
       ],
-      "groupName": "Rust"
+      "groupName": "Toolchains"
     },
     {
+      "description": "The tools .tool-versions pins that also have a copy elsewhere: ruff in the requirements, Semgrep's image in guards.yml, palantir-java-format in the pom, maturin in the base image and pyproject.",
       "matchDepNames": [
-        "maven"
+        "ruff",
+        "semgrep",
+        "semgrep/semgrep",
+        "maturin",
+        "palantir-java-format",
+        "com.palantir.javaformat:palantir-java-format"
       ],
-      "matchManagers": [
-        "asdf",
-        "maven-wrapper",
-        "dockerfile"
+      "groupName": "Toolchains"
+    },
+    {
+      "description": "A major is a pull request of its own per ecosystem, merged by a person after reading its notes.",
+      "matchUpdateTypes": [
+        "major"
       ],
-      "groupName": "Maven"
+      "automerge": false
     },
     {
       "description": "The gateway's maven image tag read as Maven's version, a release candidate below its release, and the JDK and OS after it as a suffix kept as it is: Docker's own reading took -rc-7 into the suffix, so 4.0.0-rc-7 to 4.0.0 needed a hand edit.",
@@ -170,33 +219,6 @@
         "dockerfile"
       ],
       "versioning": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)(?:-rc-(?<prerelease>\\d+))?-(?<compatibility>.+)$"
-    },
-    {
-      "matchDepNames": [
-        "ruff"
-      ],
-      "groupName": "ruff"
-    },
-    {
-      "description": "Semgrep's two copies in one pull request: .tool-versions' (the Mac's mise) and its image in the guards workflow.",
-      "matchDepNames": [
-        "semgrep",
-        "semgrep/semgrep"
-      ],
-      "groupName": "Semgrep"
-    },
-    {
-      "matchDepNames": [
-        "maturin"
-      ],
-      "groupName": "maturin"
-    },
-    {
-      "matchDepNames": [
-        "palantir-java-format",
-        "com.palantir.javaformat:palantir-java-format"
-      ],
-      "groupName": "palantir-java-format"
     },
     {
       "description": "Where each .tool-versions tool's releases are.",
@@ -264,6 +286,16 @@
         "eclipse-temurin"
       ],
       "allowedVersions": "<26"
+    },
+    {
+      "description": "A package's requires-python is the oldest Python its code reads on, a floor, not a version to chase (scripts/build/toolchain.py, docs/versions.md).",
+      "matchManagers": [
+        "pep621"
+      ],
+      "matchDepNames": [
+        "python"
+      ],
+      "enabled": false
     }
   ]
 }
