@@ -1,0 +1,16 @@
+# mise's own settings for the .tool-versions lines its registry does not
+# resolve (.tool-versions stays the one list of versions; scripts read it
+# through scripts/build/toolchain.sh). Without these, every `mise run`
+# warned "Failed to resolve tool version list" for each line below.
+
+# Tools from a backend of mise's own, by name.
+[tool_alias]
+jscpd = "npm:jscpd"
+cargo-about = "github:EmbarkStudios/cargo-about"
+
+[settings]
+# Versions .tool-versions pins for the scripts and images, which mise does
+# not install: Debian's release (the images' tag), Rust's edition (the
+# crates'), and swift-openapi-generator and palantir-java-format, which
+# api-models-apps.sh builds in Docker and the gateway's pom runs (Spotless).
+disable_tools = ["debian", "rust-edition", "swift-openapi-generator", "palantir-java-format"]

@@ -53,36 +53,95 @@
   },
   "customManagers": [
     {
-      "description": "The tools .tool-versions pins that Renovate's asdf manager has no registry for, read by name.",
+      "description": "Every .tool-versions line Renovate's asdf manager has no datasource for, each by its own registry (the asdf manager reads the rest: python, rust, node, java, ktlint, shellcheck, actionlint, uv, yq). A line is matched at a line's start, since a pattern's ^ is the file's.",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^\\.tool-versions$/"
+        "/(^|/)\\.tool-versions$/"
       ],
       "matchStrings": [
-        "^(?<depName>zizmor|swiftformat|swiftlint|palantir-java-format|uv|xcodegen) (?<currentValue>\\S+)\\s*$"
+        "(?:^|\\n)(?<depName>zizmor|swiftformat|swiftlint|xcodegen|swift-openapi-generator|cargo-about|license-plist) (?<currentValue>\\S+)"
       ],
       "datasourceTemplate": "github-releases"
     },
     {
-      "description": "ruff, semgrep and cfn-lint from PyPI, jscpd from npm.",
       "customType": "regex",
       "managerFilePatterns": [
-        "/^\\.tool-versions$/"
+        "/(^|/)\\.tool-versions$/"
       ],
       "matchStrings": [
-        "^(?<depName>ruff|semgrep|cfn-lint) (?<currentValue>\\S+)\\s*$"
+        "(?:^|\\n)(?<depName>ruff|semgrep|cfn-lint) (?<currentValue>\\S+)"
       ],
       "datasourceTemplate": "pypi"
     },
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^\\.tool-versions$/"
+        "/(^|/)\\.tool-versions$/"
       ],
       "matchStrings": [
-        "^(?<depName>jscpd) (?<currentValue>\\S+)\\s*$"
+        "(?:^|\\n)(?<depName>jscpd) (?<currentValue>\\S+)"
       ],
       "datasourceTemplate": "npm"
+    },
+    {
+      "description": "palantir-java-format from Maven Central, where Spotless takes it (it publishes no GitHub release).",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)\\.tool-versions$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)(?<depName>palantir-java-format) (?<currentValue>\\S+)"
+      ],
+      "datasourceTemplate": "maven",
+      "packageNameTemplate": "com.palantir.javaformat:palantir-java-format"
+    },
+    {
+      "description": "Maven from Maven Central, read as Maven reads its versions (asdf's own reading rejects a release candidate, 4.0.0-rc-7).",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)\\.tool-versions$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)(?<depName>maven) (?<currentValue>\\S+)"
+      ],
+      "datasourceTemplate": "maven",
+      "packageNameTemplate": "org.apache.maven:apache-maven",
+      "versioningTemplate": "maven"
+    },
+    {
+      "description": "Swift by its official image's tags (api-models-apps.sh builds in it).",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)\\.tool-versions$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)(?<depName>swift) (?<currentValue>\\S+)"
+      ],
+      "datasourceTemplate": "docker"
+    },
+    {
+      "description": "Debian's release by codename, as the images' tags name it, read by Debian's own versioning (stable releases only).",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)\\.tool-versions$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)(?<depName>debian) (?<currentValue>\\S+)"
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "debian"
+    },
+    {
+      "description": "Rust's edition, from the edition guide's own list of editions (customDatasources.rust-editions); a new edition is a major, a person's pull request, since it is a code migration (cargo fix --edition).",
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/(^|/)\\.tool-versions$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)(?<depName>rust-edition) (?<currentValue>\\S+)"
+      ],
+      "datasourceTemplate": "custom.rust-editions",
+      "versioningTemplate": "loose"
     },
     {
       "description": "An image a script runs by tag and digest (the engine's WebAssembly build), moved with the Dockerfiles' copies.",
@@ -107,6 +166,16 @@
       "datasourceTemplate": "pypi"
     }
   ],
+  "customDatasources": {
+    "rust-editions": {
+      "description": "The editions the Rust edition guide has a chapter for (rust-lang/edition-guide's src/rust-NNNN folders).",
+      "defaultRegistryUrlTemplate": "https://api.github.com/repos/rust-lang/edition-guide/contents/src",
+      "format": "json",
+      "transformTemplates": [
+        "{\"releases\": $[type = \"dir\" and $match(name, /^rust-[0-9]{4}$/)].{\"version\": $substringAfter(name, \"rust-\")}}"
+      ]
+    }
+  },
   "packageRules": [
     {
       "description": "One pull request per ecosystem a week: each manager's updates grouped (majors apart, separateMajorMinor). The toolchain rule below takes a toolchain's copies out of these.",
@@ -143,7 +212,8 @@
     },
     {
       "matchManagers": [
-        "swift"
+        "swift",
+        "xcodegen"
       ],
       "groupName": "Swift packages"
     },
@@ -242,15 +312,6 @@
     },
     {
       "matchDepNames": [
-        "palantir-java-format"
-      ],
-      "matchManagers": [
-        "custom.regex"
-      ],
-      "overridePackageName": "palantir/palantir-java-format"
-    },
-    {
-      "matchDepNames": [
         "uv"
       ],
       "overridePackageName": "astral-sh/uv"
@@ -266,7 +327,37 @@
       "matchDepNames": [
         "xcodegen"
       ],
-      "overridePackageName": "yonaskolb/XcodeGen"
+      "overridePackageName": "yonaskolb/XcodeGen",
+      "matchManagers": [
+        "custom.regex"
+      ]
+    },
+    {
+      "matchDepNames": [
+        "swift-openapi-generator"
+      ],
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "overridePackageName": "apple/swift-openapi-generator"
+    },
+    {
+      "matchDepNames": [
+        "cargo-about"
+      ],
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "overridePackageName": "EmbarkStudios/cargo-about"
+    },
+    {
+      "matchDepNames": [
+        "license-plist"
+      ],
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "overridePackageName": "mono0926/LicensePlist"
     },
     {
       "description": "Held back (docs/versions.md, \"Held back, and why\"): TypeScript 7 until typescript-eslint and openapi-typescript run on it; Java stays on the LTS 25, which the gateway and Android share.",
@@ -296,6 +387,17 @@
         "python"
       ],
       "enabled": false
+    },
+    {
+      "description": "Debian by release codename only, never a dated snapshot tag, and only once it is the stable release (Debian's versioning; testing, forky now, is unstable to it), whatever ignoreUnstable says for the rest.",
+      "matchManagers": [
+        "custom.regex"
+      ],
+      "matchDepNames": [
+        "debian"
+      ],
+      "allowedVersions": "/^[a-z]+$/",
+      "ignoreUnstable": true
     }
   ]
 }

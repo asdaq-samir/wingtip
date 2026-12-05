@@ -29,7 +29,15 @@ The owner, 2026-11-09, standing:
   files) name the version themselves; Renovate moves them in the same
   pull request as the `.tool-versions` line (`renovate.json`'s groups),
   and `scripts/build/toolchain.sh --check`, in CI's `guards`, fails
-  where one differs. A tool with a home of its own is not repeated in
+  where one differs. Renovate reads every line of `.tool-versions`: its asdf manager
+  the ones it knows, and `renovate.json`'s custom managers the rest, each
+  from its own registry (GitHub releases, PyPI, npm, Maven Central,
+  Docker's official images for Swift and Debian's codename, the edition
+  guide for Rust's edition). `mise.toml` tells mise how to read the lines
+  its registry has no tool for (jscpd from npm, cargo-about from GitHub)
+  and to leave alone the pins only the scripts read (Debian, Rust's
+  edition, swift-openapi-generator, palantir-java-format), so no mise run
+  warns about them. A tool with a home of its own is not repeated in
   `.tool-versions`: Gradle (its wrapper), detekt (its Gradle plugin, in
   `apps/android/gradle/libs.versions.toml`), Prettier and dependency-cruiser
   (`apps/web/package.json`), Playwright's image (`@playwright/test` there,
