@@ -37,6 +37,8 @@ actionlint 1.7.12
 zizmor 1.32.0
 # Python's installer, in CI's Python jobs and guards.
 uv 0.13.10
+# The YAML query mise-tasks/guards/gates reads ci.yml with.
+yq 4.54.3
 # The CloudFormation linter (mise run guards:infra). The API break check is
 # oasdiff's own action, pinned in .github/workflows/guards.yml.
 cfn-lint 1.60.0

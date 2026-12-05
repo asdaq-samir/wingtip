@@ -97,14 +97,17 @@ Hard rules, checked as you write (the edit-time hook), at the push and in
 - **No duplicated test or journey**, on any platform: no two tests of a
   layer with one title, no browser test walking another's path (or `//
   unique: <what it alone checks>`), no engine fixture's cases run again
-  outside the one wiring test a platform keeps (`test_dupes.py`).
-- **New files ≤300 lines**, old ones ≤400 (`mise run guards:sizes`).
+  outside the one wiring test a platform keeps (`test_dupes.py`, none
+  allowed: no stock tool compares tests across files).
+- **New files ≤300 lines**, old ones ≤400 (`mise run guards:sizes`, our own:
+  no stock linter tells a new file from an old one).
 - **The ratchet only goes down**: `scripts/ci/simplicity_ratchet.py`'s
   counts (`.shared`, root-screen lines, gateway HTTP clients …) never rise,
   nor do Semgrep's (`scripts/ci/semgrep/counts.yml`).
 - **Never raise a baseline or an allow list to pass**: fix the code. The
-  size, copy-paste and ratchet checks count main's tree live (no baseline
-  file); the rest's `--write` only lowers one, and CI fails one raised
+  size, copy-paste and ratchet checks count main's tree live and the
+  duplicate check allows none (no baseline file); the rest's `--write`
+  only lowers one, and CI fails one raised
   against main; Semgrep's baseline is main itself, and CI reads no new
   `nosemgrep`.
 
@@ -253,7 +256,7 @@ then `mise run e2e:down`.
 
 | Area | Script | What it runs on a pull request (the night and a full dispatch: everything, the browser suite and the phones too) |
 |---|---|---|
-| `guards` | `guards.yml`, `mise run guards` | file sizes, Semgrep (one home, the rules boundary, the brand, the shared parts), Stylelint, jscpd, the ratchet, duplicated tests, the toolchain, shellcheck, actionlint, zizmor, oasdiff, cfn-lint, the site |
+| `guards` | `guards.yml`, `mise run guards` | file sizes, Semgrep (one home, the rules boundary, the brand, the shared parts, no early reader under pipefail), Stylelint, jscpd, the ratchet, duplicated tests, every job in "CI passed" (yq), the toolchain, shellcheck, actionlint, zizmor, oasdiff, cfn-lint, the site |
 | `web` | `web.yml`, `mise-tasks/web/*` | `check`: the generated types, tsc, ESLint, Prettier, knip, the layers, the build and its first-load budget; `test`: every Vitest test; `generated`: every committed generated file, rebuilt then `git diff` |
 | `e2e` | `mise-tasks/e2e` (`e2e.yml`) | the browser suite, Playwright's `--shard` over 16 stack runners and 16 no-stack ones (docs/CI.md, "e2e") |
 | `engine` | `engine.yml`, `mise-tasks/engine/*` | `lint`: the layers, rustfmt, clippy `-D warnings`, cargo-machete; `test`: nextest over every crate; `generated`: the wasm and its budget, the licences, rebuilt then `git diff` |

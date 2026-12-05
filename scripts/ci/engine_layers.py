@@ -21,6 +21,11 @@ exactly the table's "Uses":
   is free;
 - a binding (engine/bindings) that uses a crate rather than the facade.
 
+Our own, not cargo-deny's: its bans' `wrappers` could say who may use a
+crate, but not hold the README's table both ways, route's features per
+user, nor a direct dependency from outside per crate (its allow list is
+the whole graph's).
+
 The crates and their dependencies are Cargo's own word for them, `cargo
 metadata --no-deps` (no network, no build), rather than a reading of the
 Cargo.toml files' text. The standard library only besides, for the Mac's

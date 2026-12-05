@@ -31,8 +31,8 @@ failure"). Python and the gateway run every test every time.
 
 "CI passed" is the one check main requires: `re-actors/alls-green` over
 every job of ci.yml. An area not reached is skipped and counts for nothing;
-a red or cancelled one fails it. `ci_gates.py` (in `guards`) keeps the job
-list whole.
+a red or cancelled one fails it. `guards:gates` (yq over ci.yml) keeps the
+job list whole.
 
 ## The tiers
 
@@ -126,7 +126,7 @@ workflow's header says what it runs.
 | `ios` | `ios.yml` (`mise-tasks/ios`) | `logic`, WingtipKit's `swift test` on Linux, on every run reaching the iPhone; `build` and `test` on a full run; see "iOS" |
 | `android` | `android.yml` (`mise-tasks/android`) | `build`: the checks, unit tests and lint in one Gradle run on every run reaching it, and on a full run or a push the APKs in that run and the emulator's tests after it, beside the release build; see "Android" |
 | `images` | `docker/bake-action` over `docker-compose.yml` and `.github/images.hcl`, group `ship`: each image pushed as `sha-<sha>` and `latest` | a push whose inputs changed |
-| `passed` | `re-actors/alls-green` | "CI passed", the gate; `ci_gates.py` keeps its list whole |
+| `passed` | `re-actors/alls-green` | "CI passed", the gate; `guards:gates` keeps its list whole |
 | `branch-prune` | `scripts/ci/branch_prune.sh` | main's full run: merged `claude/` branches deleted |
 | `alert` | `gh issue` | main's night, push or full dispatch: a red one opens or comments on the issue "Main CI failed", a green one closes it; not gated |
 
@@ -345,6 +345,7 @@ fails.
 | Rule (CLAUDE.md) | Tool | Task |
 |---|---|---|
 | One home per constant or helper, no aviation figure outside the engine, the shared parts | Semgrep (`scripts/ci/semgrep/*.yml`), `--baseline-commit --disable-nosem`, in its own image | `semgrep` |
+| No early reader (`\| head`, `\| grep -q`) under pipefail in scripts/ci and scripts/build | Semgrep (`pipefail.yml`, tested on `pipefail.bash`), on those files by name (`.semgrepignore` leaves `scripts/` out of the scan) | `semgrep` |
 | No raw style value: the web's Tailwind classes and TypeScript, Android's Compose | Semgrep (`brand.yml`, tested by `semgrep --test` on `brand.tsx`, `brand.kt`) | `semgrep` |
 | No raw style value: the web's CSS | Stylelint (`apps/web/stylelint.config.mjs`: `color-no-hex`, `color-named`, `function-disallowed-list`, `declaration-strict-value`) | `stylelint` |
 | No secret in a committed HAR, no stray body, every answer as its OpenAPI document says ("HAR specs") | Vitest with Ajv (`apps/web/e2e/har.test.ts`) | `har` |
@@ -352,8 +353,8 @@ fails.
 | No new copy-paste over 100 tokens | jscpd (`.jscpd.json`), `--baseline-from-ref BASE --fail-on-new-clones=0` | `jscpd` |
 | No new file over 300 lines, no grown one over 400 | the task's own shell (`git`, `awk`) | `sizes` |
 | No count above main's | The counts that are code patterns: Semgrep (`scripts/ci/semgrep/counts.yml`); the rest (a file's lines, the suppressions other tools keep, the tests' sleeps, which `.semgrepignore` leaves out): `simplicity_ratchet.py` | `semgrep`, `ratchet` |
-| No duplicated test or journey | `test_dupes.py` | `test-dupes` |
-| Every job in "CI passed"'s needs; no early reader under pipefail; the rule scripts' own tests | `ci_gates.py`, `pipe_lint.py`, `unittest discover` over `scripts/ci/test_*.py` | `ci-scripts` |
+| No duplicated test or journey | `test_dupes.py` (its cases: `test_test_dupes.py`) | `test-dupes` |
+| Every job in "CI passed"'s needs, but the gate and the two that report it | yq over ci.yml's jobs and `passed`'s needs | `gates` |
 | One version of each toolchain | `toolchain.sh --check` | `toolchain` |
 | The shell and the workflows | ShellCheck, actionlint, zizmor | `shell`, `workflows` |
 | Python's format, the legal pages, the site | `ruff format --check`, `legal_pages.py --check`, the site's build and check | `python-format`, `legal`, `site` |
@@ -363,10 +364,11 @@ fails.
 Our own scripts stay only where no stock tool says the same: the file
 sizes (ESLint's `max-lines`, SwiftLint's `file_length` and detekt's
 `LargeClass` hold one limit for every file; none tells a new file from an
-old one), the ratchet's counts that are no code pattern, the duplicated tests and journeys, the
-gates (actionlint does not read one job's needs against the others), and
-the pipefail lint (ShellCheck has no rule for it). The size, ratchet and
-duplicate checks keep no baseline file: each reads main's tree live. The
+old one), the ratchet's counts that are no code pattern, and the duplicated tests and
+journeys. The gates are yq's query in the task, and the pipefail lint a
+Semgrep rule (ShellCheck has no rule for it). None keeps a baseline file:
+the size and ratchet checks read main's tree live, and the duplicate check
+allows none (any finding fails). The
 agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs Semgrep and
 the file sizes on each file as it is written. ESLint, dependency-cruiser
 and knip are the web's; SwiftLint (`apps/ios/.swiftlint.yml`) and detekt (its

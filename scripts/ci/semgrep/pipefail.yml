@@ -1,0 +1,33 @@
+# No early-exit reader after a producer under pipefail, in the scripts CI
+# runs (scripts/ci, scripts/build; decision 0069). ShellCheck has no rule
+# for it. `producer | head -1` and `producer | grep -q x` end once they have
+# their line; a producer still writing then dies of SIGPIPE (141), and under
+# `set -o pipefail` the pipeline fails though nothing did: with `set -e` the
+# script stops (a passing iOS shard killed so, 2026-11-30), and in an `if`
+# or after `!` the answer flips. Read the whole input instead: `sed -n 1p`,
+# `grep x > /dev/null`, `grep -q x < <(producer)`; or end the line with
+# `|| true` where its status does not matter, or say `# pipefail-safe: <why>`
+# on it.
+#
+# .semgrepignore leaves scripts/ out of the code scan, so
+# mise-tasks/guards/semgrep runs this rule alone on those files, by name.
+# Its test: pipefail.bash beside it (`semgrep --test`).
+rules:
+  - id: pipefail-early-reader
+    message: >-
+      An early-exit reader (`| head`, `| grep -q`/`-m`) after a producer under
+      pipefail: it can end before the producer and kill it (SIGPIPE),
+      failing the pipeline. Read all of it (sed -n 1p, grep ... > /dev/null,
+      grep -q x < <(producer)) or end the line with || true.
+    severity: ERROR
+    languages: [regex]
+    paths:
+      include: ["/scripts/ci/*.sh", "/scripts/build/*.sh"]
+    patterns:
+      # Only in a script that sets pipefail.
+      - pattern-inside: (?s)\A(?=.*pipefail).*
+      - pattern-regex: \|\s*(?:head\b|grep\s+(?:-\w*[qm]\w*|--quiet|--max-count)\b)(?:[^\n\\]|\\.|\\\n)*
+      # Its status let go, or said safe, on its own line.
+      - pattern-not-regex: \|\s*(?:head|grep)\b(?:[^\n\\]|\\.|\\\n)*(?:\|\|\s*true\b|pipefail-safe)
+      # Not in a comment line.
+      - pattern-not-regex: (?m)^[ \t]*#.*$
