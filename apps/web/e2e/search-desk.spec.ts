@@ -16,6 +16,10 @@ test.beforeEach(({ page }) => {
 test("Enter opens the first airport's card, the row the search highlights", { tag: "@layout" }, async ({ page }) => {
   await page.goto("/app/plan");
   await settle(page);
+  // The search page's Nearest, of the map's middle, in first: asked once
+  // the map's middle is known, before the card opened or after as the
+  // frames fell, and with the card open never.
+  await expect(sideDrawer(page).getByTestId("nearest-strip-field").first()).toBeVisible({ timeout: 30_000 });
   const search = await airportSearch(page);
   await search.fill("KOSH");
   await expect(searchAirports(page).filter({ hasText: "KOSH" }).first()).toBeVisible({ timeout: 10_000 });

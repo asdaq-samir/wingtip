@@ -29,6 +29,16 @@ export async function closeMapSettings(page: Page) {
  *  stands in 3D, named by what a tap does (ThreeDButton). Over a phone's sheet all the way up the map's buttons
  *  give way: the sheet lowered first. */
 export async function setMap3d(page: Page, on: boolean) {
+  // What the bare planner asks, left for the next page as soon as the
+  // button is tapped (the Saved list, the airspace in view at the camera's
+  // first rest), never comes, as from a stack slower than the test: whether
+  // it came before the next page, and what it asked after, was as the
+  // frames fell (a HAR spec's recording; docs/CI.md, "HAR specs"). Only
+  // while the page is the bare one: the next page's are its own.
+  await page.route(
+    (url) => (url.pathname === "/api/flights" || url.pathname === "/api/planner/airspace/volumes") && page.url().endsWith("/app/plan"),
+    () => {},
+  );
   await page.goto("/app/plan");
   await tapMap3d(page, on);
 }

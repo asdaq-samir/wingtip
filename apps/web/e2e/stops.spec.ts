@@ -205,6 +205,13 @@ test("a cleared route's box takes the departure first, then asks for the destina
   await sideDrawer(page).getByTestId("route-type-open").click();
   const field = sideDrawer(page).getByTestId("route-type");
   await expect(field).toHaveAttribute("data-placeholder", "Route");
+  // The planner's search, which the pick made on Enter cancels or not as
+  // the frames fall, never comes (as route-fields.spec's): the phone's own
+  // copy of the airports answers the field.
+  await page.route(
+    (url) => url.pathname.endsWith("/api/planner/airports/search"),
+    (route) => route.abort(),
+  );
   await field.fill("KMSN");
   await field.press("Enter");
   await expect(page).toHaveURL(/[?&]dep=KMSN(&|$)/);
