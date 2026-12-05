@@ -51,7 +51,7 @@ CI iron clad").
 
 Other workflows: `release.yml` (from main, once a phone's inputs changed: the iPhone to TestFlight with fastlane's
 `pilot` and the Android bundle to Play's internal track with r0adkll/upload-google-play), `auto-merge-agents.yml` (merges a `claude/` pull request
-once "CI passed"), `ci-autofix.yml` (a pull request's formatting and generated files, "CI autofix"), `claude-review.yml` (on its label), `codeql.yml` (main's push and weekly, Mondays).
+once "CI passed"), `ci-autofix.yml` (a pull request's formatting and generated files, "CI autofix"), `budgets.yml` (nightly, the budgets that only go down lowered, "Budgets lowered"), `claude-review.yml` (on its label), `codeql.yml` (main's push and weekly, Mondays).
 
 ### Validating a wave
 
@@ -275,6 +275,25 @@ three jobs (`scripts/ci/autofix.py` says each in full):
 `scripts/ci/test_autofix.py` (in `guards:ci-scripts`) holds the reading of
 a log and what a push may change; each rule's command and each output path
 must be its task's own.
+
+### Budgets lowered
+
+A budget that only goes down follows what shrank without a person (the
+owner, 2026-12-05): `.github/workflows/budgets.yml`, each night after the
+night's CI (and by dispatch), builds main's web, and
+`scripts/ci/lower_budgets.py` lowers the engine's WebAssembly budgets
+(`mise-tasks/engine/generated`, to just over the committed module), the
+web's first-load budget (`mise-tasks/web/check`, to 10 KB over the
+night's build) and the duplicated tests' baseline (`test_dupes.py
+--write`), each only where it would fall, never rising. What it lowered
+goes into one pull request, `claude/budgets-down`, opened or updated by
+`peter-evans/create-pull-request`, which merges itself once "CI passed"
+(`auto-merge-agents.yml`). The build runs in a job with no token; only its
+diff reaches the job that holds one (`MERGE_TOKEN` where set, so the pull
+request's CI starts). The simplicity ratchet keeps no baseline (it reads
+main live), and `ROUTE_LOAD_BUDGET` falls only on a wave's branch, so
+neither is here. `scripts/ci/test_lower_budgets.py` holds that each
+falls and none rises.
 
 ### Caches
 
