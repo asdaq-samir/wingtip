@@ -97,7 +97,7 @@ enum CardTests {
             // field (the FPL page has no bar of its own).
             let app = plan ?? launch(["-screen", "search"], size: size)
             let button = app.buttons[handle]
-            XCTAssertTrue(button.appears(timeout: 20), "no \(handle) button")
+            XCTAssertTrue(button.waitForExistence(timeout: 20), "no \(handle) button")
             // At rest first: the map's buttons ride the sheet's top, and
             // after a card at full height closes they come back down with
             // it. Tapped on the way, the tap went where Ask had been read,
@@ -159,7 +159,7 @@ enum CardTests {
         // CardScrollTests read two, bound index 1, and found none there a
         // second later, the plan's gone and the card's at 0. The count is
         // read once the one under it has gone.
-        if all.count > 1 { _ = all.element(boundBy: 1).disappears(timeout: 2) }
+        if all.count > 1 { _ = all.element(boundBy: 1).waitForNonExistence(timeout: 2) }
         return all.element(boundBy: max(0, all.count - 1))
     }
 
@@ -194,21 +194,6 @@ enum CardTests {
         drag(element, in: app, to: CGVector(dx: left ? 0.02 : 0.98, dy: y))
     }
 
-    /// Whether FPL shows the route ending at `ident` within `timeout`: its
-    /// line on the timeline (a whole route, planned), or its word in the
-    /// To field (half a route, or one still being typed or planned).
-    @MainActor
-    static func routeEnds(_ app: XCUIApplication, at ident: String, timeout: TimeInterval) -> Bool {
-        let line = app.buttons["timeline-ident-\(ident)"], to = app.textFields["To"]
-        let until = Date().addingTimeInterval(timeout)
-        while Date() < until {
-            if line.exists { return true }
-            if to.exists, to.value as? String == ident { return true }
-            Thread.sleep(forTimeInterval: 0.5)
-        }
-        return false
-    }
-
     /// Swiped up on the screen's middle until `element` is hittable, at
     /// most twelve times.
     @MainActor
@@ -229,23 +214,21 @@ enum CardTests {
         app.collectionViews.allElementsBoundByIndex.first { $0.frame.minX < 1 && $0.frame.width < app.frame.width / 2 } ?? app
     }
 
-    /// Until the element exists and can be tapped, or `timeout` runs out:
-    /// a card or row that has finished coming in, in place of a sleep.
+    /// Until the element is where it was at the wait's look before: the
+    /// sheet's spring at rest. XCTest has no wait on a frame that stops
+    /// changing, so its predicate wait compares each look with the last
+    /// (a first look only notes the frame).
     @MainActor @discardableResult
-    static func waitHittable(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
-        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == true AND isHittable == true"), object: element)
-        return XCTWaiter().wait(for: [ready], timeout: timeout) == .completed
-    }
-
-    /// Until the element stops moving: the sheet's spring at rest.
-    @MainActor
-    static func settled(_ element: XCUIElement) {
-        var last = element.frame
-        for _ in 0..<20 {
-            usleep(250_000)
-            let now = element.frame
-            if now == last { return }
-            last = now
+    static func settled(_ element: XCUIElement, timeout: TimeInterval = 5) -> Bool {
+        final class Last { var frame: CGRect? }
+        let last = Last()
+        let still = NSPredicate { _, _ in
+            MainActor.assumeIsolated {
+                let now = element.frame
+                defer { last.frame = now }
+                return now == last.frame
+            }
         }
+        return XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: still, object: nil)], timeout: timeout) == .completed
     }
 }

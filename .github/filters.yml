@@ -2,12 +2,14 @@
 # dorny/paths-filter (picomatch globs). The engine reaches the web, the
 # Python and the phones only through what it builds into them: the committed
 # WebAssembly (which changes whenever a rule does), the contract and the
-# bindings. A change to ci.yml or this file (`ci`), which wire every area,
+# bindings. A change to ci.yml, this file or mise.toml (`ci`), which wire every area,
 # runs every area; a change to an area's own workflow, mise tasks or scripts
 # runs that area, and a change to .tool-versions every area that reads it.
 ci:
   - .github/filters.yml
   - .github/workflows/ci.yml
+  # How every job's mise reads .tool-versions.
+  - mise.toml
 web:
   - apps/web/**
   - .prettierrc.yaml

@@ -31,8 +31,8 @@ failure"). Python and the gateway run every test every time.
 
 "CI passed" is the one check main requires: `re-actors/alls-green` over
 every job of ci.yml. An area not reached is skipped and counts for nothing;
-a red or cancelled one fails it. `ci_gates.py` (in `guards`) keeps the job
-list whole.
+a red or cancelled one fails it. `guards:gates` (yq over ci.yml) keeps the
+job list whole.
 
 ## The tiers
 
@@ -51,7 +51,7 @@ CI iron clad").
 
 Other workflows: `release.yml` (from main, once a phone's inputs changed: the iPhone to TestFlight with fastlane's
 `pilot` and the Android bundle to Play's internal track with r0adkll/upload-google-play), `auto-merge-agents.yml` (merges a `claude/` pull request
-once "CI passed"), `claude-review.yml` (on its label), `codeql.yml` (main's push and weekly, Mondays).
+once "CI passed"), `ci-autofix.yml` (a pull request's formatting and generated files, "CI autofix"), `budgets.yml` (nightly, the budgets that only go down lowered, "Budgets lowered"), `claude-review.yml` (on its label), `codeql.yml` (main's push and weekly, Mondays).
 
 ### Validating a wave
 
@@ -126,7 +126,7 @@ workflow's header says what it runs.
 | `ios` | `ios.yml` (`mise-tasks/ios`) | `logic`, WingtipKit's `swift test` on Linux, on every run reaching the iPhone; `build` and `test` on a full run; see "iOS" |
 | `android` | `android.yml` (`mise-tasks/android`) | `build`: the checks, unit tests and lint in one Gradle run on every run reaching it, and on a full run or a push the APKs in that run and the emulator's tests after it, beside the release build; see "Android" |
 | `images` | `docker/bake-action` over `docker-compose.yml` and `.github/images.hcl`, group `ship`: each image pushed as `sha-<sha>` and `latest` | a push whose inputs changed |
-| `passed` | `re-actors/alls-green` | "CI passed", the gate; `ci_gates.py` keeps its list whole |
+| `passed` | `re-actors/alls-green` | "CI passed", the gate; `guards:gates` keeps its list whole |
 | `branch-prune` | `scripts/ci/branch_prune.sh` | main's full run: merged `claude/` branches deleted |
 | `alert` | `gh issue` | main's night, push or full dispatch: a red one opens or comments on the issue "Main CI failed", a green one closes it; not gated |
 
@@ -241,6 +241,60 @@ job, main saving), cargo-machete and cargo-nextest from
   Docker and the licence notices, then `git diff --exit-code`, and
   the module's raw and gzipped budget (the task's own lines).
 
+### CI autofix
+
+CI does its own chores (the owner, 2026-12-05): a pull request from this
+repository whose CI failed only on formatting or on generated files left
+stale gets one commit that formats or regenerates them, and CI runs again
+on it. `.github/workflows/ci-autofix.yml` runs on CI's `workflow_run`, in
+three jobs (`scripts/ci/autofix.py` says each in full):
+
+- `plan` reads the failed run. Every failed job's every failed step must be
+  a chore, told by the mise task that failed and its last traced command
+  (`set -x`) or its own words: Prettier (`web:check`'s `format:check`), the
+  web's types and engine rules (`web:check`'s `git diff`), the phones' API
+  models, engine calls, design generators and icons (`web:generated`), the
+  WebAssembly and licences (`engine:generated`'s `git diff`, not its
+  budget), rustfmt (`engine:lint`), ruff format (`guards:python-format`),
+  SwiftFormat (`ios:lint`), ktlint (`android:check`) and Spotless
+  (`gateway:test`). One other failure (a test, a lint, a budget) and
+  nothing is done. Nor for a fork, a branch that has moved on since the
+  failed commit, or the bot's own commit ("CI's chores only:"), so it
+  never loops.
+- `fix` runs the branch's own `scripts/dev/format.sh <language>` and the
+  failed generating tasks on a machine with no token and `contents: read`,
+  and uploads only their diff.
+- `push`, from main's copy of the script on a fresh checkout, keeps of the
+  diff a formatter's changes to the pull request's own files and a
+  generator's changes among its task's outputs (made or removed there
+  too), puts back the rest, refuses a mode change or rename, and pushes
+  one commit with hooks off and no force. The push uses `MERGE_TOKEN`
+  where set, so the pull request's CI starts as on any push; with
+  `GITHUB_TOKEN` alone it dispatches ci.yml on the branch.
+
+`scripts/ci/test_autofix.py` (in `guards:ci-scripts`) holds the reading of
+a log and what a push may change; each rule's command and each output path
+must be its task's own.
+
+### Budgets lowered
+
+A budget that only goes down follows what shrank without a person (the
+owner, 2026-12-05): `.github/workflows/budgets.yml`, each night after the
+night's CI (and by dispatch), builds main's web, and
+`scripts/ci/lower_budgets.py` lowers the engine's WebAssembly budgets
+(`mise-tasks/engine/generated`, to just over the committed module), the
+web's first-load budget (`mise-tasks/web/check`, to 10 KB over the
+night's build) and the duplicated tests' baseline (`test_dupes.py
+--write`), each only where it would fall, never rising. What it lowered
+goes into one pull request, `claude/budgets-down`, opened or updated by
+`peter-evans/create-pull-request`, which merges itself once "CI passed"
+(`auto-merge-agents.yml`). The build runs in a job with no token; only its
+diff reaches the job that holds one (`MERGE_TOKEN` where set, so the pull
+request's CI starts). The simplicity ratchet keeps no baseline (it reads
+main live), and `ROUTE_LOAD_BUDGET` falls only on a wave's branch, so
+neither is here. `scripts/ci/test_lower_budgets.py` holds that each
+falls and none rises.
+
 ### Caches
 
 **Main writes the big ones.** A cache saved from a branch is readable by
@@ -271,8 +325,10 @@ their last commit's times (`chetan/git-restore-mtime-action`) so a restored
 
 One version of each toolchain, in `.tool-versions` or the file that owns it;
 [versions.md](versions.md) has the rules and where each pin lives. Renovate
-opens one pull request at a time (`renovate.json`) and automerges minor and
-patch updates once CI passes; a major waits for a tick in its dashboard.
+(`renovate.json`, full mode) opens one pull request a week per ecosystem at
+the weekend, at most three at once and two an hour, and automerges patch,
+minor, digest and lock file updates once the required checks pass; a major
+is its own pull request, merged by a person.
 `scripts/build/toolchain.sh --check` (in `guards`) fails a copy that drifted.
 A security fix merges itself at any size. Linux jobs run on `ubuntu-latest`;
 the phones' on `xcode-27`, GitHub's Xcode 27 image, which has no
@@ -345,6 +401,7 @@ fails.
 | Rule (CLAUDE.md) | Tool | Task |
 |---|---|---|
 | One home per constant or helper, no aviation figure outside the engine, the shared parts | Semgrep (`scripts/ci/semgrep/*.yml`), `--baseline-commit --disable-nosem`, in its own image | `semgrep` |
+| No early reader (`\| head`, `\| grep -q`) under pipefail in scripts/ci and scripts/build | Semgrep (`pipefail.yml`, tested on `pipefail.bash`), on those files by name (`.semgrepignore` leaves `scripts/` out of the scan) | `semgrep` |
 | No raw style value: the web's Tailwind classes and TypeScript, Android's Compose | Semgrep (`brand.yml`, tested by `semgrep --test` on `brand.tsx`, `brand.kt`) | `semgrep` |
 | No raw style value: the web's CSS | Stylelint (`apps/web/stylelint.config.mjs`: `color-no-hex`, `color-named`, `function-disallowed-list`, `declaration-strict-value`) | `stylelint` |
 | No secret in a committed HAR, no stray body, every answer as its OpenAPI document says ("HAR specs") | Vitest with Ajv (`apps/web/e2e/har.test.ts`) | `har` |
@@ -352,8 +409,8 @@ fails.
 | No new copy-paste over 100 tokens | jscpd (`.jscpd.json`), `--baseline-from-ref BASE --fail-on-new-clones=0` | `jscpd` |
 | No new file over 300 lines, no grown one over 400 | the task's own shell (`git`, `awk`) | `sizes` |
 | No count above main's | The counts that are code patterns: Semgrep (`scripts/ci/semgrep/counts.yml`); the rest (a file's lines, the suppressions other tools keep, the tests' sleeps, which `.semgrepignore` leaves out): `simplicity_ratchet.py` | `semgrep`, `ratchet` |
-| No duplicated test or journey | `test_dupes.py` | `test-dupes` |
-| Every job in "CI passed"'s needs; no early reader under pipefail; the rule scripts' own tests | `ci_gates.py`, `pipe_lint.py`, `unittest discover` over `scripts/ci/test_*.py` | `ci-scripts` |
+| No duplicated test or journey | `test_dupes.py` (its cases: `test_test_dupes.py`) | `test-dupes` |
+| Every job in "CI passed"'s needs, but the gate and the two that report it | yq over ci.yml's jobs and `passed`'s needs | `gates` |
 | One version of each toolchain | `toolchain.sh --check` | `toolchain` |
 | The shell and the workflows | ShellCheck, actionlint, zizmor | `shell`, `workflows` |
 | Python's format, the legal pages, the site | `ruff format --check`, `legal_pages.py --check`, the site's build and check | `python-format`, `legal`, `site` |
@@ -363,10 +420,11 @@ fails.
 Our own scripts stay only where no stock tool says the same: the file
 sizes (ESLint's `max-lines`, SwiftLint's `file_length` and detekt's
 `LargeClass` hold one limit for every file; none tells a new file from an
-old one), the ratchet's counts that are no code pattern, the duplicated tests and journeys, the
-gates (actionlint does not read one job's needs against the others), and
-the pipefail lint (ShellCheck has no rule for it). The size, ratchet and
-duplicate checks keep no baseline file: each reads main's tree live. The
+old one), the ratchet's counts that are no code pattern, and the duplicated tests and
+journeys. The gates are yq's query in the task, and the pipefail lint a
+Semgrep rule (ShellCheck has no rule for it). None keeps a baseline file:
+the size and ratchet checks read main's tree live, and the duplicate check
+allows none (any finding fails). The
 agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs Semgrep and
 the file sizes on each file as it is written. ESLint, dependency-cruiser
 and knip are the web's; SwiftLint (`apps/ios/.swiftlint.yml`) and detekt (its

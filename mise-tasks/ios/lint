@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 #MISE description="SwiftFormat's and SwiftLint's checks of apps/ios, at .tool-versions' versions"
 set -euo pipefail
+# Traced, so CI's autofix knows a failure of the formatter's check from another (scripts/ci/autofix.py).
+set -x
 swiftformat apps/ios --lint --quiet
-cd apps/ios && swiftlint lint --strict --quiet
+cd apps/ios
+swiftlint lint --strict --quiet

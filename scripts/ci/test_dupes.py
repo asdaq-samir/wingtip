@@ -29,20 +29,16 @@ Three counts, each a layer's, none allowed to rise:
             the same fixture and own its cases: one wiring test a platform
             is allowed (WIRING).
 
-scripts/ci/test_dupes_baseline.json holds each count at its lowest so far:
-a count above it fails, with the pairs found; `--write` lowers it; with
-`--base REF` a baseline raised against REF fails. The standard library
-only; about a second.
+Every count is 0 and any finding fails, with the pairs found. No stock
+tool says this: ESLint's, Vitest's and the JUnit linters' identical-title
+rules see one file, not a layer, and none compares two tests' walks or
+reads a fixture's owner. The standard library only; about a second.
 
-  python3 scripts/ci/test_dupes.py             check
-  python3 scripts/ci/test_dupes.py --base REF  and the baseline not raised against REF (guards)
-  python3 scripts/ci/test_dupes.py --write     lower the baseline to today's counts
-  python3 scripts/ci/test_dupes.py --list      print every finding
+  python3 scripts/ci/test_dupes.py
 """
 
 from __future__ import annotations
 
-import json
 import re
 import subprocess
 import sys
@@ -50,8 +46,6 @@ from collections import defaultdict
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-BASELINE_PATH = "scripts/ci/test_dupes_baseline.json"
-BASELINE = ROOT / BASELINE_PATH
 
 LAYERS = {
     "e2e": re.compile(r"^apps/web/e2e/.*\.spec\.ts$"),
@@ -348,39 +342,17 @@ def findings() -> dict[str, dict[str, list[str]]]:
     return {"titles": same_titles(by_layer), "journeys": journeys, "engine": engine_reruns(by_layer, files)}
 
 
-def main(argv: list[str]) -> int:
-    found = findings()
-    now = {c: {k: len(v) for k, v in ks.items()} for c, ks in found.items()}
-    held = json.loads(BASELINE.read_text()) if BASELINE.exists() else {}
-    for f in (f"{c} {k}: {f}" for c, ks in found.items() for k, v in ks.items() for f in v) if "--list" in argv else ():
-        print(f)
-    if "--write" in argv:
-        kept = {c: {k: min(v, held.get(c, {}).get(k, v)) for k, v in ks.items()} for c, ks in now.items()}
-        BASELINE.write_text(json.dumps(kept, indent=2, sort_keys=True) + "\n")
-        print(f"test_dupes: baseline written ({sum(sum(k.values()) for k in kept.values())} findings held)")
-        return 0
+def main() -> int:
     bad = False
-    if "--base" in argv:
-        ref = argv[argv.index("--base") + 1]
-        shown = subprocess.run(["git", "-C", str(ROOT), "show", f"{ref}:{BASELINE_PATH}"], capture_output=True, text=True)
-        old = json.loads(shown.stdout) if shown.returncode == 0 else held
-        for c, ks in held.items():
-            for k, v in ks.items():
-                if v > (was := old.get(c, {}).get(k, 0)):
-                    bad = True
-                    print(f"::error file={BASELINE_PATH}::raised against the base ({c} {k}: {was} at {ref}, {v} now): it only goes down")
-    for c, ks in now.items():
-        for k, n in ks.items():
-            limit = held.get(c, {}).get(k, 0)
-            if n > limit:
+    for c, ks in findings().items():
+        for k, found in ks.items():
+            if found:
                 bad = True
                 why = "remove the copy and keep the test that checks more"
-                print(f"::error title=No duplicated test or journey::{c} {k} rose from {limit} to {n}: {why}")
-                print("\n".join(f"  {f}" for f in found[c][k]))
-            elif n < limit:
-                print(f"{c} {k}: {n}, below the baseline's {limit}: `python3 scripts/ci/test_dupes.py --write` lowers it")
+                print(f"::error title=No duplicated test or journey::{c} {k}: {len(found)} found: {why}")
+                print("\n".join(f"  {f}" for f in found))
     return 1 if bad else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main())

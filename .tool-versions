@@ -6,8 +6,10 @@
 # the same pull request (renovate.json's groups) every file a tool must name
 # it in itself: a Dockerfile's FROM, .nvmrc, rust-toolchain.toml, the dev
 # container, the Maven wrapper, the requirements' ruff. `toolchain.sh
-# --check` fails where one differs. A version with a home of its own is not
-# repeated here: Gradle's wrapper, Prettier's and dependency-cruiser's
+# --check` fails where one differs. mise.toml tells mise how to read the
+# lines its registry has no tool for (an npm or GitHub backend, or none: a
+# pin only the scripts read), so its runs stay quiet. A version with a home
+# of its own is not repeated here: Gradle's wrapper, Prettier's and dependency-cruiser's
 # apps/web/package.json, maturin's engine/bindings/py/pyproject.toml, and
 # the release binaries fetched against their sums (mise in tool.sh, sccache
 # in shared-cache.sh, detekt in apps/android's version catalog).
@@ -37,6 +39,8 @@ actionlint 1.7.12
 zizmor 1.32.0
 # Python's installer, in CI's Python jobs and guards.
 uv 0.13.10
+# The YAML query mise-tasks/guards/gates reads ci.yml with.
+yq 4.54.3
 # The CloudFormation linter (mise run guards:infra). The API break check is
 # oasdiff's own action, pinned in .github/workflows/guards.yml.
 cfn-lint 1.60.0

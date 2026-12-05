@@ -37,6 +37,11 @@ extension EnvironmentValues {
     /// Set in the iPad's layout: the plan's sheet holds no card of its
     /// own there, the inspector does (Navigator).
     @Entry var splitLayout = false
+    /// The part of the screen, in the window's points, where the iPad's
+    /// map is in sight: beside the sidebar and the card where they lie
+    /// over it, and above the figures (SplitLayout), which the map's fits
+    /// keep in (MapCamera.fitPadding). Nil under the iPhone's sheet.
+    @Entry var mapRoom: CGRect?
 }
 
 /// Whether an iPad's window has the width for the sidebar, a card in the
@@ -109,6 +114,8 @@ struct SplitLayout<Map: View>: View {
     @State private var mapFrame: CGRect = .zero
     @State private var sidebarEdge: CGFloat = 0
     @State private var cardEdge: CGFloat?
+    /// The top of the figures' card at the map's foot, on the screen.
+    @State private var stripTop: CGFloat = 0
 
     var body: some View {
         // Nothing but the window's ground until the columns settle (fit).
@@ -215,12 +222,23 @@ struct SplitLayout<Map: View>: View {
         return (leading, trailing)
     }
 
+    /// The map in sight: its frame less what the sidebar and the card
+    /// cover at its sides and the figures at its foot; nil until measured.
+    private var mapRoom: CGRect? {
+        let room = stripRoom
+        let foot = stripTop > mapFrame.minY ? stripTop : mapFrame.maxY
+        let sight = CGRect(x: mapFrame.minX + room.leading, y: mapFrame.minY,
+                           width: mapFrame.width - room.leading - room.trailing, height: foot - mapFrame.minY)
+        return sight.width > 0 && sight.height > 0 ? sight : nil
+    }
+
     /// The chart's width beside the map: its share of the detail's room.
     private var besideWidth: CGFloat { (detailWidth * share.fraction).rounded() }
 
     /// The map with the flight's figures along its foot.
     private var mapWithFigures: some View {
         map
+            .environment(\.mapRoom, mapRoom)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { mapFrame = $0 }
             .overlay(alignment: .bottom) {
                 // Figures on a solid ground, as rows and cards are
@@ -233,6 +251,7 @@ struct SplitLayout<Map: View>: View {
                     // Room for the figures a size up (glanceFigures).
                     .frame(maxWidth: 640)
                     .background(WingtipInk.sheet, in: floatingCard)
+                    .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { stripTop = $0 }
                     .padding(.bottom, WingtipSpace.lg)
                     .padding(.horizontal, WingtipSpace.lg)
                     // In the part of the map left in sight. Where the window

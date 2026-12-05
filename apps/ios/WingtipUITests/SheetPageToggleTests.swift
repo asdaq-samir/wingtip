@@ -32,26 +32,26 @@ final class SheetPageToggleTests: XCTestCase {
         let app = launch()
         let toggle = toggle(app)
         let search = app.searchFields[CardTests.searchPrompt]
-        XCTAssertTrue(toggle.appears(timeout: 20), "no page toggle")
-        XCTAssertTrue(search.appears(timeout: 20), "the sheet did not open on Search")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 20), "no page toggle")
+        XCTAssertTrue(search.waitForExistence(timeout: 20), "the sheet did not open on Search")
         XCTAssertEqual(toggle.label, "Show flight plan")
         // Any type: the dots are gone, so no result bundle shows what type
         // a drawing of them would be, and a typed query passes on any other.
         XCTAssertFalse(app.descendants(matching: .any)["sheet-page-dots"].exists, "the page dots are still drawn")
 
         toggle.tap()
-        XCTAssertTrue(app.textFields["To"].appears(timeout: 10), "the toggle did not go to FPL")
+        XCTAssertTrue(app.textFields["To"].waitForExistence(timeout: 10), "the toggle did not go to FPL")
         XCTAssertEqual(toggle.label, "Show search")
         if CardTests.split {
             // The iPad's sidebar has the height for both: the one search
             // stays at its top over FPL (PlanSheet; docs/design/ios.md §16).
-            XCTAssertTrue(search.becomesHittable(timeout: 10), "the sidebar's search left the FPL page")
+            XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 10), "the sidebar's search left the FPL page")
         } else {
             XCTAssertFalse(search.exists && search.isHittable, "the search's row is still on the FPL page")
         }
 
         toggle.tap()
-        XCTAssertTrue(search.appears(timeout: 10) && search.isHittable, "the toggle did not come back to Search")
+        XCTAssertTrue(search.waitForExistence(timeout: 10) && search.isHittable, "the toggle did not come back to Search")
         // Its tap area the map buttons' own, under the 3D at the left.
         XCTAssertGreaterThanOrEqual(toggle.frame.width, 44)
         let threeD = app.buttons["map-3d"]
@@ -76,7 +76,7 @@ final class SheetPageToggleTests: XCTestCase {
         // takes the sheet all the way, where the map's buttons give way, so
         // the toggle is reached once the keyboard is down again.
         search.tap()
-        XCTAssertTrue(app.keyboards.firstMatch.appears(timeout: 10), "the search field is not focused")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 10), "the search field is not focused")
         // On the iPad the toggle stays at the map's top right beside the
         // sidebar, in reach with the keyboard up: the pilot turns the page
         // straight from the focused field. On the iPhone the sheet is up
@@ -89,7 +89,7 @@ final class SheetPageToggleTests: XCTestCase {
             // iOS 27 brings the sheet down from full after the field's
             // Close, and until it has the map's buttons, the toggle with
             // them, are faded.
-            XCTAssertTrue(app.keyboards.firstMatch.disappears(timeout: 5), "Close left the keyboard up")
+            XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "Close left the keyboard up")
             CardTests.settled(toggle(app))
             if !toggle(app).isHittable {
                 CardTests.drag(CardTests.grabber(app), in: app, to: CGVector(dx: 0.5, dy: 0.55))
@@ -98,7 +98,7 @@ final class SheetPageToggleTests: XCTestCase {
         }
         toggle(app).tap()
         XCTAssertEqual(toggle(app).label, "Show search")
-        XCTAssertTrue(app.keyboards.firstMatch.disappears(timeout: 5), "the keyboard stayed up on FPL")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 5), "the keyboard stayed up on FPL")
     }
 
     /// The toggle stays in sight over a card at half, and a tap closes the
@@ -107,15 +107,15 @@ final class SheetPageToggleTests: XCTestCase {
     func testTheToggleStaysOverACardAndClosesIt() throws {
         let app = CardTests.launch(["-card", "+map"], size: [])
         let card = CardTests.card(app, "card-map")
-        XCTAssertTrue(card.appears(timeout: 20), "the Map card did not open")
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "the Map card did not open")
         let toggle = toggle(app)
-        XCTAssertTrue(toggle.appears(timeout: 10), "no page toggle over the card")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 10), "no page toggle over the card")
         CardTests.settled(toggle)
-        XCTAssertTrue(toggle.becomesHittable(timeout: 10), "the toggle is out of reach over the card")
+        XCTAssertTrue(toggle.wait(for: \.isHittable, toEqual: true, timeout: 10), "the toggle is out of reach over the card")
         XCTAssertEqual(toggle.label, "Show flight plan")
         toggle.tap()
-        XCTAssertTrue(card.disappears(timeout: 10), "the toggle did not close the card")
-        XCTAssertTrue(app.textFields["To"].appears(timeout: 10), "the toggle did not turn the sheet to FPL")
+        XCTAssertTrue(card.waitForNonExistence(timeout: 10), "the toggle did not close the card")
+        XCTAssertTrue(app.textFields["To"].waitForExistence(timeout: 10), "the toggle did not turn the sheet to FPL")
         XCTAssertEqual(toggle.label, "Show search")
     }
 
@@ -129,7 +129,7 @@ final class SheetPageToggleTests: XCTestCase {
         let app = CardTests.launch(["-screen", "search"], size: [], motion: true)
         let grabber = CardTests.grabber(app)
         let toggle = toggle(app)
-        XCTAssertTrue(toggle.appears(timeout: 20), "no page toggle")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 20), "no page toggle")
         for page in ["Search", "FPL"] {
             CardTests.settled(toggle)
             let half = toggle.frame.minY
@@ -138,7 +138,7 @@ final class SheetPageToggleTests: XCTestCase {
             CardTests.dragDown(grabber, in: app)
             CardTests.settled(toggle)
             XCTAssertGreaterThan(toggle.frame.minY, half + 100, "the sheet did not come down on \(page)")
-            XCTAssertTrue(toggle.becomesHittable(timeout: 10), "the toggle is gone at the pill on \(page)")
+            XCTAssertTrue(toggle.wait(for: \.isHittable, toEqual: true, timeout: 10), "the toggle is gone at the pill on \(page)")
             // Back up to half: the grabber dragged to where the top was.
             let halfway = CGVector(dx: 0.5, dy: app.frame.height > 0 ? top / app.frame.height : 0.5)
             CardTests.drag(grabber, in: app, to: halfway)

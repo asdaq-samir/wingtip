@@ -101,14 +101,14 @@ final class CardRuleTests: XCTestCase {
     @MainActor
     private func check(_ card: CardTests.Card, from entry: CardTests.Entry, in app: XCUIApplication, _ context: String) {
         let shown = CardTests.card(app, card.id)
-        XCTAssertTrue(shown.appears(timeout: 20), "\(context): \(card.id) did not open")
+        XCTAssertTrue(shown.waitForExistence(timeout: 20), "\(context): \(card.id) did not open")
         // Every card opens half way (the card rule's 2), the emergency
         // assistant at full height: the iPhone's sheet. The iPad has no
         // sheet (docs/design/ios.md §16: "Avoid: a sheet over the map on
         // regular width"), so it is not waited for there (five seconds a
         // card for nothing, thirty times, on CI's iPad 2/2 leg).
         let grabber = CardTests.grabber(app)
-        if !CardTests.split, grabber.appears(timeout: 5) {
+        if !CardTests.split, grabber.waitForExistence(timeout: 5) {
             CardTests.settled(grabber)
             if card.fullHeight {
                 XCTAssertEqual(grabber.value as? String, "Expanded", "\(context): it did not open at full height")
@@ -132,20 +132,20 @@ final class CardRuleTests: XCTestCase {
             // A page on the iPad's sidebar stack: its Back goes back to the
             // plan's search (Navigator.open).
             let back = CardTests.back(app)
-            XCTAssertTrue(back.appears(timeout: 10), "\(context): no Back in the sidebar")
+            XCTAssertTrue(back.waitForExistence(timeout: 10), "\(context): no Back in the sidebar")
             back.tap()
-            XCTAssertTrue(shown.disappears(timeout: 10), "\(context): Back did not put it away")
+            XCTAssertTrue(shown.waitForNonExistence(timeout: 10), "\(context): Back did not put it away")
         } else {
             let close = CardTests.close(app)
-            XCTAssertTrue(close.appears(timeout: 10), "\(context): no close")
+            XCTAssertTrue(close.waitForExistence(timeout: 10), "\(context): no close")
             XCTAssertGreaterThan(close.frame.midX, app.frame.midX, "\(context): the close is not at the right")
             if card.fullHeight {
                 XCTAssertLessThan(close.frame.midY, app.frame.height / 4, "\(context): the close is not at the top")
             }
             close.tap()
-            XCTAssertTrue(shown.disappears(timeout: 10), "\(context): the close did not put it away")
+            XCTAssertTrue(shown.waitForNonExistence(timeout: 10), "\(context): the close did not put it away")
         }
-        XCTAssertTrue(search.appears(timeout: 10), "\(context): the plan's search did not come back")
+        XCTAssertTrue(search.waitForExistence(timeout: 10), "\(context): the plan's search did not come back")
     }
 
     /// The Map card's gear opens Settings at its Map group, inside the
@@ -153,10 +153,10 @@ final class CardRuleTests: XCTestCase {
     @MainActor
     private func mapGearGoesBack(_ app: XCUIApplication, _ context: String) {
         app.buttons["settings-gear"].tap()
-        XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "\(context): the gear did not open Settings")
-        XCTAssertTrue(app.buttons["airport-weather-look"].appears(timeout: 10), "\(context): Settings did not open at its Map group")
+        XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "\(context): the gear did not open Settings")
+        XCTAssertTrue(app.buttons["airport-weather-look"].waitForExistence(timeout: 10), "\(context): Settings did not open at its Map group")
         CardTests.back(app).tap()
-        XCTAssertTrue(app.navigationBars["Map"].appears(timeout: 10), "\(context): Back did not return to the Map card")
+        XCTAssertTrue(app.navigationBars["Map"].waitForExistence(timeout: 10), "\(context): Back did not return to the Map card")
     }
 
     /// The scrolling rule (the owner, 2026-11-10) on the long cards: their
@@ -171,7 +171,7 @@ final class CardRuleTests: XCTestCase {
         if card.id == "card-map" {
             XCTAssertTrue(app.navigationBars[card.name].exists, "\(context): the title left the bar")
         } else {
-            XCTAssertTrue(app.buttons["settings-gear"].becomesHittable(timeout: 10), "\(context): the gear left the bar")
+            XCTAssertTrue(app.buttons["settings-gear"].wait(for: \.isHittable, toEqual: true, timeout: 10), "\(context): the gear left the bar")
         }
     }
 
@@ -186,30 +186,30 @@ final class CardRuleTests: XCTestCase {
     func testAPageOpenedInACardGoesBackToTheCard() throws {
         for size in CardTests.sizes {
             let app = CardTests.launch(["-screen", "setup"], size: size.arguments)
-            XCTAssertTrue(CardTests.card(app, "card-setup").appears(timeout: 20), "You did not open at \(size.name)")
-            XCTAssertTrue(app.buttons["you-sign-in"].appears(timeout: 10), "no Sign In in You's head at \(size.name)")
+            XCTAssertTrue(CardTests.card(app, "card-setup").waitForExistence(timeout: 20), "You did not open at \(size.name)")
+            XCTAssertTrue(app.buttons["you-sign-in"].waitForExistence(timeout: 10), "no Sign In in You's head at \(size.name)")
             let gear = app.buttons["settings-gear"]
             XCTAssertTrue(gear.exists, "no gear on You at \(size.name)")
             XCTAssertLessThan(gear.frame.midX, app.frame.midX, "You's gear is not at the left at \(size.name)")
             gear.tap()
-            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "the gear did not open Settings at \(size.name)")
+            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "the gear did not open Settings at \(size.name)")
             let help = app.buttons["help-row"].firstMatch
             CardTests.scrollTo(help, in: app)
             let at = help.frame.minY
             help.tap()
-            XCTAssertTrue(app.navigationBars["Help & About"].appears(timeout: 10), "Help & About did not push at \(size.name)")
+            XCTAssertTrue(app.navigationBars["Help & About"].waitForExistence(timeout: 10), "Help & About did not push at \(size.name)")
             CardTests.back(app).tap()
-            XCTAssertTrue(app.navigationBars["Settings"].appears(timeout: 10), "one Back did not return to Settings at \(size.name)")
-            XCTAssertTrue(help.appears(timeout: 10) && help.isHittable, "Back lost the list's place at \(size.name)")
+            XCTAssertTrue(app.navigationBars["Settings"].waitForExistence(timeout: 10), "one Back did not return to Settings at \(size.name)")
+            XCTAssertTrue(help.waitForExistence(timeout: 10) && help.isHittable, "Back lost the list's place at \(size.name)")
             XCTAssertEqual(help.frame.minY, at, accuracy: 4, "Back moved the list at \(size.name)")
             CardTests.back(app).tap()
-            XCTAssertTrue(app.buttons["you-sign-in"].appears(timeout: 10), "Back did not return to You at \(size.name)")
+            XCTAssertTrue(app.buttons["you-sign-in"].waitForExistence(timeout: 10), "Back did not return to You at \(size.name)")
             CardTests.away(app, from: CardTests.card(app, "card-setup")).tap()
             let account = app.buttons["account-button"]
-            XCTAssertTrue(account.appears(timeout: 10), "no account button at \(size.name)")
+            XCTAssertTrue(account.waitForExistence(timeout: 10), "no account button at \(size.name)")
             account.tap()
             let signIn = app.buttons["you-sign-in"]
-            XCTAssertTrue(signIn.appears(timeout: 10) && signIn.isHittable, "You opened again did not start at its top at \(size.name)")
+            XCTAssertTrue(signIn.waitForExistence(timeout: 10) && signIn.isHittable, "You opened again did not start at its top at \(size.name)")
         }
     }
 }

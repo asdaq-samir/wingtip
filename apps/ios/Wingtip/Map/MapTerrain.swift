@@ -51,6 +51,10 @@ final class RaisedMapView: MKMapView {
     private let approach = ApproachLines()
     /// The marks' alpha under the Dimmer at night (MarkDim).
     var markAlpha: CGFloat = 1
+    /// The part of the screen where the map is in sight, in the window's
+    /// points, where SplitLayout measured it (ChartMap's mapRoom); nil
+    /// under the iPhone's sheet (MapCamera.covered).
+    var room: CGRect?
     override init(frame: CGRect) {
         super.init(frame: frame)
         isPitchEnabled = false

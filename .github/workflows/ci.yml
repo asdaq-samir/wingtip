@@ -205,7 +205,7 @@ jobs:
   # A red night, main push or full dispatch opens one "Main CI failed" issue
   # (or comments on the open one) listing the failed jobs, and main's next
   # green run closes it (the owner, 2026-12-03). It reports the gate, so no
-  # gate waits for it (ci_gates.py).
+  # gate waits for it (mise-tasks/guards/gates).
   alert:
     needs: [changes, passed]
     if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'push' || needs.changes.outputs.full == 'true') && contains(fromJSON('["success", "failure"]'), needs.passed.result)

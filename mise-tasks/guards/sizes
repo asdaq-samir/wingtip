@@ -11,7 +11,10 @@
 #    nor pass 300 again once within it.
 # A file moved since BASE (git's rename detection) is the one it was.
 # Counted: the languages below; left out, what a generator writes (its
-# generator is checked instead).
+# generator is checked instead). Our own, not a linter's: ESLint's
+# max-lines, SwiftLint's file_length and detekt hold one limit for every
+# file, clippy, rustfmt and ruff none, and none reads BASE to tell a new
+# file from an old one or hold an old one to its lines there.
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 HELD=" engine/crates/procedures/src/occurrence.rs engine/crates/route/src/approach/scene.rs engine/crates/route/src/approach/tags.rs

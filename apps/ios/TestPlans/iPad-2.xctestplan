@@ -24,6 +24,7 @@
         "CardRuleTests/testTheBriefNavLogAndProfileCardsOpenAndCloseTheSameWayFromEveryWayIn()",
         "CardRuleTests/testTheMapAirportAndNearestCardsOpenAndCloseTheSameWayFromEveryWayIn()",
         "CardSmokeTests",
+        "RouteFitTests",
         "SheetPageToggleTests/testTheToggleTurnsThePagesAndSaysWhereItGoes()"
       ],
       "target": {

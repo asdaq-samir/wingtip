@@ -107,7 +107,7 @@ extension ChartMap.Coordinator {
         }
         if let first = hazardLines.first {
             let rect = hazardLines.dropFirst().reduce(first.boundingMapRect) { $0.union($1.boundingMapRect) }
-            map.setVisibleMapRect(rect, edgePadding: ChartMap.routePadding(in: map), animated: MapMotion.animated)
+            map.setVisibleMapRect(rect, edgePadding: MapCamera.fitPadding(on: map), animated: MapMotion.animated)
         }
     }
 }
