@@ -196,7 +196,7 @@ services:
     # (2026-11-09). A volume made under bookworm (glibc 2.36) needs its
     # collation version refreshed once for 2.41:
     # scripts/dev/pg-refresh-collation.sh, which go-live.sh runs.
-    image: postgres:18-trixie@sha256:eb63372c1e05c755f55fa30cbd07aecc443676fc6c0fa90b9002d01537841e1a
+    image: postgres:18-trixie@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     environment:
       POSTGRES_DB: wingtip
       POSTGRES_USER: wingtip
@@ -489,7 +489,7 @@ services:
   # Set MAIL_HOST and the rest in .env to send real mail instead.
   mailpit:
     restart: unless-stopped
-    image: axllent/mailpit:v1.33.1@sha256:aef2aacc11f075ec0fb6874275ee4a421e688e11a96ebb296134d1735c7761ce
+    image: axllent/mailpit:v1.34.1@sha256:1c0beb8db617aa61841cfcbb166529a6c246f606059038e3b0bf08d609fbfb3d
     ports:
       - "${PUBLISH_ADDRESS:-127.0.0.1}:8025:8025"
     environment:
