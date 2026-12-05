@@ -33,8 +33,9 @@ export const slow = (ms: number) => ms * (process.env.CI ? 2 : 1);
 export const boxOf = async (l: Locator) => (await l.boundingBox())!;
 
 export async function settle(page: Page) {
-  // The map drawn: its first rest once loaded (makeMap's data-drawn, from
-  // MapLibre's own load and idle), after the container has been measured
+  // The map drawn: the chart and the overlays in view drawn, or its first
+  // rest once loaded (makeMap's data-drawn, from MapLibre's own sourcedata,
+  // load and idle), after the container has been measured
   // and the chart asked for -- these tests assert on structure and
   // position, not on the route's data arriving. A page with no map (no
   // GlMapShell host once the app has drawn) has nothing to wait on. One
