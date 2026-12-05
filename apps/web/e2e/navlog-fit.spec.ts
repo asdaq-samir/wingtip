@@ -1,8 +1,9 @@
 import { test, expect, NOON } from "./test";
 import { controlsInSight, settle, sideDrawer, sheetFoot, openNavLog, navLogSheet, navLogScroller, closeNavLog, grabberTo } from "./helpers";
 import { pickAirplane } from "./startState";
-// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
-test.beforeEach(({ planner }) => planner.routes());
+import { harFetch } from "./harFetch";
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/navlog-fit).
+test.use({ har: true });
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**
@@ -30,7 +31,7 @@ test("the nav log fits a phone's panel with long names, five-figure altitudes an
   await page.route(
     (url) => url.pathname.endsWith("/api/planner/checkpoints"),
     async (route) => {
-      const response = await route.fetch();
+      const response = await harFetch(route);
       const json = await response.json();
       json.selected = (json.selected as { name: string }[]).map((c, i) => ({ ...c, name: LONG[i % LONG.length] }));
       await route.fulfill({ response, json });
@@ -39,7 +40,7 @@ test("the nav log fits a phone's panel with long names, five-figure altitudes an
   await page.route(
     (url) => url.pathname.endsWith("/api/planner/navlog"),
     async (route) => {
-      const response = await route.fetch();
+      const response = await harFetch(route);
       const body = (await response.text())
         .split("\n")
         .map((line) => {

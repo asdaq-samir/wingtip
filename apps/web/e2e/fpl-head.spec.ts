@@ -2,8 +2,8 @@ import { test, expect } from "./test";
 import { grabberTo, settle, settled, sideDrawer } from "./helpers";
 import { expectPage, showPage, toggle } from "./sheetPages";
 
-// The planner's answers from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/fpl-head).
+test.use({ har: true });
 
 /**
  * FPL's head (the owner, 2026-11-20/21): its round Search at the start,
