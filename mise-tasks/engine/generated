@@ -15,8 +15,9 @@ set +x
 # and why), so the next rule that grows it is looked at, from 95% with a
 # warning. Over it: find what grew with `twiggy top` and `twiggy monos` on an
 # unstripped build (CARGO_PROFILE_WASM_STRIP=none, the measure-speed skill;
-# one rule the web newly asks can bring a whole crate's handler). Lower a
-# budget as the module shrinks; raise one only with the owner's reason.
+# one rule the web newly asks can bring a whole crate's handler). The night
+# lowers a budget as the module shrinks (scripts/ci/lower_budgets.py); raise
+# one only with the owner's reason.
 wasm=apps/web/src/lib/engine/wingtip-engine.wasm raw_budget=1067500 gzip_budget=481500
 raw=$(wc -c < "$wasm" | tr -d ' ')
 gz=$(python3 -c 'import gzip, sys; print(len(gzip.compress(sys.stdin.buffer.read(), 9, mtime=0)))' < "$wasm")

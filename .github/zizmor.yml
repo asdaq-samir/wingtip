@@ -7,6 +7,13 @@ rules:
   artipacked:
     ignore:
       - claude-review.yml
+  # CI autofix needs the failed run's branch: workflow_run, run from main's
+  # copy of the workflow. Its only branch code runs in a job with no token
+  # and contents: read; the push applies a diff with main's script, on a
+  # fresh checkout, and only for this repository's own branches.
+  dangerous-triggers:
+    ignore:
+      - ci-autofix.yml
   # `uses: ./.github/...` is this commit's own file, the one thing a pin
   # cannot make safer.
   self-repository:

@@ -25,7 +25,7 @@ Deleted, each with why:
 - `native-ios.yml`, `native-android.yml`: their tests are ci.yml's ios and android jobs; their release jobs are release.yml's.
 - `validate-wave.yml`: a wave's pull request is its validation now that the gate holds every area it reaches; there is no second full run.
 - `promote.yml`: the images job tags `:latest` itself. Its ECR copy and deploy.sh run were never live (nothing in production); a deploy job joins ci.yml's images job at launch.
-- `ci-autofix.yml`: rerunning a job GitHub never ran and formatting claude/ branches hid failures; the pre-push hook runs the same formatters' checks first.
+- `ci-autofix.yml`: rerunning a job GitHub never ran and formatting claude/ branches hid failures; the pre-push hook runs the same formatters' checks first. (Brought back on 2026-12-05, the owner: "CI does the chores itself instead of failing and waiting for a human": it acts only when every failure is formatting or a stale generated file, and reruns nothing; docs/CI.md, "CI autofix".)
 - `nightly-issue.yml`: a red night is its own run's red mark on main; the issue robot wrote to GitHub on every run.
 - `pr-caches.yml`: caches are keyed by content, so a closed pull request's are few and GitHub's own eviction is enough.
 - `tidy-branches.yml`, `update-branches.yml`: branch housekeeping is scripts/dev/tidy-branches.sh, run at a wave's end; GitHub tests a pull request's merge with main already, so no update merge is needed.

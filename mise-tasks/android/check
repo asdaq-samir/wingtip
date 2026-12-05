@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 #MISE description="ktlint, detekt and the unit tests; arguments go to Gradle (--tests '*.FooTest')"
 set -euo pipefail
+# Traced, so CI's autofix knows a failure of the formatter's check from another (scripts/ci/autofix.py).
+set -x
 scripts/dev/format.sh --check kotlin
 cd apps/android
 exec ./gradlew detekt detektDebugUnitTest detektDebugAndroidTest testDebugUnitTest "$@"

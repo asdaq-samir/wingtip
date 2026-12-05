@@ -51,7 +51,7 @@ CI iron clad").
 
 Other workflows: `release.yml` (from main, once a phone's inputs changed: the iPhone to TestFlight with fastlane's
 `pilot` and the Android bundle to Play's internal track with r0adkll/upload-google-play), `auto-merge-agents.yml` (merges a `claude/` pull request
-once "CI passed"), `claude-review.yml` (on its label), `codeql.yml` (main's push and weekly, Mondays).
+once "CI passed"), `ci-autofix.yml` (a pull request's formatting and generated files, "CI autofix"), `budgets.yml` (nightly, the budgets that only go down lowered, "Budgets lowered"), `claude-review.yml` (on its label), `codeql.yml` (main's push and weekly, Mondays).
 
 ### Validating a wave
 
@@ -241,6 +241,60 @@ job, main saving), cargo-machete and cargo-nextest from
   Docker and the licence notices, then `git diff --exit-code`, and
   the module's raw and gzipped budget (the task's own lines).
 
+### CI autofix
+
+CI does its own chores (the owner, 2026-12-05): a pull request from this
+repository whose CI failed only on formatting or on generated files left
+stale gets one commit that formats or regenerates them, and CI runs again
+on it. `.github/workflows/ci-autofix.yml` runs on CI's `workflow_run`, in
+three jobs (`scripts/ci/autofix.py` says each in full):
+
+- `plan` reads the failed run. Every failed job's every failed step must be
+  a chore, told by the mise task that failed and its last traced command
+  (`set -x`) or its own words: Prettier (`web:check`'s `format:check`), the
+  web's types and engine rules (`web:check`'s `git diff`), the phones' API
+  models, engine calls, design generators and icons (`web:generated`), the
+  WebAssembly and licences (`engine:generated`'s `git diff`, not its
+  budget), rustfmt (`engine:lint`), ruff format (`guards:python-format`),
+  SwiftFormat (`ios:lint`), ktlint (`android:check`) and Spotless
+  (`gateway:test`). One other failure (a test, a lint, a budget) and
+  nothing is done. Nor for a fork, a branch that has moved on since the
+  failed commit, or the bot's own commit ("CI's chores only:"), so it
+  never loops.
+- `fix` runs the branch's own `scripts/dev/format.sh <language>` and the
+  failed generating tasks on a machine with no token and `contents: read`,
+  and uploads only their diff.
+- `push`, from main's copy of the script on a fresh checkout, keeps of the
+  diff a formatter's changes to the pull request's own files and a
+  generator's changes among its task's outputs (made or removed there
+  too), puts back the rest, refuses a mode change or rename, and pushes
+  one commit with hooks off and no force. The push uses `MERGE_TOKEN`
+  where set, so the pull request's CI starts as on any push; with
+  `GITHUB_TOKEN` alone it dispatches ci.yml on the branch.
+
+`scripts/ci/test_autofix.py` (in `guards:ci-scripts`) holds the reading of
+a log and what a push may change; each rule's command and each output path
+must be its task's own.
+
+### Budgets lowered
+
+A budget that only goes down follows what shrank without a person (the
+owner, 2026-12-05): `.github/workflows/budgets.yml`, each night after the
+night's CI (and by dispatch), builds main's web, and
+`scripts/ci/lower_budgets.py` lowers the engine's WebAssembly budgets
+(`mise-tasks/engine/generated`, to just over the committed module), the
+web's first-load budget (`mise-tasks/web/check`, to 10 KB over the
+night's build) and the duplicated tests' baseline (`test_dupes.py
+--write`), each only where it would fall, never rising. What it lowered
+goes into one pull request, `claude/budgets-down`, opened or updated by
+`peter-evans/create-pull-request`, which merges itself once "CI passed"
+(`auto-merge-agents.yml`). The build runs in a job with no token; only its
+diff reaches the job that holds one (`MERGE_TOKEN` where set, so the pull
+request's CI starts). The simplicity ratchet keeps no baseline (it reads
+main live), and `ROUTE_LOAD_BUDGET` falls only on a wave's branch, so
+neither is here. `scripts/ci/test_lower_budgets.py` holds that each
+falls and none rises.
+
 ### Caches
 
 **Main writes the big ones.** A cache saved from a branch is readable by
@@ -271,8 +325,10 @@ their last commit's times (`chetan/git-restore-mtime-action`) so a restored
 
 One version of each toolchain, in `.tool-versions` or the file that owns it;
 [versions.md](versions.md) has the rules and where each pin lives. Renovate
-opens one pull request at a time (`renovate.json`) and automerges minor and
-patch updates once CI passes; a major waits for a tick in its dashboard.
+(`renovate.json`, full mode) opens one pull request a week per ecosystem at
+the weekend, at most three at once and two an hour, and automerges patch,
+minor, digest and lock file updates once the required checks pass; a major
+is its own pull request, merged by a person.
 `scripts/build/toolchain.sh --check` (in `guards`) fails a copy that drifted.
 A security fix merges itself at any size. Linux jobs run on `ubuntu-latest`;
 the phones' on `xcode-27`, GitHub's Xcode 27 image, which has no

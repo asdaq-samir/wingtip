@@ -29,7 +29,15 @@ The owner, 2026-11-09, standing:
   files) name the version themselves; Renovate moves them in the same
   pull request as the `.tool-versions` line (`renovate.json`'s groups),
   and `scripts/build/toolchain.sh --check`, in CI's `guards`, fails
-  where one differs. A tool with a home of its own is not repeated in
+  where one differs. Renovate reads every line of `.tool-versions`: its asdf manager
+  the ones it knows, and `renovate.json`'s custom managers the rest, each
+  from its own registry (GitHub releases, PyPI, npm, Maven Central,
+  Docker's official images for Swift and Debian's codename, the edition
+  guide for Rust's edition). `mise.toml` tells mise how to read the lines
+  its registry has no tool for (jscpd from npm, cargo-about from GitHub)
+  and to leave alone the pins only the scripts read (Debian, Rust's
+  edition, swift-openapi-generator, palantir-java-format), so no mise run
+  warns about them. A tool with a home of its own is not repeated in
   `.tool-versions`: Gradle (its wrapper), detekt (its Gradle plugin, in
   `apps/android/gradle/libs.versions.toml`), Prettier and dependency-cruiser
   (`apps/web/package.json`), Playwright's image (`@playwright/test` there,
@@ -46,11 +54,20 @@ The owner, 2026-11-09, standing:
   GitHub Action is pinned to its release's commit with the release in a
   comment.
 - **No upkeep for versions** (the owner, 2026-12-01, replacing decision
-  [0024](decisions/0024-no-dependabot-prs.md)'s "dashboard only"):
-  Renovate opens one pull request at a time, on Monday mornings, and
-  merges it by itself once CI passes (GitHub's auto-merge). A major
-  release waits for a tick in its Dependency Dashboard issue ("Newer
-  versions (Renovate dashboard)") and a person's merge. Dependabot's
+  [0024](decisions/0024-no-dependabot-prs.md)'s "dashboard only"; full
+  mode 2026-12-05, "CI does the chores itself"): Renovate runs in full
+  mode (`renovate.json`'s `mode`, over the Mend app's Silent setting) and
+  opens, at the weekend (Chicago time), one pull request a week
+  per ecosystem: npm, Cargo, the Python packages, Maven, Gradle, Swift, the
+  GitHub Actions (digests among them), the Docker images and the
+  toolchains (each `.tool-versions` line with every copy of it), plus a
+  weekly lock file refresh. Patch, minor, digest and lock file updates
+  merge by themselves once the required checks pass (GitHub's auto-merge,
+  `platformAutomerge`); a major is a pull request of its own per ecosystem,
+  merged by a person. At most three are open at once and two opened an
+  hour, so the runner pool is not flooded. A security fix comes at once,
+  at any size, and merges itself. The Dependency Dashboard issue ("Newer
+  versions (Renovate dashboard)") lists what is open or held. Dependabot's
   alerts stay on.
 
 ## Where each part's pins live
@@ -111,7 +128,7 @@ versions"); the holds above are rules in `renovate.json` (TypeScript below
    `.tool-versions` line and every file that names the version, CI runs
    the areas that tool reaches (`.github/filters.yml`'s
    `.tool-versions:<tool>` entries), and it merges once CI passes. A
-   major waits for a tick in the dashboard. By hand (Java, a tool held
+   major is its own pull request, merged by a person. By hand (Java, a tool held
    to its sums): change the line and every file
    `scripts/build/toolchain.sh --check` then names, with any step it
    prints only another tool can do, such as `./gradlew updateDaemonJvm`.
