@@ -103,36 +103,16 @@ describe("the committed HARs", () => {
 });
 
 describe("an ask as its HARs key it", () => {
-  const recorded = (...urls: string[]) => ({
-    asks: new Set(urls.map((u) => `GET ${u}`)),
-    gets: urls.map((raw) => ({ raw, url: new URL(raw) })),
-    posts: [],
-    entries: [],
-  });
-  const AHEAD = "http://localhost/api/planner/airspace/ahead";
+  const AT = "http://localhost:4198/api/planner/alternate?dest=KATW&tas_kt=110";
 
-  test("a feed asked where the airplane is, the recorded one of its feed nearest it", () => {
-    const har = recorded(
-      `${AHEAD}?lat=42.4&lon=-88.1&track=315`,
-      `${AHEAD}?lat=42.6&lon=-88.3&track=315`,
-      "http://localhost/api/planner/copilot/around?lat=42.41&lon=-88.14",
-    );
-    expect(asRecorded(`${AHEAD}?lat=42.410000000000004&lon=-88.14&track=315&gs=130`, "GET", har)).toBe(
-      `${AHEAD}?lat=42.4&lon=-88.1&track=315`,
-    );
-    expect(asRecorded(`${AHEAD}?lat=42.59&lon=-88.29&track=316`, "GET", har)).toBe(`${AHEAD}?lat=42.6&lon=-88.3&track=315`);
+  test("an instant goes on its hour, recording and replaying alike", () => {
+    expect(asRecorded(`${AT}&eta=2026-11-27T13%3A11%3A22.113Z`)).toBe(`${AT}&eta=2026-11-27T13%3A00%3A00.000Z`);
   });
 
-  test("the chart's cycle and ahead, there or not as the frames fell, are taken off", () => {
-    const course = "http://localhost/api/planner/course?dep=C81&dest=KDLH";
-    expect(asRecorded(`${course}&c=11-26-2026`, "GET", recorded(course))).toBe(course);
-    expect(asRecorded(`${course}&ahead=true`, "GET", recorded())).toBe(course);
-  });
-
-  test("one asked exactly as recorded stays, and a feed with none recorded fails as unrecorded", () => {
-    const har = recorded(`${AHEAD}?lat=42.4&lon=-88.1`);
-    expect(asRecorded(`${AHEAD}?lat=42.4&lon=-88.1`, "GET", har)).toBe(`${AHEAD}?lat=42.4&lon=-88.1`);
-    const around = "http://localhost/api/planner/copilot/around?lat=42.4&lon=-88.1";
-    expect(asRecorded(around, "GET", har)).toBe(around);
+  test("everything else is asked as the page asked it, the chart's cycle and a read ahead's mark kept", () => {
+    const course = "http://localhost:4198/api/planner/course?dep=C81&dest=KDLH&c=11-26-2026";
+    expect(asRecorded(course)).toBe(course);
+    const ahead = "http://localhost:4198/api/planner/airspace/ahead?lat=42.410000000000004&lon=-88.14&ahead=true";
+    expect(asRecorded(ahead)).toBe(ahead);
   });
 });

@@ -78,6 +78,21 @@ export const checkpointsQuery = (dep: string, dest: string, stops: string[] = []
     meta: { silent: isUnknownPlace },
   });
 
+/** A route's course, and its checkpoints where they are on, asked ahead of
+ *  the page (the route at the page's opening, a route typed in, Fly Here's
+ *  at a card, the idle reads) once the chart's cycle is known, as usePlan
+ *  asks them: the same ask, the cycle in its key and address. On a first
+ *  visit, no chart kept, one asked before the chart had answered (its
+ *  request already out, about a millisecond) went without the cycle and
+ *  the page's own with it, or not, as the answers fell. */
+export function prefetchCourse(dep: string, dest: string, stops: string[] = [], checkpointsToo = false) {
+  const ask = () => {
+    void queryClient.prefetchQuery({ ...courseQuery(dep, dest, stops), meta: { silent: true } });
+    if (checkpointsToo) void queryClient.prefetchQuery(checkpointsQuery(dep, dest, stops));
+  };
+  void queryClient.ensureQueryData({ ...chartQuery, meta: { silent: true } }).then(ask, ask);
+}
+
 /** The route from the side -- the ground under it and the Class B, C and
  *  D it passes through -- for FPL's side view, a dry run's chart and the
  *  nav log's printed Profile alike, one answer for all three (its key).

@@ -180,6 +180,11 @@ test(
     const glance = sideDrawer(page).getByTestId("brief-glance");
     await expect(sideDrawer(page).getByTestId("brief-card").getByTestId("brief-verdict")).toBeVisible({ timeout: 30_000 });
     const fields = glance.locator("[data-testid=brief-line-fields], [data-testid=brief-rest-fields]");
+    // Behind three weightier findings (a day of IFR and icing, a runway too
+    // short in its wind) it is folded under "more to look at", whose rows
+    // are drawn only once it is open: opened, it is a row there.
+    await expect(glance.getByTestId("brief-line-fields").or(glance.getByTestId("brief-rest")).first()).toBeVisible({ timeout: 15_000 });
+    if (!(await glance.getByTestId("brief-line-fields").count())) await glance.getByTestId("brief-rest-words").click();
     await expect(fields).toHaveCount(1, { timeout: 15_000 });
     if (await glance.getByTestId("brief-line-fields").count()) {
       await expect(glance.getByTestId("brief-line-fields")).toHaveAttribute("data-finding", "caution");

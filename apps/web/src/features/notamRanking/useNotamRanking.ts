@@ -4,8 +4,8 @@
  * there, the runway in use, the altitude flown, the airspace on the
  * route) with the engine's reasons as each one's line (engineRanking),
  * the top three apart from the rest.
- * Asked once for a route, its time, its altitude and its runways, and
- * kept ten minutes, as the Brief's words are.
+ * Asked once for a route, its time, its altitude and its runways, once
+ * the plan has settled, and kept ten minutes, as the Brief's words are.
  */
 import { useQuery } from "@tanstack/react-query";
 import { data, planner } from "../../lib/api/client";
@@ -76,7 +76,11 @@ export function notamRankingQuery(plan: ReturnType<typeof useBriefPlan.getState>
     // once and with no signal; asked again behind it once it is stale.
     initialData: () => keptNotams(route)?.answer,
     initialDataUpdatedAt: () => keptNotams(route)?.at,
-    enabled: plan.routed && !!plan.dep && !!plan.dest,
+    // Once the plan has settled, its time, altitude and runways the ones it
+    // keeps: asked as each came in, it was asked again with each, or not,
+    // as the planner's answers fell (the browser specs' recordings ask the
+    // same in every run: docs/CI.md, "HAR specs").
+    enabled: plan.routed && plan.settled && !!plan.dep && !!plan.dest,
     staleTime: KEPT_MS,
     meta: { silent: true },
   };

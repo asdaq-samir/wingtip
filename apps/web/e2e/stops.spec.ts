@@ -1,4 +1,4 @@
-import { test, expect, NOON } from "./test";
+import { test, expect, NOON, type Page } from "./test";
 import {
   openRoute,
   typeRoute,
@@ -26,6 +26,15 @@ import { departTime, fillTime } from "./ariaFields";
 test.use({ har: true });
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
+
+/** The planner's search, which a pick made on Enter cancels or not as the
+ *  frames fall, never comes (as route-fields.spec's): the phone's own copy
+ *  of the airports answers the field. */
+const searchNeverComes = (page: Page) =>
+  page.route(
+    (url) => url.pathname.endsWith("/api/planner/airports/search"),
+    (route) => route.abort(),
+  );
 
 /**
  * A route that lands on the way, as Maps' Add Stop: a stop added in the
@@ -144,6 +153,7 @@ test(
     // What is typed after the last point is the new destination, the old
     // one a stop on the way.
     const field = sideDrawer(page).getByTestId("route-type");
+    await searchNeverComes(page);
     await field.fill("KMSP");
     await field.press("Enter");
     await expect(page).toHaveURL(/[?&]dest=KMSP(&|$)/);
@@ -205,6 +215,7 @@ test("a cleared route's box takes the departure first, then asks for the destina
   await sideDrawer(page).getByTestId("route-type-open").click();
   const field = sideDrawer(page).getByTestId("route-type");
   await expect(field).toHaveAttribute("data-placeholder", "Route");
+  await searchNeverComes(page);
   await field.fill("KMSN");
   await field.press("Enter");
   await expect(page).toHaveURL(/[?&]dep=KMSN(&|$)/);

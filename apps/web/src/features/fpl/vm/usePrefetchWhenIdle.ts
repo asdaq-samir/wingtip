@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { usePreferences } from "../../../lib/preferences";
-import { courseQuery, queryClient } from "../../../lib/queryClient";
+import { prefetchCourse } from "../../../lib/queryClient";
 import { afterRouteDrawn } from "../../../lib/routeDrawn";
 import { loadRouteGrid } from "../../procedures";
 import { loadRoutePanel, prefetchPilotPanel, prefetchTapCards } from "../routePanelParts";
@@ -33,7 +33,7 @@ export function usePrefetchWhenIdle() {
       const { homeAirport, favoriteAirports } = usePreferences.getState();
       if (!homeAirport) return;
       for (const fav of favoriteAirports.filter((f) => f.ident !== homeAirport.ident).slice(0, 6)) {
-        void queryClient.prefetchQuery(courseQuery(homeAirport.ident, fav.ident));
+        prefetchCourse(homeAirport.ident, fav.ident);
       }
     });
     const later = afterRouteDrawn(prefetchPilotPanel, 2000);

@@ -147,6 +147,8 @@ services:
       GIO_USE_NETWORK_MONITOR: base
       IOS_AUDIT: ${IOS_AUDIT:-}
       E2E_FULL: ${E2E_FULL:-}
+      # The HAR specs recorded again (mise run e2e:har; docs/CI.md, "HAR specs").
+      HAR_UPDATE: ${HAR_UPDATE:-}
 
 # No live internet in the suite (docs/CI.md, "No live internet"): Docker's
 # own isolation. The stack's network is internal, so no service reaches a

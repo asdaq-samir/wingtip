@@ -8,7 +8,7 @@ import { isPosition, positionIdent } from "../../../lib/identSchema";
 import { feel } from "../../../lib/haptics";
 import { positionNow, useOwnShip } from "../../../lib/map/position/ownShip";
 import { usePreferences } from "../../../lib/preferences";
-import { chartCycle, courseQuery, queryClient } from "../../../lib/queryClient";
+import { chartCycle, courseQuery, prefetchCourse, queryClient } from "../../../lib/queryClient";
 import { panelNow, riseToSee, type PlannedRoute, navlogQuery, prefetchRoute, type PlanParams } from "../../plan";
 
 /** Fly Here's plan from `from` to the card's airport, as the page will ask
@@ -120,7 +120,7 @@ export function useFlyHere({
       const ship = useOwnShip.getState();
       const from = await fromFor(place, ship.enabled ? ship.fix : null);
       if (gone || !from) return;
-      void queryClient.prefetchQuery(courseQuery(from, place));
+      prefetchCourse(from, place);
       // Not on a connection the pilot asked to spare.
       if (isPosition(from) || (navigator as { connection?: { saveData?: boolean } }).connection?.saveData) return;
       const ahead = (query: { queryKey: readonly unknown[]; queryFn?: unknown }) => {

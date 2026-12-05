@@ -4,9 +4,10 @@
 # that each need exists, not that the gate has them all; yq reads ci.yml's
 # jobs and passed's needs as YAML. FREE: the jobs no gate waits for, with
 # why: passed (the gate itself), branch-prune (housekeeping after it), alert
-# (reports the gate's result on main).
+# (reports the gate's result on main), har-pr (the night's HARs recorded
+# again as a pull request, after e2e, itself gated).
 set -euo pipefail
-export FREE='[passed, branch-prune, alert]'
+export FREE='[passed, branch-prune, alert, har-pr]'
 ci=.github/workflows/ci.yml
 missing=$(yq '.jobs.passed.needs as $needs | ((.jobs | keys) - env(FREE)) - $needs | .[]' "$ci")
 gone=$(yq 'env(FREE) - (.jobs | keys) | .[]' "$ci")

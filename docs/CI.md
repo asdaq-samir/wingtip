@@ -736,29 +736,59 @@ byte range, of which a HAR keeps only the first) and the airports in view
 with no stack (`fixtures/mapLayers.ts`'s `answerMapLayer`): none of them in
 a HAR.
 
-Every `/api/` ask is the test's HAR's, then its spec's other HARs' (what the
-page asks ahead at idle falls in one test's recording and not another's),
-after the spec's own `page.route` answers. **An ask none of them holds fails
-the test**, each one named. What moves from run to run is put the same
-before the lookup, by a context route registered after the HARs (so asked
-first) that falls back with the URL changed (`route.fallback({ url })`),
-which the lookup and the recording both read:
+Every `/api/` ask is the test's HAR's, after the spec's own `page.route`
+answers, found as Playwright's lookup finds it: by its whole URL, method and
+body. **An ask the HAR does not hold fails the test**, each one named. So
+that lookup works as it comes, the page asks the same in every run, recording
+or replaying:
 
-- the chart's cycle (`c`) and `ahead`, there or not as the frames fell
-  and read by nothing that answers, are taken off, recording too;
-- an instant in a query (a forecast "at" an arrival) goes on its hour;
-- a map box not recorded (the camera's early boxes on its way to the route)
-  is the recorded box of its kind most like it;
-- a GET on the way to a fuller one (the briefing before the route's fixes)
-  is the recorded ask with all its parameters and the fewest more;
-- a JSON POST no HAR holds by its body (the NOTAMs ranked as the nav log's
-  time and the runways' picks fell) is the recorded one to its URL with the
-  most fields the same.
+- a route's course and checkpoints carry the chart's cycle (`c`), asked
+  ahead only once the chart has answered (`lib/queryClient`'s
+  `prefetchCourse`, as `usePlan` asks them), where one went without it
+  before the chart's answer and the page's own with it;
+- the briefing is asked in steps its answers decide (`useRouteBriefing`):
+  the route alone first, then, once that is in, with the nav log's ETE and
+  legs when they are whole (or will not be), where a 250 ms wait had it
+  asked with the ETE alone on the way, or not, as the checkpoints fell;
+  and the NOTAMs that matter are ranked once the plan has settled, its
+  time, altitude and runways into the wind the ones it keeps
+  (`lib/briefPlan`'s `settled`), not again with each as it came, and a
+  debriefed approach's transition once all of them are drawn
+  (`ApproachDebrief`);
+- the map's middle, which the search page's Nearest is asked of, is left
+  where it was by a move that only takes the sheet's room
+  (`lib/map/gl/camera`'s `room`, `lib/map/mapCentre`): asked again for
+  every height the sheet came to rest at, before a card over it or after;
+- no read ahead (the Recents and Saved planned at idle, Fly Here's nav log
+  before the tap, `ahead=true`): a HAR spec's page is on a connection the
+  pilot asked to spare (`saveData`), as whether it fell idle for one was
+  as the frames fell;
+- an ask the page lets go of before its answer is whole (a nav log's
+  stream cut by the next route or a `page.goto`) is kept as never answered
+  (status -1), which Playwright's replay leaves hanging, as the stack did,
+  where an answer at once took the page on to asks the recording never
+  reached;
+- what a spec's own steps race the page to (the planner's search under a
+  pick made on Enter, the route two pasted words make before Enter puts
+  the third in, the bare planner `setMap3d` leaves at once) never comes,
+  the spec's own `page.route` holding or refusing it, as
+  `route-fields.spec` does the search; and a spec that leaves the page as
+  it loads waits for what it would ask first (`search-desk.spec`'s
+  Nearest);
+- the one thing put the same before the lookup (`asRecorded`, a context
+  route that falls back with the URL changed, `route.fallback({ url })`):
+  an instant in a query (a forecast "at" an arrival, an alternate's ETA)
+  goes on its hour, since the page's day runs on from NOON with the test's
+  seconds, which the recording, waiting on the stack, spends more of
+  (`page.clock` would hold them, but installed it fakes the page's timers
+  and performance; `e2e/test.ts`, `dayFrom`); and a run's own port goes
+  back to the recorded one.
 
-Record a spec's HARs on the live stack, its page built (`vite build`):
+Record a spec's HARs on the live stack, its page built (`vite build`), CPU
+throttled as CI's runner (`E2E_CPU_THROTTLE=1.5`, as `branch-specs.sh`):
 
 ```
-docker run --rm --network host --ipc=host -e CI=1 -e HAR_UPDATE=1 \
+docker run --rm --network host --ipc=host -e CI=1 -e HAR_UPDATE=1 -e E2E_CPU_THROTTLE=1.5 \
   -e MAILPIT_URL=http://localhost:8025 -e MAILPIT_UI_AUTH=… -v "$PWD:/repo" -w /repo/apps/web \
   mcr.microsoft.com/playwright:v<version>-noble npx playwright test e2e/<spec>.spec.ts --retries=0
 ```
@@ -772,7 +802,7 @@ pinned cycle, no `cookie`, `set-cookie`, `authorization`, XSRF or
 session header, nor the gateway's identity headers (`SECRET_HEADER`), no
 `date` or request id, a repeated ask once, an ask the page gave up on
 before its answer came after any answer to the same, and its bodies copied
-into the store. `guards:har` (`e2e/har.test.ts`, on every pull request) fails on a
+into the store; a test that skips itself on a project records none. `guards:har` (`e2e/har.test.ts`, on every pull request) fails on a
 secret header, on a body named and missing or stored and named by no HAR
 (`git rm` those after recording again), and on a JSON answer that no longer
 fits the planner's or the gateway's OpenAPI document, which takes over from
@@ -791,3 +821,17 @@ method, URL and a POST's body), handed back as Playwright's own
 `APIResponse` from a server of the worker's, as `route.fulfill({ response })`
 reads one. One no HAR holds fails the test, named. Outside a `har` spec it is
 `route.fetch()`.
+
+**The night records them again** (`ci.yml`'s nightly run passes `record`
+to `e2e.yml`, whose `har` job): on the night's own stack (`mise run e2e:up`,
+its images, page and warmed data as the shards'), `mise run e2e:har` runs
+every HAR spec with `HAR_UPDATE=1` (Playwright's `update`, `updateMode:
+"minimal"`), removes the bodies no HAR names any more, and replays each
+spec once with no stack (`e2e:recorded`); green, the HAR folder is the
+`har-recorded` artifact. `ci.yml`'s `har-pr` job, the only one of the
+night's that may write (`contents` and `pull-requests`), opens or brings up
+to date one pull request, `claude/har-recorded`, with every HAR and body
+that changed (peter-evans/create-pull-request, pinned by digest; the
+owner's `MERGE_TOKEN` where there is one, so its CI runs), and opens none
+when nothing changed. It merges as any agent's does once "CI passed" is
+green.

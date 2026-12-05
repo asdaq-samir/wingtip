@@ -1,9 +1,8 @@
-import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { expect, type BrowserContext, type Request, type TestInfo } from "@playwright/test";
 import { answerMapLayer } from "./fixtures/mapLayers";
 import { HAR_PAGE_URL, HAR_RECORDED_URL } from "./noStack";
-import { postedAs } from "./harPost";
 import { BLANK, unlessLetGo } from "./outside";
 
 /*
@@ -76,69 +75,16 @@ function harOf(testInfo: TestInfo) {
   return join(HAR_DIR, `${basename(testInfo.file, ".spec.ts")}.${testInfo.project.name}-${slug}.har`);
 }
 
-/** An instant in a query (a forecast "at" a leg's arrival): the page's day
- *  is pinned at NOON but runs on with the test's seconds, so it is put on its
- *  hour, recording and replaying alike. */
+/** An instant in a query (a forecast "at" a leg's arrival, an alternate's
+ *  ETA): the page's day is pinned at NOON but runs on with the test's
+ *  seconds, which the recording, waiting on the stack, spends more of than
+ *  the replay, so it is put on its hour, recording and replaying alike.
+ *  Not page.clock, which would hold every instant still: installed, it
+ *  fakes the page's timers and performance (e2e/test.ts, dayFrom). */
 const INSTANT = /^\d{4}-\d\d-\d\dT[\d:.]+Z$/;
-const BOX = ["south", "west", "north", "east"] as const;
-type Box = { s: number; w: number; n: number; e: number };
 
-function boxOf(url: URL): Box | undefined {
-  if (!BOX.every((k) => url.searchParams.has(k))) return undefined;
-  const at = (k: (typeof BOX)[number]) => Number(url.searchParams.get(k));
-  return { s: at("south"), w: at("west"), n: at("north"), e: at("east") };
-}
-/** A box ask's kind: its path and every parameter but the box's. */
-const kindOf = (url: URL) =>
-  `${url.pathname}?${[...url.searchParams]
-    .filter(([k]) => !(BOX as readonly string[]).includes(k))
-    .map(([k, v]) => `${k}=${v}`)
-    .sort()
-    .join("&")}`;
-const area = (b: Box) => Math.max(0, b.n - b.s) * Math.max(0, b.e - b.w);
-/** How much of a and b is the same (intersection over union), then how
- *  near their centres are, so the box most like the one asked comes first. */
-function likeness(a: Box, b: Box) {
-  const both = area({ s: Math.max(a.s, b.s), w: Math.max(a.w, b.w), n: Math.min(a.n, b.n), e: Math.min(a.e, b.e) });
-  const overlap = both / (area(a) + area(b) - both || 1);
-  const apart = Math.hypot((a.s + a.n - b.s - b.n) / 2, (a.w + a.e - b.w - b.e) / 2);
-  return overlap - apart * 1e-6;
-}
-
-/** What rides on an ask, there or not as the frames fell, and changes
- *  nothing in its answer: the chart's cycle (`c`, a cache key the planner
- *  does not read, there once /chart has answered) and `ahead` (the Recents
- *  and Saved planned before the pilot asks, only queued behind the pilot's
- *  own chart reads). Taken off, recording and replaying alike. */
-const RIDERS = ["c", "ahead"];
-/** `url` with RIDERS off; only where there, as a change writes the whole query again. */
-function offRiders(url: URL) {
-  for (const key of RIDERS) if (url.searchParams.has(key)) url.searchParams.delete(key);
-  return url;
-}
-
-type Asked = { raw: string; url: URL };
-/** What a spec's HARs answer, this test's first: each "METHOD url", its
- *  GETs, to fold an ask into, and its entries, for harFetch. */
-function readHars(paths: string[]) {
-  const asks = new Set<string>();
-  const gets: Asked[] = [];
-  const posts: { url: string; body: string }[] = [];
-  const entries: Entry[] = [];
-  for (const path of paths)
-    for (const entry of (JSON.parse(readFileSync(path, "utf8")) as Har).log.entries) {
-      const { request } = entry;
-      entries.push(entry);
-      asks.add(`${request.method} ${request.url}`);
-      if (request.method === "GET") gets.push({ raw: request.url, url: new URL(request.url) });
-      if (request.method === "POST" && request.postData) posts.push({ url: request.url, body: bodyOf(request.postData).toString() });
-    }
-  return { asks, gets, posts, entries };
-}
-
-/** The first of `found` by `score`, highest first (so this test's own on a tie). */
-const best = <T>(found: T[], score: (t: T) => number) =>
-  found.reduce<T | undefined>((top, t) => (top === undefined || score(t) > score(top) ? t : top), undefined);
+/** What a test's HAR holds, for harFetch. */
+const readHar = (path: string) => (JSON.parse(readFileSync(path, "utf8")) as Har).log.entries;
 
 /** A body as a HAR holds it: a file in the store, or its text. */
 export const bodyOf = (content: Content & { text?: string; encoding?: string }) =>
@@ -147,49 +93,16 @@ export const bodyOf = (content: Content & { text?: string; encoding?: string }) 
     : Buffer.from(content.text ?? "", content.encoding === "base64" ? "base64" : "utf8");
 
 /**
- * An ask as its HARs key it: what moves from run to run put the same each
- * time. The page's address is the one recorded at, and RIDERS are taken
- * off. An instant goes on its hour. A GET none of them holds, when the
- * recording is of a page that asked as the frames and the answers fell:
- *  - a map box (the camera's early boxes on its way to the route) is the
- *    recorded box of its kind most like it, which the next box supersedes;
- *  - an ask on the way to a fuller one (the briefing before the route's
- *    fixes came) is the recorded one with all its parameters and the
- *    fewest more, which the page asks next.
- * Anything else stays as asked, and fails the test as unrecorded.
+ * An ask as its HARs key it, which Playwright's lookup then finds by its
+ * whole URL, method and body, as stock: the page's address put back on the
+ * one recorded at (a run's own port, E2E_HAR_PORT), and an instant on its
+ * hour. Everything else the page asks the same in every run (docs/CI.md,
+ * "HAR specs"), and an ask no HAR holds fails the test, named.
  */
-export function asRecorded(asked: string, method: string, har: ReturnType<typeof readHars>) {
+export function asRecorded(asked: string) {
   const url = new URL(asked.startsWith(HAR_PAGE_URL) ? HAR_RECORDED_URL + asked.slice(HAR_PAGE_URL.length) : asked);
-  offRiders(url);
   for (const [key, value] of url.searchParams) if (INSTANT.test(value)) url.searchParams.set(key, `${value.slice(0, 13)}:00:00.000Z`);
-  const now = url.toString();
-  if (method !== "GET" || har.asks.has(`GET ${now}`)) return now;
-  const box = boxOf(url);
-  if (box) {
-    const like = best(
-      har.gets.filter((g) => boxOf(g.url) && kindOf(g.url) === kindOf(url)),
-      (g) => likeness(box, boxOf(g.url)!),
-    );
-    return like?.raw ?? now;
-  }
-  // A feed asked where the airplane is (the dry run's or a flight's
-  // airspace ahead, copilot around): where it is when the page asks moves
-  // with the run's own seconds, so it is the recorded one of its feed
-  // nearest it (PR #739: terrain.spec asked lat=42.410000000000004).
-  const lat = Number(url.searchParams.get("lat"));
-  const lon = Number(url.searchParams.get("lon"));
-  if (url.searchParams.has("lat") && url.searchParams.has("lon")) {
-    const near = best(
-      har.gets.filter((g) => g.url.pathname === url.pathname && g.url.searchParams.has("lat") && g.url.searchParams.has("lon")),
-      (g) => -Math.hypot(Number(g.url.searchParams.get("lat")) - lat, Number(g.url.searchParams.get("lon")) - lon),
-    );
-    if (near) return near.raw;
-  }
-  const fuller = best(
-    har.gets.filter((g) => g.url.pathname === url.pathname && [...url.searchParams].every(([k, v]) => g.url.searchParams.get(k) === v)),
-    (g) => -[...g.url.searchParams].length,
-  );
-  return fuller?.raw ?? now;
+  return url.toString();
 }
 
 type Header = { name: string; value: string };
@@ -226,6 +139,22 @@ function scrub(recorded: string, path: string, fetched: Entry[]) {
   har.log.entries.push(...fetched);
   mkdirSync(join(HAR_DIR, BODIES), { recursive: true });
   const seen = new Set<string>();
+  // An answer the page let go before it was whole (a nav log's stream, the
+  // route changed or the page left under it) is one that never came
+  // (status -1), which Playwright's replay leaves unanswered, as the stack
+  // had: answered whole at once, the page went on to what it asks once the
+  // plan is in, which the recording never reached.
+  for (const { response } of har.log.entries)
+    if (response.status >= 200 && response.status !== 204 && !response.content._file && response.content.text === undefined)
+      response.status = -1;
+  // The route.fetch answers last: the HAR's lookup answers the page with
+  // an ask's first entry, the page's own (the chart's cycle pinned), and
+  // harFetch reads the fetched one. (Playwright's recorder keeps no
+  // route.fetch of a routeFromHAR context: harFetch adds them.)
+  // And an ask that never came after any answer to the same, kept first
+  // below: one asked again must not be the one that hangs.
+  const last = (e: Entry) => 2 * Number(!!e._apiRequest) + Number(e.response.status < 0);
+  har.log.entries.sort((a, b) => last(a) - last(b));
   har.log.entries = har.log.entries.filter(({ request, response, _apiRequest, _wasFulfilled }) => {
     // A spec's own answer (page.route's fulfil) is the spec's, answered by
     // it again on replay, but the chart's with its cycle pinned (e2e/test.ts),
@@ -233,7 +162,7 @@ function scrub(recorded: string, path: string, fetched: Entry[]) {
     if (_wasFulfilled && new URL(request.url).pathname !== CHART) return false;
     // As the replay asks it: the recorder keeps the URL as the page asked
     // it, not always as the route sent it on.
-    request.url = offRiders(new URL(request.url)).toString();
+    request.url = asRecorded(request.url);
     // A route.fetch's answer (harFetch) is kept apart from the page's own.
     const key = `${_apiRequest ? "fetch " : ""}${request.method} ${request.url} ${request.postData?._file ?? request.postData?.text ?? ""}`;
     if (seen.has(key)) return false;
@@ -246,15 +175,6 @@ function scrub(recorded: string, path: string, fetched: Entry[]) {
     intoStore(response.content, recorded);
     return true;
   });
-  // The route.fetch answers last: the HAR's lookup answers the page with
-  // an ask's first entry, the page's own (the chart's cycle pinned), and
-  // harFetch reads the fetched one. (Playwright's recorder keeps no
-  // route.fetch of a routeFromHAR context: harFetch adds them.)
-  // And an ask the page gave up on before its answer came (status -1),
-  // after any answer to the same: the lookup gives the first, and one the
-  // RIDERS made the same as another must not be the one that hangs.
-  const last = (e: Entry) => 2 * Number(!!e._apiRequest) + Number(e.response.status < 0);
-  har.log.entries.sort((a, b) => last(a) - last(b));
   writeFileSync(path, JSON.stringify(har));
   rmSync(dirname(recorded), { recursive: true, force: true });
 }
@@ -262,10 +182,7 @@ function scrub(recorded: string, path: string, fetched: Entry[]) {
 /** A `har` context's HARs, what it asked them for that they do not hold,
  *  and, recording, its route.fetch answers (e2e/harFetch.ts) and the
  *  folder their bodies go to until scrub puts them in the store. */
-export const answering = new WeakMap<
-  BrowserContext,
-  { har: ReturnType<typeof readHars>; unrecorded: string[]; fetched: Entry[]; folder: string }
->();
+export const answering = new WeakMap<BrowserContext, { entries: Entry[]; unrecorded: string[]; fetched: Entry[]; folder: string }>();
 
 /**
  * The context of a `har` spec answered from its HAR (or recording into it),
@@ -285,6 +202,14 @@ export async function routeFromHar(context: BrowserContext, testInfo: TestInfo) 
       unrecorded.push(`${ask.method()} ${ask.url()}${ask.postData() ? ` ${ask.postData()!.slice(0, 400)}` : ""}`);
       return route.abort("connectionrefused");
     });
+  // No read ahead (the Recents and Saved planned once the page is idle,
+  // usePlanAhead; Fly Here's nav log before the tap, useFlyHere), as on a
+  // connection the pilot asked to spare: whether a test's page fell idle
+  // for one, and for which, was as the frames fell, recording or not, and
+  // no HAR spec is about it.
+  await context.addInitScript(() =>
+    Object.defineProperty(Navigator.prototype, "connection", { get: () => ({ saveData: true }), configurable: true }),
+  );
   // Recording, the asks still out (a nav log the stack is still working
   // out, and the asks its answer brings: the NOTAMs ranked by its time),
   // which the replay, answered at once, asks within the test.
@@ -294,37 +219,23 @@ export async function routeFromHar(context: BrowserContext, testInfo: TestInfo) 
     context.on("requestfinished", (ask) => out.delete(ask));
     context.on("requestfailed", (ask) => out.delete(ask));
   }
-  // The spec's other tests' HARs, then this test's own (so asked first):
-  // what the page asks ahead at idle (the Saved and Recents) falls in one
-  // test's recording and not another's, as the frames fell.
-  const spec = `${basename(testInfo.file, ".spec.ts")}.`;
-  const siblings = HAR_UPDATE
-    ? []
-    : readdirSync(HAR_DIR).filter((f) => f.startsWith(spec) && f.endsWith(".har") && join(HAR_DIR, f) !== path);
-  const options = { url: RECORDED, notFound: "fallback" } as const;
-  for (const sibling of siblings) await context.routeFromHAR(join(HAR_DIR, sibling), options);
   // None of its own where the test skips itself on this project (a
   // desktop's layout), which its beforeEach says after the context is made.
   const own = HAR_UPDATE || existsSync(path);
   if (own)
     await context.routeFromHAR(HAR_UPDATE ? recorded : path, {
-      ...options,
+      url: RECORDED,
+      notFound: "fallback",
       update: HAR_UPDATE,
       updateMode: "minimal",
       updateContent: "attach",
     });
-  // After the HARs, so asked first: the ask as they key it, which their
-  // lookup and the recording then read. Recording, it is asked of the
-  // stack as it is.
-  const har = readHars(HAR_UPDATE ? [] : [...(own ? [path] : []), ...siblings.map((f) => join(HAR_DIR, f))]);
+  // After the HAR, so asked first: the ask as it keys it (asRecorded),
+  // which its lookup reads, and the recording, and the stack is asked.
+  const entries = HAR_UPDATE || !own ? [] : readHar(path);
   const fetched: Entry[] = [];
-  answering.set(context, { har, unrecorded, fetched, folder: dirname(recorded) });
-  await context.route(RECORDED, (route) => {
-    const ask = route.request();
-    const url = asRecorded(ask.url(), ask.method(), har);
-    const posted = postedAs(url, ask.postData(), har.posts);
-    return route.fallback({ url, ...(posted !== ask.postData() && { postData: posted! }) });
-  });
+  answering.set(context, { entries, unrecorded, fetched, folder: dirname(recorded) });
+  await context.route(RECORDED, (route) => route.fallback({ url: asRecorded(route.request().url()) }));
   // Each let go where the test ends with the page still asking (outside.ts).
   await context.route(
     (url) => PICTURE.test(url.pathname),
@@ -346,6 +257,12 @@ export async function routeFromHar(context: BrowserContext, testInfo: TestInfo) 
     (route) => unlessLetGo(() => route.fulfill({ status: 204 })),
   );
   return async () => {
+    // A test that skipped itself on this project (a desktop's layout) has
+    // no HAR of its own, recorded or not.
+    if (HAR_UPDATE && testInfo.status === "skipped") {
+      await context.close();
+      return void rmSync(dirname(recorded), { recursive: true, force: true });
+    }
     if (HAR_UPDATE) {
       // Its asks answered and none asked for QUIET_MS (a stream that never
       // ends, at most SETTLE_MS), so the HAR holds what the test's page

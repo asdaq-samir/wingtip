@@ -264,6 +264,10 @@ export function usePlan({
     logSelected,
     pointToPoint,
     logFailed: !!navlog.error,
+    // The course still the last route's (kept on the map till this one's
+    // comes), or the checkpoints the log's rows are at still to come.
+    legsPending:
+      course.isPlaceholderData || (withCheckpoints && !pointToPoint && checkpoints.isPending && (checkpoints.isFetching || !cycleKnown)),
     totals,
     legs,
   });

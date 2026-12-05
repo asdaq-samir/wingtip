@@ -296,6 +296,10 @@ test.describe("/app/plan", () => {
       await page.goto("/app/plan");
       await settle(page);
       await openPanel(page);
+      // The search page's Nearest, of the map's middle, in first, as
+      // search-desk.spec waits for it: asked as the page showed it, before
+      // the plan's page took its place or not, as the frames fell.
+      await expect(sideDrawer(page).getByTestId("nearest-strip-field").first()).toBeVisible({ timeout: 30_000 });
       await planFromSearch(page);
       const drawer = sideDrawer(page);
       // The empty route drawn as a whole one is (the owner, 2026-11-18): the
@@ -315,6 +319,14 @@ test.describe("/app/plan", () => {
       // pasted into it keeps it open, the pilot still at it, till the toggle turns it back.
       await empty.getByTestId("route-type-open").click();
       await expect(drawer.getByTestId("route-type")).toBeFocused();
+      // The route the first two words make, each going in as it ends, before
+      // Enter puts the third in: its plan never comes, as from a planner
+      // slower than the pilot. Whether it came before Enter, and what the
+      // page asked after it, was as the frames fell.
+      await page.route(
+        (url) => url.pathname.startsWith("/api/planner/") && url.searchParams.get("dest") === "KOMA",
+        () => {},
+      );
       await page.keyboard.insertText("KORD KOMA KDEN");
       await page.keyboard.press("Enter");
       await expect(drawer.locator('[data-testid="route-type-open"][aria-pressed="true"]')).toBeVisible({ timeout: 30_000 });

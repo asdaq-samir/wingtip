@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+#MISE description="The HAR specs recorded again on the browser suite's stack (mise run e2e:up first; docs/CI.md, \"HAR specs\"), the bodies no HAR names any more removed, then each replayed once with no stack (e2e:recorded); the arguments Playwright's"
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+specs=$(cd apps/web && grep -l '^test\.use({[^}]*\bhar: true\b' e2e/*.spec.ts | xargs)
+# shellcheck disable=SC2086 # one argument per spec file
+HAR_UPDATE=1 mise run e2e:test $specs --grep-invert @e2e "$@"
+# A body only an answer recorded before named: gone with it (guards:har's
+# "named by no HAR").
+cd apps/web/e2e/har
+comm -13 <(jq -r '.. | ._file? // empty' ./*.har | sort -u) <(find _bodies -type f | sort) | xargs -r rm --
+cd - > /dev/null
+# shellcheck disable=SC2086
+mise run e2e:recorded $specs "$@"

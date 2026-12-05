@@ -99,11 +99,13 @@ export default function ApproachDebriefs({
     combine: (results) => ({ drawn: results.flatMap((r) => (r.data ? [r.data] : [])), pending: results.some((r) => r.isPending) }),
   });
   // Each found with the transition it came in by, the planner's
-  // (approach_transition); from vectors where it has none drawn, or until
-  // the planner says.
+  // (approach_transition), once every one of them is drawn, as the
+  // approaches are: asked as each came, it was asked again with each, as
+  // their drawings fell. From vectors where it has none drawn, or until the
+  // planner says.
   const owned = found.map((d) => transitions.drawn.filter((t) => t.airport === d.airport && t.id === d.id));
   const flown = useQueries({
-    queries: found.map((d, k) => ({ ...transitionQuery(d, owned[k]!, points), enabled: owned[k]!.length > 0 })),
+    queries: found.map((d, k) => ({ ...transitionQuery(d, owned[k]!, points), enabled: !transitions.pending && owned[k]!.length > 0 })),
     combine: (results) => found.map((d, k) => results[k]?.data ?? d),
   });
 
