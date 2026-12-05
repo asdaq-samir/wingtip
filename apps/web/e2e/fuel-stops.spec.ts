@@ -3,6 +3,10 @@ import { inSheet, mapStill, openPanel, settle, sideDrawer, typeRoute } from "./h
 import { stopsAre } from "./stopsParam";
 import { drawnMarks } from "./marks";
 import { noCheckpoints } from "./startState";
+import { harFetch } from "./harFetch";
+
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/fuel-stops).
+test.use({ har: true });
 
 /** KRPD's pin on the map's canvas, as its probe says (FuelStopsGl). */
 const pinned = async (page: Page) => (await drawnMarks(page, "fuel-stops")).filter((m) => m.title === "Suggested fuel stop KRPD").length;
@@ -50,7 +54,7 @@ const CHOICE = {
  *  in its totals. */
 async function answered(page: Page, when: (url: URL) => boolean, fuelStops: unknown[], noFuelStop: unknown[] = []) {
   await page.route(when, async (route) => {
-    const body = await (await route.fetch()).text();
+    const body = await (await harFetch(route)).text();
     const lines = body
       .split("\n")
       .filter(Boolean)

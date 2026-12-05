@@ -1,0 +1,1 @@
+{"legs":[{"index":0,"altitude_ft":6000,"severity":"moderate","share":0.5,"layer":{"bottom_ft":4000,"top_ft":9000},"valid_s":1794195000}],"worst":{"severity":"moderate","altitudes_ft":[6000],"legs":[0]},"unchecked":[],"line":"Forecast icing, moderate, at 6,000 ft on leg 1","issued":"2026-11-08T14:00:00Z"}

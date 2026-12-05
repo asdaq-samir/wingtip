@@ -2,8 +2,8 @@ import { test, expect } from "./test";
 import { inSheet, settle } from "./helpers";
 import { openSettingsPage } from "./mapCard";
 
-// The planner's answers from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/airport-weather).
+test.use({ har: true });
 
 /**
  * Settings' Airport Weather (the owner, 2026-11-13): one menu of Off, Flight

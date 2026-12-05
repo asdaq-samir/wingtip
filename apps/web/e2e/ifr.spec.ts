@@ -15,6 +15,8 @@ import {
 } from "./helpers";
 import { pickAirplane } from "./startState";
 
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/ifr), but for the journey that walks the real stack (@e2e).
+test.use({ har: true });
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**
@@ -173,33 +175,37 @@ test(
   },
 );
 
-test(
-  "a SID and a STAR typed among the route's points are picked as its departure and arrival, by their transitions",
-  { tag: ["@smoke", "@e2e"] },
-  async ({ page }) => {
-    // The planner's own procedures, unstubbed (the test-quality audit,
-    // round 2): a pair whose CIFP publishes both -- Minneapolis's ZMBRO1
-    // departure by its BRIBE transition and O'Hare's MADII7 arrival by its
-    // KOHLL transition (FAA CIFP, FAACIFP18's KMSP SID and KORD STAR
-    // records; MADII7's read from the CI stack's cycle 261029). Not JVL1,
-    // O'Hare's arrival named for the Janesville VOR: a typed route's
-    // procedure is four or five letters and its number (the engine's
-    // route_procedures), so a three-letter one is read as a point.
-    await page.goto("/app/plan");
-    await settle(page);
-    await emptyPlan(page);
-    const field = page.getByTestId("route-type");
-    await field.fill("KMSP ZMBRO1 BRIBE KOHLL MADII7 KORD");
-    await field.press("Enter");
-    // The points without the two, the two the fields' procedures.
-    await expect(page).toHaveURL(/[?&]dep=KMSP(&|$)/);
-    await expect(page).toHaveURL(/[?&]dest=KORD(&|$)/);
-    await expect(page).toHaveURL(/[?&]stops=BRIBE(%2C|,)KOHLL(&|$)/);
-    await expect
-      .poll(() => new URL(page.url()).searchParams.get("procs")?.split(",").sort().join(","), { timeout: slow(30_000) })
-      .toBe("KMSP:ZMBRO1:BRIBE,KORD:MADII7:KOHLL");
-  },
-);
+// The journey that walks the real stack (@e2e), not the HARs.
+test.describe(() => {
+  test.use({ har: false });
+  test(
+    "a SID and a STAR typed among the route's points are picked as its departure and arrival, by their transitions",
+    { tag: ["@smoke", "@e2e"] },
+    async ({ page }) => {
+      // The planner's own procedures, unstubbed (the test-quality audit,
+      // round 2): a pair whose CIFP publishes both -- Minneapolis's ZMBRO1
+      // departure by its BRIBE transition and O'Hare's MADII7 arrival by its
+      // KOHLL transition (FAA CIFP, FAACIFP18's KMSP SID and KORD STAR
+      // records; MADII7's read from the CI stack's cycle 261029). Not JVL1,
+      // O'Hare's arrival named for the Janesville VOR: a typed route's
+      // procedure is four or five letters and its number (the engine's
+      // route_procedures), so a three-letter one is read as a point.
+      await page.goto("/app/plan");
+      await settle(page);
+      await emptyPlan(page);
+      const field = page.getByTestId("route-type");
+      await field.fill("KMSP ZMBRO1 BRIBE KOHLL MADII7 KORD");
+      await field.press("Enter");
+      // The points without the two, the two the fields' procedures.
+      await expect(page).toHaveURL(/[?&]dep=KMSP(&|$)/);
+      await expect(page).toHaveURL(/[?&]dest=KORD(&|$)/);
+      await expect(page).toHaveURL(/[?&]stops=BRIBE(%2C|,)KOHLL(&|$)/);
+      await expect
+        .poll(() => new URL(page.url()).searchParams.get("procs")?.split(",").sort().join(","), { timeout: slow(30_000) })
+        .toBe("KMSP:ZMBRO1:BRIBE,KORD:MADII7:KOHLL");
+    },
+  );
+});
 
 /** Under IFR, with the planner's alternate answer stubbed (the TAFs are the
  *  day's; its fuel is not): the nav logs asked, by the alternate each
