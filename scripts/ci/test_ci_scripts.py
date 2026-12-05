@@ -8,27 +8,12 @@ failure being named. The standard library only:
 from __future__ import annotations
 
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 
 CI = Path(__file__).resolve().parent
 sys.path.insert(0, str(CI))
 import ci_gates  # noqa: E402
-import pipe_lint  # noqa: E402
-
-
-class Pipefail(unittest.TestCase):
-    def test_the_lint_names_head_and_grep_q_and_lets_safe_forms_be(self):
-        with tempfile.TemporaryDirectory() as d:
-            f = Path(d) / "x.sh"
-            f.write_text(
-                "set -euo pipefail\nx=$(find . | head -1)\nif git diff | grep -q a; then :; fi\n"
-                "y=$(find . | sed -n 1p)\nz=$(ls | head -1 || true)\n"
-            )
-            found = pipe_lint.findings(f)
-        self.assertEqual([p.split(":")[1] for p in found], ["2", "3"])
-        self.assertIn("SIGPIPE", found[0])
 
 
 class Gates(unittest.TestCase):

@@ -345,6 +345,7 @@ fails.
 | Rule (CLAUDE.md) | Tool | Task |
 |---|---|---|
 | One home per constant or helper, no aviation figure outside the engine, the shared parts | Semgrep (`scripts/ci/semgrep/*.yml`), `--baseline-commit --disable-nosem`, in its own image | `semgrep` |
+| No early reader (`\| head`, `\| grep -q`) under pipefail in scripts/ci and scripts/build | Semgrep (`pipefail.yml`, tested on `pipefail.bash`), on those files by name (`.semgrepignore` leaves `scripts/` out of the scan) | `semgrep` |
 | No raw style value: the web's Tailwind classes and TypeScript, Android's Compose | Semgrep (`brand.yml`, tested by `semgrep --test` on `brand.tsx`, `brand.kt`) | `semgrep` |
 | No raw style value: the web's CSS | Stylelint (`apps/web/stylelint.config.mjs`: `color-no-hex`, `color-named`, `function-disallowed-list`, `declaration-strict-value`) | `stylelint` |
 | No secret in a committed HAR, no stray body, every answer as its OpenAPI document says ("HAR specs") | Vitest with Ajv (`apps/web/e2e/har.test.ts`) | `har` |
@@ -353,7 +354,7 @@ fails.
 | No new file over 300 lines, no grown one over 400 | the task's own shell (`git`, `awk`) | `sizes` |
 | No count above main's | The counts that are code patterns: Semgrep (`scripts/ci/semgrep/counts.yml`); the rest (a file's lines, the suppressions other tools keep, the tests' sleeps, which `.semgrepignore` leaves out): `simplicity_ratchet.py` | `semgrep`, `ratchet` |
 | No duplicated test or journey | `test_dupes.py` | `test-dupes` |
-| Every job in "CI passed"'s needs; no early reader under pipefail; the rule scripts' own tests | `ci_gates.py`, `pipe_lint.py`, `unittest discover` over `scripts/ci/test_*.py` | `ci-scripts` |
+| Every job in "CI passed"'s needs; the rule scripts' own tests | `ci_gates.py`, `unittest discover` over `scripts/ci/test_*.py` | `ci-scripts` |
 | One version of each toolchain | `toolchain.sh --check` | `toolchain` |
 | The shell and the workflows | ShellCheck, actionlint, zizmor | `shell`, `workflows` |
 | Python's format, the legal pages, the site | `ruff format --check`, `legal_pages.py --check`, the site's build and check | `python-format`, `legal`, `site` |
