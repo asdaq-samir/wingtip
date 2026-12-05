@@ -47,7 +47,7 @@ serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
 # The calls held to their contract (tests/contract.rs,
 # engine/contract/engine.schema.json): JSON Schema's own validator, with
 # no fetching of remote schemas, which the contract has none of.
-jsonschema = { version = "=0.61.0", default-features = false }
+jsonschema = { version = "=0.64.1", default-features = false }
 base64 = "=0.23.1"
 
 [lints]
