@@ -164,7 +164,7 @@ export function room(map: GlMap, pad: Pad, ease: { duration: number; easing: (t:
 /** On the events of a move that only took the sheet's room (`room`), for
  *  what follows the pilot's view and not the sheet's height (lib/map/
  *  mapCentre). */
-export const ROOM = { room: true } as const;
+const ROOM = { room: true } as const;
 export const byRoom = (event: object) => "room" in event && event.room === true;
 
 /** When each map's follow last stepped, and the point it went with. */
