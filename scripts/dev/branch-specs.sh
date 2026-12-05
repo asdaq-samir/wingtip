@@ -18,8 +18,9 @@
 # over the owner's one stack and its warm planner. The build is made once
 # for a tree: kept in the docker volume wingtip-web-dist, keyed by the
 # tree, the lockfile and any uncommitted diff, in a folder per worktree
-# (the newest three of each kept; a removed worktree's folder pruned), so
-# parallel runs never evict one another's build. And
+# (the newest three of each kept; a folder pruned once not run for a week
+# and of no worktree this clone lists), so parallel runs, of this clone's
+# worktrees or another clone's, never evict one another's build. And
 # the Mac's CPU is slowed to a CI runner's: e2e/test.ts sets Chromium's
 # CPU throttling to $E2E_CPU_THROTTLE (default 1.5; 0 or 1 is none; why 1.5:
 # docs/LOCAL-DEV.md, "Browser specs like CI's"). Retries are off, so a
@@ -50,7 +51,7 @@
 # written; a run of named specs or with --repeat has no cap.
 set -euo pipefail
 
-here=$(cd "$(dirname "$0")/../.." && pwd)
+here=$(cd "$(dirname "$0")/../.." && pwd -P)
 PATH=$PATH:$HOME/.docker/bin:/Applications/Docker.app/Contents/Resources/bin
 turn="$here/scripts/dev/one-at-a-time.sh"
 CAP_MS=180000
@@ -145,14 +146,20 @@ inner=$(
   cat <<'INNER'
 set -e
 [ -f node_modules/.package-lock.json ] || npm ci --no-audit --no-fund --loglevel=error
-# A free port a run, so parallel runs never collide (port 0 is refused by
-# --strictPort); the no-stack server's too (E2E_NO_STACK_PORT).
-port=$(node -e 'const s=require("net").createServer().listen(0,()=>{console.log(s.address().port);s.close()})')
+# Free ports a run, so parallel runs never collide (port 0 is refused by
+# --strictPort): the page's, the no-stack server's (E2E_NO_STACK_PORT) and
+# the HAR specs' page (E2E_HAR_PORT, e2e/noStack.ts).
+ports=$(node -e 'const net=require("net");const a=net.createServer().listen(0,()=>{const b=net.createServer().listen(0,()=>{console.log(a.address().port,b.address().port);a.close();b.close()})})')
+port=${ports% *} har_port=${ports#* }
 # One folder of builds per worktree, so a run never evicts another's build;
-# only this worktree's older ones go, and a removed worktree's whole folder.
+# only this worktree's older ones go, and a gone worktree's whole folder:
+# not run for a week and of no worktree this clone lists (another clone's
+# worktrees, and one added after this run listed them, are not listed:
+# kept while they run).
 mine=/dist-cache/$WT
+mkdir -p "$mine" && touch "$mine"
 dist=$mine/$KEY
-export E2E_NO_STACK_PORT=$port
+export E2E_NO_STACK_PORT=$port E2E_HAR_PORT=$har_port
 build() {
   [ ! -f "$dist/index.html" ] || return 0
   echo "branch-specs: building the page (kept for this tree)"
@@ -161,7 +168,7 @@ build() {
   mv "$dist.tmp" "$dist"
   ls -dt "$mine"/*/ | tail -n +4 | xargs -r rm -rf
 }
-for d in /dist-cache/*/; do
+for d in $(find /dist-cache -mindepth 1 -maxdepth 1 -type d -mtime +7); do
   echo "$LIVE_WT" | grep -qw "$(basename "$d")" || rm -rf "$d"
 done
 if [ -n "$NO_STACK_SPECS" ]; then
