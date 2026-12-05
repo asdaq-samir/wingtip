@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./test";
 import { openPanel, settle, sideDrawer } from "./helpers";
-// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/route-half).
+test.use({ har: true });
 
 /**
  * Half a route -- a waypoint, then an airport, no departure: "Departure →

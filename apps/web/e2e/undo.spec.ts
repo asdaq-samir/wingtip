@@ -2,6 +2,8 @@ import { test, expect } from "./test";
 import { clearTheRoute, openPanel, settle, sideDrawer, typeRoute, undoFromToast, undoToast } from "./helpers";
 import { pastSettling } from "./planHelpers";
 import { stopsAre } from "./stopsParam";
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/undo).
+test.use({ har: true });
 
 /**
  * Undo in place of asking first (the owner's "make the pilot aware, never

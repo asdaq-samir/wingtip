@@ -1,9 +1,38 @@
 import { test, expect, type Page } from "./test";
+import { answerMapLayer } from "./fixtures/mapLayers";
 import { openPanel, settle, sideDrawer, timelineLine } from "./helpers";
 import { airportMarks } from "./mapHelpers";
 
-// The planner's answers from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/route-fields).
+test.use({ har: true });
+// The overlay's archive by range from CI's cut of it (fixtures/overlay-tiles),
+// as the stack on CI serves it: a HAR keeps only the first range it read.
+test.beforeEach(({ page }) =>
+  page.route(
+    /\/api\/planner\/overlay-tiles(\/|$)/,
+    async (route) => void (await answerMapLayer(route, new URL(route.request().url()), "")),
+  ),
+);
+// The one search answers from the phone's own copy; the planner's answer,
+// which a pick made on Enter cancels or not as the frames fall, never comes.
+test.beforeEach(({ page }) =>
+  page.route(
+    (url) => url.pathname.endsWith("/api/planner/airports/search"),
+    (route) => route.abort(),
+  ),
+);
+// What the page adds as the frames fall: the chart's cycle (`c`, unread by
+// the planner) once the chart has answered, and `ahead` on a read ahead
+// (useFlyHere), which only queues the planner's chart reads. Asked without
+// them, recording and replaying, an ask is the same whichever came first.
+test.beforeEach(({ page }) =>
+  page.route(/\/api\/planner\//, (route) => {
+    const url = new URL(route.request().url());
+    url.searchParams.delete("c");
+    url.searchParams.delete("ahead");
+    return route.fallback({ url: url.toString() });
+  }),
+);
 
 /**
  * FPL's route on the ground, its timeline (the owner, 2026-11-17: "Yes
