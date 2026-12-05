@@ -56,7 +56,7 @@ RULES = [
     (
         "engine:generated",
         "git diff --exit-code -- apps/web/src/lib/engine/wingtip-engine.wasm engine/licences "
-        "apps/android/app/aboutlibraries/licenses/wingtip-engine.json",
+        "apps/android/app/aboutlibraries/licenses/wingtip-engine.json apps/ios/Wingtip/Settings.bundle/com.mono0926.LicensePlist",
         None,
         "run:engine:generated",
     ),
@@ -88,6 +88,7 @@ GENERATED = {
         "apps/web/src/lib/engine/wingtip-engine.wasm",
         "engine/licences",
         "apps/android/app/aboutlibraries/licenses/wingtip-engine.json",
+        "apps/ios/Wingtip/Settings.bundle/com.mono0926.LicensePlist",
     ],
 }
 

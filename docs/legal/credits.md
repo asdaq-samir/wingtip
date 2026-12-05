@@ -69,8 +69,11 @@ metadata by a stock tool, never by hand:
   Inter's (the map's label glyphs) are added from `app/aboutlibraries`.
 - **The engine** (in all three): cargo-about writes
   `engine/licences/NOTICES.txt` from `Cargo.lock`, accepting only the
-  licences `engine/about.toml` lists; the guards fail where it is stale or
-  a crate's licence is not accepted (`scripts/build/licences.sh engine`).
+  licences `engine/about.toml` lists, and the same script writes Android's
+  copy and the iPhone's Settings page of it, on any host, so a crate bump
+  rewrites all three (the CI autofix's `engine:generated`); the guards fail
+  where they are stale or a crate's licence is not accepted
+  (`scripts/build/licences.sh engine`).
 
 No GPL, LGPL or AGPL code ships in an app. JNA, which Android loads the
 engine through, is offered under LGPL 2.1 or Apache 2.0 and is used under

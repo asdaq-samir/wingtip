@@ -5,7 +5,7 @@ cd "$(dirname "$0")/../.."
 set -x
 scripts/build/build-engine-wasm.sh
 scripts/build/licences.sh engine
-git diff --exit-code -- apps/web/src/lib/engine/wingtip-engine.wasm engine/licences apps/android/app/aboutlibraries/licenses/wingtip-engine.json
+git diff --exit-code -- apps/web/src/lib/engine/wingtip-engine.wasm engine/licences apps/android/app/aboutlibraries/licenses/wingtip-engine.json apps/ios/Wingtip/Settings.bundle/com.mono0926.LicensePlist
 set +x
 
 # The web's WebAssembly within its budget, raw and gzipped at 9 (zlib's, as a
