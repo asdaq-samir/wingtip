@@ -14,12 +14,6 @@ final class ApproachActionsTests: XCTestCase {
     override func setUp() async throws {
         try await super.setUp()
         continueAfterFailure = false
-        // Skipped, as it was on every run while its planner had no address
-        // (wingtipmaps.app). Its answers are recorded now, and it plans and
-        // picks the approach offline, but its menu's "As published" and
-        // the approach head are no longer where it looks: the test is to be
-        // brought up to FPL as it is (TODO(ios-route-tests)).
-        throw XCTSkip("brought up to the current FPL first: TODO(ios-route-tests)")
     }
 
     @MainActor
@@ -37,19 +31,26 @@ final class ApproachActionsTests: XCTestCase {
         // Return plans (the field's onSubmit): a tap on Plan with the
         // keyboard up was taken for the field's losing focus alone.
         to.typeText("KOSH\n")
-        XCTAssertTrue(app.buttons["More"].waitForExistence(timeout: Self.planner), "the route did not come")
+        // The route's timeline, its first line the departure's, drawn once
+        // the planner's course is in (RouteTimelineSection): the route
+        // box's ••• ("More") is there before any route, so it says nothing
+        // of one.
+        XCTAssertTrue(app.buttons["timeline-mark-KATW"].waitForExistence(timeout: Self.planner), "the route did not come")
 
         // Down FPL's timeline to KOSH's line, which a lazy list makes only
         // once it is scrolled near.
         let approach = app.buttons["add-approach-KOSH"].firstMatch
-        for _ in 0..<10 where !(approach.waitForExistence(timeout: 2) && approach.isHittable) { app.swipeUp() }
-        XCTAssertTrue(approach.exists, "no + APCH on KOSH's line")
+        // On the iPad the line is the sidebar's (CardTests.scrollTo).
+        CardTests.scrollTo(approach, in: app)
         approach.tap()
         let ils = app.buttons["ILS RWY 36"].firstMatch
         XCTAssertTrue(ils.waitForExistence(timeout: 10), "no ILS RWY 36 in the menu")
         ils.tap()
-        let published = app.buttons["As published"].firstMatch
-        if published.waitForExistence(timeout: 5) { published.tap() }
+        // Its transitions a submenu (ProcedureMenuItems), the approach as
+        // charted first.
+        let published = app.buttons["As Published"].firstMatch
+        XCTAssertTrue(published.waitForExistence(timeout: 5), "no As Published under ILS RWY 36")
+        published.tap()
 
         // The head's menu: the brief.
         let head = app.buttons["procedure-head-approach"].firstMatch
@@ -67,7 +68,13 @@ final class ApproachActionsTests: XCTestCase {
         XCTAssertTrue(step.waitForExistence(timeout: 30), "the dry run shows no step")
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Step 1 of'")).firstMatch.exists,
                       "the dry run does not start at its first step")
-        app.buttons["Next"].tap()
+        // Back and Next under the step, below the sheet's half height
+        // (ApproachLessonSheet's medium detent): the sheet swiped up, to
+        // full height and then down its list, as a pilot reaches them.
+        let next = lesson.buttons["Next"]
+        for _ in 0..<6 where !(next.exists && next.isHittable) { lesson.swipeUp() }
+        XCTAssertTrue(next.wait(for: \.isHittable, toEqual: true, timeout: 5), "no Next under the dry run's step")
+        next.tap()
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Step 2 of'")).firstMatch.waitForExistence(timeout: 5),
                       "Next did not move the dry run on")
         app.buttons["Done"].tap()
