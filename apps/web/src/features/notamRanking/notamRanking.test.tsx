@@ -3,7 +3,8 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 import type { RankedNotam, RankedNotams } from "./engineRanking";
 import NotamRankingSection from "./NotamRankingSection";
-import { runwaysOfPicks, splitRanking } from "./useNotamRanking";
+import { notamRankingQuery, runwaysOfPicks, splitRanking } from "./useNotamRanking";
+import { NO_PLAN } from "../../lib/briefPlan";
 import { useNotamMarks } from "./notamMarks";
 import { ALL_NOTAMS } from "./notamView";
 
@@ -110,5 +111,13 @@ describe("the NOTAMs that matter", () => {
     expect(screen.getByTestId("brief-notams-hidden").textContent).toContain("1 hidden by the filter");
     fireEvent.click(screen.getByTestId("brief-notams-show-all"));
     expect(screen.queryByTestId("brief-notams-hidden")).toBeNull();
+  });
+});
+
+describe("the ranking's ask", () => {
+  test("waits for the plan to settle, its time, altitude and runways the ones it keeps", () => {
+    const plan = { ...NO_PLAN, dep: "C81", dest: "KDLH", routed: true, set: () => {} };
+    expect(notamRankingQuery(plan).enabled).toBe(false);
+    expect(notamRankingQuery({ ...plan, settled: true }).enabled).toBe(true);
   });
 });

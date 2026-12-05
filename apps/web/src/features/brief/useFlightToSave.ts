@@ -105,12 +105,26 @@ export function useFlightToSave({
       eteMin,
       legs: briefLegs ? { fixes: briefLegs.fixes, legMin: briefLegs.legMin } : null,
       routed,
+      settled: routed && settledPlan,
       local: !!s.local,
       // The plan as Save files it, the one object (kept by the compiler
       // while what it is made of is the same).
       flight: flightToSave,
     });
-  }, [planned.dep, planned.dest, planned.stops, aircraft.profile, flownFt, depart, eteMin, briefLegs, routed, s.local, flightToSave]);
+  }, [
+    planned.dep,
+    planned.dest,
+    planned.stops,
+    aircraft.profile,
+    flownFt,
+    depart,
+    eteMin,
+    briefLegs,
+    routed,
+    settledPlan,
+    s.local,
+    flightToSave,
+  ]);
   useEffect(() => () => useBriefPlan.getState().set(NO_PLAN), []);
   // No File button while filing is not offered (FILING_OFFERED).
   return { fileable, fileFlightPlan: FILING_OFFERED ? fileFlightPlan : undefined, flightToSave };

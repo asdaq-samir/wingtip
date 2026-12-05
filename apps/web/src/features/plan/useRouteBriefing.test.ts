@@ -72,6 +72,25 @@ describe("the briefing is the flight's own only once asked with the nav log's ET
     expect(timed()).toHaveLength(1);
   });
 
+  test("is asked with the route alone, then, once that answer is in, timed: each once, whatever answers first", async () => {
+    // The steps are the answers', never the moment's (the browser specs'
+    // recordings ask the same in every run: docs/CI.md, "HAR specs").
+    vi.mocked(api.navlog).mockImplementation(whole);
+    vi.mocked(api.briefing).mockReset();
+    let answer!: () => void;
+    vi.mocked(api.briefing).mockImplementation((...args) =>
+      args[3] === 95 ? Promise.resolve(briefingFixture) : new Promise((resolve) => (answer = () => resolve(briefingFixture))),
+    );
+    const { result } = render();
+    await waitFor(() => expect(api.briefing).toHaveBeenCalledTimes(1));
+    // The nav log is in, the route alone's answer not: nothing timed yet.
+    await waitFor(() => expect(result.current.legs).toHaveLength(1));
+    expect(timed()).toHaveLength(0);
+    answer();
+    await waitFor(() => expect(result.current.briefing).toMatchObject({ state: "ready", final: true }));
+    expect(vi.mocked(api.briefing).mock.calls.map((call) => call[3])).toEqual([undefined, 95]);
+  });
+
   test("a nav log that fails leaves the course's answer final, not checking for ever", async () => {
     vi.mocked(api.navlog).mockImplementation(async function* () {
       yield* [];

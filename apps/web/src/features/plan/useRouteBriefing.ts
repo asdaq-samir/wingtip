@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, describeError, isUnknownPlace } from "../../lib/api/client";
 import type { Candidate, Course, Leg, Totals } from "../../lib/api/types";
@@ -7,10 +7,6 @@ import { NO_CONNECTION, noConnection } from "../../lib/problems";
 import { briefingLegs } from "./briefingLegs";
 import { sameRoute } from "./planMessages";
 import type { BriefingState } from "./planQuery";
-
-/** How long the nav log's legs hold before the briefing is asked for with
- *  them: the ETE and the legs come a render or two apart. */
-const BRIEF_SETTLE_MS = 250;
 
 interface RouteBriefingInputs {
   dep: string;
@@ -29,6 +25,10 @@ interface RouteBriefingInputs {
   pointToPoint: boolean;
   /** The nav log failed: the log there is, is all there will be. */
   logFailed: boolean;
+  /** What the nav log's legs are placed by is still to come (the route's
+   *  own course, the checkpoints its rows are at): legs that cannot be
+   *  placed now may be soon. */
+  legsPending: boolean;
   totals: Totals | null;
   legs: Leg[];
 }
@@ -47,6 +47,7 @@ export function useRouteBriefing({
   logSelected,
   pointToPoint,
   logFailed,
+  legsPending,
   totals,
   legs,
 }: RouteBriefingInputs): BriefingState {
@@ -85,27 +86,28 @@ export function useRouteBriefing({
     () => (totals && !local && finalLog ? briefingLegs(course, logSelected, legs) : null),
     [totals, local, finalLog, course, logSelected, legs],
   );
-  // Asked for with the legs once they have held a moment, and the last
-  // ones kept while the same route is planned again: the runway picked into
-  // the wind re-plans it as the first briefing lands, its log empty till
-  // the new one is in, and the briefing went back to the route alone, then
-  // on with the ETE alone, then with the legs -- four briefings for one
-  // route's load, one abandoned half way (KOSH-KGRB on the phone project,
-  // 2026-10-28).
+  // Asked for in steps the answers decide, never the moment (each step's
+  // own ask, the same in every run: the browser specs' recordings, docs/
+  // CI.md "HAR specs"): first with the route alone, for the METARs the map
+  // wants at once, unless the flight's ETE and legs are already in (its
+  // nav log kept); then, once that answer is in, with the ETE and the legs
+  // as soon as they are whole -- or will not be (the checkpoints failed,
+  // a leg that cannot be flown), the ETE alone. Not the ETE alone on the
+  // way to the legs: the briefing went with the ETE, then again with the
+  // legs a moment later, or not, as the checkpoints' answer fell. And the
+  // last ones kept while the same route is planned again: the runway
+  // picked into the wind re-plans it as the first briefing lands, its log
+  // empty till the new one is in, and the briefing went back to the route
+  // alone, then on with the ETE alone, then with the legs -- four briefings
+  // for one route's load, one abandoned half way (KOSH-KGRB on the phone
+  // project, 2026-10-28).
   const briefRoute = [dep, dest, via, depart, load].join("|");
-  const briefWanted = JSON.stringify([eteMin ?? null, logLegs]);
+  const timed = eteMin !== undefined && (local || logLegs !== null || !legsPending);
+  const briefWanted = JSON.stringify([timed ? eteMin : null, timed ? logLegs : null]);
   const [briefAsked, setBriefAsked] = useState<{ route: string; key: string; eteMin: number | undefined; legs: typeof logLegs } | null>(
     null,
   );
   const sameBriefRoute = briefAsked?.route === briefRoute;
-  useEffect(() => {
-    if (sameBriefRoute && (briefAsked?.key === briefWanted || eteMin === undefined)) return;
-    const timer = window.setTimeout(
-      () => setBriefAsked({ route: briefRoute, key: briefWanted, eteMin, legs: logLegs }),
-      sameBriefRoute ? BRIEF_SETTLE_MS : 0,
-    );
-    return () => window.clearTimeout(timer);
-  }, [sameBriefRoute, briefAsked, briefWanted, briefRoute, eteMin, logLegs]);
   const briefEte = sameBriefRoute ? briefAsked?.eteMin : undefined;
   const briefLegs = sameBriefRoute ? (briefAsked?.legs ?? null) : null;
   const briefing = useQuery({
@@ -139,6 +141,15 @@ export function useRouteBriefing({
     meta: { silent: isUnknownPlace },
   });
 
+  // The next step once the last one's answer is in (or failed): asked
+  // while it was out, the answer it was waiting on was given up. Set as the
+  // page draws, as the plan's held log is (usePlan).
+  const lastAnswered = !briefing.isPlaceholderData && !briefing.isFetching && (briefing.isSuccess || briefing.isError);
+  if (!sameBriefRoute)
+    setBriefAsked({ route: briefRoute, key: briefWanted, eteMin: timed ? eteMin : undefined, legs: timed ? logLegs : null });
+  else if (timed && briefAsked?.key !== briefWanted && lastAnswered)
+    setBriefAsked({ route: briefRoute, key: briefWanted, eteMin, legs: logLegs });
+
   // Whether the briefing shown is the flight's own: asked with the ETE and
   // legs the nav log now gives, not the answer asked with the course alone
   // (its forecast not timed to the flight) nor one kept up from an earlier
@@ -147,12 +158,7 @@ export function useRouteBriefing({
   // clear from one that is not (verdictInput). A nav log that failed gives
   // no ETE, and none will come: the briefing asked with the route as it is
   // is then the one there is, and final.
-  const final =
-    !!briefing.data &&
-    !briefing.isPlaceholderData &&
-    sameBriefRoute &&
-    briefAsked?.key === briefWanted &&
-    (eteMin !== undefined || logFailed);
+  const final = !!briefing.data && !briefing.isPlaceholderData && sameBriefRoute && briefAsked?.key === briefWanted && (timed || logFailed);
 
   // The same object while the briefing is: a new one at every render drew
   // every tab of the panel again with it.

@@ -52,6 +52,10 @@ interface BriefPlan {
   legs: { fixes: string; legMin: string } | null;
   /** A route planned whole, its nav log in. */
   routed: boolean;
+  /** And settled: no stage of it still being planned, its runways into the
+   *  wind picked (useFlightToSave's, as Save waits on): its time, altitude
+   *  and runways are the ones it will keep. */
+  settled: boolean;
   /** One airport to itself. */
   local: boolean;
   /** The plan on screen as Save would file it (FlightBriefingView). */
@@ -68,6 +72,7 @@ export const NO_PLAN: BriefPlan = {
   eteMin: null,
   legs: null,
   routed: false,
+  settled: false,
   local: false,
   flight: null,
 };
