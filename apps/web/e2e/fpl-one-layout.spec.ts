@@ -296,6 +296,10 @@ test.describe("/app/plan", () => {
       await page.goto("/app/plan");
       await settle(page);
       await openPanel(page);
+      // The search page's Nearest, of the map's middle, in first, as
+      // search-desk.spec waits for it: asked as the page showed it, before
+      // the plan's page took its place or not, as the frames fell.
+      await expect(sideDrawer(page).getByTestId("nearest-strip-field").first()).toBeVisible({ timeout: 30_000 });
       await planFromSearch(page);
       const drawer = sideDrawer(page);
       // The empty route drawn as a whole one is (the owner, 2026-11-18): the
