@@ -694,7 +694,9 @@ or replaying:
   asked with the ETE alone on the way, or not, as the checkpoints fell;
   and the NOTAMs that matter are ranked once the plan has settled, its
   time, altitude and runways into the wind the ones it keeps
-  (`lib/briefPlan`'s `settled`), not again with each as it came;
+  (`lib/briefPlan`'s `settled`), not again with each as it came, and a
+  debriefed approach's transition once all of them are drawn
+  (`ApproachDebrief`);
 - the map's middle, which the search page's Nearest is asked of, is left
   where it was by a move that only takes the sheet's room
   (`lib/map/gl/camera`'s `room`, `lib/map/mapCentre`): asked again for
@@ -742,7 +744,7 @@ pinned cycle, no `cookie`, `set-cookie`, `authorization`, XSRF or
 session header, nor the gateway's identity headers (`SECRET_HEADER`), no
 `date` or request id, a repeated ask once, an ask the page gave up on
 before its answer came after any answer to the same, and its bodies copied
-into the store. `guards:har` (`e2e/har.test.ts`, on every pull request) fails on a
+into the store; a test that skips itself on a project records none. `guards:har` (`e2e/har.test.ts`, on every pull request) fails on a
 secret header, on a body named and missing or stored and named by no HAR
 (`git rm` those after recording again), and on a JSON answer that no longer
 fits the planner's or the gateway's OpenAPI document, which takes over from
