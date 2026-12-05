@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { Map as GlMap } from "maplibre-gl";
 import { useOwnShip } from "../position/ownShip";
 import { useTracking } from "../position/tracking";
-import { fit, follow, northUp, pick, pilotMoved, watchCamera } from "./camera";
+import { byRoom, fit, follow, northUp, pick, pilotMoved, room, watchCamera } from "./camera";
 
 type Listener = (e: { originalEvent?: unknown }) => void;
 
@@ -113,5 +113,22 @@ describe("the map's stock moves", () => {
     fire("dragstart", { originalEvent: {} });
     expect(useOwnShip.getState().follow).toBe(false);
     expect(useTracking.getState().follow).toBe(false);
+  });
+});
+
+describe("the sheet's room", () => {
+  it("is taken by moves marked as the room's, eased or not, which the map's middle leaves (lib/map/mapCentre)", () => {
+    const marks: object[] = [];
+    const map = {
+      getContainer: () => ({ clientWidth: 400, clientHeight: 800 }),
+      unproject: () => ({ lng: 0, lat: 0 }),
+      easeTo: (_: unknown, mark: object) => marks.push(mark),
+      jumpTo: (_: unknown, mark: object) => marks.push(mark),
+    } as unknown as GlMap;
+    const pad = { top: 0, bottom: 400, left: 0, right: 0 };
+    room(map, pad, { duration: 300, easing: (t) => t });
+    room(map, pad, null);
+    expect(marks.map(byRoom)).toEqual([true, true]);
+    expect(byRoom({ originalEvent: {} })).toBe(false);
   });
 });

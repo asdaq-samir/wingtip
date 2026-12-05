@@ -153,13 +153,19 @@ export function northUp(map: GlMap) {
 export function room(map: GlMap, pad: Pad, ease: { duration: number; easing: (t: number) => number } | null) {
   if (ease) {
     // Essential: under Reduce Motion the sheet still slides (.sheet-slide), the room with it.
-    map.easeTo({ padding: pad, ...ease, essential: true });
+    map.easeTo({ padding: pad, ...ease, essential: true }, ROOM);
     return;
   }
   const { clientWidth: w, clientHeight: h } = map.getContainer();
   const middle = map.unproject([pad.left + (w - pad.left - pad.right) / 2, pad.top + (h - pad.top - pad.bottom) / 2]);
-  map.jumpTo({ center: middle, padding: pad });
+  map.jumpTo({ center: middle, padding: pad }, ROOM);
 }
+
+/** On the events of a move that only took the sheet's room (`room`), for
+ *  what follows the pilot's view and not the sheet's height (lib/map/
+ *  mapCentre). */
+export const ROOM = { room: true } as const;
+export const byRoom = (event: object) => "room" in event && event.room === true;
 
 /** When each map's follow last stepped, and the point it went with. */
 const steps = new WeakMap<GlMap, { t: number; at: Point }>();
