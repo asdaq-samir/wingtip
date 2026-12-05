@@ -15,6 +15,7 @@ import {
   showTabs,
   sideDrawer,
   sheetFoot,
+  logRows,
 } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { otherRunway, runwayOf } from "./procedureStubs";
@@ -69,7 +70,7 @@ test(
     // The nav log lands at it, at the field's elevation, and the fuel is
     // checked flight by flight.
     await openNavLog(page);
-    const landing = navLogSheet(page).locator('[role="row"][data-kind]', { hasText: "KMSN" });
+    const landing = logRows(navLogSheet(page)).filter({ hasText: "KMSN" });
     await expect(landing).toBeVisible({ timeout: 30000 });
     await closeNavLog(page);
     // And FPL's route, the box turned back to its timeline, lists it as a

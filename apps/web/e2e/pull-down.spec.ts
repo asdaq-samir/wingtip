@@ -32,7 +32,7 @@ test("a pick-one is the pull-down: a list of the choices, the picked one's tick 
   // The one picked ticked, its tick at the row's left and its words after.
   const picked = menu.getByRole("option", { name: "1h", exact: true });
   await expect(picked).toHaveAttribute("aria-selected", "true");
-  await expect(menu.locator("[role=option][aria-selected=true]")).toHaveCount(1);
+  await expect(menu.getByRole("option", { selected: true })).toHaveCount(1);
   const tick = await picked.locator("[data-slot=select-item-indicator] svg").boundingBox();
   const row = await picked.boundingBox();
   const words = await picked.evaluate((el) => {

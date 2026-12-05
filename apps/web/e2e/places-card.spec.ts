@@ -1,4 +1,5 @@
 import { test, expect } from "./test";
+import { procedureKind } from "./procedureStubs";
 import { drawn, grabberTo, openPanel, settle, settled, showPlan, showTabs, sideDrawer, frontSheet, openRoute, withFoot } from "./helpers";
 import { showPage } from "./oneSearch";
 import { card } from "./placeCard";
@@ -170,10 +171,7 @@ test(
     await showPlan(page);
     await grabberTo(page, "full");
     await openRoute(page);
-    await sideDrawer(page)
-      .getByRole("region", { name: "KDLH · Arrive" })
-      .locator("[data-testid=procedure-kind][data-kind=approach]")
-      .click();
+    await procedureKind(sideDrawer(page).getByRole("region", { name: "KDLH · Arrive" }), "approach").click();
     // The pull-down's foot opens the field's whole list (ProcedureMenu).
     await page.getByTestId("procedure-menu-all").click();
     await page.getByTestId("procedure-option").first().click();

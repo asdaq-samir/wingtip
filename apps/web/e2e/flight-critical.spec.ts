@@ -11,6 +11,7 @@ import {
   sheetFoot,
   sideDrawer,
   slow,
+  logRows,
 } from "./helpers";
 import { closeMapSettings, openSettingsPage } from "./mapCard";
 import { pickAirplane } from "./startState";
@@ -60,7 +61,7 @@ test(
     const desk = (page.viewportSize()?.width ?? 0) >= 1024;
     const log = navLogSheet(page).getByTestId(desk ? "navlog-table" : "navlog-list");
     const timed = desk ? log.getByTestId("navlog-row-ete").last() : log;
-    await expect(log.locator('[role="row"][data-kind="destination"]')).toBeVisible({ timeout: slow(30_000) });
+    await expect(logRows(log, "destination")).toBeVisible({ timeout: slow(30_000) });
     if (!desk) await expect(log.getByTestId("navlog-row-dist").first()).toContainText(/nm/);
     await expect(timed).toContainText(desk ? /^\d+\.\d$/ : /\d min\b/);
     await closeNavLog(page);
@@ -84,7 +85,7 @@ test(
     await context.setOffline(true);
     await openNavLog(page);
     const offline = navLogSheet(page).getByTestId(desk ? "navlog-table" : "navlog-list");
-    await expect(offline.locator('[role="row"][data-kind="destination"]')).toBeVisible();
+    await expect(logRows(offline, "destination")).toBeVisible();
     await expect(desk ? offline.getByTestId("navlog-row-ete").last() : offline).toContainText(desk ? /^\d+\.\d$/ : /\d min\b/);
     await closeNavLog(page);
     if (keeping) {
@@ -164,10 +165,7 @@ test(
     const desk = (page.viewportSize()?.width ?? 0) >= 1024;
     const log = navLogSheet(page);
     await expect(
-      log
-        .getByTestId(desk ? "navlog-table" : "navlog-list")
-        .locator('[role="row"][data-kind="destination"]')
-        .or(log.getByText(/No connection/)),
+      logRows(log.getByTestId(desk ? "navlog-table" : "navlog-list"), "destination").or(log.getByText(/No connection/)),
     ).toBeVisible({ timeout: slow(20_000) });
     await closeNavLog(page);
 

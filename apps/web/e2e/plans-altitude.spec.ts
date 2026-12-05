@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { controlsInSight, openProfile, settle, slow, openPanel } from "./helpers";
+import { controlsInSight, openProfile, settle, slow, openPanel, loadingToasts } from "./helpers";
 import { pickAirplane } from "./startState";
 import { heldAnswer } from "./pacing";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search, and the dry run's asks.
@@ -151,7 +151,7 @@ test(
     await controlsInSight(page);
     await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/5,500 feet/, { timeout: slow(60000) });
     await logged;
-    await expect(page.locator("[data-slot=toast][data-type=loading]")).toHaveCount(0);
+    await expect(loadingToasts(page)).toHaveCount(0);
     const planned = heldAnswer();
     // Let go to the next handler (fallback), not to the network (continue):
     // with no stack, continue() skips the context's recordings and reaches
@@ -170,7 +170,7 @@ test(
     await field.fill("75");
     await field.press("Enter");
     await expect(field).toHaveValue("075", { timeout: 1000 });
-    await expect(page.locator("[data-slot=toast][data-type=loading]")).toHaveCount(0);
+    await expect(loadingToasts(page)).toHaveCount(0);
     planned.release();
     await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/7,500 feet/);
   },

@@ -158,13 +158,13 @@ test("the weather goes place by place, each TAF read for when the flight is ther
   await openSection(page, "Along the Route");
   const enRoute = sideDrawer(page).locator('[data-tab="enroute"]').getByTestId("weather-places");
   await expect(enRoute).toBeVisible();
-  await expect(enRoute.locator("h3")).toHaveText(["En Route"]);
+  await expect(enRoute.getByRole("heading", { level: 3, includeHidden: true })).toHaveText(["En Route"]);
   // The pilot report 120 nm along before the TAF 210 nm along.
-  await expect(enRoute.locator("[data-testid='pirep'], [data-testid='enroute-taf']")).toHaveText([/PIREP · 5,500 ft/, /KHYR/]);
+  await expect(enRoute.getByTestId("pirep").or(enRoute.getByTestId("enroute-taf"))).toHaveText([/PIREP · 5,500 ft/, /KHYR/]);
   // Each field's own on its phase's tab: the destination's on Arrive.
   await openTab(page, "Arrive");
   const arrive = sideDrawer(page).locator('[data-tab="arrive"]').getByTestId("weather-places");
-  await expect(arrive.locator("h3")).toHaveText(["KDLH"]);
+  await expect(arrive.getByRole("heading", { level: 3, includeHidden: true })).toHaveText(["KDLH"]);
   const destination = arrive.getByTestId("place-taf");
   await expect(destination).toContainText(/Forecast, \d\d:\d\d/);
   await expect(destination).toContainText("800 ft · 2 sm");

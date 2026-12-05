@@ -22,6 +22,7 @@ import {
   closeNavLog,
   navLogSheet,
   briefPage,
+  toastSaying,
 } from "./helpers";
 import { watchFor } from "./pacing";
 
@@ -73,7 +74,7 @@ test(
     await expect(drawer.getByTestId("aircraft-select")).toBeVisible();
     await openRoute(page);
     await expect(drawer.getByTestId("procedures").getByTestId("depart-date")).toBeVisible();
-    expect(await drawer.locator('[role="tabpanel"] [data-testid="aircraft-select"]').count()).toBe(0);
+    expect(await drawer.getByRole("tabpanel", { includeHidden: true }).getByTestId("aircraft-select").count()).toBe(0);
     // The panel's tabs, in the pilot's order, the nav log's up: it holds
     // the totals above the table.
     // "Perf" on its tab, its name whole (PanelTabs). No Airports tab: the
@@ -197,7 +198,7 @@ test(
     // In Settings' About now, at the pilot's ask, not at the foot of the
     // tabs; never a toast, which covered the nav log's last rows.
     await expect(sideDrawer(page).getByTestId("planning-aid-note")).toHaveCount(0);
-    await expect(page.locator("[data-slot=toast]", { hasText: "planning aid for VFR and IFR flight" })).toHaveCount(0);
+    await expect(toastSaying(page, "planning aid for VFR and IFR flight")).toHaveCount(0);
 
     // FPL's route in order, the nav log a sheet of its own, and the briefing
     // in the Brief's pages. No "Flight Plan Summary": the line at the foot

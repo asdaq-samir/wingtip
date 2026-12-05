@@ -16,7 +16,7 @@ import { cardHost, closeCard, grabberTo, inSheet, openPanel, settled, sideDrawer
 export async function openRoute(page: Page) {
   const panel = sideDrawer(page);
   const timeline = panel.getByTestId("route-summary");
-  const typing = panel.locator('[data-testid="route-type-open"][aria-pressed="true"]');
+  const typing = panel.getByRole("button", { name: "Type the route", pressed: true });
   const field = panel.getByTestId("route-editor");
   await expect(timeline.or(typing).or(field).first()).toBeVisible({ timeout: 30_000 });
   if (await typing.isVisible()) await typing.click();
@@ -38,13 +38,13 @@ export async function typeRoute(page: Page) {
   if (await field.isVisible()) return;
   await controlsInSight(page);
   await panel.getByTestId("route-type-open").click();
-  await expect(panel.locator('[data-testid="route-type-open"][aria-pressed="true"]')).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Type the route", pressed: true })).toBeVisible();
 }
 
 /** The route's field turned back into the timeline by the box's toggle,
  *  where it is the field (a route typed in), the timeline alone. */
 export async function foldRoute(page: Page) {
-  const typing = sideDrawer(page).locator('[data-testid="route-type-open"][aria-pressed="true"]');
+  const typing = sideDrawer(page).getByRole("button", { name: "Type the route", pressed: true });
   if (await typing.isVisible()) {
     // Under the floating bar at the page's foot (a route typed into the empty box): raised to it first, as a finger does.
     await inSheet(page, typing);

@@ -1,5 +1,5 @@
 import { test, expect, type Page, type Route } from "./test";
-import { clearTheRoute, settled as settledLocator, grabberTo, inSheet, openPanel, openRoute, typeRoute } from "./helpers";
+import { clearTheRoute, settled as settledLocator, grabberTo, inSheet, openPanel, openRoute, typeRoute, toasts } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 // The planner's errors for an ident it does not know or a field abroad are
 // recorded as it sent them (recorded/sent.json).
@@ -28,7 +28,6 @@ const PLAN = "/app/plan?dep=C81&dest=KDLH";
 const PLANNER = "**/api/planner/**";
 
 const banner = (page: Page) => page.locator("[data-problem-banner]");
-const toasts = (page: Page) => page.locator("[data-slot=toast]");
 
 /** Fail every planner call with one message, the way a planner that is
  *  simply down does; the handler, for a test that brings it back. */

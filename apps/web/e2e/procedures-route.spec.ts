@@ -2,7 +2,7 @@ import { test, expect } from "./test";
 import { cardClose, grabberTo, openTab, settle, settled, sideDrawer, openRoute, typeRoute } from "./helpers";
 import { tapMarkApart } from "./marks";
 import { pickAirplane } from "./startState";
-import { LIST, DRAWN, toggleFixes, unfoldProcedure } from "./procedureStubs";
+import { LIST, DRAWN, toggleFixes, unfoldProcedure, procedureKind, procedureRows } from "./procedureStubs";
 import { hold } from "./pacing";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 // The nav log with R27 flown is recorded as it was sent (recorded/sent.json).
@@ -20,7 +20,7 @@ test.describe("on the owner's phone's width, to a finger", () => {
     await settle(page);
     await openTab(page, "Nav Log");
     await openRoute(page);
-    const trigger = page.locator("[data-testid=procedure-kind][data-kind=approach]");
+    const trigger = procedureKind(page, "approach");
     await expect(trigger).toBeVisible({ timeout: 20000 });
     // Once it has stopped moving: the route's rows coming in, the runway
     // picked into the wind and its line folding move it down the list, and
@@ -122,8 +122,8 @@ test("an approach can be flown direct to one of its fixes, as ATC sends an airpl
   // A procedure picked, its fixes on the route's line before the field's, its head row folds them, its round button picks another.
   // Folded to its pill on the field's line, unfolded by a tap (the owner, 2026-11-23).
   await unfoldProcedure(kdlh, "approach");
-  const approach = kdlh.locator("[data-testid=procedure-rows][data-kind=approach]");
-  await expect(approach.getByTestId("procedure-name").locator(":scope > span").first()).toHaveText(/\bILS\b/, { timeout: 20000 });
+  const approach = procedureRows(kdlh, "approach");
+  await expect(approach.getByTestId("procedure-name").getByText(/\bILS\b/)).toBeVisible({ timeout: 20000 });
   await expect(kdlh.getByTestId("procedure-rows").getByTestId("fix-branch-row").first()).toBeVisible();
   // Its menu folds its fixes away and back (the owner, 2026-11-25: "do we
   // need the chevrons?"), its pill with none.
@@ -131,7 +131,7 @@ test("an approach can be flown direct to one of its fixes, as ATC sends an airpl
   await expect(approach.getByTestId("fix-branch-row")).toHaveCount(0);
   await toggleFixes(approach);
   await expect(approach.getByTestId("fix-branch-row").first()).toBeVisible();
-  await kdlh.locator("[data-testid=procedure-kind][data-kind=approach]").click();
+  await procedureKind(kdlh, "approach").click();
   const menu = page.getByTestId("procedure-menu");
   await expect(menu.getByTestId("procedure-menu-direct")).toContainText("As Charted");
   await menu.getByTestId("procedure-menu-direct").click();
@@ -145,7 +145,7 @@ test("an approach can be flown direct to one of its fixes, as ATC sends an airpl
   await unfoldProcedure(kdlh, "approach");
   await expect(approach.getByTestId("fix-branch-row").filter({ hasText: "FAKER" })).toContainText("direct to");
   // Back as charted, from its pill.
-  await kdlh.locator("[data-testid=procedure-kind][data-kind=approach]").click();
+  await procedureKind(kdlh, "approach").click();
   await menu.getByTestId("procedure-menu-direct").click();
   await page.getByTestId("procedure-menu-direct-fix").filter({ hasText: "As Charted" }).click();
   await expect(page).toHaveURL(/[?&]procs=KDLH(%3A|:)I09(%3A|:)DLH(&|$)/);
@@ -178,14 +178,14 @@ test("a procedure picked has its fixes on the route's line before its field's, a
   const kdlh = page.getByTestId("procedures").getByRole("region", { name: "KDLH · Arrive" });
   // Out of sight with the field's runways till its line is opened (the
   // owner, 2026-11-23: "Keep the pill hidden like runway").
-  await expect(kdlh.locator("[data-testid=procedure-rows]")).toHaveCount(0);
+  await expect(kdlh.getByTestId("procedure-rows")).toHaveCount(0);
   await unfoldProcedure(kdlh, "approach");
-  const box = kdlh.locator("[data-testid=procedure-rows][data-kind=approach]");
-  await expect(box.getByTestId("procedure-name").locator(":scope > span").first()).toHaveText("ILS");
+  const box = procedureRows(kdlh, "approach");
+  await expect(box.getByTestId("procedure-name").getByText("ILS", { exact: true })).toBeVisible();
   // Unfolded: its name, its kind's chip at the pill's end, a section of KDLH's group under
   // the field's line (the owner, 2026-11-24: "that airport should be the
   // heading"), then a row a fix; no branch of FixBranch's on the timeline.
-  await expect(box.locator("[data-testid=procedure-kind][data-kind=approach]")).toHaveText("APCH");
+  await expect(procedureKind(box, "approach")).toHaveText("APCH");
   const head = (await kdlh.getByTestId("timeline-line").boundingBox())!;
   expect((await box.boundingBox())!.y).toBeGreaterThan(head.y);
   await expect(box.getByTestId("fix-branch-row").first()).toBeVisible();
@@ -245,9 +245,10 @@ test("the destination's hold is added from its menu, no \"+ HOLD\" chip, and its
   await expect(hold).toHaveAttribute("data-look", "chip");
   // Last, after the procedures' chips, on the Landing card's runway row (the
   // redesign of 2026-11-25, its runway first).
-  const order = await kdlh
-    .getByTestId("timeline-chips")
-    .locator("[data-testid=procedure-kind], [data-testid=hold-chip]")
+  const chips = kdlh.getByTestId("timeline-chips");
+  const order = await chips
+    .getByTestId("procedure-kind")
+    .or(chips.getByTestId("hold-chip"))
     .evaluateAll((chips) => chips.map((c) => c.getAttribute("data-testid")));
   expect(order.at(-1)).toBe("hold-chip");
   expect(order.length).toBeGreaterThan(1);

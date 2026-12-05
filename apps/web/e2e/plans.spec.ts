@@ -16,6 +16,8 @@ import {
   sheetFoot,
   slow,
   openPanel,
+  loadingToasts,
+  toastSaying,
 } from "./helpers";
 import { pickAirplane } from "./startState";
 import { departTime, fillTime } from "./ariaFields";
@@ -114,7 +116,7 @@ test(
     const cruise = drawer.locator('[data-title="Cruise Altitude"]');
     await expect(cruise).toBeVisible();
     await expect(cruise.getByText("14 CFR 91.159")).toBeVisible();
-    const steps = cruise.getByTestId("altitude-steps").locator('[data-slot="accordion-trigger"]');
+    const steps = cruise.getByTestId("altitude-steps").getByRole("button");
     await expect(steps.first()).toContainText(/^Fastest plan.+(\d+h( \d+m)?|\d+m) · [\d.]+ gal$/);
     await expect(steps.nth(1)).toContainText(/^FloorTerrain and obstacles, with margin[\d,]+ ft$/);
     await expect(cruise.getByText(/^(Floor|Ceiling)\b/)).toHaveCount(2);
@@ -148,7 +150,8 @@ test(
     await controlsInSight(page);
     await openRoute(page);
     await page.getByTestId("depart-date").click();
-    const calendar = page.locator('[data-slot="calendar"]');
+    // React Aria's calendar, an application to a reader (its arrow keys).
+    const calendar = page.getByRole("application", { includeHidden: true });
     await expect(calendar).toBeVisible();
     const day = calendar.locator(`[data-day="${isoDay}"]:not([data-outside-month])`);
     // The calendar's own Next, by its slot: React Aria keeps a second, hidden
@@ -284,7 +287,7 @@ test(
     await controlsInSight(page);
     await expect(page.getByTestId("altitude-why")).toHaveAccessibleName(/no legal altitude/, { timeout: slow(30000) });
     await expect(page.locator("[data-problem-banner]")).toHaveCount(0);
-    await expect(page.locator("[data-slot=toast]", { hasText: "No legal" })).toHaveCount(0);
+    await expect(toastSaying(page, "No legal")).toHaveCount(0);
     // The figures at half, under its profile (on a phone the pill is the
     // one row since the fixed snap points): the book's time, marked "≈".
     await grabberTo(page, "half");
@@ -340,7 +343,7 @@ test(
     // at that altitude, whole: the problem goes and comes back as the plan's
     // stages come in, and a tap while it was gone found nothing.
     await (await planned).finished();
-    await expect(page.locator("[data-slot=toast][data-type=loading]")).toHaveCount(0, { timeout: slow(30000) });
+    await expect(loadingToasts(page)).toHaveCount(0, { timeout: slow(30000) });
     await openProfile(page);
     await problem.getByTestId("unflyable-add-stop").click();
     const search = page.getByTestId("search-airports");

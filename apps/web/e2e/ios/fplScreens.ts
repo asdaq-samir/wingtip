@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { procedureKind } from "../procedureStubs";
 import {
   cardHost,
   openRoute,
@@ -58,6 +59,9 @@ export const FPL_SCREENS: Screen[] = [
       await openPanel(page);
       await expect(sideDrawer(page).getByTestId("route-summary")).toBeVisible({ timeout: slow(30000) });
       await expect(sheetFoot(page).getByTestId("flight-line")).toBeVisible();
+      // The box's Type the route toggle in sight, whose 44-point area P1
+      // measures here for fpl-one-layout.spec.
+      await expect(sideDrawer(page).getByRole("button", { name: "Type the route" })).toBeVisible();
     },
   },
   // The route's Procedures, its fields down a line in the order they are
@@ -134,11 +138,9 @@ export const FPL_SCREENS: Screen[] = [
       await settle(page);
       await openTab(page, "Nav Log");
       await openRoute(page);
-      await page
-        .getByTestId("procedures")
-        .getByRole("region", { name: "KDLH · Arrive" })
-        .locator("[data-testid=procedure-kind][data-kind=approach]")
-        .click({ timeout: slow(30000) });
+      await procedureKind(page.getByTestId("procedures").getByRole("region", { name: "KDLH · Arrive" }), "approach").click({
+        timeout: slow(30000),
+      });
       // The pull-down's foot opens the field's whole list (ProcedureMenu).
       await page.getByTestId("procedure-menu-all").click();
       await page.getByTestId("procedure-option").first().click();

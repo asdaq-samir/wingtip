@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { inSheet, settle, sideDrawer, withFoot } from "./helpers";
+import { inSheet, settle, sideDrawer, withFoot, toastSaying } from "./helpers";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
 test.beforeEach(({ planner }) => planner.routes());
@@ -35,7 +35,7 @@ test("an airport's frequency is copied as pilots write it, and says so where it 
   await expect(copy).toHaveAccessibleName(/^Copy .*Tower 118\.3$/);
   await copy.click();
   // "Copied" by it, the app's one confirmation (lib/doneNote), the figure kept.
-  await expect(page.locator('[data-slot="toast"]').filter({ hasText: "Copied" })).toBeVisible();
+  await expect(toastSaying(page, "Copied")).toBeVisible();
   await expect(copy).toHaveText("118.3");
   expect(await page.evaluate(() => (window as unknown as { copied: string[] }).copied)).toEqual(["118.3"]);
 });

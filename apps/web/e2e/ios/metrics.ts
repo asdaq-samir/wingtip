@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { toasts } from "../helpers";
 
 /**
  * The iOS audit's measurements. Each returns what breaks its rule, as
@@ -81,7 +82,7 @@ export async function still(page: Page) {
  *  moment, which is not the screen's layout. Up to twenty seconds; past
  *  that, P1 looks round a toast that stays rather than at it. */
 export async function quiet(page: Page) {
-  await expect(page.locator("[data-slot=toast]")).toHaveCount(0, { timeout: 20000 });
+  await expect(toasts(page)).toHaveCount(0, { timeout: 20000 });
 }
 
 type HitMiss = { control: string; box: string; lost: number; by: string };

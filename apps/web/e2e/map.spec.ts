@@ -14,6 +14,7 @@ import {
   controlsInSight,
   openNavLog,
   navLogSheet,
+  logRows,
 } from "./helpers";
 import { routeMenuSwitch } from "./mapCard";
 import { drawnMarks, markWith, tapMark } from "./marks";
@@ -40,7 +41,7 @@ test(
     // (TripFigures' dt: the shorthand hidden from it, the said words beside).
     const aloft = sheetFoot(page).locator('[data-slot="section-summary"] dt').nth(1);
     await expect(aloft.locator("[aria-hidden]")).toHaveText("Aloft");
-    await expect(aloft.locator(".sr-only")).toHaveText("Time aloft, one hour");
+    await expect(aloft.getByText("Time aloft, one hour", { exact: true })).toBeAttached();
     // Its fuel required among the figures.
     await expect(page.getByTestId("navlog-ete")).toHaveText(/^(\d+h( \d+m)?|\d+m)$/, { timeout: 30000 });
 
@@ -201,10 +202,10 @@ test(
     await openPanel(page);
     await expect(page.getByTestId("navlog-ete")).toBeAttached({ timeout: 60000 });
     await openNavLog(page);
-    const rows = navLogSheet(page).locator('[role="row"][data-kind]');
+    const rows = logRows(navLogSheet(page));
     // The rows first: a count of none is true before the log has drawn any.
     await expect(rows.first()).toBeAttached({ timeout: 30000 });
-    await expect(navLogSheet(page).locator('[role="row"][data-kind="checkpoint"]')).toHaveCount(0);
+    await expect(logRows(navLogSheet(page), "checkpoint")).toHaveCount(0);
     expect(asked).not.toContain("checkpoints");
   },
 );

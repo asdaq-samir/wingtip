@@ -2,7 +2,17 @@ import { test, expect } from "./test";
 import { cardClose, drawn, openTab, settle, settled, sideDrawer, openRoute, typeRoute } from "./helpers";
 import { procedureRuns as runs } from "./marks";
 import { pickAirplane } from "./startState";
-import { circuitsOf, easterly, openRunways, LIST, DRAWN, ARRIVAL_DRAWN, unfoldProcedure } from "./procedureStubs";
+import {
+  circuitsOf,
+  easterly,
+  openRunways,
+  LIST,
+  DRAWN,
+  ARRIVAL_DRAWN,
+  unfoldProcedure,
+  procedureKind,
+  procedureRows,
+} from "./procedureStubs";
 
 // The planner's and the gateway's answers from this spec's HARs (e2e/har/procedures-approach).
 test.use({ har: true });
@@ -45,7 +55,7 @@ test(
     // The destination's approaches, a page of their own.
     const kdlh = procedures.getByRole("region", { name: "KDLH · Arrive" });
     // Its pull-down's foot: the field's whole list.
-    await kdlh.locator("[data-testid=procedure-kind][data-kind=approach]").click();
+    await procedureKind(kdlh, "approach").click();
     await page.getByTestId("procedure-menu-all").click();
     await expect(page.getByRole("heading", { name: "KDLH approaches" })).toBeVisible();
     // Its own page: drawn on the map from vectors as it opens, before it is
@@ -108,8 +118,13 @@ test(
     await openRoute(page);
     // Loaded: its box off the route's line, its pill on Landing's runway row the button to pick another (2026-11-25).
     await unfoldProcedure(kdlh, "approach");
-    await expect(kdlh.getByTestId("approach-loaded").getByTestId("procedure-name").locator(":scope > span").first()).toHaveText(/\bILS\b/);
-    await kdlh.locator("[data-testid=procedure-kind][data-kind=approach]").click();
+    await expect(
+      kdlh
+        .getByTestId("approach-loaded")
+        .getByTestId("procedure-name")
+        .getByText(/\bILS\b/),
+    ).toBeVisible();
+    await procedureKind(kdlh, "approach").click();
     await page.getByTestId("procedure-menu-all").click();
     const ils = page.getByTestId("procedure-option").filter({ hasText: "ILS RWY 09" });
     await expect(ils).toContainText("In the route, from DLH");
@@ -163,7 +178,7 @@ test(
     await expect.poll(circuitsOf(page), { timeout: 10000 }).toContain("pattern-at-KDLH");
     // The ILS to 9 added from its pull-down, from DLH: the runway is 9,
     // landed straight in, and no pattern drawn.
-    await kdlh.locator("[data-testid=procedure-kind][data-kind=approach]").click();
+    await procedureKind(kdlh, "approach").click();
     const menu = page.getByTestId("procedure-menu");
     // 27 has none: the menu opens on every runway's and says so (2026-11-26),
     // Runway 9's page a tap on.
@@ -176,7 +191,7 @@ test(
     // its edge once (the owner's screenshot).
     await menu.getByTestId("procedure-menu-item").filter({ hasText: "ILS" }).click();
     await expect(page).toHaveURL(/[?&]procs=KDLH(%3A|:)I09/);
-    await kdlh.locator("[data-testid=procedure-kind][data-kind=approach]").click();
+    await procedureKind(kdlh, "approach").click();
     await page.getByTestId("procedure-menu-transitions").click();
     const placed = (await page.getByTestId("procedure-menu-transition").first().boundingBox())!;
     expect(placed.x + placed.width).toBeLessThanOrEqual(page.viewportSize()!.width);
@@ -195,10 +210,12 @@ test(
     await expect(kdlh.getByTestId("landing-runway")).toHaveAccessibleName(/^Runway 0?9\b.*, straight in$/);
     await unfoldProcedure(kdlh, "approach");
     await expect(
-      kdlh.locator("[data-testid=procedure-rows][data-kind=approach]").getByTestId("procedure-name").locator(":scope > span").first(),
-    ).toHaveText(/\bILS\b/);
+      procedureRows(kdlh, "approach")
+        .getByTestId("procedure-name")
+        .getByText(/\bILS\b/),
+    ).toBeVisible();
     // The field's arrival, a pull-down beside it once the list is in.
-    await kdlh.locator("[data-testid=procedure-kind][data-kind=arrival]").click();
+    await procedureKind(kdlh, "arrival").click();
     await page.getByTestId("procedure-menu").getByTestId("procedure-menu-item").filter({ hasText: "SKETC1" }).click();
     await expect(page).toHaveURL(/[?&]procs=[^&]*KDLH(%3A|:)SKETC1/);
     await settled(sideDrawer(page));
@@ -207,7 +224,7 @@ test(
     // The plate switched off from the approach's pull-down, and on again:
     // its pill on Landing's runway row, the button to pick another.
     await unfoldProcedure(kdlh, "approach");
-    await kdlh.locator("[data-testid=procedure-kind][data-kind=approach]").click();
+    await procedureKind(kdlh, "approach").click();
     // The arrow keys move between the stock menu's items without picking.
     await expect(page.getByTestId("procedure-menu").getByTestId("procedure-menu-item").filter({ hasText: /^ILS/ })).toBeVisible();
     await page.keyboard.press("ArrowDown");
@@ -217,7 +234,7 @@ test(
     await expect(plate).toHaveAttribute("aria-checked", "true");
     // A pick closes the menu, as iOS's do (components/ui/dropdown-menu):
     // opened again to see it and to turn it back on.
-    const approachMenu = kdlh.locator("[data-testid=procedure-kind][data-kind=approach]");
+    const approachMenu = procedureKind(kdlh, "approach");
     await plate.click();
     await expect(page.getByTestId("procedure-menu")).toHaveCount(0);
     await approachMenu.click();

@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { grabberTo, openNavLog, navLogSheet, settle, sideDrawer, sheetFoot } from "./helpers";
+import { grabberTo, openNavLog, navLogSheet, settle, sideDrawer, sheetFoot, logRows } from "./helpers";
 
 /**
  * With no airplane picked, the plan shows what the route is -- its
@@ -55,8 +55,8 @@ test(
     // airplane changes -- no heading, groundspeed, time or fuel.
     const desk = (page.viewportSize()?.width ?? 0) >= 1024;
     const log = navLogSheet(page).getByTestId(desk ? "navlog-table" : "navlog-list");
-    await expect(log.locator('[role="row"][data-kind="destination"]')).toBeVisible({ timeout: 60000 });
-    await expect(log.locator('[role="row"][data-kind="toc"], [role="row"][data-kind="tod"]')).toHaveCount(0);
+    await expect(logRows(log, "destination")).toBeVisible({ timeout: 60000 });
+    await expect(logRows(log, "toc").or(logRows(log, "tod"))).toHaveCount(0);
     if (desk) {
       for (const column of ["mh", "gs", "ete", "fuel", "eta"]) await expect(log.getByTestId(`navlog-row-${column}`)).toHaveCount(0);
       await expect(log.getByTestId("navlog-row-dist").last()).toHaveText(/^\d+\.\d$/);

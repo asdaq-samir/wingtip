@@ -218,12 +218,8 @@ for (const path of PAGES) {
       await expect(page).toHaveTitle(TITLES[path]!);
     });
 
-    test("no page-level horizontal overflow", { tag: "@layout" }, async ({ page }) => {
-      await page.goto(path);
-      await settle(page);
-      const overflowing = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
-      expect(overflowing).toBe(false);
-    });
+    // No sideways scroll on either page: the iOS audit's P11 on its map,
+    // one search and developer page (e2e/ios/audit.spec).
 
     // No guide button in either header any more: the planner's guide
     // lives in the Pilot drawer's Guide tab, the rating guide in the

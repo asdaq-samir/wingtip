@@ -15,6 +15,8 @@ import {
   navLogSheet,
   settled,
   openPanel,
+  logRows,
+  selectedLogRow,
 } from "./helpers";
 import { drawnMarks } from "./marks";
 import { zoomTo } from "./mapZoom";
@@ -43,14 +45,14 @@ test(
     const table = page.getByRole("table", { name: /Navigation log from/i });
     // The rows arrive with the scored checkpoints; wait for more than
     // the departure and the destination.
-    await expect(table.locator('[role="row"][data-kind]').nth(4)).toBeAttached({ timeout: 15000 });
+    await expect(logRows(table).nth(4)).toBeAttached({ timeout: 15000 });
     // And the legs: their tops of climb and descent are rows of their own,
     // put in as the legs arrive, and a row counted before them moves.
     // FPL's figure strip has its fuel once they are in, under the Nav Log's
     // card now (95f9e953b: a card of its own over FPL), so in the page, not
     // in sight.
     await expect(page.getByTestId("navlog-ete")).toBeAttached({ timeout: 120000 });
-    const selectedRow = table.locator('[role="row"][data-selected]');
+    const selectedRow = selectedLogRow(table);
     await expect(selectedRow).toHaveCount(0);
 
     // Each row led by its point's mark as the map draws it: the fields'
@@ -61,8 +63,8 @@ test(
     // FIRST_ROWS, useCardUp; the speed audit of 2026-11-21), so a list read
     // mid-ease ended at its twelfth row, a checkpoint.
     const readMarks = () =>
-      table
-        .locator('[role="row"][tabindex="0"] [data-mark]')
+      logRows(table)
+        .locator("[data-mark]")
         .evaluateAll((els) => els.map((e) => [e.getAttribute("data-mark") ?? "", (e.textContent ?? "").trim()] as const));
     await expect.poll(async () => (await readMarks()).at(-1)?.[0], { timeout: 5000 }).toBe("airport");
     // And the climb's own row in: the top of climb is written once the
@@ -85,7 +87,7 @@ test(
     // by its words: a leg the clouds leave no altitude on gains its
     // warning when the altitude streams in, after the rows, and a name
     // read before that was compared with one read after.
-    const rows = table.locator('[role="row"][tabindex="0"]');
+    const rows = logRows(table);
     // Reached as a finger would: the card opens half way, its rows under
     // its edge reached by pulling it up, not by scrolling (6d7eba6d7), and
     // the click had landed on the page under the cut-off body.
@@ -145,7 +147,7 @@ async function navLogWithCheckpoints(page: Page) {
   await openPanel(page);
   await openNavLog(page);
   const table = page.getByRole("table", { name: /Navigation log from/i });
-  await expect(table.locator('[role="row"][data-kind="checkpoint"]').first()).toBeVisible({ timeout: 60_000 });
+  await expect(logRows(table, "checkpoint").first()).toBeVisible({ timeout: 60_000 });
   // And the legs, whose tops of climb and descent come in as rows of their
   // own and move the rows under them.
   await expect(page.getByTestId("navlog-ete")).toBeAttached({ timeout: 120000 });
@@ -197,7 +199,7 @@ test.describe(() => {
       // Its card over the log's, the one picked.
       const pickCard = page.locator("[data-sheet-card][data-open]").last();
       await expect(pickCard).toContainText(`Checkpoint ${mark.text}`);
-      const selectedRow = table.locator('[role="row"][data-selected]');
+      const selectedRow = selectedLogRow(table);
       await expect(selectedRow).toHaveCount(1);
       // Its row brought wholly into what can be seen of the log, above the
       // screen's foot at the half detent (revealRow).
@@ -215,7 +217,7 @@ test(
   async ({ page }) => {
     const table = await navLogWithCheckpoints(page);
     const logCard = page.locator("[data-sheet-card]").filter({ has: navLogSheet(page) });
-    const selectedRow = table.locator('[role="row"][data-selected]');
+    const selectedRow = selectedLogRow(table);
     const scroller = navLogScroller(page);
     // The log all the way up, come to rest first: still moving, it carried
     // the row clicked with it (2026-11-13).
@@ -224,7 +226,7 @@ test(
 
     // A row half way down the log, in view, clicked: selected, and nothing
     // moves. Clicked on its name, where a finger would.
-    const rows = table.locator('[role="row"][tabindex="0"]');
+    const rows = logRows(table);
     const neighbour = rows.nth(Math.floor((await rows.count()) / 2));
     // In view whole first, as the claim is about: centred to within a
     // quarter of the middle, the row above can sit half under the top
@@ -266,7 +268,7 @@ test(
     await expect(selectedRow).toHaveAttribute("data-expanded", "true");
     await nameOf(neighbour).click();
     await expect(selectedRow).toHaveCount(0);
-    await expect(table.locator('[role="row"][data-expanded="true"]')).toHaveCount(0);
+    await expect(logRows(table).and(table.locator('[data-expanded="true"]'))).toHaveCount(0);
   },
 );
 
@@ -281,9 +283,8 @@ test("plan page: the briefing's nav log scrolls inside the drawer, not the page"
   await expect(scroller).toBeVisible();
   await settled(page.locator("body"));
 
-  const pageOverflowing = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
-  expect(pageOverflowing).toBe(false);
-
+  // The page itself never scrolls sideways: the iOS audit's P11, on its
+  // "nav log, a leg open" (e2e/ios/audit.spec).
   const info = await scroller.evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
   // The log a line a point, as wide as the drawer: nothing past its
   // side, the scroller scrolling down alone.
@@ -312,7 +313,7 @@ test(
     // its title is clicked, and each under its own row, closed until
     // that row is selected.
     await openNavLog(page);
-    const rows = navLogSheet(page).locator('[role="row"][data-kind="checkpoint"]');
+    const rows = logRows(navLogSheet(page), "checkpoint");
     await expect(rows.first()).toBeAttached({ timeout: 15000 });
     await rows.first().click();
     await expect(page.locator("textarea").first()).toBeAttached({ timeout: 15000 });

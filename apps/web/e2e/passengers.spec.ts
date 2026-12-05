@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { slow, settle, openTab, openSection, openPanel } from "./helpers";
+import { slow, settle, openTab, openSection, openPanel, toastSaying } from "./helpers";
 import { pickAirplane } from "./startState";
 
 /**
@@ -31,7 +31,7 @@ test("the passengers are briefed as 91.107 asks, and sent the flight", async ({ 
   // What is sent, a row of its own, its Send a chip at the row's end.
   await expect(section.getByTestId("passenger-message")).toContainText("KMSN to");
   await section.getByTestId("passenger-send").click();
-  await expect(page.locator('[data-slot="toast"]').filter({ hasText: "Copied" })).toBeVisible();
+  await expect(toastSaying(page, "Copied")).toBeVisible();
   const text = await page.evaluate(() => navigator.clipboard.readText());
   expect(text.split("\n")[0]).toMatch(/^KMSN to .*\(KOSH\)$|^KMSN to KOSH$/);
   expect(text).toContain("in the air");

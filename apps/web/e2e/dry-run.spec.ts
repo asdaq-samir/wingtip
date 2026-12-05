@@ -163,7 +163,7 @@ test(
     // screen reader hears ("To KDLH"), hidden from sight (sr-only), and a
     // name that explains itself is a button (Explain), not a hidden span.
     const names = (strip: Locator) =>
-      strip.locator("dt").evaluateAll((dts) =>
+      strip.getByRole("term", { includeHidden: true }).evaluateAll((dts) =>
         dts.map((dt) => {
           const shown = dt.cloneNode(true) as HTMLElement;
           shown.querySelectorAll(".sr-only").forEach((n) => n.remove());
@@ -180,7 +180,8 @@ test(
     // (with_procedures), a few miles more.
     // Read before the Profile's card opens: FPL's foot bar is put away under
     // a card (MapPanel's footBarUp).
-    const distNow = async () => ((await line.locator("dd").nth(1).textContent()) ?? "").replace(/,/g, "");
+    const distNow = async () =>
+      ((await line.getByRole("definition", { includeHidden: true }).nth(1).textContent()) ?? "").replace(/,/g, "");
     await steady(distNow, { gap: 1500, timeout: slow(30_000) });
     const plannedNm = parseFloat(await distNow());
     await openProfile(page);
@@ -193,7 +194,8 @@ test(
     await expect.poll(async () => (await names(figures)).slice(0, 3)).toEqual(["Distance", "ETE", "Track"]);
     await expect(figures.getByTestId("navlog-to")).toHaveCount(0);
     await expect(figures.getByTestId("ete-eta-toggle")).toBeVisible();
-    const leftNm = async () => parseFloat((await figures.locator("dd").nth(0).innerText()).replace(/,/g, ""));
+    const leftNm = async () =>
+      parseFloat((await figures.getByRole("definition", { includeHidden: true }).nth(0).innerText()).replace(/,/g, ""));
     expect(await leftNm()).toBeLessThanOrEqual(Math.ceil(plannedNm));
     await expect.poll(leftNm, { timeout: slow(15_000) }).toBeLessThan(plannedNm - 1);
   },

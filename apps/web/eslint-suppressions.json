@@ -1,28 +1,10 @@
 {
-  "e2e/approach-activate.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 4
-    }
-  },
-  "e2e/approach-lesson.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 2
-    }
-  },
   "e2e/auth.setup.ts": {
     "playwright/expect-expect": {
       "count": 1
     }
   },
-  "e2e/brief-glance.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 1
-    }
-  },
   "e2e/briefing.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 1
-    },
     "playwright/prefer-to-have-count": {
       "count": 3
     }
@@ -30,11 +12,6 @@
   "e2e/card-pill-map.spec.ts": {
     "playwright/prefer-web-first-assertions": {
       "count": 1
-    }
-  },
-  "e2e/checkpoints.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 10
     }
   },
   "e2e/consoles.spec.ts": {
@@ -52,29 +29,9 @@
       "count": 2
     }
   },
-  "e2e/emergency.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 1
-    }
-  },
-  "e2e/flight-critical.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 3
-    }
-  },
   "e2e/flight-plan.spec.ts": {
     "playwright/no-slowed-test": {
       "count": 3
-    }
-  },
-  "e2e/fpl-one-layout.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 3
-    }
-  },
-  "e2e/fpl-strip-foot.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 1
     }
   },
   "e2e/hazard-profile.spec.ts": {
@@ -100,17 +57,11 @@
   "e2e/ios/fplScreens.ts": {
     "playwright/no-standalone-expect": {
       "count": 7
-    },
-    "playwright/prefer-native-locators": {
-      "count": 1
     }
   },
   "e2e/ios/screens.ts": {
     "playwright/no-standalone-expect": {
       "count": 4
-    },
-    "playwright/prefer-native-locators": {
-      "count": 1
     }
   },
   "e2e/layout.spec.ts": {
@@ -130,26 +81,6 @@
     },
     "playwright/no-networkidle": {
       "count": 1
-    }
-  },
-  "e2e/map.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 2
-    }
-  },
-  "e2e/nav-log-desk.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 1
-    }
-  },
-  "e2e/navlog-fit.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 4
-    }
-  },
-  "e2e/no-airplane.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 2
     }
   },
   "e2e/one-search.spec.ts": {
@@ -175,16 +106,6 @@
       "count": 1
     }
   },
-  "e2e/places-card.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 1
-    }
-  },
-  "e2e/places.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 1
-    }
-  },
   "e2e/plan-cards-heads.spec.ts": {
     "playwright/no-slowed-test": {
       "count": 2
@@ -203,49 +124,9 @@
       "count": 1
     }
   },
-  "e2e/procedures-approach.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 8
-    }
-  },
-  "e2e/procedures-route.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 8
-    }
-  },
-  "e2e/procedures.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 2
-    }
-  },
   "e2e/profile.spec.ts": {
     "playwright/no-slowed-test": {
       "count": 1
-    }
-  },
-  "e2e/pull-down.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 1
-    }
-  },
-  "e2e/route-leg.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 1
-    }
-  },
-  "e2e/route-list-asks.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 1
-    }
-  },
-  "e2e/routeHelpers.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 3
-    }
-  },
-  "e2e/sheet-cards.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 2
     }
   },
   "e2e/sheet-fly-here.spec.ts": {
@@ -256,15 +137,9 @@
   "e2e/speed-lab.spec.ts": {
     "playwright/expect-expect": {
       "count": 1
-    },
-    "playwright/prefer-native-locators": {
-      "count": 1
     }
   },
   "e2e/stops.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 1
-    },
     "playwright/prefer-to-have-count": {
       "count": 1
     }
@@ -274,18 +149,8 @@
       "count": 2
     }
   },
-  "e2e/tabs.spec.ts": {
-    "playwright/prefer-native-locators": {
-      "count": 1
-    }
-  },
   "e2e/tracking.spec.ts": {
     "playwright/expect-expect": {
-      "count": 1
-    }
-  },
-  "e2e/undo.spec.ts": {
-    "playwright/prefer-native-locators": {
       "count": 1
     }
   },

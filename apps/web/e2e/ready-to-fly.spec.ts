@@ -59,7 +59,7 @@ test("the Brief's Before You Go says what is left to do, and opens Ready to Fly 
   // The fix in place: FPL's own airplane field, focused.
   await inSheet(page, pick);
   await pick.click();
-  await expect(page.locator('[data-testid="aircraft-select"] input')).toBeFocused({ timeout: slow(10_000) });
+  await expect(page.getByTestId("aircraft-select").locator("input")).toBeFocused({ timeout: slow(10_000) });
 });
 
 test("starting a dry run with something to fix shows Ready to fly once, and the pilot flies anyway", async ({ page }) => {

@@ -97,7 +97,7 @@ test(
     );
     await page.goto("/app/plan?place=KDLH");
     await settle(page);
-    const pages = card(page).getByTestId("place-pictures").locator('[data-slot="carousel-item"]');
+    const pages = card(page).getByTestId("place-pictures").getByRole("group");
     await expect(pages.nth(0).getByTestId("place-aerial-unhad")).toHaveText("Photos could not be fetched", { timeout: 30000 });
     await expect(pages).toHaveCount(2);
     const [strip, runways] = await Promise.all([boxOf(card(page).getByTestId("place-pictures")), boxOf(pages.nth(1))]);

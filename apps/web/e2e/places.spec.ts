@@ -133,7 +133,7 @@ test(
     // The aerial's tile is held first while the photos are asked, the
     // runways after it, and the aerial fills its own tile when it comes: the
     // runways never move from the place they were drawn in.
-    const pages = card(page).getByTestId("place-pictures").locator('[data-slot="carousel-item"]');
+    const pages = card(page).getByTestId("place-pictures").getByRole("group");
     await expect(pages.nth(1).getByTestId("place-runway-sketch")).toBeVisible({ timeout: 15000 });
     aerial();
     await expect(pages).toHaveCount(2, { timeout: 15000 });
@@ -166,7 +166,9 @@ test(
     expect(await card(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
     // The route's destination: the hour the flight lands in outlined, once
     // its nav log has the time.
-    await expect(card(page).locator("[data-testid=place-hour][data-arrival]")).toContainText(/You\s*\d\d:\d\d/, { timeout: 30000 });
+    await expect(card(page).getByTestId("place-hour").and(card(page).locator("[data-arrival]"))).toContainText(/You\s*\d\d:\d\d/, {
+      timeout: 30000,
+    });
     // The reports as sent right under it, so the sentence is not a button:
     // the row's one button is the card's Refresh at its end (334548b54).
     await expect(card(page).getByTestId("place-weather-summary").getByRole("button")).toHaveAccessibleName(/Refresh KDLH/);
@@ -196,7 +198,9 @@ test(
     const chip = card(page).getByTestId("place-category");
     await expect(chip).toContainText("≈ MVFR", { timeout: 15000 });
     // In words to a reader: a role-less span has no name of its own.
-    await expect(chip.locator(".sr-only")).toHaveText("About MVFR, from the report of KUGN, another station, not this field's own");
+    await expect(
+      chip.getByText("About MVFR, from the report of KUGN, another station, not this field's own", { exact: true }),
+    ).toBeAttached();
     // The weather's line says whose, and the report is under it.
     await expect(card(page).getByTestId("place-weather-summary")).toContainText("Nearest report KUGN, 6.2 nm E");
     const from = card(page).getByTestId("place-nearby-metar");
@@ -237,7 +241,9 @@ test("a field with no report wears the category modelled there, before a near st
   await withFoot(card(page)).getByTestId("place-tab-weather").click();
   const chip = card(page).getByTestId("place-category");
   await expect(chip).toContainText("≈ IFR", { timeout: 15000 });
-  await expect(chip.locator(".sr-only")).toHaveText("About IFR, modelled for this field by the National Weather Service, not a report");
+  await expect(
+    chip.getByText("About IFR, modelled for this field by the National Weather Service, not a report", { exact: true }),
+  ).toBeAttached();
   await expect(card(page).getByTestId("place-weather-summary")).toContainText("Modelled: 4 sm · ceiling 900 ft");
   const model = card(page).getByTestId("place-modelled-weather");
   // Its hour in its title, where a footnote named the model.

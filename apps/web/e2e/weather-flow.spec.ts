@@ -187,7 +187,7 @@ test(
     await expect(page.getByTestId("weather-flow-time")).toContainText(/\d{4}Z/);
     await expect(page.getByTestId("weather-flow-bar")).toContainText("Now");
     await expect(page.getByTestId("weather-flow-bar")).toContainText("Wind Speed");
-    await expect(page.locator("[data-testid=gl-map] canvas")).toHaveCount(1);
+    await expect(page.getByTestId("gl-map").locator("canvas")).toHaveCount(1);
     await expect.poll(() => asked.some((p) => p.endsWith("/wind.png"))).toBe(true);
     // The G-AIRMETs asked for the hour shown.
     await expect.poll(() => asked.some((p) => p.includes("at="))).toBe(true);

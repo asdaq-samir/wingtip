@@ -152,12 +152,23 @@ export async function toggleFixes(section: Locator) {
   await section.getByTestId("section-fold").first().click();
 }
 
+type Kind = "approach" | "arrival" | "departure";
+
+/** A field's pull-down for one kind of procedure (ProcedureTrigger), whose
+ *  name changes with its look: by its test id and its kind. */
+export const procedureKind = (scope: Page | Locator, kind: Kind) =>
+  scope.getByTestId("procedure-kind").and(scope.locator(`[data-kind="${kind}"]`));
+
+/** A kind's procedure on the field's line, its rows (TimelineProcedureRows). */
+export const procedureRows = (scope: Page | Locator, kind: Kind) =>
+  scope.getByTestId("procedure-rows").and(scope.locator(`[data-kind="${kind}"]`));
+
 /** A procedure picked at a field, out on the field's line once the line
  *  is opened, as its runways are (the owner, 2026-11-23: "Keep the pill
  *  hidden like runway"): `field` the field's region ("KDLH · Arrive"),
  *  its rows then on the line, or an approach's boxes after it (loaded,
  *  its missed approach). A no-op where the line is already open. */
-export async function unfoldProcedure(field: Locator, kind: "approach" | "arrival" | "departure") {
+export async function unfoldProcedure(field: Locator, kind: Kind) {
   const toggle = field.getByTestId("timeline-toggle");
   await expect(toggle).toBeVisible({ timeout: slow(20000) });
   if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
@@ -172,5 +183,5 @@ export async function unfoldProcedure(field: Locator, kind: "approach" | "arriva
   await expect(section).not.toHaveAttribute("data-section-folded", "");
   // Its rows out, where it has rows on the line (an approach only loaded
   // has its box instead).
-  if (kind !== "approach") await expect(field.locator(`[data-testid=procedure-rows][data-kind=${kind}]`)).toBeVisible();
+  if (kind !== "approach") await expect(procedureRows(field, kind)).toBeVisible();
 }

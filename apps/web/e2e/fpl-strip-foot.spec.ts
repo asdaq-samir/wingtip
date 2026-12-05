@@ -14,7 +14,7 @@ test.beforeEach(({ page }) => pickAirplane(page));
  *  runner was still "Planning…", its rows not yet their planned height
  *  (CI's desktop, run 45152106014, shard 12). */
 async function planIn(strip: Locator) {
-  await expect(strip.locator("dt").last()).toContainText("Crs", { timeout: 45_000 });
+  await expect(strip.getByRole("term", { includeHidden: true }).last()).toContainText("Crs", { timeout: 45_000 });
   await expect(strip.getByTestId("navlog-ete")).toBeVisible();
 }
 
@@ -74,8 +74,8 @@ test("thin under the tab bar at half and all the way up, the figures alone at th
   // the figures' own line, the strip's eight over it its room from the route (9240c429a, the owner's).
   const line = async () => (await strip(page).getByTestId("flight-line").boundingBox())?.height ?? 0;
   expect(await line(), "thin at half").toBeLessThanOrEqual(32);
-  for (const name of await strip(page).locator("dt").all()) await expect(name).toBeVisible();
-  const names = (await strip(page).locator("dt").allInnerTexts()).join(" ");
+  for (const name of await strip(page).getByRole("term", { includeHidden: true }).all()) await expect(name).toBeVisible();
+  const names = (await strip(page).getByRole("term", { includeHidden: true }).allInnerTexts()).join(" ");
   for (const short of ["Dist", "ETE"]) expect(names).toContain(short);
   const height = async () => (await strip(page).boundingBox())?.height ?? 0;
   await grabberTo(page, "peek");
@@ -154,7 +154,7 @@ test("stepped from the pill to half, the strip changes size once, as the step is
   expect(thin).toBeGreaterThanOrEqual(0);
   expect(thin).toBeLessThanOrEqual(rested);
   for (const f of s.slice(thin)) expect(f.h, "one change, never back").toBeLessThanOrEqual(40);
-  await expect(page.locator('[data-testid="fpl-actions"][data-probe]')).toHaveCount(1);
+  await expect(page.getByTestId("fpl-actions").and(page.locator("[data-probe]"))).toHaveCount(1);
 });
 
 test("with the box turned into the route's field, typed in, the figures stay thin under the tab bar at half and full", async ({ page }) => {
@@ -192,7 +192,7 @@ test.describe("at 375 points and the owner's 19.65-px text", () => {
     await page.evaluate(() => (document.documentElement.style.fontSize = "19.65px"));
     await grabberTo(page, "half");
     await planIn(strip(page));
-    for (const name of await strip(page).locator("dt").all()) await expect(name).toBeVisible();
+    for (const name of await strip(page).getByRole("term", { includeHidden: true }).all()) await expect(name).toBeVisible();
     const box = (await strip(page).boundingBox())!;
     expect(box.x + box.width).toBeLessThanOrEqual(375 + 1);
   });

@@ -179,7 +179,7 @@ test(
     await openBrief(page);
     const glance = sideDrawer(page).getByTestId("brief-glance");
     await expect(sideDrawer(page).getByTestId("brief-card").getByTestId("brief-verdict")).toBeVisible({ timeout: 30_000 });
-    const fields = glance.locator("[data-testid=brief-line-fields], [data-testid=brief-rest-fields]");
+    const fields = glance.getByTestId("brief-line-fields").or(glance.getByTestId("brief-rest-fields"));
     // Behind three weightier findings (a day of IFR and icing, a runway too
     // short in its wind) it is folded under "more to look at", whose rows
     // are drawn only once it is open: opened, it is a row there.

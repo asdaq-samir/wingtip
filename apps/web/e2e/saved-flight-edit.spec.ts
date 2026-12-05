@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "./test";
-import { consoleSheet, library, openConsole, showTabs } from "./helpers";
+import { consoleSheet, library, openConsole, showTabs, toasts } from "./helpers";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 test.beforeEach(({ planner }) => planner.routes());
 
@@ -97,8 +97,8 @@ test("a saved flight's name that could not be saved says so in its row, not in a
   await page.getByTestId("saved-flight-edit").click();
   await sheet.getByTestId("saved-flight-name").fill("Lake run");
   await sheet.getByTestId("saved-flight-name").press("Enter");
-  await expect(sheet.getByTestId("saved-flight-fields").locator("[data-slot=field-error]")).toBeVisible();
+  await expect(sheet.getByTestId("saved-flight-fields").getByRole("alert")).toBeVisible();
   // Open again on what was typed, to put right rather than type again.
   await expect(sheet.getByTestId("saved-flight-name")).toHaveValue("Lake run");
-  await expect(page.locator("[data-slot=toast]")).toHaveCount(0);
+  await expect(toasts(page)).toHaveCount(0);
 });

@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { clearTheRoute, openPanel, settle, sideDrawer, typeRoute, undoFromToast, undoToast } from "./helpers";
+import { clearTheRoute, openPanel, settle, sideDrawer, typeRoute, undoFromToast, toastSaying } from "./helpers";
 import { pastSettling } from "./planHelpers";
 import { stopsAre } from "./stopsParam";
 // The planner's and the gateway's answers from this spec's HARs (e2e/har/undo).
@@ -35,7 +35,7 @@ test("a cleared route comes back from the toast's Undo, and again from the keybo
   await expect(page).toHaveURL(/[?&]dep=C81(&|$)/);
   await expect(page).toHaveURL(/[?&]dest=KDLH(&|$)/);
   await expect(page).toHaveURL(stopsAre("KMSN"));
-  await expect(undoToast(page, "Route Cleared")).toHaveCount(0);
+  await expect(toastSaying(page, "Route Cleared")).toHaveCount(0);
 
   // Redone and undone by the keys, away from any field.
   await page.locator("body").focus();
@@ -70,7 +70,7 @@ test("a cleared route comes back from the toast's Undo, the empty route's card n
   await expect(sideDrawer(page).getByTestId("route-undo")).toHaveCount(0);
   await sideDrawer(page).getByTestId("route-type-open").click();
   await expect(sideDrawer(page).getByTestId("route-type")).toBeFocused();
-  await expect(sideDrawer(page).locator('[data-testid="route-type-open"][aria-pressed="true"]')).toBeVisible();
+  await expect(sideDrawer(page).getByRole("button", { name: "Type the route", pressed: true })).toBeVisible();
   await expect(sideDrawer(page).getByTestId("route-undo")).toHaveCount(0);
   await page.keyboard.insertText("KMSN");
   await page.keyboard.press("Enter");

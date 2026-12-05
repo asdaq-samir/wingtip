@@ -1,5 +1,16 @@
 import { test, expect, NOON } from "./test";
-import { controlsInSight, settle, sideDrawer, sheetFoot, openNavLog, navLogSheet, navLogScroller, closeNavLog, grabberTo } from "./helpers";
+import {
+  controlsInSight,
+  settle,
+  sideDrawer,
+  sheetFoot,
+  openNavLog,
+  navLogSheet,
+  navLogScroller,
+  closeNavLog,
+  grabberTo,
+  logRows,
+} from "./helpers";
 import { pickAirplane } from "./startState";
 import { harFetch } from "./harFetch";
 // The planner's and the gateway's answers from this spec's HARs (e2e/har/navlog-fit).
@@ -60,7 +71,7 @@ test("the nav log fits a phone's panel with long names, five-figure altitudes an
   await openNavLog(page);
   const scroller = navLogScroller(page);
   const log = navLogSheet(page).getByTestId("navlog-list");
-  await expect(log.locator('[role="row"][data-kind]').first()).toBeVisible();
+  await expect(logRows(log).first()).toBeVisible();
   await expect(log).toContainText("10,500");
   // Every row's time, the departure's the time picked, all on the
   // drawer's width: nothing past its side.
@@ -73,12 +84,13 @@ test("the nav log fits a phone's panel with long names, five-figure altitudes an
   const speeds = log.getByTestId("navlog-row-gs");
   await expect(speeds.nth(1)).toHaveText(/^\d+$/);
   const rightEdges = await log
-    .locator('[data-testid="navlog-row-eta"], [data-testid="navlog-row-gs"]')
+    .getByTestId("navlog-row-eta")
+    .or(speeds)
     .evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().right)));
   expect(new Set(rightEdges).size).toBe(1);
   const overflow = await scroller.evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(1);
-  await expect(scroller.locator('[data-testid="section-tabs"]')).toHaveCount(0);
+  await expect(scroller.getByTestId("section-tabs")).toHaveCount(0);
   await closeNavLog(page);
   await controlsInSight(page);
 });
@@ -117,7 +129,7 @@ test("a long trip's figures keep their full size on one line in the strip, exact
   await controlsInSight(page);
   await expect(sideDrawer(page).getByTestId("altitude-why")).toHaveAccessibleName(/no legal altitude/, { timeout: 30000 });
   await expect(sheetFoot(page).getByTestId("navlog-ete")).toHaveText(/^≈/);
-  const figures = sheetFoot(page).getByTestId("flight-line").locator("dd");
+  const figures = sheetFoot(page).getByTestId("flight-line").getByRole("definition", { includeHidden: true });
   // Its unit after a no-break space, the Dist a button to the nav log
   // (TripFigures): whole miles with their thousands' comma, as every
   // summary writes them (the owner's list, 2026-11-17).
@@ -172,7 +184,7 @@ test("each row's miles over its groundspeed come to its minutes, a pattern's mil
   await expect(page.getByTestId("navlog-ete")).toBeVisible({ timeout: 120000 });
   await openNavLog(page);
   const log = navLogSheet(page).getByTestId("navlog-list");
-  await expect(log.locator('[role="row"][data-kind="destination"]')).toBeVisible();
+  await expect(logRows(log, "destination")).toBeVisible();
   // Each row's figures in, as a pilot reads them: the rows are drawn as the
   // plan's legs stream in, each "Working out" till its own comes (FigureWait),
   // and read before then a row said no miles at all (CI's desktop project).

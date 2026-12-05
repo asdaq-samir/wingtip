@@ -178,7 +178,9 @@ test("in flight the strip gives the phone's GPS altitude, to the nearest 10 ft",
     .locator("visible=true")
     .first();
   await expect(strip.getByTestId("navlog-to")).toHaveCount(0);
-  const tops = await strip.locator("dd").evaluateAll((dds) => dds.map((dd) => Math.round(dd.getBoundingClientRect().top)));
+  const tops = await strip
+    .getByRole("definition", { includeHidden: true })
+    .evaluateAll((dds) => dds.map((dd) => Math.round(dd.getBoundingClientRect().top)));
   expect(tops).toHaveLength(4);
   expect(new Set(tops).size).toBe(1);
   // The track in the fuel's place, magnetic: the GPS's true 090 less the
