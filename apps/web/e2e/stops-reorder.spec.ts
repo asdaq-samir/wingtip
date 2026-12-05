@@ -3,8 +3,8 @@ import { inSheet, openPanel, openRoute, settle, sideDrawer, timelineLine } from 
 import { stopsAre } from "./stopsParam";
 import { steady } from "./pacing";
 
-// The planner's answers from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/stops-reorder).
+test.use({ har: true });
 
 /** The keyboard on a point's grip, once the list has settled: a focus
  *  given as the list was drawn anew (the route just changed, its plan
