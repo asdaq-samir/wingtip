@@ -160,48 +160,21 @@ test("an iPad's hardware keyboard has the shortcuts: Alt+/ the search", { tag: "
   await expect(page.getByTestId("search-airports")).toBeFocused();
 });
 
-test(
-  "on an iPad the map's buttons take a finger 44 points across, and a trackpad's right click opens a route point's menu",
-  { tag: "@layout" },
-  async ({ page }) => {
-    await page.setViewportSize({ width: 1032, height: 1376 });
-    await page.goto(ROUTE);
-    await settle(page);
-    // Drawn once the map is: all() reads what is there, so waited on first.
-    await expect(page.locator("[data-map-controls] button:visible").first()).toBeVisible();
-    const buttons = await page.locator("[data-map-controls] button:visible").all();
-    expect(buttons.length).toBeGreaterThan(0);
-    for (const button of buttons) {
-      const b = (await button.boundingBox())!;
-      const name = (await button.getAttribute("aria-label")) ?? "a map button";
-      // Just inside the 44-point area round the button's own box, each side
-      // (the iphone-review skill's probe: the pseudo-element's area, not the box).
-      const reach = Math.max(0, (44 - Math.min(b.width, b.height)) / 2 - 1);
-      const cx = b.x + b.width / 2,
-        cy = b.y + b.height / 2;
-      for (const [x, y] of [
-        [b.x - reach + 0.5, cy],
-        [b.x + b.width + reach - 0.5, cy],
-        [cx, b.y - reach + 0.5],
-        [cx, b.y + b.height + reach - 0.5],
-      ] as const) {
-        const hit = await page.evaluate(
-          ([px, py]) => document.elementFromPoint(px, py)?.closest("button")?.getAttribute("aria-label") ?? null,
-          [x, y] as const,
-        );
-        expect(hit, `${name} at ${Math.round(x)},${Math.round(y)}`).toBe(name);
-      }
-    }
-    // An iPad's side panel rests at its pill (MapPage: out from the start on a
-    // desktop alone), the route in it once it is out; the route's pills are
-    // in its field, the box turned into it by its toggle (Type the route,
-    // TypeRouteButton; the owner, 2026-11-22), as airport-search.spec has it.
-    await openPanel(page);
-    await typeRoute(page);
-    await page.getByTestId("route-dest").click();
-    await expect(page.getByTestId("pill-menu-change")).toBeVisible();
-  },
-);
+// The map's buttons' 44-point areas on this iPad (1032 x 1376) are the iOS
+// audit's P1, on its map on the 13-inch iPad Pro (e2e/ios/audit.spec).
+test("on an iPad a trackpad's right click opens a route point's menu", { tag: "@layout" }, async ({ page }) => {
+  await page.setViewportSize({ width: 1032, height: 1376 });
+  await page.goto(ROUTE);
+  await settle(page);
+  // An iPad's side panel rests at its pill (MapPage: out from the start on a
+  // desktop alone), the route in it once it is out; the route's pills are
+  // in its field, the box turned into it by its toggle (Type the route,
+  // TypeRouteButton; the owner, 2026-11-22), as airport-search.spec has it.
+  await openPanel(page);
+  await typeRoute(page);
+  await page.getByTestId("route-dest").click();
+  await expect(page.getByTestId("pill-menu-change")).toBeVisible();
+});
 
 test("a PDF dragged in from Files beside the app is added to Your Documents", { tag: "@layout" }, async ({ page }) => {
   await page.setViewportSize({ width: 834, height: 1194 });

@@ -40,6 +40,9 @@ export const SCREENS: Screen[] = [
       // it: its checkpoints drawn and the progress toast gone.
       await expect.poll(markWith(page, "route-marks", /^\d+$/), { timeout: slow(30000) }).not.toBeNull();
       await expect(toasts(page)).toHaveCount(0, { timeout: slow(30000) });
+      // The map's buttons in, whose 44-point areas P1 measures here for
+      // every spec (ipad-layout.spec's iPad among the devices).
+      await expect(page.locator("[data-map-controls]").getByRole("button").first()).toBeVisible();
     },
   },
   {

@@ -283,9 +283,8 @@ test("plan page: the briefing's nav log scrolls inside the drawer, not the page"
   await expect(scroller).toBeVisible();
   await settled(page.locator("body"));
 
-  const pageOverflowing = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
-  expect(pageOverflowing).toBe(false);
-
+  // The page itself never scrolls sideways: the iOS audit's P11, on its
+  // "nav log, a leg open" (e2e/ios/audit.spec).
   const info = await scroller.evaluate((el) => ({ scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }));
   // The log a line a point, as wide as the drawer: nothing past its
   // side, the scroller scrolling down alone.

@@ -167,15 +167,7 @@ test.describe("/app/plan", () => {
       await expect(drawer.getByTestId("route-head")).toHaveCount(0);
       const toggle = drawer.getByTestId("route-type-open");
       await expect(toggle).toHaveAttribute("aria-pressed", "true");
-      // Its 44-point area, by what a tap there lands on (elementFromPoint).
-      const hit = await toggle.evaluate((el) => {
-        const box = el.getBoundingClientRect();
-        const x = box.left + box.width / 2;
-        const mid = box.top + box.height / 2;
-        const lands = (y: number) => el.contains(document.elementFromPoint(x, y));
-        return lands(mid - 21.5) && lands(mid + 21.5) ? 44 : box.height;
-      });
-      expect(hit, "a 44-point area").toBeGreaterThanOrEqual(44);
+      // Its 44-point area: the iOS audit's P1, on "FPL, the route folded".
       await foldRoute(page);
       await expect(drawer.getByTestId("route-box")).toHaveCount(0);
       const back = (await timeline.boundingBox())!;
