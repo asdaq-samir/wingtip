@@ -4,7 +4,8 @@ import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import type { APIResponse, Request, Route } from "@playwright/test";
-import { answering, asRecorded, bodyOf, HAR_UPDATE, postedAs, type Entry } from "./har";
+import { answering, asRecorded, bodyOf, HAR_UPDATE, type Entry } from "./har";
+import { postedAs } from "./harPost";
 
 /* A `har` spec's route.fetch() (e2e/har.ts; docs/CI.md, "HAR specs"), beside
  * har.ts for its size: the spec's own "change part of it" code as it was,
@@ -42,7 +43,7 @@ export async function harFetch(route: Route, options: { url?: string } = {}): Pr
     kept.fetched.push(await entryOf(request, method, url, answer, kept.folder));
     return answer;
   }
-  const posted = postedAs(url, request.postData(), kept.har);
+  const posted = postedAs(url, request.postData(), kept.har.posts);
   const samePost = (e: Entry) => method !== "POST" || !posted || !e.request.postData || bodyOf(e.request.postData).toString() === posted;
   const found = kept.har.entries
     .filter((e) => e.request.method === method && e.request.url === url && !e._wasFulfilled && samePost(e))

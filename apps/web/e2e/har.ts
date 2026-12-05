@@ -3,6 +3,7 @@ import { basename, dirname, join } from "node:path";
 import { expect, type BrowserContext, type Request, type TestInfo } from "@playwright/test";
 import { answerMapLayer } from "./fixtures/mapLayers";
 import { HAR_PAGE_URL, HAR_RECORDED_URL } from "./noStack";
+import { postedAs } from "./harPost";
 import { BLANK, unlessLetGo } from "./outside";
 
 /*
@@ -144,39 +145,6 @@ export const bodyOf = (content: Content & { text?: string; encoding?: string }) 
   content._file
     ? readFileSync(join(HAR_DIR, content._file))
     : Buffer.from(content.text ?? "", content.encoding === "base64" ? "base64" : "utf8");
-
-/** A JSON object's fields, or nothing for a body that is not one (a file sent). */
-function fieldsOf(body: string): Record<string, unknown> | undefined {
-  try {
-    const json: unknown = JSON.parse(body);
-    return json && typeof json === "object" && !Array.isArray(json) ? (json as Record<string, unknown>) : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
-/**
- * A POST's body as its HARs key it, `url` as they do (asRecorded): as sent
- * where one holds it; else, for a JSON body, the recorded one to the same
- * URL with the most fields the same. What the page posts as answers fall
- * (the NOTAMs ranked by the nav log's time and the runways picked by the
- * winds) differs with how fast the stack answered, which the replay's does
- * at once.
- */
-export function postedAs(url: string, body: string | null, har: ReturnType<typeof readHars>) {
-  const asked = body === null ? undefined : fieldsOf(body);
-  if (!asked || har.posts.some((p) => p.url === url && p.body === body)) return body;
-  const alike = (recorded: string) => {
-    const fields = fieldsOf(recorded);
-    return fields ? Object.keys(asked).filter((k) => JSON.stringify(asked[k]) === JSON.stringify(fields[k])).length : -1;
-  };
-  return (
-    best(
-      har.posts.filter((p) => p.url === url),
-      (p) => alike(p.body),
-    )?.body ?? body
-  );
-}
 
 /**
  * An ask as its HARs key it: what moves from run to run put the same each
@@ -354,7 +322,7 @@ export async function routeFromHar(context: BrowserContext, testInfo: TestInfo) 
   await context.route(RECORDED, (route) => {
     const ask = route.request();
     const url = asRecorded(ask.url(), ask.method(), har);
-    const posted = postedAs(url, ask.postData(), har);
+    const posted = postedAs(url, ask.postData(), har.posts);
     return route.fallback({ url, ...(posted !== ask.postData() && { postData: posted! }) });
   });
   // Each let go where the test ends with the page still asking (outside.ts).
