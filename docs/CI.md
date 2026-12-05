@@ -366,8 +366,9 @@ sizes (ESLint's `max-lines`, SwiftLint's `file_length` and detekt's
 `LargeClass` hold one limit for every file; none tells a new file from an
 old one), the ratchet's counts that are no code pattern, and the duplicated tests and
 journeys. The gates are yq's query in the task, and the pipefail lint a
-Semgrep rule (ShellCheck has no rule for it). The size, ratchet and
-duplicate checks keep no baseline file: each reads main's tree live. The
+Semgrep rule (ShellCheck has no rule for it). None keeps a baseline file:
+the size and ratchet checks read main's tree live, and the duplicate check
+allows none (any finding fails). The
 agents' edit-time hook (`scripts/dev/simplicity_hook.py`) runs Semgrep and
 the file sizes on each file as it is written. ESLint, dependency-cruiser
 and knip are the web's; SwiftLint (`apps/ios/.swiftlint.yml`) and detekt (its
