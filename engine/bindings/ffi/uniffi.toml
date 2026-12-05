@@ -13,7 +13,9 @@ ffi_module_filename = "WingtipEngineFFI"
 [bindings.kotlin]
 package_name = "app.wingtipmaps.android.engine.ffi"
 cdylib_name = "wingtip_ffi"
-# The engine's objects (the receiver's held picture, HeldPicture) are freed
-# by JNA's own cleaner: UniFFI's default, java.lang.ref.Cleaner, is Android
-# API 33's, and the app runs from API 26 (minSdk), which lint refuses.
-disable_java_cleaner = true
+# Java 8's own ways for what UniFFI would otherwise do with Java 9's (the
+# engine's objects, the receiver's held picture HeldPicture, freed by JNA's
+# cleaner, not java.lang.ref.Cleaner): those are Android API 33's, and the
+# app runs from API 26 (minSdk), which lint refuses. UniFFI 0.33 renamed
+# disable_java_cleaner to this.
+java_8_compatible = true
