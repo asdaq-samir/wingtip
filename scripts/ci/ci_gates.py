@@ -21,6 +21,7 @@ NOT_GATED = {
     "passed": "the gate itself",
     "branch-prune": "housekeeping after the gate",
     "alert": "reports the gate's result on main: an issue when red, closed when green",
+    "har-pr": "the night's HARs recorded again as a pull request, after e2e (itself gated)",
 }
 
 
