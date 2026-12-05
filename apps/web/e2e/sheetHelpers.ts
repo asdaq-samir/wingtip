@@ -37,12 +37,16 @@ export async function settle(page: Page) {
   // rest once loaded (makeMap's data-drawn, from MapLibre's own sourcedata,
   // load and idle), after the container has been measured
   // and the chart asked for -- these tests assert on structure and
-  // position, not on the route's data arriving. A page with no map (no
-  // GlMapShell host once the app has drawn) has nothing to wait on. One
-  // assertion, which fails where a map is never drawn rather than giving
-  // up after a guessed time.
+  // position, not on the route's data arriving. Both pages, Plan and Dev,
+  // always draw a map (MapPage); the one page without one is the page's
+  // error in its place (PageError's page-error), which has nothing to wait
+  // on. Not "no map host yet": the app's first frames have none, so that
+  // let settle through before the map was made, and a map that never drew
+  // went unseen (run 47513144335's airplane audit failed only when the
+  // host came first). One assertion, which fails where a map is never
+  // drawn rather than giving up after a guessed time.
   const drawn = page.locator("[data-map-host]:has([data-drawn])");
-  const noMap = page.locator("#root:has(*):not(:has([data-map-host]))");
+  const noMap = page.getByTestId("page-error");
   await expect(drawn.or(noMap).first()).toBeAttached({ timeout: slow(30_000) });
 }
 
