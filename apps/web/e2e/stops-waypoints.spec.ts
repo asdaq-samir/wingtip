@@ -1,5 +1,4 @@
 import { test, expect } from "./test";
-import { answerMapLayer } from "./fixtures/mapLayers";
 import { frontSheet, grabberTo, mapStill, openPanel, settle, settled, sideDrawer, waypointMarks, typeRoute } from "./helpers";
 import { stopsAre } from "./stopsParam";
 import { zoomTo } from "./mapZoom";
@@ -9,14 +8,6 @@ import { watchFor, steady } from "./pacing";
 
 // The planner's and the gateway's answers from this spec's HARs (e2e/har/stops-waypoints).
 test.use({ har: true });
-// The overlay's archive by range from CI's cut of it (fixtures/overlay-tiles),
-// as the stack on CI serves it: a HAR keeps only the first range it read.
-test.beforeEach(({ page }) =>
-  page.route(
-    /\/api\/planner\/overlay-tiles(\/|$)/,
-    async (route) => void (await answerMapLayer(route, new URL(route.request().url()), "")),
-  ),
-);
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**

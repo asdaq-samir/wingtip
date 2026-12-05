@@ -3,8 +3,8 @@ import { controlsInSight, grabberTo, openProfile, settle } from "./helpers";
 import { pickAirplane } from "./startState";
 import { steady, watchFor } from "./pacing";
 
-// The planner's answers from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/fpl-head-fields).
+test.use({ har: true });
 
 /**
  * FPL's head stays put and its two pills behave as fields (the owner,

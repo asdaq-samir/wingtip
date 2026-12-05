@@ -85,12 +85,17 @@ describe("the committed HARs", () => {
   });
 
   test("answer as the planner's and the gateway's documents say", () => {
+    // Each body held to each schema once: most are in many HARs.
+    const checked = new Set<string>();
     const wrong = entries.flatMap(({ name, entry: { request, response } }) => {
-      if (!response.content.mimeType?.startsWith("application/json") || !response.content._file || response.status >= 300) return [];
+      const file = response.content._file;
+      if (!response.content.mimeType?.startsWith("application/json") || !file || response.status >= 300) return [];
       const ref = schemaOf(request.method, new URL(request.url), response.status);
       if (!ref?.includes("#")) return ref ? [`${name}: ${ref}`] : [];
+      if (checked.has(`${ref} ${file}`)) return [];
+      checked.add(`${ref} ${file}`);
       const validate = ajv.getSchema(ref) ?? ajv.compile({ $ref: ref });
-      const body: unknown = JSON.parse(readFileSync(join(HAR_DIR, response.content._file), "utf8"));
+      const body: unknown = JSON.parse(readFileSync(join(HAR_DIR, file), "utf8"));
       return validate(body) ? [] : [`${name}: ${request.method} ${request.url}: ${ajv.errorsText(validate.errors, { dataVar: "answer" })}`];
     });
     expect([...new Set(wrong)]).toEqual([]);
@@ -101,6 +106,7 @@ describe("an ask as its HARs key it", () => {
   const recorded = (...urls: string[]) => ({
     asks: new Set(urls.map((u) => `GET ${u}`)),
     gets: urls.map((raw) => ({ raw, url: new URL(raw) })),
+    posts: [],
     entries: [],
   });
   const AHEAD = "http://localhost/api/planner/airspace/ahead";
@@ -115,6 +121,12 @@ describe("an ask as its HARs key it", () => {
       `${AHEAD}?lat=42.4&lon=-88.1&track=315`,
     );
     expect(asRecorded(`${AHEAD}?lat=42.59&lon=-88.29&track=316`, "GET", har)).toBe(`${AHEAD}?lat=42.6&lon=-88.3&track=315`);
+  });
+
+  test("the chart's cycle and ahead, there or not as the frames fell, are taken off", () => {
+    const course = "http://localhost/api/planner/course?dep=C81&dest=KDLH";
+    expect(asRecorded(`${course}&c=11-26-2026`, "GET", recorded(course))).toBe(course);
+    expect(asRecorded(`${course}&ahead=true`, "GET", recorded())).toBe(course);
   });
 
   test("one asked exactly as recorded stays, and a feed with none recorded fails as unrecorded", () => {

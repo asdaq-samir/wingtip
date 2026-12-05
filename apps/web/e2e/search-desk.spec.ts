@@ -1,5 +1,7 @@
 import { test, expect } from "./test";
 import { airportSearch, searchAirports, settle, sideDrawer } from "./helpers";
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/search-desk).
+test.use({ har: true });
 
 /**
  * The one search on a desktop (docs/design/web.md §1), Base UI's

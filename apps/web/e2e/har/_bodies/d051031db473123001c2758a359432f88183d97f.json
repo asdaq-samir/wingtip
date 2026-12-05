@@ -1,1 +1,0 @@
-{"airport":"KDLH","kind":"arrival","id":"SKETC1","name":"SKETC1","transition":null,"cycle":"261001","lines":[{"role":"common","name":null,"points":[[46.95,-92.6],[46.84,-92.4]]}],"holds":[],"fixes":[{"ident":"OFOFO","lat":46.84,"lon":-92.4,"roles":[],"min_ft":null,"max_ft":null,"speed_kt":null,"missed":false}]}

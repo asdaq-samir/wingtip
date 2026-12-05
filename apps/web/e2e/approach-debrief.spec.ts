@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { test, expect, type Page } from "./test";
 import { library, openConsole, showTabs } from "./helpers";
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/approach-debrief).
+test.use({ har: true });
 
 /**
  * A flown approach debriefed against its procedure (components/
