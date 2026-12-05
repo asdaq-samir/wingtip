@@ -11,7 +11,6 @@ export {
   ApiError,
   describeError,
   errorMessage,
-  failIfNotOk,
   isDropped,
   isUnknownPlace,
   plannerUnreachable,
@@ -20,7 +19,7 @@ export {
   unknownWhy,
   type UnknownPlace,
 } from "./errors";
-export { csrfHeaders, data, gateway, planner } from "./http";
+export { data, gateway, planner } from "./http";
 
 /**
  * Every call the pages make. Both servers' calls go through
