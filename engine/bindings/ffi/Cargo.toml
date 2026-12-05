@@ -15,7 +15,7 @@ name = "wingtip_ffi"
 wingtip-engine = { path = "../../facade" }
 # Mozilla's bindings generator (the owner's "generate over hand-write",
 # 2026-11-12): proc-macro mode, its newest release.
-uniffi = "=0.32.2"
+uniffi = "=0.33.0"
 # A pack mapped by its path for a call, read in place as the phones' own
 # mapping was (Data(.alwaysMapped), FileChannel.map).
 memmap2 = "=0.9.12"
