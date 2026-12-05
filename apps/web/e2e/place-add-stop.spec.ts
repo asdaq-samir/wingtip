@@ -1,7 +1,19 @@
 import { test, expect } from "./test";
 import { inSheet, openPanel, settle, sideDrawer, withFoot } from "./helpers";
-// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/place-add-stop).
+test.use({ har: true });
+// What the page adds as the frames fall: the chart's cycle (`c`, unread by
+// the planner) once the chart has answered, and `ahead` on a read ahead
+// (useFlyHere), which only queues the planner's chart reads. Asked without
+// them, recording and replaying, an ask is the same whichever came first.
+test.beforeEach(({ page }) =>
+  page.route(/\/api\/planner\//, (route) => {
+    const url = new URL(route.request().url());
+    url.searchParams.delete("c");
+    url.searchParams.delete("ahead");
+    return route.fallback({ url: url.toString() });
+  }),
+);
 
 /**
  * An airport already on the route has no Add Stop on its card: its row
