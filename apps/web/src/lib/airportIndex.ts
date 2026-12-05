@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { queryOptions, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { api } from "./api/client";
-import { callEngine, type EngineInput } from "./engine/engine";
+import { callEngineJson, engineReady, type EngineInput } from "./engine/engine";
 
 /** One answer: an airport, or with `fixes` a waypoint (`kind` "fix"). */
 export type AirportSearchRow = Awaited<ReturnType<typeof api.airportSearch>>[number];
@@ -29,8 +29,15 @@ export interface AirportIndex {
    *  word: what a search may answer, read before the engine is asked, so
    *  only the rows with a word that starts with what is typed are sent. */
   hay: string[];
-  /** Each row as the engine's airport_search reads a field. */
-  fields: SearchField[];
+  /** Each row as the engine's airport_search reads a field, written as
+   *  JSON once (a first letter sends thousands, stringified again at each
+   *  letter), its closing brace left off for `places`. */
+  fields: string[];
+  /** Each row's place as the field's last members, `,"lat":…,"lon":…`
+   *  ("" where the index does not say): sent only with a `near`, the one
+   *  thing the engine reads it for. Two numbers a field were a third of
+   *  the engine's time reading a first letter's input. */
+  places: string[];
   /** Each row's label where NASR lists the field as closed ("Closed
    *  indefinitely", the engine's field_status, as the planner sends it);
    *  null where it is open. Never offered to land (decision 0043). */
@@ -66,15 +73,14 @@ export function indexOf(rows: Entry[], closed: Record<string, string> = {}, use:
     lon: Float64Array.from(rows, (row) => (placed(row) ? (row[6] as number) : NaN)),
     keys,
     hay: rows.map(([, name, town], i) => ` ${keys[i]!.join(" ")} ${name} ${town}`.toUpperCase()),
-    // Only what a field has: the input is sent as JSON at each search,
-    // thousands of fields for a first letter.
+    // Only what a field has: thousands are sent for a first letter.
     fields: rows.map((row, i) => {
       const field: SearchField = { ident: row[0], name: row[1], town: row[2], size: row[4] };
       if (keys[i]!.length > 1) field.keys = keys[i]!.slice(1);
       if (closed[row[0]]) field.closed = closed[row[0]]!;
-      if (placed(row)) Object.assign(field, { lat: row[5], lon: row[6] });
-      return field;
+      return JSON.stringify(field).slice(0, -1);
     }),
+    places: rows.map((row) => (placed(row) ? `,"lat":${JSON.stringify(row[5])},"lon":${JSON.stringify(row[6])}` : "")),
     closed: rows.map(([ident]) => closed[ident] ?? null),
     use: rows.map(([ident]) => use[ident] ?? null),
   };
@@ -109,12 +115,11 @@ export function searchIndex(
   const rows = pool ? pool.filter((row) => index.hay[row]!.includes(word)) : [];
   if (!pool) for (let row = 0; row < index.hay.length; row++) if (index.hay[row]!.includes(word)) rows.push(row);
   lastScan.set(index, { query, rows });
-  const { picks } = callEngine("airport_search", {
-    query,
-    limit,
-    near: near.map(({ lat, lon }) => ({ lat, lon })),
-    fields: rows.map((row) => index.fields[row]!),
-  });
+  const placed = near.length > 0;
+  const { picks } = askSearch(
+    { query, limit, near: near.map(({ lat, lon }) => ({ lat, lon })) },
+    rows.map((row) => `${index.fields[row]}${placed ? index.places[row] : ""}}`),
+  );
   return picks.map(({ at, whole }) => {
     const row = rows[at]!;
     const [ident, name, town, state] = index.rows[row]!;
@@ -129,6 +134,28 @@ export function searchIndex(
       use: index.use[row]!,
     };
   });
+}
+
+/** The engine's airport_search asked with `fields` as the index keeps
+ *  them, already JSON, put in the input as they are. */
+function askSearch(head: Omit<EngineInput<"airport_search">, "fields">, fields: string[]) {
+  const json = JSON.stringify(head);
+  return callEngineJson("airport_search", `${json.slice(0, -1)},"fields":[${fields.join(",")}]}`);
+}
+
+/** The rows the engine is first asked with once the index is read: a
+ *  few, with a place, enough for every part of the search to be compiled.
+ *  The browser compiles a WebAssembly function at its first call, and a
+ *  first letter typed paid for that: 30 to 35 ms against 15 to 18 for the
+ *  same search again (CPU 4x, "K", 2026-12-04). */
+const WARM_ROWS = 100;
+
+/** One search, unshown, once the index is read and the engine is in, at
+ *  the page's idle: the first letter the pilot types then finds the
+ *  engine's search compiled. */
+function warmSearch(index: AirportIndex) {
+  const fields = index.fields.slice(0, WARM_ROWS).map((field, row) => `${field}${index.places[row]}}`);
+  void engineReady.then(() => whenIdle(() => askSearch({ query: "A", near: [{ lat: 0, lon: 0 }] }, fields)));
 }
 
 /** Once the page has nothing else to do: what is put off until then.
@@ -174,7 +201,9 @@ function indexQuery(client: QueryClient) {
     queryFn: async () => {
       if (client.isFetching({ queryKey: WARM_KEY })) await client.ensureQueryData(warmQuery(client)).catch(() => {});
       const { airports, closed, use } = await api.airportIndex();
-      return indexInSlices(airports as Entry[], closed, use);
+      const index = await indexInSlices(airports as Entry[], closed, use);
+      warmSearch(index);
+      return index;
     },
     staleTime: 24 * 60 * 60_000,
     gcTime: Infinity,
@@ -259,6 +288,7 @@ async function indexInSlices(rows: Entry[], closed?: Record<string, string>, use
     keys: parts.flatMap((p) => p.keys),
     hay: parts.flatMap((p) => p.hay),
     fields: parts.flatMap((p) => p.fields),
+    places: parts.flatMap((p) => p.places),
     closed: parts.flatMap((p) => p.closed),
     use: parts.flatMap((p) => p.use),
   };

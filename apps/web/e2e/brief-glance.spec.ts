@@ -1,12 +1,22 @@
-import { test, expect, NOON } from "./test";
+import { test, expect, NOON, type Page } from "./test";
+import { harFetch } from "./harFetch";
 import { settle, sideDrawer, openBrief } from "./helpers";
 import { pickAirplane } from "./startState";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { hold, steady } from "./pacing";
 
-// The planner's answers from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/brief-glance).
+test.use({ har: true });
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
+
+/** The briefing recorded, changed by `change` on its way to the page. */
+const briefingAs = (page: Page, change: (json: Record<string, unknown>, url: URL) => void | Promise<void>) =>
+  page.route("**/api/planner/briefing?*", async (route) => {
+    const response = await harFetch(route);
+    const json = (await response.json()) as Record<string, unknown>;
+    await change(json, new URL(route.request().url()));
+    await route.fulfill({ response, json });
+  });
 
 /**
  * The Brief at a glance (the owner's rule, 2026-11-03: "a pilot doesn't
@@ -22,8 +32,8 @@ test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setu
 test(
   "the Brief opens on the verdict and at most three one-sentence lines, each unfolding to why it matters",
   { tag: "@layout" },
-  async ({ page, planner }) => {
-    await planner.briefingAs((json) => {
+  async ({ page }) => {
+    await briefingAs(page, (json) => {
       // Every runway at C81 with 18 kt across, gusting 22: past the 15 kt
       // the C172's POH demonstrates (data/aircraft/c172.json).
       const airports = json.airports as Record<string, { runways: { wind: unknown }[] }>;
@@ -127,7 +137,7 @@ test(
   },
 );
 
-test("while the briefing timed to the flight is out, the verdict reads still checking, never clear", async ({ page, planner }) => {
+test("while the briefing timed to the flight is out, the verdict reads still checking, never clear", async ({ page }) => {
   // The briefing asked with the course alone comes first, a quiet day; the
   // one timed by the nav log's ETE is held. The verdict read "No problems
   // found; not checked: weight & balance" on the first, then "No-go as
@@ -136,7 +146,7 @@ test("while the briefing timed to the flight is out, the verdict reads still che
   // (14 CFR 91.103(a), 91.3).
   let release!: () => void;
   const released = new Promise<void>((done) => (release = done));
-  await planner.briefingAs(async (json, url) => {
+  await briefingAs(page, async (json, url) => {
     const timed = url.searchParams.has("ete_min");
     if (timed) await released;
     if (!timed)

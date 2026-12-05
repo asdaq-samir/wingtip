@@ -2,8 +2,8 @@ import { test, expect } from "./test";
 import { closeCard, drawn, grabberTo, openTab, settle, openRoute } from "./helpers";
 import { unfoldProcedure } from "./procedureStubs";
 
-// The planner's answers from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/approach-lesson).
+test.use({ har: true });
 
 /**
  * An approach taught (ApproachLesson), at the owner's ask ("do it all",

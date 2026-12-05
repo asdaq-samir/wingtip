@@ -4,8 +4,8 @@ import { procedureRuns as runs } from "./marks";
 import { pickAirplane } from "./startState";
 import { circuitsOf, easterly, openRunways, LIST, DRAWN, ARRIVAL_DRAWN, unfoldProcedure } from "./procedureStubs";
 
-// The planner's answers from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/procedures-approach).
+test.use({ har: true });
 
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
@@ -20,6 +20,7 @@ test(
         const url = new URL(route.request().url());
         asked.push(`${url.pathname}${url.search}`);
         if (url.pathname.endsWith("/KDLH/procedures")) return route.fulfill({ json: LIST });
+        if (url.pathname.endsWith("/plate")) return route.fulfill({ status: 404, json: { detail: "none" } });
         if (url.pathname.endsWith("/KDLH/procedures/I09"))
           return route.fulfill({ json: { ...DRAWN, transition: url.searchParams.get("transition") } });
         return route.fulfill({ json: { airport: "C81", cycle: "261001", procedures: [] } });

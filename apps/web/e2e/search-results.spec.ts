@@ -1,8 +1,8 @@
 import { test, expect, type Page, NOON } from "./test";
 import { recording, type Planner } from "./fixtures/planner";
 import { airportSearch, closeCard, drawn, inSheet, settle, sheetUpToType, sideDrawer } from "./helpers";
-// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/search-results).
+test.use({ har: true });
 
 /**
  * A search sent (the one search's "Search Nearby"), laid out as Apple Maps

@@ -109,6 +109,16 @@ const built: ReadonlySet<string> = new Set(WEB_RULES);
  * scripts/build/web_rules.py is run and the module rebuilt.
  */
 export function callEngine<N extends WebRule>(name: N, input: EngineInput<N>): EngineAnswer<N> {
+  return callEngineJson(name, JSON.stringify(input));
+}
+
+/**
+ * `callEngine` with its input already written as JSON: for a caller that
+ * keeps the parts of a large input as text between calls (the airport
+ * search's fields, lib/airportIndex), which would otherwise stringify
+ * thousands of objects again at each letter.
+ */
+export function callEngineJson<N extends WebRule>(name: N, json: string): EngineAnswer<N> {
   // A rule the module was built without, asked past the types: said by
   // name and with the fix, not as a vague failure.
   if (!built.has(name))
@@ -126,7 +136,7 @@ export function callEngine<N extends WebRule>(name: N, input: EngineInput<N>): E
   let inputAt: Written | null = null;
   let out = 0;
   try {
-    inputAt = written(e, JSON.stringify(input));
+    inputAt = written(e, json);
     out = e.wt_call(nameAt.ptr, nameAt.len, inputAt.ptr, inputAt.len);
     // The memory's buffer is taken afresh after each call into the
     // module: an allocation that grows the memory detaches the old one.

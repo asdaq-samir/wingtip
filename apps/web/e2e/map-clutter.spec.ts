@@ -3,8 +3,8 @@ import { mapStill, settle } from "./helpers";
 import { drawnMarks } from "./marks";
 import { noCheckpoints, pickAirplane } from "./startState";
 import { zoomTo } from "./mapZoom";
-// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/map-clutter).
+test.use({ har: true });
 test.beforeEach(({ page }) => pickAirplane(page)); // its tops of climb and descent
 
 /**
@@ -51,6 +51,11 @@ test("over the whole country the route's ends are named and its tops of climb an
 test("a route field's pill goes outside the course's turn, off the leg", async ({ page }) => {
   await page.goto(ROUTE);
   await settle(page);
+  // The route drawn and fitted first, as above: settle passes a page whose
+  // map is not yet mounted (its chunk still on its way), and a zoom before
+  // the fit is taken back out by it.
+  await expect.poll(async () => (await drawnMarks(page, "route-marks")).length, { timeout: 30_000 }).toBeGreaterThan(0);
+  await mapStill(page);
   await zoomTo(page, 6, { lon: -96.6, lat: 41.2 });
   // Wahoo, where the course from Waukegan bends south-west: the pill
   // above the field, not east of it along the leg it came in on.

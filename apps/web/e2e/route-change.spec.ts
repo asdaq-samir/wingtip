@@ -2,8 +2,8 @@ import { test, expect, type Page } from "./test";
 import { expectDrawerClosed, mapStill, openPanel, settle, settled, sideDrawer, typeRoute, grabberTo } from "./helpers";
 import { courseBox } from "./mapProbes";
 
-// The planner's answers from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/route-change).
+test.use({ har: true });
 
 /**
  * The route changed in its box: every point sits as close to the next

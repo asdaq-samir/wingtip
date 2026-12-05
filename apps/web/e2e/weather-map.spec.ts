@@ -1,5 +1,7 @@
 import { test, expect, NOON } from "./test";
 import { drawn, grabberTo, mapAtRest, openMapSettings, settle } from "./helpers";
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/weather-map).
+test.use({ har: true });
 
 /**
  * The weather on the map, at the owner's pick (the canvas's map weather,

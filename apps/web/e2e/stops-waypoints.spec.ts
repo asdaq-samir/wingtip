@@ -6,8 +6,8 @@ import { drawnMarks, markWith } from "./marks";
 import { pickAirplane } from "./startState";
 import { watchFor, steady } from "./pacing";
 
-// The planner's answers from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/stops-waypoints).
+test.use({ har: true });
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**
@@ -60,17 +60,20 @@ test(
   "a VFR waypoint on the chart is a magenta triangle with its ident, and its card adds it as a stop",
   { tag: "@layout" },
   async ({ page }) => {
-    // The planner's own, through the gateway: Chicago's VFR waypoints.
-    const answer = await page.request.get("/api/planner/waypoints/in-view?south=41.5&west=-88.5&north=42.5&east=-87.5");
-    expect(answer.ok()).toBe(true);
-    expect((await answer.json()).waypoints.map((w: { ident: string }) => w.ident)).toContain("VPBNG");
+    await page.goto("/app/plan?dep=C81&dest=KDLH");
+    // The planner's own, through the gateway: Chicago's VFR waypoints,
+    // asked from the page so the spec's HAR answers it as it answers the page.
+    const idents = await page.evaluate(async () => {
+      const answer = await fetch("/api/planner/waypoints/in-view?south=41.5&west=-88.5&north=42.5&east=-87.5");
+      return answer.ok ? ((await answer.json()) as { waypoints: { ident: string }[] }).waypoints.map((w) => w.ident) : [];
+    });
+    expect(idents).toContain("VPBNG");
 
     // VPBNG, by Campbell, from the map's overlay tiles. In close enough for
     // the waypoints' marks, from 10 as the GPS waypoints are: C81 put in the
     // map's middle at 11, VPBNG 4 nm south-west some 65 points off it. Once
     // the route has been fitted, which would take the map back out (PR
     // #591's run).
-    await page.goto("/app/plan?dep=C81&dest=KDLH");
     await expect.poll(markWith(page, "route-marks", "C81"), { timeout: 30000 }).not.toBeNull();
     await mapStill(page);
     await zoomTo(page, 11, { at: (await markWith(page, "route-marks", "C81")())!, centre: true });

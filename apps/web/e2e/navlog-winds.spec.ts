@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs";
 import { test, expect, NOON } from "./test";
 import { openProfile, openPanel, openTab, controlsInSight, settle, closeCard, openBriefMenu } from "./helpers";
 
-// The planner's answers from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/navlog-winds).
+test.use({ har: true });
 
 /** The nav log of C81 to KDLH as the planner sent it (e2e/recorded/routes), the stream the tests below cut. */
 const recordedNavlog = (): string => JSON.parse(readFileSync(new URL("./recorded/routes/C81_KDLH.json", import.meta.url), "utf8")).navlog;

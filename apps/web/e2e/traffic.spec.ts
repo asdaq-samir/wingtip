@@ -3,8 +3,8 @@ import { drawn, findAirplane, grabberTo, mapStill, settle, trafficOnMap } from "
 import { sky } from "./cardEntries";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { hold, watchFor } from "./pacing";
-// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/traffic).
+test.use({ har: true });
 
 // Its own clock, run ahead by the spec (page.clock), from NOON.
 test.use({ clock: "own" });

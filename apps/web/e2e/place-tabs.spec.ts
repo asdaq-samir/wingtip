@@ -1,10 +1,11 @@
 import { test, expect, type Locator, type Page, NOON } from "./test";
+import { harFetch } from "./harFetch";
 import { frontSheet, grabberTo, searchAirports, settle, settled, sheetUpToType, showTabs, withFoot, boxOf } from "./helpers";
 import { card } from "./placeCard";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
 import { showPage } from "./oneSearch";
-// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/place-tabs).
+test.use({ har: true });
 
 // Its own clock, run ahead by the spec (page.clock), from NOON.
 test.use({ clock: "own" });
@@ -23,7 +24,7 @@ async function kdlh(page: Page, extra: object) {
   await page.route(
     (url) => url.pathname.endsWith("/api/planner/airport/KDLH"),
     async (route) => {
-      const answer = await route.fetch();
+      const answer = await harFetch(route);
       await route.fulfill({
         response: answer,
         json: { ...(await answer.json()), weather_unavailable: false, modelled_weather: null, nearby_metar: null, taf: null, ...extra },

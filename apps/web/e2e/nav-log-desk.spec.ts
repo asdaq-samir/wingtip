@@ -1,6 +1,8 @@
 import { test, expect } from "./test";
 import { closeNavLog, navLogSheet, openNavLog, openPanel, settle } from "./helpers";
 import { pickAirplane } from "./startState";
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/nav-log-desk).
+test.use({ har: true });
 test.beforeEach(({ page }) => pickAirplane(page)); // its figures read (the setup picks none)
 
 /**

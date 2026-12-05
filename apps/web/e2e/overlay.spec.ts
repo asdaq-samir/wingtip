@@ -4,7 +4,8 @@ import { closeCard, grabberTo, openMapSettings, settle } from "./helpers";
 import { unlessLetGo } from "./outside";
 
 // The nearest airports from a recording (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.nearest());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/overlay).
+test.use({ har: true });
 
 /**
  * The base map under the chart, at the pilot's ask (the Map card's "Base

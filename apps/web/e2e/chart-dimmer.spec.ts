@@ -1,8 +1,8 @@
 import { test, expect, type Page } from "./test";
 import { mapLook, openMapSettings, pickControl, settle } from "./helpers";
 
-// The planner's answers from recordings (e2e/recorded), not the stack's.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/chart-dimmer).
+test.use({ har: true });
 
 /**
  * The chart's Dimmer and Contrast (the Map card's Look, under its tiles;

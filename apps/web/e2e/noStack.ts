@@ -29,9 +29,16 @@ export const NO_STACK = !!process.env.E2E_NO_STACK;
 /** The page's address with no stack: not the live stack's, and answered
  *  only by e2e/noStackServer.ts, for the test's own process. */
 export const NO_STACK_BASE_URL = `http://localhost:${process.env.E2E_NO_STACK_PORT ?? 4199}`;
+/** Where a `har` spec's HARs were recorded (e2e/test.ts's `har`): the
+ *  page's address, which keys every entry. */
+export const HAR_RECORDED_URL = "http://localhost:4198";
 /** Where Playwright's webServer serves the built page with no stack, for a
- *  spec answered from its HARs (e2e/test.ts's `har`). */
-export const HAR_PAGE_URL = "http://localhost:4198";
+ *  `har` spec: recording, there; replaying, at E2E_HAR_PORT when set, a
+ *  run's own (scripts/dev/branch-specs.sh), so runs of two worktrees on the
+ *  host's network never meet, the asks put back on the recorded address
+ *  (e2e/har.ts, asRecorded). */
+export const HAR_PAGE_URL =
+  process.env.E2E_HAR_PORT && !process.env.HAR_UPDATE ? `http://localhost:${process.env.E2E_HAR_PORT}` : HAR_RECORDED_URL;
 
 const PAGE = resolve(process.env.E2E_PAGE ?? "dist");
 const LOCAL = new Set(["localhost", "127.0.0.1", "[::1]"]);
