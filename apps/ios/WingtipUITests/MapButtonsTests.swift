@@ -20,8 +20,8 @@ final class MapButtonsTests: XCTestCase {
             let app = CardTests.launch(["-screen", "search"], size: size.arguments)
             let map = app.buttons["map-settings"]
             let search = app.searchFields[CardTests.searchPrompt]
-            XCTAssertTrue(map.appears(timeout: 20), "no map button at \(size.name)")
-            XCTAssertTrue(search.appears(timeout: 20), "no search at \(size.name)")
+            XCTAssertTrue(map.waitForExistence(timeout: 20), "no map button at \(size.name)")
+            XCTAssertTrue(search.waitForExistence(timeout: 20), "no search at \(size.name)")
             if CardTests.split {
                 assertBesideTheSidebar(map, in: app, at: size.name)
                 continue
@@ -51,7 +51,7 @@ final class MapButtonsTests: XCTestCase {
     @MainActor
     private func assertBesideTheSidebar(_ map: XCUIElement, in app: XCUIApplication, at context: String) {
         CardTests.settled(map)
-        XCTAssertTrue(map.becomesHittable(timeout: 20), "the map button is out of reach at \(context)")
+        XCTAssertTrue(map.wait(for: \.isHittable, toEqual: true, timeout: 20), "the map button is out of reach at \(context)")
         XCTAssertLessThan(map.frame.minY, app.frame.height / 4, "the map button is not at the map's top at \(context)")
         XCTAssertEqual(map.frame.maxX, app.frame.maxX, accuracy: 24, "the map button is not at the right edge at \(context)")
         XCTAssertGreaterThanOrEqual(map.frame.height, 44, "the map button's tap is under 44 points at \(context)")
@@ -61,7 +61,7 @@ final class MapButtonsTests: XCTestCase {
     /// a 44-point tap at least, and tappable.
     @MainActor
     private func assertOverTheSheet(_ map: XCUIElement, search: XCUIElement, in app: XCUIApplication, at context: String) {
-        XCTAssertTrue(map.becomesHittable(timeout: 20), "the map button is out of reach at \(context)")
+        XCTAssertTrue(map.wait(for: \.isHittable, toEqual: true, timeout: 20), "the map button is out of reach at \(context)")
         XCTAssertLessThanOrEqual(map.frame.maxY, search.frame.minY, "the map button is not above the search at \(context)")
         // The group (Map, My Position, Ask) sits within a few rows of
         // the sheet's top, not left at the top of the screen.

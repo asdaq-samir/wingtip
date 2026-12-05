@@ -21,15 +21,15 @@ final class IPadLayoutTests: XCTestCase {
     func testAHiddenSidebarComesBack() throws {
         let app = CardTests.launch(["-screen", "search"], size: [])
         let search = app.searchFields[CardTests.searchPrompt]
-        XCTAssertTrue(search.appears(timeout: 20) && search.isHittable, "no search in the sidebar")
+        XCTAssertTrue(search.waitForExistence(timeout: 20) && search.isHittable, "no search in the sidebar")
         let hide = app.buttons["Hide Sidebar"].firstMatch
-        XCTAssertTrue(hide.appears(timeout: 10), "no Hide Sidebar")
+        XCTAssertTrue(hide.waitForExistence(timeout: 10), "no Hide Sidebar")
         hide.tap()
-        XCTAssertTrue(search.waitForHittable(false, timeout: 10), "the sidebar did not go")
+        XCTAssertTrue(search.wait(for: \.isHittable, toEqual: false, timeout: 10), "the sidebar did not go")
         let show = app.buttons["Show Sidebar"].firstMatch
-        XCTAssertTrue(show.appears(timeout: 10) && show.isHittable, "no Show Sidebar with the sidebar put away")
+        XCTAssertTrue(show.waitForExistence(timeout: 10) && show.isHittable, "no Show Sidebar with the sidebar put away")
         show.tap()
-        XCTAssertTrue(search.waitForHittable(true, timeout: 10), "Show Sidebar did not bring the search back")
+        XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 10), "Show Sidebar did not bring the search back")
     }
 
     /// ⌘B opens the Brief and ⌘F the one search, the sidebar brought back
@@ -55,18 +55,18 @@ final class IPadLayoutTests: XCTestCase {
     func testTheMenuBarsKeysOpenTheBriefAndTheSearch() throws {
         let app = CardTests.launch(["-screen", "search"], size: [])
         let search = app.searchFields[CardTests.searchPrompt]
-        XCTAssertTrue(search.appears(timeout: 20), "no search in the sidebar")
+        XCTAssertTrue(search.waitForExistence(timeout: 20), "no search in the sidebar")
         let fpl = app.textFields["To"]
         app.typeKey("2", modifierFlags: .command)
-        XCTAssertTrue(fpl.appears(timeout: 10), "⌘2 did not turn the plan to FPL")
+        XCTAssertTrue(fpl.waitForExistence(timeout: 10), "⌘2 did not turn the plan to FPL")
         app.typeKey("1", modifierFlags: .command)
-        XCTAssertTrue(fpl.waitForHittable(false, timeout: 10), "⌘1 did not turn the plan back to Search")
+        XCTAssertTrue(fpl.wait(for: \.isHittable, toEqual: false, timeout: 10), "⌘1 did not turn the plan back to Search")
         app.typeKey("s", modifierFlags: [.control, .command])
-        XCTAssertTrue(search.waitForHittable(false, timeout: 10), "⌃⌘S did not put the sidebar away")
+        XCTAssertTrue(search.wait(for: \.isHittable, toEqual: false, timeout: 10), "⌃⌘S did not put the sidebar away")
         app.typeKey("f", modifierFlags: .command)
-        XCTAssertTrue(search.waitForHittable(true, timeout: 10), "⌘F did not bring the sidebar and its search back")
+        XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 10), "⌘F did not bring the sidebar and its search back")
         app.typeKey("b", modifierFlags: .command)
-        XCTAssertTrue(CardTests.card(app, "card-brief").appears(timeout: 10), "⌘B did not open the Brief")
+        XCTAssertTrue(CardTests.card(app, "card-brief").waitForExistence(timeout: 10), "⌘B did not open the Brief")
     }
 
     /// A field's card beside the map: where the window has the width the
@@ -77,14 +77,14 @@ final class IPadLayoutTests: XCTestCase {
     func testACardKeepsTheMapInSight() throws {
         let app = CardTests.open(.card("@KOSH"), size: [])
         let card = CardTests.card(app, "card-airport")
-        XCTAssertTrue(card.appears(timeout: 20), "the airport card did not open")
+        XCTAssertTrue(card.waitForExistence(timeout: 20), "the airport card did not open")
         let search = app.searchFields[CardTests.searchPrompt]
         let roomy = app.frame.width >= 1125
-        XCTAssertTrue(search.waitForHittable(roomy, timeout: 10), roomy ? "the sidebar went with room for it" : "the sidebar stayed with no room for the map")
+        XCTAssertTrue(search.wait(for: \.isHittable, toEqual: roomy, timeout: 10), roomy ? "the sidebar went with room for it" : "the sidebar stayed with no room for the map")
         let map = app.frame.width - card.frame.width - (roomy ? search.frame.maxX : 0)
         XCTAssertGreaterThanOrEqual(map, 320, "the map is \(map) points wide between the sidebar and the card")
         CardTests.close(app).tap()
-        XCTAssertTrue(card.disappears(timeout: 10), "the close did not put the card away")
-        XCTAssertTrue(search.waitForHittable(true, timeout: 10), "the sidebar did not come back with the card closed")
+        XCTAssertTrue(card.waitForNonExistence(timeout: 10), "the close did not put the card away")
+        XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 10), "the sidebar did not come back with the card closed")
     }
 }
