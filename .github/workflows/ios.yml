@@ -92,10 +92,13 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 30
     permissions: { contents: read, checks: write }
+    # Four iPhone plans and two iPad, balanced by measured test times
+    # (docs/CI.md, "iOS"); iPhone-4 last, as the sixth job waits for one of
+    # the five macOS runners, the first free once iPad-1 is done.
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON(inputs.tests != '' && format('[{{"plan":"Wingtip","device":"{0}"}}]', inputs.device) || '[{"plan":"iPhone-1","device":"iPhone"},{"plan":"iPhone-2","device":"iPhone"},{"plan":"iPhone-3","device":"iPhone"},{"plan":"iPad-1","device":"iPad"},{"plan":"iPad-2","device":"iPad"}]') }}
+        include: ${{ fromJSON(inputs.tests != '' && format('[{{"plan":"Wingtip","device":"{0}"}}]', inputs.device) || '[{"plan":"iPhone-1","device":"iPhone"},{"plan":"iPhone-2","device":"iPhone"},{"plan":"iPhone-3","device":"iPhone"},{"plan":"iPad-1","device":"iPad"},{"plan":"iPad-2","device":"iPad"},{"plan":"iPhone-4","device":"iPhone"}]') }}
     steps:
       # The whole tree: unit tests read the app's sources (StorePrivacyTests
       # its privacy manifests).
@@ -122,6 +125,9 @@ jobs:
       # accessibility audit ran out of its time on CI's runner on the
       # 13-inch (run 46684514796); on the mini it does not. The report as
       # JUnit by xcbeautify (on GitHub's macOS images).
+      # Not --quiet: each test's line and time is in the log as it ends, so
+      # a step cut off at its time still says what had run (run 47513144335,
+      # iPhone-3: --quiet printed nothing in 13 minutes of passing tests).
       # shell: bash is GitHub's bash with pipefail, so a red xcodebuild is a red step.
       # The step ends itself well inside the job's 30 minutes (a boot takes
       # up to 10, a plan's tests up to 10), so a runner that stalls keeps
@@ -129,7 +135,7 @@ jobs:
       # kept neither (run 47237337107, iPhone-1 and iPhone-2: no log, no
       # ios-<plan> artifact), and nothing named what it waited on.
       - timeout-minutes: 15
-        run: mise run ios:test | xcbeautify --quiet --report junit --report-path "$RUNNER_TEMP" --junit-report-filename ios-junit.xml
+        run: mise run ios:test | xcbeautify --report junit --report-path "$RUNNER_TEMP" --junit-report-filename ios-junit.xml
         shell: bash
         env:
           PLAN: ${{ matrix.plan }}

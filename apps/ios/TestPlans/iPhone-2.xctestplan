@@ -23,7 +23,6 @@
         "AccessibilityAuditTests/testTheNativeLookPassesTheAudit()",
         "CardRuleTests/testAPageOpenedInACardGoesBackToTheCard()",
         "CardRuleTests/testTheAirplaneYouAndDownloadsCardsOpenAndCloseTheSameWayFromEveryWayIn()",
-        "CardRuleTests/testTheBriefNavLogAndProfileCardsOpenAndCloseTheSameWayFromEveryWayIn()",
         "SheetPageToggleTests"
       ],
       "target": {

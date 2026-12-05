@@ -22,7 +22,6 @@
         "AccessibilityAuditTests/testThePlanAndTheSearchPassTheAudit()",
         "AccessibilityAuditTests/testTheRebuiltPagesPassTheAudit()",
         "CardRuleTests/testTheAskPlateAndEmergencyCardsOpenAndCloseTheSameWayFromEveryWayIn()",
-        "CardScrollTests",
         "CardSmokeTests",
         "MapButtonsTests"
       ],
