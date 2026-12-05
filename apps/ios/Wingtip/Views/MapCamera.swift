@@ -44,15 +44,54 @@ enum MapCamera {
     }
 
     /// A moving airplane's point brought back into the part of the map in
-    /// sight, the route's padding in from its edges, once it leaves it.
+    /// sight, a fit's margin in from its edges, once it leaves it.
     static func keepInSight(_ at: CLLocationCoordinate2D, on map: MKMapView) {
         guard map.bounds.width > 0 else { return }
-        let clear = map.bounds.inset(by: ChartMap.routePadding(in: map))
+        let clear = map.bounds.inset(by: map.safeAreaInsets).inset(by: fitPadding(on: map))
         let point = map.convert(at, toPointTo: map)
         guard clear.width > 0, clear.height > 0, !clear.contains(point) else { return }
         let middle = CGPoint(x: map.bounds.midX + point.x - clear.midX, y: map.bounds.midY + point.y - clear.midY)
         // A step, not a glide, with Reduce Motion on: the replay's and the
         // dry run's airplane then jumps back into sight.
         map.setCenter(map.convert(middle, toCoordinateFrom: map), animated: MapMotion.animated)
+    }
+
+    /// The margin a fit keeps inside the part of the map in sight, the
+    /// web's (lib/map/clear's FIT_MARGIN): 30 points, and at the sides the
+    /// map's buttons' column and its gutter too, as they stand over the
+    /// map at its right (and the iPhone's 3D at its left).
+    private static let fitMargin: CGFloat = 30
+    private static var buttonsClear: CGFloat { WingtipSize.mapButton + WingtipSpace.md }
+
+    /// How far in from each of the map's edges something covers it: the
+    /// sidebar, the inspector and the figures where SplitLayout measured
+    /// them (RaisedMapView.room), else on the iPhone the sheet at half
+    /// (PresentationDetent.halfShare), the detent a route is planned at;
+    /// never less than the map's safe area.
+    private static func covered(on map: MKMapView) -> UIEdgeInsets {
+        let safe = map.safeAreaInsets, bounds = map.bounds
+        let trait = map.traitCollection
+        let split = RootLayout.of(UserInterfaceSizeClass(trait.horizontalSizeClass), UserInterfaceSizeClass(trait.verticalSizeClass)) == .split
+        var room = bounds
+        if let given = (map as? RaisedMapView)?.room, split {
+            let mine = map.convert(given, from: nil).intersection(bounds)
+            if !mine.isNull, mine.width > 0, mine.height > 0 { room = mine }
+        } else if !split {
+            room.size.height -= bounds.height * PresentationDetent.halfShare
+        }
+        return UIEdgeInsets(top: max(safe.top, room.minY - bounds.minY), left: max(safe.left, room.minX - bounds.minX),
+                            bottom: max(safe.bottom, bounds.maxY - room.maxY), right: max(safe.right, bounds.maxX - room.maxX))
+    }
+
+    /// The edge padding of a fit (setVisibleMapRect): what covers the map
+    /// beyond its safe area, and the margin. MapKit insets a fit by the
+    /// map's safe area itself, so the safe area is not added again: it
+    /// was, and on the iPad mini upright the sidebar's 375 points counted
+    /// twice left the route at the map's right edge, under its buttons and
+    /// off the screen (RouteFitTests).
+    static func fitPadding(on map: MKMapView) -> UIEdgeInsets {
+        let safe = map.safeAreaInsets, cover = covered(on: map)
+        return UIEdgeInsets(top: cover.top - safe.top + fitMargin, left: cover.left - safe.left + fitMargin + buttonsClear,
+                            bottom: cover.bottom - safe.bottom + fitMargin, right: cover.right - safe.right + fitMargin + buttonsClear)
     }
 }

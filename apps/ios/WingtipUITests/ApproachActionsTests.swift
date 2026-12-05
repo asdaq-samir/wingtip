@@ -9,8 +9,6 @@ import XCTest
 /// launch (Launch.app, not LaunchReuse): it plans a route, more than a reset
 /// puts back.
 final class ApproachActionsTests: XCTestCase {
-    private static let planner: TimeInterval = 120
-
     override func setUp() async throws {
         try await super.setUp()
         continueAfterFailure = false
@@ -18,24 +16,7 @@ final class ApproachActionsTests: XCTestCase {
 
     @MainActor
     func testAnApproachOnTheLineIsBriefedFlownDryAndItsPlateOpened() throws {
-        let app = Launch.app()
-        app.launchArguments += ["-layout", "plan", "-screen", "fpl", "-fresh", "-traffic", "<false/>"]
-        app.launch()
-        let from = app.textFields["From"]
-        XCTAssertTrue(from.waitForExistence(timeout: 30), "no From field")
-        from.tap()
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: from)], timeout: 10), .completed, "from took no focus")
-        from.typeText("KATW")
-        let to = app.textFields["To"]
-        to.tap()
-        // Return plans (the field's onSubmit): a tap on Plan with the
-        // keyboard up was taken for the field's losing focus alone.
-        to.typeText("KOSH\n")
-        // The route's timeline, its first line the departure's, drawn once
-        // the planner's course is in (RouteTimelineSection): the route
-        // box's ••• ("More") is there before any route, so it says nothing
-        // of one.
-        XCTAssertTrue(app.buttons["timeline-mark-KATW"].waitForExistence(timeout: Self.planner), "the route did not come")
+        let app = RoutePlanning.katwToKosh()
 
         // Down FPL's timeline to KOSH's line, which a lazy list makes only
         // once it is scrolled near.
@@ -54,7 +35,7 @@ final class ApproachActionsTests: XCTestCase {
 
         // The head's menu: the brief.
         let head = app.buttons["procedure-head-approach"].firstMatch
-        XCTAssertTrue(head.waitForExistence(timeout: Self.planner), "no approach head on the line")
+        XCTAssertTrue(head.waitForExistence(timeout: RoutePlanning.planner), "no approach head on the line")
         head.tap()
         let brief = app.buttons["Approach Brief"].firstMatch
         XCTAssertTrue(brief.waitForExistence(timeout: 5), "no Approach Brief in the head's menu")

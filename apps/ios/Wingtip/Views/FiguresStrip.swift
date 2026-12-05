@@ -33,6 +33,8 @@ struct FiguresStrip: View {
                 // where they float over the map (HIG Pointing devices).
                 .hoverEffect(.highlight)
                 .accessibilityHint("Opens the nav log")
+                // For the UI tests' measure of the map left above it (RouteFitTests).
+                .accessibilityIdentifier("figures-strip")
         } else {
             figures
         }

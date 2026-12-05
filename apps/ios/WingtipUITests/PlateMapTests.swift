@@ -8,8 +8,6 @@ import XCTest
 /// screenshot, and written to SHOTS_DIR where it is set. Its own launch
 /// (Launch.app, not LaunchReuse): it plans a route, more than a reset puts back.
 final class PlateMapTests: XCTestCase {
-    private static let planner: TimeInterval = 120
-
     override func setUp() async throws {
         try await super.setUp()
         continueAfterFailure = false
@@ -17,24 +15,7 @@ final class PlateMapTests: XCTestCase {
 
     @MainActor
     func testTappingThePlateOpensItsCardAndHideTakesItOff() throws {
-        let app = Launch.app()
-        app.launchArguments += ["-layout", "plan", "-screen", "fpl", "-fresh", "-traffic", "<false/>"]
-        app.launch()
-        let from = app.textFields["From"]
-        XCTAssertTrue(from.waitForExistence(timeout: 30), "no From field")
-        from.tap()
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "hasKeyboardFocus == true"), object: from)], timeout: 10), .completed, "from took no focus")
-        from.typeText("KATW")
-        let to = app.textFields["To"]
-        to.tap()
-        // Return plans (the field's onSubmit): a tap on Plan with the
-        // keyboard up was taken for the field's losing focus alone.
-        to.typeText("KOSH\n")
-        // The route's timeline, its first line the departure's, drawn once
-        // the planner's course is in (RouteTimelineSection): the route
-        // box's ••• ("More") is there before any route, so it says nothing
-        // of one.
-        XCTAssertTrue(app.buttons["timeline-mark-KATW"].waitForExistence(timeout: Self.planner), "the route did not come")
+        let app = RoutePlanning.katwToKosh()
 
         // The approach into KOSH from its line on FPL's timeline: "+ APCH"
         // once its card says it is open.
@@ -54,7 +35,7 @@ final class PlateMapTests: XCTestCase {
         XCTAssertTrue(published.waitForExistence(timeout: 5), "no As Published under ILS RWY 36")
         published.tap()
         // Picked, its fixes are rows on the route's line before KOSH.
-        XCTAssertTrue(app.otherElements["procedure-rows-approach"].firstMatch.waitForExistence(timeout: Self.planner),
+        XCTAssertTrue(app.otherElements["procedure-rows-approach"].firstMatch.waitForExistence(timeout: RoutePlanning.planner),
                       "the approach's fixes are not on the line")
 
         // The sheet down to its pill, the map and the plate in sight.
@@ -69,7 +50,7 @@ final class PlateMapTests: XCTestCase {
         // POBER, the outer marker. Not its row on FPL's line ("POBER", and
         // its ring's "POBER: more"), in sight beside the map on the iPad.
         let tag = app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH 'POBER, '")).firstMatch
-        XCTAssertTrue(tag.waitForExistence(timeout: Self.planner), "the plate is not on the map: no POBER tag")
+        XCTAssertTrue(tag.waitForExistence(timeout: RoutePlanning.planner), "the plate is not on the map: no POBER tag")
         keep(app, "plate-on-map")
 
         // West of the course, on the page's plan view: 100 points left of
