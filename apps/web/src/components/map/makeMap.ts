@@ -184,11 +184,19 @@ export function makeMap(holder: HTMLDivElement, insets: MapInsets, ringsByField 
     delete el.dataset.idle;
   });
   // At rest, in MapLibre's own word for it (`idle`: no move, no tile, no
-  // fade left to draw), and drawn, at its first rest once loaded, as
-  // ChartPages marks its pages: the sign the browser tests and assistive
-  // tech wait on, not a guessed time (e2e helpers' settle and mapStill).
+  // fade left to draw), and drawn: the sign the browser tests and
+  // assistive tech wait on, not a guessed time (e2e helpers' settle and
+  // mapStill). Drawn once the chart's and the overlays' tiles in view are
+  // in and drawn (`ready` below), or at its first rest once loaded where
+  // that comes first. Not at a rest alone: an airplane tracked sets the
+  // traffic's data every 200 ms (TrafficGl's step), and where the worker
+  // takes longer than that to lay it out, as a starved CPU drawing in
+  // software does, no frame has every source loaded and the map never
+  // rests; the night's stress run waited 60 s on a chart long drawn
+  // (run 47513144335, the audit's airplane Alert menu on WebKit).
+  const drawn = () => (el.dataset.drawn = "");
   m.on("idle", () => (el.dataset.idle = ""));
-  m.once("load", () => m.once("idle", () => (el.dataset.drawn = "")));
+  m.once("load", () => m.once("idle", drawn));
   // And where it is: its middle, and where the point it opened on is on
   // the screen now, and the layers drawn
   // bottom to top.
@@ -263,6 +271,7 @@ export function makeMap(holder: HTMLDivElement, insets: MapInsets, ringsByField 
     m.off("idle", rested);
     if (!performance.getEntriesByName("map-ready").length) performance.mark("map-ready");
     reveal();
+    drawn();
   };
   const tileIn = (e: MapSourceDataEvent) => {
     if (!watched(e.sourceId)) return;
