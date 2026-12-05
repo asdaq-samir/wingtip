@@ -1,8 +1,9 @@
 import { test, expect, type Page } from "./test";
+import { harFetch } from "./harFetch";
 import { openPanel, settle, sideDrawer, typeRoute } from "./helpers";
 import { stopsAre } from "./stopsParam";
-// The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
-test.beforeEach(({ planner }) => planner.routes());
+// The planner's and the gateway's answers from this spec's HARs (e2e/har/route-pills).
+test.use({ har: true });
 
 /**
  * The route box's pills after ForeFlight's route editor (the owner's
@@ -50,7 +51,7 @@ test("a field NASR lists closed is red on its pill, Closed in its name and the r
   await page.route(
     (url) => url.pathname.endsWith("/airport/KDLH"),
     async (route) => {
-      const response = await route.fetch();
+      const response = await harFetch(route);
       await route.fulfill({ response, json: { ...(await response.json()), closed: "Closed indefinitely" } });
     },
   );
@@ -73,7 +74,7 @@ async function threeStops(page: Page) {
   await page.route(
     (url) => url.pathname.endsWith("/navlog") && !url.searchParams.get("stops"),
     async (route) => {
-      const lines = (await (await route.fetch()).text()).split("\n").filter(Boolean);
+      const lines = (await (await harFetch(route)).text()).split("\n").filter(Boolean);
       const done = (line: string) => {
         const message = JSON.parse(line);
         if (message.type === "done")
