@@ -85,13 +85,13 @@ RUN java -Djarmode=tools -jar target/*.jar extract --layers --destination extrac
       --application-filename app.jar
 
 # The bundle the image serves: the `web` stage, or none (WEB_STAGE above).
-FROM eclipse-temurin:25-jre-resolute@sha256:a0862ac8790c648f6b5db8a113b9990d24fbe8e65f3c4ba8d68b0302d270c1e6 AS no-web
+FROM eclipse-temurin:25-jre-resolute@sha256:1e7c7628a7039379d9c207e91f9532e13cfae43482c2f5c82b6efc901a0d853f AS no-web
 RUN mkdir -p /web/dist
 FROM ${WEB_STAGE} AS bundle
 
 # Ubuntu 26.04 (resolute) named in the tag, as the build stage above, so a
 # digest update stays on the release trivy was checked against.
-FROM eclipse-temurin:25-jre-resolute@sha256:a0862ac8790c648f6b5db8a113b9990d24fbe8e65f3c4ba8d68b0302d270c1e6
+FROM eclipse-temurin:25-jre-resolute@sha256:1e7c7628a7039379d9c207e91f9532e13cfae43482c2f5c82b6efc901a0d853f
 WORKDIR /app
 # Libraries first, the application last: a change to the gateway's own
 # code changes only the last layer.
