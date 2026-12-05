@@ -41,7 +41,7 @@ async function casedLegs(page: Page): Promise<number> {
 /** The Route Leg card open, not one still closing: a second tap on a
  *  busy runner's retry opened a new card while the first went (both in
  *  the page for a moment, cd741ccc5's run). */
-const openLegCard = (page: Page) => page.locator('[data-testid="route-leg-card"][data-open]');
+const openLegCard = (page: Page) => page.getByTestId("route-leg-card").and(page.locator("[data-open]"));
 
 test("a tap beside the course opens its Route Leg sheet, its figures the nav log's", { tag: "@layout" }, async ({ page }) => {
   await noCheckpoints(page);

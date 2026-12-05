@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "./test";
 import { openRoute, openTab, settle, settled, sideDrawer, undoFromToast } from "./helpers";
 import { pickAirplane } from "./startState";
-import { DRAWN, LIST, pickTransition, unfoldProcedure } from "./procedureStubs";
+import { DRAWN, LIST, pickTransition, unfoldProcedure, procedureKind, procedureRows } from "./procedureStubs";
 
 // The planner's and the gateway's answers from this spec's HARs (e2e/har/approach-activate).
 test.use({ har: true });
@@ -51,7 +51,7 @@ test("an approach picked loads off the line, is activated onto it and back off, 
   await page.goto("/app/plan?dep=C81&dest=KDLH");
   await settle(page);
   let kdlh = await destination(page);
-  await kdlh.locator("[data-testid=procedure-kind][data-kind=approach]").click();
+  await procedureKind(kdlh, "approach").click();
   const menu = page.getByTestId("procedure-menu");
   // Where the runway the wind picked has no approach the menu opens on
   // every runway's (2026-11-26): Runway 9's page first.
@@ -70,14 +70,14 @@ test("an approach picked loads off the line, is activated onto it and back off, 
   const loaded = kdlh.getByTestId("approach-loaded");
   // Its name in its own words, apart from the transition beside it (the
   // pill's face, TimelineProcedureRows), whose text runs on with no space.
-  await expect(loaded.getByTestId("procedure-name").locator(":scope > span").first()).toHaveText(/\bILS\b/, { timeout: 20000 });
+  await expect(loaded.getByTestId("procedure-name").getByText(/\bILS\b/)).toBeVisible({ timeout: 20000 });
   await expect(loaded).toContainText("FAKER");
-  await expect(kdlh.locator("[data-testid=procedure-rows][data-kind=approach]")).toHaveCount(0);
+  await expect(procedureRows(kdlh, "approach")).toHaveCount(0);
   // Activated: on the magenta line, its fixes points of the route.
   await loaded.getByTestId("approach-activate").click();
   await expect(page).toHaveURL(/[?&]procs=KDLH(%3A|:)I09(%3A|:)DLH(&|$)/);
   await unfoldProcedure(kdlh, "approach");
-  const onLine = kdlh.locator("[data-testid=procedure-rows][data-kind=approach]");
+  const onLine = procedureRows(kdlh, "approach");
   await expect(onLine.getByTestId("fix-branch-row").filter({ hasText: "FAKER" })).toBeVisible();
   await expect(kdlh.getByTestId("approach-loaded")).toHaveCount(0);
   // Deactivated from its menu, the "•••" at its head (2026-11-24): back off the line, dashed.
@@ -93,7 +93,7 @@ test("an approach picked loads off the line, is activated onto it and back off, 
   kdlh = await destination(page);
   await unfoldProcedure(kdlh, "approach");
   // Taken out by its menu's No Approach, its pill on Landing's runway row (2026-11-25).
-  await kdlh.locator("[data-testid=procedure-kind][data-kind=approach]").click();
+  await procedureKind(kdlh, "approach").click();
   await page.getByTestId("procedure-menu-none").click();
   await expect(page).not.toHaveURL(/[?&]procs=/);
   await undoFromToast(page, "Procedure Removed");

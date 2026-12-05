@@ -12,6 +12,7 @@ import {
   settle,
   slow,
   openPanel,
+  toastSaying,
 } from "./helpers";
 import { pickAirplane } from "./startState";
 
@@ -170,7 +171,7 @@ test(
     // C81 has no four-letter indicator.
     await expect(form.getByTestId("flight-plan-departure")).toContainText("DEP/C81");
     await form.getByTestId("flight-plan-copy-route").click();
-    await expect(page.locator('[data-slot="toast"]').filter({ hasText: "Copied" })).toBeVisible();
+    await expect(toastSaying(page, "Copied")).toBeVisible();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("BAEE1 BAE V191 OSH OSHH2");
   },
 );

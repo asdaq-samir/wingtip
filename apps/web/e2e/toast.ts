@@ -1,6 +1,16 @@
 import { expect, type Page } from "./test";
 
-export const undoToast = (page: Page, words: string) => page.locator("[data-slot=toast]").filter({ hasText: words });
+/** The toasts, by role: Base UI's Toast.Viewport is a region named
+ *  Notifications and each toast in it a dialog (ui/toast). Hidden ones
+ *  counted too (one past the stack's limit, one fading out), as a count
+ *  of what the page holds. */
+export const toasts = (page: Page) => page.getByRole("region", { name: "Notifications" }).getByRole("dialog", { includeHidden: true });
+
+/** The toasts that say `words`. */
+export const toastSaying = (page: Page, words: string | RegExp) => toasts(page).filter({ hasText: words });
+
+/** The progress toasts ("Planning…"), by Base UI's own data-type. */
+export const loadingToasts = (page: Page) => toasts(page).and(page.locator("[data-type=loading]"));
 
 /** The toast's Undo taken, the toast held first by the pointer over it
  *  (Base UI's toast pauses every timer while its viewport is hovered and
@@ -11,7 +21,7 @@ export const undoToast = (page: Page, words: string) => page.locator("[data-slot
  *  the viewport is lost when the page moves the focus after the step;
  *  Playwright's clock held still freezes the page's own address change. */
 export async function undoFromToast(page: Page, words: string) {
-  const bar = undoToast(page, words);
+  const bar = toastSaying(page, words);
   await expect(bar).toBeAttached();
   await bar.hover();
   await bar.getByRole("button", { name: "Undo" }).click();

@@ -1,4 +1,5 @@
 import { test, expect } from "./test";
+import { procedureKind } from "./procedureStubs";
 import {
   openRoute,
   cardClose,
@@ -52,7 +53,9 @@ test(
     // mobile, run 45127491141; the nav log held 3.5 s here gives the same
     // 0.017 from the same three boxes).
     // (Its first leg's course, Crs, where the estimate's Trk had none.)
-    await expect(page.locator("[data-foot-strip]").first().locator("dt").last()).toContainText("Crs", { timeout: 30_000 });
+    await expect(page.locator("[data-foot-strip]").first().getByRole("term", { includeHidden: true }).last()).toContainText("Crs", {
+      timeout: 30_000,
+    });
 
     // From the pill: the card half way up over it, the panel left at the pill.
     await expectDrawnOnce(page, () => openMapSettings(page), { card: "map-settings", maxMoves: 0 });
@@ -65,7 +68,12 @@ test(
     // dialog the sheet itself, the stock Drawer's non-modal popup (MapPanel),
     // not the card in it, which is a region.
     await expect(page.locator("[data-slot=sheet-content]")).toHaveCount(0);
-    await expect(page.locator('[role="dialog"]:not([data-slot="map-panel"]), [aria-modal="true"]')).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("dialog", { includeHidden: true })
+        .and(page.locator(':not([data-slot="map-panel"])'))
+        .or(page.locator('[aria-modal="true"]')),
+    ).toHaveCount(0);
     // Its name where a screen reader starts reading it.
     await expect(card.getByRole("heading", { name: "Map", level: 2 })).toBeFocused();
     // Its name and close in its own head, the top of the sheet: the one
@@ -174,7 +182,7 @@ test("the approaches' menu opens the field's whole list as a card in the sheet",
   await expect(panel).toHaveAttribute("data-panel", "full");
   await openRoute(page);
   const arrive = panel.getByRole("region", { name: "KDLH · Arrive" });
-  await arrive.locator("[data-testid=procedure-kind][data-kind=approach]").click({ timeout: 30000 });
+  await procedureKind(arrive, "approach").click({ timeout: 30000 });
   // The stock dropdown (2026-11-25), as the runway's pill opens.
   const menu = page.getByTestId("procedure-menu");
   await expect(menu).toBeVisible();

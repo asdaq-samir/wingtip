@@ -97,8 +97,8 @@ test(
     await openRoute(page);
     await page.getByTestId("depart-date").click();
     // The month's last day open to pick: React Aria's days are role=button
-    // cells, not buttons.
-    await page.locator('[data-slot="calendar"] td [role="button"]:not([aria-disabled="true"]):not([data-outside-month])').last().click();
+    // cells in its grid, the other months' days hidden from a reader.
+    await page.getByRole("grid").getByRole("button", { disabled: false }).last().click();
     await page.getByTestId("depart-done").click();
     await expect(page).toHaveURL(/[?&]depart=/);
     await openBriefMenu(page);

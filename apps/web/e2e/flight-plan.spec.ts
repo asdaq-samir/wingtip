@@ -1,6 +1,6 @@
 import { test, expect, NOON } from "./test";
 import { FILING_OFF, FILING_OFFERED } from "./filing";
-import { slow, settle, openTab, openSection, openConsole, openPanel } from "./helpers";
+import { slow, settle, openTab, openSection, openConsole, openPanel, toastSaying } from "./helpers";
 import { NO_OWN_FIGURES } from "./airplaneMocks";
 import { pickAirplane } from "./startState";
 
@@ -47,7 +47,7 @@ test("under VFR the flight plan flies direct, with no alternate, and says where 
   await expect(form.getByTestId("flight-plan-file")).toContainText("close it when you land");
   // The whole form, an item to a line.
   await form.getByTestId("flight-plan-copy").click();
-  await expect(page.locator('[data-slot="toast"]').filter({ hasText: "Copied" })).toBeVisible();
+  await expect(toastSaying(page, "Copied")).toBeVisible();
   const text = await page.evaluate(() => navigator.clipboard.readText());
   expect(text.split("\n").slice(0, 2)).toEqual(["KMSN to KOSH", "Item 8  Flight Rules: VFR"]);
   expect(text).toContain("Item 15  Route: DCT");
@@ -136,7 +136,7 @@ test(
     const wx = await opened;
     await wx.waitForURL((url) => url.hostname === "www.1800wxbrief.com");
     await wx.close();
-    await expect(page.locator('[data-slot="toast"]').filter({ hasText: "Copied" })).toBeVisible();
+    await expect(toastSaying(page, "Copied")).toBeVisible();
     const text = await page.evaluate(() => navigator.clipboard.readText());
     expect(text).toContain("Item 10a  Equipment: SDFGRY");
     expect(text).toContain("Item 10b  Surveillance: B1");

@@ -1,4 +1,5 @@
 import { expect } from "@playwright/test";
+import { procedureKind } from "../procedureStubs";
 import {
   cardHost,
   openRoute,
@@ -134,11 +135,9 @@ export const FPL_SCREENS: Screen[] = [
       await settle(page);
       await openTab(page, "Nav Log");
       await openRoute(page);
-      await page
-        .getByTestId("procedures")
-        .getByRole("region", { name: "KDLH · Arrive" })
-        .locator("[data-testid=procedure-kind][data-kind=approach]")
-        .click({ timeout: slow(30000) });
+      await procedureKind(page.getByTestId("procedures").getByRole("region", { name: "KDLH · Arrive" }), "approach").click({
+        timeout: slow(30000),
+      });
       // The pull-down's foot opens the field's whole list (ProcedureMenu).
       await page.getByTestId("procedure-menu-all").click();
       await page.getByTestId("procedure-option").first().click();

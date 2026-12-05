@@ -1,7 +1,7 @@
 // The specs' shared probes and steps, in the modules beside it by what they
 // drive; the specs import them from here, as they always have.
 export { closeProfile, openProfile, pressDryRunStart } from "./dryRun";
-export { undoFromToast, undoToast } from "./toast";
+export { loadingToasts, toastSaying, toasts, undoFromToast } from "./toast";
 export { emptyPlan, findAirplane, firstRow, searchAirports, showPlan, showSearch, trafficOnMap } from "./oneSearch";
 export {
   PAGES,
@@ -60,6 +60,8 @@ export {
   openNavLog,
   navLogSheet,
   navLogScroller,
+  logRows,
+  selectedLogRow,
   closeNavLog,
   panelTabs,
   briefPage,

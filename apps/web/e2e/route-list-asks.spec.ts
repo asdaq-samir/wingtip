@@ -1,4 +1,5 @@
 import { test, expect } from "./test";
+import { procedureKind } from "./procedureStubs";
 import { openTab, settle, openRoute } from "./helpers";
 import { pickAirplane } from "./startState";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
@@ -23,7 +24,7 @@ test("a field's approaches that could not be fetched are said so in place, never
   await openRoute(page);
   const kdlh = page.getByTestId("procedures").getByRole("region", { name: "KDLH · Arrive" });
   // KDLH's card lists its approach plates (d-TPP), so its approach pull-down is offered.
-  const approach = kdlh.locator("[data-testid=procedure-kind][data-kind=approach]");
+  const approach = procedureKind(kdlh, "approach");
   await expect(approach).toBeVisible({ timeout: 20000 });
   await approach.click();
   const menu = page.getByTestId("procedure-menu");

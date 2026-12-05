@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "./test";
+import { test, expect, type Locator, type Page } from "./test";
 import { cardHost, consoleSheet, grabberTo, inSheet, openPanel, openProfile, settle, sideDrawer, slow, pressDryRunStart } from "./helpers";
 import { pickAirplane } from "./startState";
 import { expectDrawnOnce, installFrameRecorder } from "./drawnOnce";
@@ -15,6 +15,10 @@ test.beforeEach(({ page }) => extrasOn(page, "atcCopilot"));
  * flying-mode.spec flies it; the planner answers /api/emergency/fields
  * and the engine ranks what it sent (best_fields).
  */
+
+/** A field's ident, its row's first word, as its name says it ("KUES
+ *  Waukesha County"). */
+const fieldIdent = async (row: Locator) => /^\s*(\S+)/.exec((await row.textContent()) ?? "")?.[1] ?? "";
 
 async function flying(page: Page) {
   // An airplane picked: its glide ranks the fields, its checklist opens
@@ -65,7 +69,7 @@ test("in flight, Emergency opens the best fields, the squawk and the MAYDAY", { 
   // as the list is ranked again as own ship moves.
   const second = sheet.getByTestId("emergency-field").nth(1);
   if (await second.count()) {
-    const name = (await second.locator(".font-semibold").first().textContent())!;
+    const name = await fieldIdent(second);
     await second.click();
     await expect(sheet.getByTestId("emergency-field").filter({ hasText: name }).first()).toHaveAttribute("aria-checked", "true");
   }
@@ -73,7 +77,7 @@ test("in flight, Emergency opens the best fields, the squawk and the MAYDAY", { 
   // A card in the map's sheet, not a modal dialog, on a phone too (the one
   // card rule, 2026-11-10): nothing dimmed, the map usable (docs/design/web.md §8).
   await expect(sheet).toHaveAttribute("role", "region");
-  await expect(page.locator('[role="dialog"][aria-modal="true"]')).toHaveCount(0);
+  await expect(page.getByRole("dialog", { includeHidden: true }).and(page.locator('[aria-modal="true"]'))).toHaveCount(0);
   // The map's own buttons are as they were: no EMER (the owner, 2026-11-08).
   await expect(page.getByTestId("map-emergency")).toHaveCount(0);
 });
@@ -94,7 +98,7 @@ test("it opens on its title, and the next Tab is Direct To the best field, which
   await expect(close).toBeFocused();
   await page.keyboard.press("Tab");
   await expect(direct).toBeFocused();
-  const best = await sheet.getByTestId("emergency-field").first().locator(".font-semibold").first().textContent();
+  const best = await fieldIdent(sheet.getByTestId("emergency-field").first());
   await expect(direct).toContainText(`Direct To ${best}`);
   // No confirm step: the route goes to the field, and the sheet makes way.
   await page.keyboard.press("Enter");

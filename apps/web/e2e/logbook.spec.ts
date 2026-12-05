@@ -1,5 +1,5 @@
 import { test, expect, type Route, NOON } from "./test";
-import { frontSheet, inSheet, library, openConsole, settled, showTabs } from "./helpers";
+import { frontSheet, inSheet, library, openConsole, settled, showTabs, toastSaying } from "./helpers";
 
 // The planner's answers from recordings (e2e/recorded), not the stack's.
 test.beforeEach(({ planner }) => planner.routes());
@@ -186,7 +186,7 @@ test("a logged flight is changed in its own row, and one taken out comes back fr
   await console.getByTestId("logbook-edit").click();
   await console.getByRole("button", { name: "Delete the flight of 3 Nov 2026…", exact: true }).click();
   await expect.poll(() => asked.map((a) => a.method)).toEqual(["PUT", "DELETE"]);
-  await expect(page.locator('[data-slot="toast"]').filter({ hasText: "3 Nov 2026 KMSN-KDLH Deleted" })).toBeVisible();
+  await expect(toastSaying(page, "3 Nov 2026 KMSN-KDLH Deleted")).toBeVisible();
   await page.getByTestId("logbook-undo").click();
   await expect.poll(() => asked.map((a) => a.method)).toEqual(["PUT", "DELETE", "POST"]);
   expect(asked[2]!.body).toMatchObject({ flownOn: "2026-11-03", route: "KMSN-KDLH", totalHours: 2.3 });

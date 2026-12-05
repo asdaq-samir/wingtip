@@ -1,6 +1,6 @@
 import { test, expect } from "./test";
 import { closeCard, drawn, grabberTo, openTab, settle, openRoute } from "./helpers";
-import { unfoldProcedure } from "./procedureStubs";
+import { unfoldProcedure, procedureKind, procedureRows } from "./procedureStubs";
 
 // The planner's and the gateway's answers from this spec's HARs (e2e/har/approach-lesson).
 test.use({ har: true });
@@ -119,9 +119,9 @@ test(
     // A procedure picked, its fixes on the route's line before the field's, its head row the button to pick another (the owner's option D, 2026-11-21).
     // Folded to its pill on the field's line, unfolded by a tap (the owner, 2026-11-23).
     await unfoldProcedure(kdlh, "approach");
-    const approach = kdlh.locator("[data-testid=procedure-rows][data-kind=approach]");
-    await expect(approach.getByTestId("procedure-name").locator(":scope > span").first()).toHaveText(/\bILS\b/, { timeout: 20000 });
-    await kdlh.locator("[data-testid=procedure-kind][data-kind=approach]").click();
+    const approach = procedureRows(kdlh, "approach");
+    await expect(approach.getByTestId("procedure-name").getByText(/\bILS\b/)).toBeVisible({ timeout: 20000 });
+    await procedureKind(kdlh, "approach").click();
     await page.getByTestId("procedure-menu").getByTestId("procedure-menu-learn").click();
 
     const lesson = page.getByTestId("approach-lesson");

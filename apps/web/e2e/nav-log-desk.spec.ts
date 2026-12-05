@@ -1,5 +1,5 @@
 import { test, expect } from "./test";
-import { closeNavLog, navLogSheet, openNavLog, openPanel, settle } from "./helpers";
+import { closeNavLog, navLogSheet, openNavLog, openPanel, settle, logRows } from "./helpers";
 import { pickAirplane } from "./startState";
 // The planner's and the gateway's answers from this spec's HARs (e2e/har/nav-log-desk).
 test.use({ har: true });
@@ -29,7 +29,7 @@ test(
 
     await openNavLog(page);
     const log = navLogSheet(page).getByTestId("navlog-table");
-    await expect(log.locator('[role="row"][data-kind="destination"]')).toBeVisible({ timeout: 60_000 });
+    await expect(logRows(log, "destination")).toBeVisible({ timeout: 60_000 });
     await expect(navLogSheet(page).getByTestId("navlog-list")).toHaveCount(0);
     // The heading held at the top as the rows scroll under it.
     await expect(log.locator("thead")).toHaveCSS("position", "sticky");

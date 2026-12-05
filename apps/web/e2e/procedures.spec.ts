@@ -1,7 +1,7 @@
 import { test, expect, NOON } from "./test";
 import { openTab, settle, openRoute } from "./helpers";
 import { pickAirplane } from "./startState";
-import { circuitsOf, openRunways, otherRunway, runwayOf, runwayOptions } from "./procedureStubs";
+import { circuitsOf, openRunways, otherRunway, runwayOf, runwayOptions, procedureKind } from "./procedureStubs";
 // The planner's answers from recordings (e2e/recorded), not the stack's: every recorded route, field and search.
 // The @e2e journey still walks the stack.
 test.beforeEach(async ({ planner }, info) => {
@@ -112,7 +112,7 @@ test("a field typed as ORD is KORD, its arrivals offered and its runways in its 
   await openTab(page, "Nav Log");
   await openRoute(page);
   const kord = page.getByTestId("procedures").getByRole("region", { name: "KORD · Arrive" });
-  await expect(kord.locator("[data-testid=procedure-kind][data-kind=arrival]")).toBeVisible({ timeout: 20000 });
+  await expect(procedureKind(kord, "arrival")).toBeVisible({ timeout: 20000 });
   // 9L picked on its pill; its menu every runway, 9L checked.
   await expect(kord.getByTestId("runway-pill")).toHaveAccessibleName(/^RWY 9L\b/, { timeout: 20000 });
   await openRunways(kord);
@@ -131,7 +131,7 @@ test("a field's departure is picked after its runways, as its arrival and approa
   await openTab(page, "Nav Log");
   await openRoute(page);
   const kord = page.getByTestId("procedures").getByRole("region", { name: "KORD · Depart" });
-  const menu = kord.locator("[data-testid=procedure-kind][data-kind=departure]");
+  const menu = procedureKind(kord, "departure");
   await expect(menu).toBeVisible({ timeout: 20000 });
   // None picked: a "+ DEP" after the runways, at the owner's
   // pick ("Can the selection for procedures be after runways so when

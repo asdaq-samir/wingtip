@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { showPage } from "./oneSearch";
 import {
   cardHost,
@@ -109,6 +109,16 @@ export const navLogScroller = (page: Page) =>
     .locator("[data-sheet-scroll]")
     .filter({ has: page.getByTestId("navlog-card-scroller") })
     .last();
+
+/** A nav log's leg rows, the phone's list's or the desk's table's, each
+ *  a row by role: those of one kind ("checkpoint", "destination", "toc")
+ *  or all of them (the column heads have no kind). Hidden ones counted, as
+ *  a count of what the log holds. */
+export const logRows = (scope: Page | Locator, kind?: string) =>
+  scope.getByRole("row", { includeHidden: true }).and(scope.locator(kind ? `[data-kind="${kind}"]` : "[data-kind]"));
+
+/** The leg row selected, said to a reader as the current one (aria-current). */
+export const selectedLogRow = (scope: Page | Locator) => logRows(scope).and(scope.locator('[aria-current="true"]'));
 
 /** The nav log's card put away, FPL under it again: its close, kept for a
  *  keyboard and a screen reader (CardClose), the tab bar's Back's twin. */

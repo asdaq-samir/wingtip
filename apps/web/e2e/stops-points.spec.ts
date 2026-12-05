@@ -30,7 +30,7 @@ test(
     await expect(altitude).toHaveAttribute("data-kind", "elev", { timeout: 30_000 });
     // The mountain before it for the eye (PointFigures), "ft" after.
     await expect(altitude).toHaveText(/^(\d{3}|\d,\d{3}) ft/);
-    await expect(altitude.locator(".sr-only")).toHaveText(/ft, field elevation$/);
+    await expect(altitude.getByText(/ft, field elevation$/)).toBeAttached();
     await expect(madison.getByTestId("timeline-time")).toContainText(/^\d\d:\d\d/);
     // No Direct to where the flight starts, nor on the stop's leaving again.
     // One menu an airport now, at its ident (boards 4 and 5): Madison's is
@@ -121,11 +121,7 @@ test(
     const row = sheet.locator("[data-slot=sheet-header]");
     const cancel = row.getByRole("button", { name: "Cancel", exact: true });
     const set = row.getByTestId("point-altitude-set");
-    const [c, t, s] = [
-      (await cancel.boundingBox())!,
-      (await row.locator("[data-slot=sheet-title]").boundingBox())!,
-      (await set.boundingBox())!,
-    ];
+    const [c, t, s] = [(await cancel.boundingBox())!, (await row.getByRole("heading").boundingBox())!, (await set.boundingBox())!];
     expect(c.x + c.width).toBeLessThanOrEqual(t.x + 1);
     expect(t.x + t.width).toBeLessThanOrEqual(s.x + 1);
     for (const b of [c, s]) expect(Math.abs(b.y + b.height / 2 - (t.y + t.height / 2))).toBeLessThanOrEqual(4);

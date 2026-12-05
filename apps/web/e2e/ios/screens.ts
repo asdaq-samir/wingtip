@@ -12,6 +12,8 @@ import {
   sheetFoot,
   slow,
   withFoot,
+  logRows,
+  toasts,
 } from "../helpers";
 import { markWith } from "../marks";
 
@@ -37,7 +39,7 @@ export const SCREENS: Screen[] = [
       // The route's marks drawn, and the plan in, the capsule at rest over
       // it: its checkpoints drawn and the progress toast gone.
       await expect.poll(markWith(page, "route-marks", /^\d+$/), { timeout: slow(30000) }).not.toBeNull();
-      await expect(page.locator("[data-slot=toast]")).toHaveCount(0, { timeout: slow(30000) });
+      await expect(toasts(page)).toHaveCount(0, { timeout: slow(30000) });
     },
   },
   {
@@ -84,7 +86,7 @@ export const SCREENS: Screen[] = [
       // where the table is wider than its drawer (every column, on a
       // phone on its side or an iPad), that scrolled it to its far end,
       // which no finger does.
-      await page.locator('[role="row"][data-kind="checkpoint"]').nth(2).dispatchEvent("click");
+      await logRows(page, "checkpoint").nth(2).dispatchEvent("click");
       await expect(page.getByTestId("navlog-list").locator("textarea").first()).toBeVisible();
     },
   },

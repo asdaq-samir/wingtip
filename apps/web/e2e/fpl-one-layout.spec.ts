@@ -189,7 +189,7 @@ test.describe("/app/plan", () => {
       // fe2473214; TimelineRoute's openLine), its runways and procedures out.
       await grabberTo(page, "half");
       await expect(drawer).toHaveAttribute("data-panel", "half");
-      const kmsn = timeline.locator('[data-testid="timeline-line"][data-ident="KMSN"]');
+      const kmsn = timeline.getByTestId("timeline-line").and(timeline.locator('[data-ident="KMSN"]'));
       await kmsn.getByTestId("timeline-toggle").click();
       // From md up the side panel is the window's height at half as at full
       // (RouteTimeline's `tall`, sheet/grabberSizes): the line opens where it
@@ -329,7 +329,7 @@ test.describe("/app/plan", () => {
       );
       await page.keyboard.insertText("KORD KOMA KDEN");
       await page.keyboard.press("Enter");
-      await expect(drawer.locator('[data-testid="route-type-open"][aria-pressed="true"]')).toBeVisible({ timeout: 30_000 });
+      await expect(drawer.getByRole("button", { name: "Type the route", pressed: true })).toBeVisible({ timeout: 30_000 });
       await foldRoute(page);
       // The route as pasted, its timeline back (its stops one row below full).
       await expect(page).toHaveURL(/dep=KORD.*dest=KDEN|dest=KDEN.*dep=KORD/, { timeout: 30_000 });
@@ -379,7 +379,7 @@ test.describe("/app/plan", () => {
       await drawer.getByTestId("route-type").click();
       await page.keyboard.insertText("KORD KMSP");
       await page.keyboard.press("Enter");
-      await expect(drawer.locator('[data-testid="route-type-open"][aria-pressed="true"]')).toBeVisible({ timeout: 30_000 });
+      await expect(drawer.getByRole("button", { name: "Type the route", pressed: true })).toBeVisible({ timeout: 30_000 });
       await foldRoute(page);
       await expect(page).toHaveURL(/[?&]dest=KMSP(&|$)/);
       // Polled: the routes button's state, until the typed route has been planned.
