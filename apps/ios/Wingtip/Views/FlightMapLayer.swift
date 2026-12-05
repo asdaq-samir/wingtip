@@ -174,7 +174,7 @@ final class FlightMapLayer: NSObject {
         map.addOverlays(overlays, level: .aboveLabels)
         lines[key] = overlays
         if fit, first, let casing = overlays.first {
-            map.setVisibleMapRect(casing.boundingMapRect, edgePadding: ChartMap.routePadding(in: map), animated: MapMotion.animated)
+            map.setVisibleMapRect(casing.boundingMapRect, edgePadding: MapCamera.fitPadding(on: map), animated: MapMotion.animated)
         }
     }
 

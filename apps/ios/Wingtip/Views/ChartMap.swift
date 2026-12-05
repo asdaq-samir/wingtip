@@ -47,6 +47,9 @@ struct ChartMap: UIViewRepresentable {
     /// Dark appearance and the Map card's Dimmer and Contrast (ChartLook),
     /// for the chart's dimming and the course's night magenta (NightPalette).
     @Environment(\.colorScheme) var colorScheme
+    /// The part of the screen where the map is in sight beside the iPad's
+    /// sidebar and over its figures (SplitLayout), for the fits (MapCamera).
+    @Environment(\.mapRoom) var mapRoom
     var chartLook = ChartLookKept()
     /// Setup's Military fields and Private fields.
     @AppStorage(MapExtrasInput.Keys.military) var militaryFields = false
@@ -104,6 +107,8 @@ struct ChartMap: UIViewRepresentable {
     }
 
     func updateUIView(_ map: MKMapView, context: Context) {
+        // Before any fit below.
+        (map as? RaisedMapView)?.room = mapRoom
         context.coordinator.onAirport = onAirport
         context.coordinator.onNavaid = onNavaid
         context.coordinator.onReveal = onReveal
@@ -127,7 +132,7 @@ struct ChartMap: UIViewRepresentable {
         }
         if context.coordinator.fitted != fitRequest, let line = context.coordinator.courseLine {
             context.coordinator.fitted = fitRequest
-            map.setVisibleMapRect(line.boundingMapRect, edgePadding: Self.routePadding(in: map), animated: MapMotion.animated)
+            map.setVisibleMapRect(line.boundingMapRect, edgePadding: MapCamera.fitPadding(on: map), animated: MapMotion.animated)
         }
         // The day's lift by day and the Contrast's offset on it (ChartLift): a change draws the chart again.
         let lift = colorScheme != .dark, contrast = chartLook.offset
@@ -216,9 +221,10 @@ struct ChartMap: UIViewRepresentable {
                 let line = MKPolyline(coordinates: course.coordinates, count: course.coordinates.count)
                 map.addOverlay(line, level: .aboveLabels)
                 context.coordinator.courseLine = line
-                // The whole route in sight above the sheet, which covers
-                // the lower half: as the web app fits a route clear of it.
-                map.setVisibleMapRect(line.boundingMapRect, edgePadding: Self.routePadding(in: map), animated: MapMotion.animated)
+                // The whole route in the part of the map in sight, clear
+                // of the sheet or the sidebar and the buttons, as the web
+                // app fits one (MapCamera.fitPadding).
+                map.setVisibleMapRect(line.boundingMapRect, edgePadding: MapCamera.fitPadding(on: map), animated: MapMotion.animated)
             }
         }
         context.coordinator.legLayer.update(map, routeLegs, night: colorScheme == .dark, below: context.coordinator.courseEdge,
@@ -230,19 +236,6 @@ struct ChartMap: UIViewRepresentable {
     /// line is left on the map while its path has not changed.
     nonisolated static func samePath(_ a: [CLLocationCoordinate2D], _ b: [CLLocationCoordinate2D]) -> Bool {
         a.count == b.count && zip(a, b).allSatisfy { abs($0.latitude - $1.latitude) < 1e-5 && abs($0.longitude - $1.longitude) < 1e-5 }
-    }
-
-    static func routePadding(in map: MKMapView) -> UIEdgeInsets {
-        // On the iPad and iPhone Duo open the sidebar and the inspector
-        // are beside the map (their safe areas), the figures along its
-        // foot; on the iPhone the sheet covers the lower half. The sides
-        // keep their own insets: iPhone Duo's differ left and right.
-        let safe = map.safeAreaInsets
-        let trait = map.traitCollection
-        if RootLayout.of(UserInterfaceSizeClass(trait.horizontalSizeClass), UserInterfaceSizeClass(trait.verticalSizeClass)) == .split {
-            return UIEdgeInsets(top: safe.top + 80, left: safe.left + 40, bottom: safe.bottom + 120, right: safe.right + 40)
-        }
-        return UIEdgeInsets(top: 80, left: safe.left + 40, bottom: map.bounds.height * 0.5 + 40, right: safe.right + 40)
     }
 
     func makeCoordinator() -> Coordinator { Coordinator() }

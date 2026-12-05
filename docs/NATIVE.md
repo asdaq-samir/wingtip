@@ -1048,9 +1048,10 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   start mark (`uitest-start-<n>`, up while no card is open), then its
   `-screen` or `-card` is opened by a second link. A change of
   `-layout`, `-look`, the text size or motion launches again. LaunchTests,
-  StoreShotsTests, PlateMapTests and ApproachActionsTests keep their own
-  launches (the launch is LaunchTests' subject; the pictures are a fresh
-  process's; the other two plan a route on the planner), and
+  StoreShotsTests, PlateMapTests, ApproachActionsTests and RouteFitTests
+  keep their own launches (the launch is LaunchTests' subject; the
+  pictures are a fresh process's; the other three plan a route on the
+  planner, RoutePlanning), and
   DocumentsIPadTests and the clearance form's test terminate the app at
   their end (the library on disk, a form's words);
 - each shard boots its simulator first (`scripts/ci/ios_boot.sh`: the
