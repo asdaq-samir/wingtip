@@ -41,7 +41,9 @@ TS = WEB / "lib/engine/webRules.ts"
 SKIP = {WEB / "lib/engine/contract.ts", TS}
 
 # callEngine("name", ...), with its type arguments and line breaks if any.
-CALL = re.compile(r'\bcallEngine\s*(?:<[^>()]*>)?\(\s*"([a-z0-9_]+)"')
+# callEngineJson("name", text) too: the same ask with its input already
+# JSON (lib/airportIndex sends each field's text as written once).
+CALL = re.compile(r'\bcallEngine(?:Json)?\s*(?:<[^>()]*>)?\(\s*"([a-z0-9_]+)"')
 
 
 def asked():
