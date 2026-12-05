@@ -526,20 +526,28 @@ Xcode's compilation cache (`COMPILATION_CACHE_ENABLE_CACHING`, its store in
 (`-testProductsPath`) as `ios-products.tgz`; SwiftFormat, SwiftLint, the
 string catalog and the licences are checked after the upload, so a red one
 still lets the tests run. `test` is a matrix over Xcode test plans
-(`apps/ios/TestPlans`), one a runner, five for the account's five macOS
-runners: `xcodebuild test-without-building -testProductsPath … -testPlan`,
+(`apps/ios/TestPlans`), one a runner: six plans for the account's five macOS
+runners, so `iPhone-4`, last in the matrix, waits for the first free one
+(iPad-1's, about 14 minutes in) rather than any plan passing the test step's
+15 minutes: `xcodebuild test-without-building -testProductsPath … -testPlan`,
 the simulator booted by xcodebuild by name, the report JUnit by xcbeautify
-for `mikepenz/action-junit-report`. The plans are balanced from measured
-test times (the result bundles of runs 46965137204 and 46972840973, run
-46928446528's where those had none), about 10 minutes of tests each after
-some 6 minutes of the simulator's first boot: `iPhone-1` and `iPhone-2`
-each list two of the audits, a share of the card rule's tests and a few
+for `mikepenz/action-junit-report`, each test's line and time in the log as
+it ends (not `--quiet`), so a step cut off at its time still says what ran.
+The plans are balanced from measured test times, the slower of the busy
+runs' result bundles (47508617591, 47513144335, 47092831017, 47354094831):
+the iPhone's tests come to about 41 minutes on a busy runner, which three
+plans could not hold inside the 15 (run 47508617591 lost iPhone-1 and
+iPhone-3 to it, 47513144335 iPhone-3, whose share had grown to every
+AccessibilityXXL card test), so four take about 10 to 11 minutes each,
+after some 1.5 minutes of xcodebuild's start: `iPhone-1`, `iPhone-2` and
+`iPhone-4` each list audits, a share of the card rule's tests and a few
 whole classes by name, and `iPhone-3` is the unit tests and every other UI
-test (it skips what the other two select, so a new class or test lands
-there); `iPad-1` and `iPad-2` the tests whose screen differs on the iPad
-(the sidebar, the inspector, the menu bar's keys, the documents reader, the
-card rule's ways back, the sidebar's audit), each listed by name: a new
-iPad test is added to the shorter. `Wingtip` is every test, the scheme's
+test (it skips what the other three select, so a new class or test lands
+there; one over a minute is listed in the shortest plan instead); `iPad-1`
+and `iPad-2` the tests whose screen differs on the iPad (the sidebar, the
+inspector, the menu bar's keys, the documents reader, the card rule's ways
+back, the sidebar's audit), each listed by name: a new iPad test is added
+to the shorter. `Wingtip` is every test, the scheme's
 default, which a dispatch's `tests` narrows (`-only-testing`) on its
 `device`. `logic` runs WingtipKit's `swift test` in the Swift image
 (docs/NATIVE.md) on every run; the app's build and simulators wait for the

@@ -40,7 +40,7 @@ class Classify(unittest.TestCase):
 
     def test_the_wasm_budget_is_no_chore(self):
         diff = "+ git diff --exit-code -- apps/web/src/lib/engine/wingtip-engine.wasm engine/licences "
-        diff += "apps/android/app/aboutlibraries/licenses/wingtip-engine.json"
+        diff += "apps/android/app/aboutlibraries/licenses/wingtip-engine.json apps/ios/Wingtip/Settings.bundle/com.mono0926.LicensePlist"
         log = job_log("engine:generated", diff, "+ set +x", "##[error]raw 1,073,151 over 1,068,000")
         self.assertEqual(fixes(log), [None])
 

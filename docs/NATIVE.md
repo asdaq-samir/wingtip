@@ -1025,12 +1025,12 @@ SDK), so a build or a test runs there through `scripts/dev/one-at-a-time.sh`
   granted (`simctl privacy … grant location`) and launched once
   (`scripts/ci/ios_boot.sh warm`), so the system's question never stands
   over the app on a fresh simulator. The iPhone
-  runs every test, in three plans; the iPad, in two, the tests whose
+  runs every test, in four plans; the iPad, in two, the tests whose
   screen differs on the iPad (marked `// @ipad: <why>` above their class
   or method and listed by name in the iPad plans: the sidebar, the
   inspector, the menu bar's keys, the documents reader, the card rule's
   ways back and an audit of the sidebar layout). Five macOS runners at
-  once is GitHub's limit for the account, so three and two; docs/CI.md,
+  once is GitHub's limit for the account, so the sixth waits for one; docs/CI.md,
   "iOS", has how the plans are balanced;
 - the UI tests launch the app through `Launch.app`
   (`WingtipUITests/Launch.swift`), which passes `-uitest-no-motion`: the

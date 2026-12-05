@@ -480,6 +480,7 @@ schemes:
         - path: TestPlans/iPhone-1.xctestplan
         - path: TestPlans/iPhone-2.xctestplan
         - path: TestPlans/iPhone-3.xctestplan
+        - path: TestPlans/iPhone-4.xctestplan
         - path: TestPlans/iPad-1.xctestplan
         - path: TestPlans/iPad-2.xctestplan
     archive:

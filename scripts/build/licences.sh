@@ -142,8 +142,26 @@ with open(sys.argv[2], "w", encoding="utf-8") as f:
     json.dump(licence, f, indent=2, ensure_ascii=False)
     f.write("\n")
 EOF
+    # The iPhone's Settings page for the engine, as LicensePlist writes it
+    # from license_plist.yml's manual entry (byte for byte, its CRLF lines
+    # kept), so a crate bump that rewrites the notices rewrites it here on
+    # any host: `licences.sh ios` needs macOS and a build, and a cargo
+    # update left it stale (#751, run 47521219091). `ios --check` still
+    # holds it to LicensePlist's own.
+    python3 - "$out/NOTICES.txt" "$out/engine.plist" << 'EOF'
+import sys
+text = open(sys.argv[1], encoding="utf-8", newline="").read()
+text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+head = '<?xml version="1.0" encoding="UTF-8"?>\n<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" '
+head += '"http://www.apple.com/DTDs/PropertyList-1.0.dtd">\n<plist version="1.0">\n<dict>\n'
+head += "\t<key>PreferenceSpecifiers</key>\n\t<array>\n\t\t<dict>\n\t\t\t<key>FooterText</key>\n\t\t\t<string>"
+tail = "</string>\n\t\t\t<key>License</key>\n\t\t\t<string>unknown</string>\n\t\t\t<key>Type</key>\n"
+tail += "\t\t\t<string>PSGroupSpecifier</string>\n\t\t</dict>\n\t</array>\n</dict>\n</plist>\n"
+open(sys.argv[2], "wb").write((head + text + tail).encode("utf-8"))
+EOF
     settle "$out/NOTICES.txt" "$here/engine/licences/NOTICES.txt"
     settle "$out/wingtip-engine.json" "$here/apps/android/app/aboutlibraries/licenses/wingtip-engine.json"
+    settle "$out/engine.plist" "$here/apps/ios/Wingtip/Settings.bundle/com.mono0926.LicensePlist/Wingtip engine (Rust crates).plist"
     ;;
   ios)
     sources=${1:?usage: licences.sh ios [--check] <SourcePackages folder of a build>}
