@@ -51,7 +51,7 @@ CI iron clad").
 
 Other workflows: `release.yml` (from main, once a phone's inputs changed: the iPhone to TestFlight with fastlane's
 `pilot` and the Android bundle to Play's internal track with r0adkll/upload-google-play), `auto-merge-agents.yml` (merges a `claude/` pull request
-once "CI passed"), `claude-review.yml` (on its label), `codeql.yml` (main's push and weekly, Mondays).
+once "CI passed"), `ci-autofix.yml` (a pull request's formatting and generated files, "CI autofix"), `claude-review.yml` (on its label), `codeql.yml` (main's push and weekly, Mondays).
 
 ### Validating a wave
 
@@ -240,6 +240,41 @@ job, main saving), cargo-machete and cargo-nextest from
 - `generated` (`mise-tasks/engine/generated`): the WebAssembly rebuilt in
   Docker and the licence notices, then `git diff --exit-code`, and
   the module's raw and gzipped budget (the task's own lines).
+
+### CI autofix
+
+CI does its own chores (the owner, 2026-12-05): a pull request from this
+repository whose CI failed only on formatting or on generated files left
+stale gets one commit that formats or regenerates them, and CI runs again
+on it. `.github/workflows/ci-autofix.yml` runs on CI's `workflow_run`, in
+three jobs (`scripts/ci/autofix.py` says each in full):
+
+- `plan` reads the failed run. Every failed job's every failed step must be
+  a chore, told by the mise task that failed and its last traced command
+  (`set -x`) or its own words: Prettier (`web:check`'s `format:check`), the
+  web's types and engine rules (`web:check`'s `git diff`), the phones' API
+  models, engine calls, design generators and icons (`web:generated`), the
+  WebAssembly and licences (`engine:generated`'s `git diff`, not its
+  budget), rustfmt (`engine:lint`), ruff format (`guards:python-format`),
+  SwiftFormat (`ios:lint`), ktlint (`android:check`) and Spotless
+  (`gateway:test`). One other failure (a test, a lint, a budget) and
+  nothing is done. Nor for a fork, a branch that has moved on since the
+  failed commit, or the bot's own commit ("CI's chores only:"), so it
+  never loops.
+- `fix` runs the branch's own `scripts/dev/format.sh <language>` and the
+  failed generating tasks on a machine with no token and `contents: read`,
+  and uploads only their diff.
+- `push`, from main's copy of the script on a fresh checkout, keeps of the
+  diff a formatter's changes to the pull request's own files and a
+  generator's changes among its task's outputs (made or removed there
+  too), puts back the rest, refuses a mode change or rename, and pushes
+  one commit with hooks off and no force. The push uses `MERGE_TOKEN`
+  where set, so the pull request's CI starts as on any push; with
+  `GITHUB_TOKEN` alone it dispatches ci.yml on the branch.
+
+`scripts/ci/test_autofix.py` (in `guards:ci-scripts`) holds the reading of
+a log and what a push may change; each rule's command and each output path
+must be its task's own.
 
 ### Caches
 
