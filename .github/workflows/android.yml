@@ -41,7 +41,7 @@ jobs:
       # among the lockfiles rust-cache hashes.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
         with: { workspaces: engine, shared-key: android, add-rust-environment-hash-key: false, save-if: "${{ github.ref == 'refs/heads/main' }}" }
-      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c  # v2.91.2
+      - uses: taiki-e/install-action@501bf3595e5fdb7b77ce4ef5d2296dfecfe6602c  # v2.91.3
         with: { tool: cargo-ndk }
       - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with: { install: false }
