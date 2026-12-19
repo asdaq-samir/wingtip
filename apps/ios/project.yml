@@ -55,7 +55,7 @@ packages:
     exactVersion: 1.13.4
   swift-http-types:
     url: https://github.com/apple/swift-http-types
-    exactVersion: 1.8.0
+    exactVersion: 1.9.0
   swift-openapi-urlsession:
     url: https://github.com/apple/swift-openapi-urlsession
     exactVersion: 1.4.0
@@ -67,7 +67,7 @@ packages:
   # (Views/PictureViewer): its release candidate, Swift 6.2 and iOS 16 up.
   Nuke:
     url: https://github.com/kean/Nuke
-    exactVersion: 14.0.0-rc.1
+    exactVersion: 14.0.1
   # The app's logic (WingtipKit/Package.swift): its view models, the
   # servers' clients and the engine's binding, which `swift test` checks
   # on Linux on a pull request (docs/NATIVE.md, "WingtipKit").
