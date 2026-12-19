@@ -41,9 +41,9 @@ jobs:
       # among the lockfiles rust-cache hashes.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
         with: { workspaces: engine, shared-key: android, add-rust-environment-hash-key: false, save-if: "${{ github.ref == 'refs/heads/main' }}" }
-      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a  # v2.90.12
+      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c  # v2.91.2
         with: { tool: cargo-ndk }
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with: { install: false }
       # The unit tests and lint need only the Kotlin bindings, which uniffi-bindgen
       # reads from any one library; the unit tests run on the JVM and load
@@ -75,8 +75,8 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
         with: { distribution: temurin, java-version-file: .tool-versions }
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c  # v6.4.1
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with: { install: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: android-engine, path: apps/android/app/engine }
@@ -159,8 +159,8 @@ jobs:
         with: { persist-credentials: false }
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
         with: { distribution: temurin, java-version-file: .tool-versions }
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c  # v6.4.1
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb  # v6.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with: { install: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: android-engine, path: apps/android/app/engine }
