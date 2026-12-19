@@ -39,9 +39,9 @@ jobs:
       # Main saves, branches read.
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
         with: { workspaces: engine, shared-key: engine-lint, key: "${{ steps.rust.outputs.channel }}", add-rust-environment-hash-key: false, save-if: "${{ github.ref == 'refs/heads/main' }}" }
-      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a  # v2.90.12
+      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c  # v2.91.2
         with: { tool: cargo-machete }
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with: { install: false, cache: false }
       - run: mise run engine:lint
 
@@ -59,9 +59,9 @@ jobs:
         working-directory: engine
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0  # v2.9.3
         with: { workspaces: engine, shared-key: engine-test, key: "${{ steps.rust.outputs.channel }}", add-rust-environment-hash-key: false, save-if: "${{ github.ref == 'refs/heads/main' }}" }
-      - uses: taiki-e/install-action@43dc658ea8a4fa76c68a84c0acd17c34169b6e2a  # v2.90.12
+      - uses: taiki-e/install-action@796b71f44efba433c90f3fb578eeb2fc2e0c364c  # v2.91.2
         with: { tool: cargo-nextest }
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with: { install: false, cache: false }
       - run: |
           # shellcheck disable=SC2086 # the filters are words
@@ -83,6 +83,6 @@ jobs:
       # rustup, preinstalled on the runner, installs rust-toolchain.toml's channel and components.
       - run: rustup toolchain install
         working-directory: engine
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with: { install: false, cache: false }
       - run: mise run engine:generated

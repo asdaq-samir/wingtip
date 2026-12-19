@@ -43,7 +43,7 @@ jobs:
         with: { node-version-file: apps/web/.nvmrc, cache: npm, cache-dependency-path: apps/web/package-lock.json }
       - run: npm ci --no-audit --no-fund --ignore-scripts
         working-directory: apps/web
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with: { install: false }
       - run: mise run guards:jscpd
       - if: "!cancelled()"
@@ -59,7 +59,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false, fetch-depth: 0 }
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with: { install_args: "python uv cfn-lint shellcheck actionlint zizmor ruff yq" }
       - if: github.event_name == 'pull_request'
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec  # v5.0.1
@@ -96,7 +96,7 @@ jobs:
         with: { persist-credentials: false, fetch-depth: 0 }
       - id: base
         run: echo "sha=$(git merge-base origin/main HEAD)" >> "$GITHUB_OUTPUT"
-      - uses: oasdiff/oasdiff-action/breaking@533dbf3adf9462a3f4fe58bd61231c977d837342  # v0.2.3
+      - uses: oasdiff/oasdiff-action/breaking@df67b70d103a126bd04891f9cbe153c9b960fdc6  # v0.2.7
         with:
           base: "${{ steps.base.outputs.sha }}:services/planner/openapi.json"
           revision: "HEAD:services/planner/openapi.json"
@@ -105,7 +105,7 @@ jobs:
           review: false
           github-token: ""
       - if: "!cancelled()"
-        uses: oasdiff/oasdiff-action/breaking@533dbf3adf9462a3f4fe58bd61231c977d837342  # v0.2.3
+        uses: oasdiff/oasdiff-action/breaking@df67b70d103a126bd04891f9cbe153c9b960fdc6  # v0.2.7
         with:
           base: "${{ steps.base.outputs.sha }}:services/gateway/openapi.json"
           revision: "HEAD:services/gateway/openapi.json"

@@ -143,7 +143,7 @@ jobs:
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
         with: { path: data/raw, key: "${{ steps.key.outputs.key }}", restore-keys: e2e-raw-v3- }
       - if: steps.raw.outputs.cache-hit != 'true'
-        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with: { install: false, cache: false }
       - if: steps.raw.outputs.cache-hit != 'true'
         run: mise run e2e:warm
@@ -182,7 +182,7 @@ jobs:
         with: { node-version-file: apps/web/.nvmrc, cache: npm, cache-dependency-path: apps/web/package-lock.json }
       - run: npm ci --no-audit --no-fund
         working-directory: apps/web
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with: { install: false, cache: false }
       - run: mise run e2e:up
       # A rerun's tests: the failures each shard of that run kept (below),
@@ -272,7 +272,7 @@ jobs:
         working-directory: apps/web
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: page, path: apps/web/dist }
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with: { install: false, cache: false }
       # A rerun's tests: the failures each shard of that run kept (below),
       # in one last-run file for Playwright's --last-failed (`rerun`;
@@ -327,7 +327,7 @@ jobs:
         with: { node-version-file: apps/web/.nvmrc, cache: npm, cache-dependency-path: apps/web/package-lock.json }
       - run: npm ci --no-audit --no-fund
         working-directory: apps/web
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with: { install: false, cache: false }
       - run: mise run e2e:up
       - run: mise run e2e:har --workers=2

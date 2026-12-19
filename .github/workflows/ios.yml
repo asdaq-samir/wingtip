@@ -45,7 +45,7 @@ jobs:
         with: { xcode-version: latest-stable }
       - id: xcode
         run: echo "build=$(xcodebuild -version | sed -n 's/^Build version //p')" | tee -a "$GITHUB_OUTPUT"
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with: { install_args: swiftformat swiftlint xcodegen }
       # The engine's simulator slice and the Swift over it, by the engine's
       # sources; on a miss, rust-cache's target for build-xcframework.sh.
@@ -106,7 +106,7 @@ jobs:
         with: { persist-credentials: false }
       - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90  # v1.7.0
         with: { xcode-version: latest-stable }
-      - uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92  # v5.5.0
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01  # v5.6.2
         with: { install: false, cache: false }
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
         with: { name: ios-products.tgz, path: "${{ runner.temp }}" }
