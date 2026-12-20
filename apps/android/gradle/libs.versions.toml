@@ -13,14 +13,14 @@
 # construction and carry no version of their own here -- all but
 # Material 3, below.
 [versions]
-agp = "9.6.0-alpha08"
+agp = "9.7.0-alpha01"
 kotlin = "2.5.0"
 # core-ktx's alpha, the newest on Google Maven on 2026-11-21; its core
 # carries AtomicFile, which the app's own files are written through
 # (WholeFiles.kt).
-coreKtx = "1.20.0-rc01"
+coreKtx = "1.20.0"
 activityCompose = "1.14.0-alpha03"
-lifecycle = "2.12.0-alpha07"
+lifecycle = "2.12.0-rc01"
 # Compose's alpha BOM, the newest (2026.11.01): Compose 1.13.0-rc01, and
 # Material 3 1.5.0-rc01, the release candidate that makes Material 3
 # Expressive public (the owner, 2026-11-09: "Avoid building our own and
@@ -30,11 +30,11 @@ lifecycle = "2.12.0-alpha07"
 # round 2, 2026-11-21: newest, no approval needed), so the UI and Material
 # 3 carry their own versions over the BOM's until the next alpha BOM, which
 # takes them back; the rest of Compose stays on the BOM.
-composeBom = "2026.12.00"
-compose = "1.14.0-alpha02"
-material3 = "1.6.0-alpha02"
+composeBom = "2026.12.01"
+compose = "1.14.0-alpha03"
+material3 = "1.6.0-alpha03"
 serialization = "1.13.0"
-coroutines = "1.11.0"
+coroutines = "1.12.0-rc01"
 okhttp = "5.5.1"
 # JNA, which the engine's generated Kotlin (uniffi-bindgen, engine/bindings/ffi)
 # loads and calls the engine's library through: its Android archive, the
@@ -51,9 +51,9 @@ androidxTestJunit = "1.4.0-alpha04"
 # few switches. Room 3's 3.1.0-alpha04 and KSP 2.3.14, the newest on
 # Google Maven and Maven Central on 2026-11-21.
 playServicesLocation = "21.4.0"
-room3 = "3.1.0-alpha04"
-ksp = "2.3.15"
-datastore = "1.3.0"
+room3 = "3.1.0-rc01"
+ksp = "2.3.16"
+datastore = "1.4.0-alpha01"
 # The geoid model that turns the GPS's height above the ellipsoid into
 # height above mean sea level, for phones below Android 14 (own ship's
 # altitude, flight/OwnShip.kt).
@@ -74,25 +74,25 @@ glance = "1.3.0-alpha02"
 # NavDisplay over MapViewModel's back stack): its transitions and
 # predictive back, and Material's list-detail scene on a wide window. The
 # newest release, an alpha (Google Maven, 2026-11-12).
-navigation3 = "1.3.0-alpha06"
+navigation3 = "1.3.0-alpha07"
 # AndroidX's SplashScreen, so Android 8 to 11 show the launch's mark as 12
 # and later do (res/values/themes.xml).
 coreSplashscreen = "1.2.0"
 # detekt, the Kotlin linter (config/detekt/detekt.yml), through its own
 # Gradle plugin (detekt.dev), so Gradle caches it and Renovate bumps it.
-detekt = "2.0.0-alpha.7"
+detekt = "2.0.0-alpha.8"
 # The app's AI on the phone (docs/android-ai.md), each the newest on Google
 # Maven on 2026-11-09. AppFunctions, Android's on-device MCP: the app's
 # actions and entities offered to Gemini and the system's agents
 # (ai/functions/), its KSP compiler writing the service and its schema;
 # the release candidate, the owner's rule for a stock component.
-appfunctions = "1.1.0-alpha01"
+appfunctions = "1.1.0-alpha02"
 # ML Kit's Prompt API over Gemini Nano (AICore): the words, drafts and the
 # on-phone Ask with tools (ai/). Beta, the only release there is; the
 # Summarization, Proofreading and Rewriting APIs (1.0.0-beta1, May 2025,
 # on an older genai-common) are not used, as the Prompt API does each.
 # Parked: built in only with -Pwingtip.genai=true (app/build.gradle.kts).
-genaiPrompt = "1.0.0-beta5"
+genaiPrompt = "1.0.0"
 # ML Kit text recognition through Play services (no model in the app): a
 # photographed page read on the phone before Nano reads its figures.
 mlkitTextRecognition = "19.0.2"
@@ -109,7 +109,7 @@ mlkitTextRecognition = "19.0.2"
 # (Google Maven) for hiltViewModel in Compose.
 hilt = "2.61"
 androidxHilt = "1.4.0"
-benchmark = "1.6.0-alpha03"
+benchmark = "1.6.0-alpha04"
 uiautomator = "2.4.1"
 profileinstaller = "1.4.1"
 # Coil 3, the images (a field's pictures on its card, ui/PhotoCarousel.kt):
@@ -117,7 +117,7 @@ profileinstaller = "1.4.1"
 # memory and on disk, fetched through the app's OkHttp client so the
 # gateway's paths carry the session. 3.6.3, the newest on Maven Central
 # and GitHub (coil-kt/coil releases, 2026-09-18).
-coil = "3.6.3"
+coil = "3.7.0"
 # Telephoto's zoomable images and Modifier.zoomable (saket/telephoto):
 # pinch, double tap, fling and over-zoom as Google Photos has them, for the
 # full-screen picture and the airport diagram. 0.19.0, the newest release on
@@ -134,7 +134,7 @@ retrofit = "3.0.0"
 # and fails the build on one not allowed (app/build.gradle.kts), and its
 # Material 3 list shows them. 15.3.0, the newest on Maven Central and the
 # Gradle Plugin Portal (2026-10-13; read 2026-11-21).
-aboutlibraries = "15.3.0"
+aboutlibraries = "15.4.0-rc01"
 # The documents library's reader (library/, docs/design/android.md 3.20):
 # the pages are the platform's own PdfRenderer, as the plates and the
 # airport diagram are; Jetpack's PDF viewer (androidx.pdf 1.0.0-beta01,
@@ -150,7 +150,7 @@ pdfboxAndroid = "2.0.27.0"
 # and the highlighter: its Compose authoring, brushes, Canvas renderer and
 # the strokes' storage. 1.1.0-alpha12 (2026-11-18), the newest on Google
 # Maven; 1.0.0 is the stable.
-ink = "1.1.0-alpha13"
+ink = "1.1.0-alpha14"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
