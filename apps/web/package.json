@@ -121,7 +121,7 @@
     },
     "license-checker-rseidelsohn": {
       "minimatch": "11.0.25",
-      "tar": "8.1.9"
+      "tar": "8.2.1"
     }
   },
   "allowScripts": {
