@@ -39,7 +39,7 @@ route-options = ["wingtip-route/options"]
 # The shared fixtures (services/planner/tests_wingtip/fixtures/native) are gzip and JSON, which the
 # Python reads as well.
 [dev-dependencies]
-flate2 = "=1.1.11"
+flate2 = "=1.2.0"
 # The parsers' fuzz tests (tests/fuzz.rs): stable Rust, where cargo-fuzz
 # needs nightly.
 proptest = { version = "=1.12.0", default-features = false, features = ["std"] }
@@ -47,7 +47,7 @@ serde_json = { version = "=1.0.154", features = ["float_roundtrip"] }
 # The calls held to their contract (tests/contract.rs,
 # engine/contract/engine.schema.json): JSON Schema's own validator, with
 # no fetching of remote schemas, which the contract has none of.
-jsonschema = { version = "=0.64.1", default-features = false }
+jsonschema = { version = "=0.68.0", default-features = false }
 base64 = "=0.23.1"
 
 [lints]
