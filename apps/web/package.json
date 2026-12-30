@@ -120,7 +120,7 @@
       "typescript": "$typescript"
     },
     "license-checker-rseidelsohn": {
-      "minimatch": "11.0.10",
+      "minimatch": "11.0.25",
       "tar": "8.1.9"
     }
   },
