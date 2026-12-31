@@ -11,7 +11,7 @@ description = "Writes engine/contract/engine.schema.json from each rule's own co
 # them, so the assembled schema reads as the files do.
 [dependencies]
 serde = "=1.0.229"
-serde_json = { version = "=1.0.154", features = ["preserve_order"] }
+serde_json = { version = "=1.0.157", features = ["preserve_order"] }
 
 [lints]
 workspace = true
